@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新建会议 - 家庭会议</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <div class="nav-header">
+        <div class="back-action" onclick="loadPage('home.html')" style="position: absolute; left: 12px; font-size: 18px; color: #667eea; cursor: pointer; padding: 8px;">
+            <i class="fas fa-arrow-left"></i>
+        </div>
+        <span class="nav-title">新建会议</span>
+        <div class="right-action">
+            <span class="text-sm text-purple-600">保存</span>
+        </div>
+    </div>
+    
+    <!-- 主内容区 -->
+    <div class="content-area">
+        <!-- 步骤指示器 -->
+        <div class="flex items-center justify-center gap-4 mt-4 mx-4">
+            <div class="flex items-center gap-2">
+                <div class="w-7 h-7 bg-purple-600 text-white rounded-full flex items-center justify-center text-sm font-bold">1</div>
+                <span class="text-sm text-purple-600 font-medium">主题</span>
+            </div>
+            <div class="flex-1 h-0.5 bg-purple-200"></div>
+            <div class="flex items-center gap-2">
+                <div class="w-7 h-7 bg-purple-200 text-purple-400 rounded-full flex items-center justify-center text-sm font-bold">2</div>
+                <span class="text-sm text-gray-400">时间</span>
+            </div>
+            <div class="flex-1 h-0.5 bg-gray-200"></div>
+            <div class="flex items-center gap-2">
+                <div class="w-7 h-7 bg-gray-200 text-gray-400 rounded-full flex items-center justify-center text-sm font-bold">3</div>
+                <span class="text-sm text-gray-400">成员</span>
+            </div>
+        </div>
+        
+        <!-- 步骤1: 选择主题 -->
+        <div id="step1" class="fade-in">
+            <div class="card mt-4">
+                <h3 class="font-semibold text-gray-800 mb-3">
+                    <i class="fas fa-lightbulb mr-2 text-yellow-500"></i>选择会议主题
+                </h3>
+                <div class="space-y-3">
+                    <div class="p-3 bg-purple-100 border-2 border-purple-500 rounded-xl cursor-pointer">
+                        <p class="font-medium text-purple-800">电子产品使用时间</p>
+                        <p class="text-xs text-purple-600 mt-1">讨论每天使用手机、平板电脑的时长限制</p>
+                    </div>
+                    <div class="p-3 bg-gray-50 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-purple-300">
+                        <p class="font-medium text-gray-800">设定新年目标</p>
+                        <p class="text-xs text-gray-500 mt-1">一起制定2025年家庭共同目标</p>
+                    </div>
+                    <div class="p-3 bg-gray-50 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-purple-300">
+                        <p class="font-medium text-gray-800">压岁钱理财计划</p>
+                        <p class="text-xs text-gray-500 mt-1">讨论如何管理和使用今年的压岁钱</p>
+                    </div>
+                    <div class="p-3 bg-gray-50 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-purple-300">
+                        <p class="font-medium text-gray-800">家务分工调整</p>
+                        <p class="text-xs text-gray-500 mt-1">根据年龄调整家务分配</p>
+                    </div>
+                    <div class="p-3 bg-gradient-to-r from-purple-50 to-indigo-50 border-2 border-dashed border-purple-300 rounded-xl cursor-pointer text-center">
+                        <i class="fas fa-plus text-purple-500 mb-1"></i>
+                        <p class="text-sm text-purple-600">自定义主题</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <h3 class="font-semibold text-gray-800 mb-3">
+                    <i class="fas fa-align-left mr-2 text-blue-500"></i>自定义主题
+                </h3>
+                <input type="text" class="w-full p-3 border border-gray-200 rounded-xl text-sm" placeholder="输入会议主题">
+                <textarea class="w-full p-3 border border-gray-200 rounded-xl text-sm mt-3" rows="3" placeholder="添加主题描述（选填）"></textarea>
+            </div>
+            
+            <div class="mx-4 mt-6">
+                <button class="w-full py-3 bg-purple-600 text-white rounded-xl font-medium" onclick="nextStep(2)">
+                    下一步
+                </button>
+            </div>
+        </div>
+        
+        <!-- 步骤2: 设置时间 -->
+        <div id="step2" class="hidden">
+            <div class="card mt-4">
+                <h3 class="font-semibold text-gray-800 mb-3">
+                    <i class="fas fa-calendar-alt mr-2 text-purple-500"></i>选择日期
+                </h3>
+                <div class="grid grid-cols-7 gap-2 text-center">
+                    <div class="text-center">
+                        <p class="text-xs text-gray-400 mb-1">一</p>
+                        <div class="p-2 bg-gray-100 rounded-lg cursor-pointer">6</div>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-xs text-gray-400 mb-1">二</p>
+                        <div class="p-2 bg-gray-100 rounded-lg cursor-pointer">7</div>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-xs text-gray-400 mb-1">三</p>
+                        <div class="p-2 bg-gray-100 rounded-lg cursor-pointer">8</div>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-xs text-gray-400 mb-1">四</p>
+                        <div class="p-2 bg-gray-100 rounded-lg cursor-pointer">9</div>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-xs text-gray-400 mb-1">五</p>
+                        <div class="p-2 bg-gray-100 rounded-lg cursor-pointer">10</div>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-xs text-gray-400 mb-1">六</p>
+                        <div class="p-2 bg-purple-100 text-purple-600 font-medium rounded-lg cursor-pointer">11</div>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-xs text-gray-400 mb-1">日</p>
+                        <div class="p-2 bg-gray-100 rounded-lg cursor-pointer">12</div>
+                    </div>
+                </div>
+                <p class="text-xs text-gray-400 mt-3 text-center">建议选择周末或工作日晚间时段</p>
+            </div>
+            
+            <div class="card mt-4">
+                <h3 class="font-semibold text-gray-800 mb-3">
+                    <i class="fas fa-clock mr-2 text-purple-500"></i>选择时间
+                </h3>
+                <div class="grid grid-cols-3 gap-2">
+                    <button class="p-3 bg-purple-100 text-purple-600 rounded-xl text-sm font-medium">19:00</button>
+                    <button class="p-3 bg-gray-100 text-gray-600 rounded-xl text-sm">19:30</button>
+                    <button class="p-3 bg-gray-100 text-gray-600 rounded-xl text-sm">20:00</button>
+                    <button class="p-3 bg-gray-100 text-gray-600 rounded-xl text-sm">20:30</button>
+                    <button class="p-3 bg-gray-100 text-gray-600 rounded-xl text-sm">21:00</button>
+                    <button class="p-3 bg-gray-100 text-gray-600 rounded-xl text-sm">自定义</button>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <h3 class="font-semibold text-gray-800 mb-3">
+                    <i class="fas fa-hourglass-end mr-2 text-purple-500"></i>预计时长
+                </h3>
+                <div class="grid grid-cols-3 gap-2">
+                    <button class="p-3 bg-gray-100 text-gray-600 rounded-xl text-sm">30分钟</button>
+                    <button class="p-3 bg-purple-100 text-purple-600 rounded-xl text-sm font-medium">60分钟</button>
+                    <button class="p-3 bg-gray-100 text-gray-600 rounded-xl text-sm">90分钟</button>
+                </div>
+            </div>
+            
+            <div class="flex gap-3 mx-4 mt-6">
+                <button class="flex-1 py-3 bg-gray-100 text-gray-600 rounded-xl font-medium" onclick="prevStep(1)">
+                    上一步
+                </button>
+                <button class="flex-1 py-3 bg-purple-600 text-white rounded-xl font-medium" onclick="nextStep(3)">
+                    下一步
+                </button>
+            </div>
+        </div>
+        
+        <!-- 步骤3: 选择成员 -->
+        <div id="step3" class="hidden">
+            <div class="card mt-4">
+                <h3 class="font-semibold text-gray-800 mb-3">
+                    <i class="fas fa-user-friends mr-2 text-purple-500"></i>选择参会人员
+                </h3>
+                <div class="space-y-3">
+                    <label class="flex items-center gap-3 p-3 bg-purple-100 border-2 border-purple-500 rounded-xl cursor-pointer">
+                        <div class="w-10 h-10 bg-purple-500 rounded-full flex items-center justify-center text-white font-bold">爸</div>
+                        <div class="flex-1">
+                            <p class="font-medium text-gray-800">张爸爸</p>
+                            <p class="text-xs text-gray-400">家庭成员</p>
+                        </div>
+                        <div class="w-6 h-6 bg-purple-500 rounded-full flex items-center">
+                            <i class="fas fa-check text-white text-xs"></i>
+                        </div>
+                    </label>
+                    <label class="flex items-center gap-3 p-3 bg-gray-50 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-purple-300">
+                        <div class="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center text-white font-bold">妈</div>
+                        <div class="flex-1">
+                            <p class="font-medium text-gray-800">李妈妈</p>
+                            <p class="text-xs text-gray-400">家庭成员</p>
+                        </div>
+                        <div class="w-6 h-6 bg-gray-200 rounded-full"></div>
+                    </label>
+                    <label class="flex items-center gap-3 p-3 bg-gray-50 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-purple-300">
+                        <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-bold">明</div>
+                        <div class="flex-1">
+                            <p class="font-medium text-gray-800">张小明</p>
+                            <p class="text-xs text-gray-400">孩子 · 10岁</p>
+                        </div>
+                        <div class="w-6 h-6 bg-gray-200 rounded-full"></div>
+                    </label>
+                    <label class="flex items-center gap-3 p-3 bg-gray-50 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-purple-300">
+                        <div class="w-10 h-10 bg-yellow-500 rounded-full flex items-center justify-center text-white font-bold">宝</div>
+                        <div class="flex-1">
+                            <p class="font-medium text-gray-800">张小宝</p>
+                            <p class="text-xs text-gray-400">孩子 · 5岁</p>
+                        </div>
+                        <div class="w-6 h-6 bg-gray-200 rounded-full"></div>
+                    </label>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <h3 class="font-semibold text-gray-800 mb-3">
+                    <i class="fas fa-bell mr-2 text-orange-500"></i>提醒设置
+                </h3>
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-gray-600">提前15分钟提醒</span>
+                        <div class="w-12 h-6 bg-purple-500 rounded-full relative cursor-pointer">
+                            <div class="absolute right-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow"></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm text-gray-600">提前1天提醒</span>
+                        <div class="w-12 h-6 bg-purple-500 rounded-full relative cursor-pointer">
+                            <div class="absolute right-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex gap-3 mx-4 mt-6 mb-4">
+                <button class="flex-1 py-3 bg-gray-100 text-gray-600 rounded-xl font-medium" onclick="prevStep(2)">
+                    上一步
+                </button>
+                <button class="flex-1 py-3 bg-gradient-to-r from-purple-500 to-indigo-500 text-white rounded-xl font-medium" onclick="completeMeeting()">
+                    创建会议
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function nextStep(step) {
+            document.querySelectorAll('[id^="step"]').forEach(el => el.classList.add('hidden'));
+            document.getElementById('step' + step).classList.remove('hidden');
+            document.getElementById('step' + step).classList.add('fade-in');
+        }
+        
+        function prevStep(step) {
+            document.querySelectorAll('[id^="step"]').forEach(el => el.classList.add('hidden'));
+            document.getElementById('step' + step).classList.remove('hidden');
+            document.getElementById('step' + step).classList.add('fade-in');
+        }
+        
+        function completeMeeting() {
+            alert('会议创建成功！');
+            loadPage('home.html');
+        }
+    </script>
+</body>
+</html>

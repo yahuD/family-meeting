@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>首页 - 家庭会议</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <div class="nav-header">
+        <span class="nav-title">家庭会议</span>
+        <div class="right-action" onclick="loadPage('profile.html')">
+            <i class="fas fa-user-circle"></i>
+        </div>
+    </div>
+    
+    <!-- 主内容区 -->
+    <div class="content-area">
+        <!-- 用户问候卡片 -->
+        <div class="bg-gradient-to-r from-purple-500 to-indigo-600 mx-4 mt-4 p-5 rounded-2xl text-white">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <p class="text-sm opacity-80">晚上好</p>
+                    <h2 class="text-xl font-bold">张明一家 👨‍👩‍👧</h2>
+                </div>
+                <div class="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
+                    <i class="fas fa-home text-xl"></i>
+                </div>
+            </div>
+            <div class="flex items-center gap-4 text-sm">
+                <span><i class="fas fa-calendar-check mr-1"></i>本周六 20:00</span>
+                <span><i class="fas fa-clock mr-1"></i>第12次</span>
+            </div>
+        </div>
+        
+        <!-- 快捷入口 -->
+        <div class="grid grid-cols-4 gap-3 mx-4 mt-4">
+            <div class="flex flex-col items-center cursor-pointer" onclick="loadPage('add-meeting.html')">
+                <div class="w-14 h-14 bg-purple-100 rounded-xl flex items-center justify-center mb-2">
+                    <i class="fas fa-plus text-purple-600 text-xl"></i>
+                </div>
+                <span class="text-xs text-gray-600">新建会议</span>
+            </div>
+            <div class="flex flex-col items-center cursor-pointer" onclick="loadPage('theme.html')">
+                <div class="w-14 h-14 bg-yellow-100 rounded-xl flex items-center justify-center mb-2">
+                    <i class="fas fa-lightbulb text-yellow-600 text-xl"></i>
+                </div>
+                <span class="text-xs text-gray-600">主题推荐</span>
+            </div>
+            <div class="flex flex-col items-center cursor-pointer" onclick="loadPage('meeting.html')">
+                <div class="w-14 h-14 bg-green-100 rounded-xl flex items-center justify-center mb-2">
+                    <i class="fas fa-history text-green-600 text-xl"></i>
+                </div>
+                <span class="text-xs text-gray-600">历史记录</span>
+            </div>
+            <div class="flex flex-col items-center cursor-pointer" onclick="loadPage('compare.html')">
+                <div class="w-14 h-14 bg-blue-100 rounded-xl flex items-center justify-center mb-2">
+                    <i class="fas fa-chart-bar text-blue-600 text-xl"></i>
+                </div>
+                <span class="text-xs text-gray-600">同龄对比</span>
+            </div>
+        </div>
+        
+        <!-- 待办事项 -->
+        <div class="card mt-4">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-gray-800">
+                    <i class="fas fa-tasks mr-2 text-purple-500"></i>待办事项
+                </h3>
+                <span class="text-xs text-purple-600 cursor-pointer">查看全部</span>
+            </div>
+            <div class="space-y-3">
+                <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
+                    <div class="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-shopping-cart text-red-500 text-sm"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-800">购买下周会议零食</p>
+                        <p class="text-xs text-gray-400">小明负责 · 截止明天</p>
+                    </div>
+                    <div class="w-6 h-6 border-2 border-gray-300 rounded-full cursor-pointer"></div>
+                </div>
+                <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
+                    <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-edit text-blue-500 text-sm"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-800">准备会议主题资料</p>
+                        <p class="text-xs text-gray-400">爸爸负责 · 截止周五</p>
+                    </div>
+                    <div class="w-6 h-6 border-2 border-gray-300 rounded-full cursor-pointer"></div>
+                </div>
+                <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
+                    <div class="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-check text-green-500 text-sm"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-800">确认参会人员</p>
+                        <p class="text-xs text-gray-400">妈妈负责 · 已完成</p>
+                    </div>
+                    <div class="w-5 h-5 bg-green-500 rounded-full flex items-center justify-center">
+                        <i class="fas fa-check text-white text-xs"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 近期会议回顾 -->
+        <div class="card mt-4">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-gray-800">
+                    <i class="fas fa-history mr-2 text-purple-500"></i>近期会议
+                </h3>
+                <span class="text-xs text-purple-600 cursor-pointer" onclick="loadPage('meeting.html')">更多</span>
+            </div>
+            <div class="space-y-3">
+                <div class="p-3 border border-gray-100 rounded-xl cursor-pointer hover:bg-gray-50" onclick="loadPage('meeting-detail.html')">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="tag tag-primary">学习习惯</span>
+                        <span class="text-xs text-gray-400">1月18日</span>
+                    </div>
+                    <p class="text-sm text-gray-700 mb-2">关于如何培养良好学习习惯的讨论</p>
+                    <div class="flex items-center gap-4 text-xs text-gray-400">
+                        <span><i class="fas fa-user-friends mr-1"></i>4人参与</span>
+                        <span><i class="fas fa-check-circle mr-1 text-green-500"></i>3项待办</span>
+                    </div>
+                </div>
+                <div class="p-3 border border-gray-100 rounded-xl cursor-pointer hover:bg-gray-50" onclick="loadPage('meeting-detail.html')">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="tag tag-success">周末活动</span>
+                        <span class="text-xs text-gray-400">1月11日</span>
+                    </div>
+                    <p class="text-sm text-gray-700 mb-2">安排寒假家庭旅行计划</p>
+                    <div class="flex items-center gap-4 text-xs text-gray-400">
+                        <span><i class="fas fa-user-friends mr-1"></i>4人参与</span>
+                        <span><i class="fas fa-check-circle mr-1 text-green-500"></i>5项待办</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 家庭数据 -->
+        <div class="card mt-4 mb-4">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-gray-800">
+                    <i class="fas fa-chart-line mr-2 text-purple-500"></i>本月数据
+                </h3>
+                <span class="text-xs text-purple-600 cursor-pointer" onclick="loadPage('statistics.html')">详情</span>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+                <div class="text-center p-3 bg-purple-50 rounded-xl">
+                    <p class="text-2xl font-bold text-purple-600">4</p>
+                    <p class="text-xs text-gray-500">会议次数</p>
+                </div>
+                <div class="text-center p-3 bg-green-50 rounded-xl">
+                    <p class="text-2xl font-bold text-green-600">12</p>
+                    <p class="text-xs text-gray-500">待办完成</p>
+                </div>
+                <div class="text-center p-3 bg-blue-50 rounded-xl">
+                    <p class="text-2xl font-bold text-blue-600">89%</p>
+                    <p class="text-xs text-gray-500">参与率</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,129 @@
+{
+    "pages": [
+        {
+            "path": "pages/login/login",
+            "style": {
+                "navigationBarTitleText": "登录"
+            }
+        },
+        {
+            "path": "pages/index/index",
+            "style": {
+                "navigationBarTitleText": "家庭会议"
+            }
+        },
+        {
+            "path": "pages/theme/theme",
+            "style": {
+                "navigationBarTitleText": "主题推荐"
+            }
+        },
+        {
+            "path": "pages/meeting/meeting",
+            "style": {
+                "navigationBarTitleText": "会议记录"
+            }
+        },
+        {
+            "path": "pages/compare/compare",
+            "style": {
+                "navigationBarTitleText": "同龄对比"
+            }
+        },
+        {
+            "path": "pages/family/family",
+            "style": {
+                "navigationBarTitleText": "家庭档案"
+            }
+        },
+        {
+            "path": "pages/add-meeting/add-meeting",
+            "style": {
+                "navigationBarTitleText": "新建会议"
+            }
+        },
+        {
+            "path": "pages/add-member/add-member",
+            "style": {
+                "navigationBarTitleText": "添加成员"
+            }
+        },
+        {
+            "path": "pages/record-meeting/record-meeting",
+            "style": {
+                "navigationBarTitleText": "会议进行中"
+            }
+        },
+        {
+            "path": "pages/meeting-detail/meeting-detail",
+            "style": {
+                "navigationBarTitleText": "会议详情"
+            }
+        },
+        {
+            "path": "pages/profile/profile",
+            "style": {
+                "navigationBarTitleText": "个人中心"
+            }
+        },
+        {
+            "path": "pages/settings/settings",
+            "style": {
+                "navigationBarTitleText": "设置"
+            }
+        },
+        {
+            "path": "pages/statistics/statistics",
+            "style": {
+                "navigationBarTitleText": "数据统计"
+            }
+        }
+    ],
+    "globalStyle": {
+        "navigationBarTextStyle": "black",
+        "navigationBarTitleText": "家庭会议",
+        "navigationBarBackgroundColor": "#ffffff",
+        "backgroundColor": "#f5f7fa",
+        "app-plus": {
+            "background": "#efeff4"
+        }
+    },
+    "tabBar": {
+        "color": "#999999",
+        "selectedColor": "#667eea",
+        "backgroundColor": "#ffffff",
+        "borderStyle": "black",
+        "list": [
+            {
+                "pagePath": "pages/index/index",
+                "text": "首页",
+                "iconPath": "static/tabbar/home.svg",
+                "selectedIconPath": "static/tabbar/home-active.svg"
+            },
+            {
+                "pagePath": "pages/theme/theme",
+                "text": "主题",
+                "iconPath": "static/tabbar/theme.svg",
+                "selectedIconPath": "static/tabbar/theme-active.svg"
+            },
+            {
+                "pagePath": "pages/meeting/meeting",
+                "text": "会议",
+                "iconPath": "static/tabbar/meeting.svg",
+                "selectedIconPath": "static/tabbar/meeting-active.svg"
+            },
+            {
+                "pagePath": "pages/compare/compare",
+                "text": "对比",
+                "iconPath": "static/tabbar/compare.svg",
+                "selectedIconPath": "static/tabbar/compare-active.svg"
+            },
+            {
+                "pagePath": "pages/family/family",
+                "text": "家庭",
+                "iconPath": "static/tabbar/family.svg",
+                "selectedIconPath": "static/tabbar/family-active.svg"
+            }
+        ]
+    }
+}

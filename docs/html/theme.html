@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>主题推荐 - 家庭会议</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- 顶部导航 -->
+    <div class="nav-header">
+        <span class="nav-title">主题推荐</span>
+        <div class="right-action">
+            <i class="fas fa-bookmark"></i>
+        </div>
+    </div>
+    
+    <!-- 主内容区 -->
+    <div class="content-area">
+        <!-- AI推荐标题 -->
+        <div class="bg-gradient-to-r from-yellow-400 to-orange-500 mx-4 mt-4 p-4 rounded-xl text-white">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                    <i class="fas fa-robot text-lg"></i>
+                </div>
+                <div class="flex-1">
+                    <p class="text-sm opacity-90">AI为您精选</p>
+                    <h3 class="font-bold">本周推荐话题</h3>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 年龄段筛选 -->
+        <div class="flex gap-2 mx-4 mt-4 overflow-x-auto pb-2">
+            <button class="px-4 py-2 bg-purple-600 text-white text-sm rounded-full whitespace-nowrap">全部年龄</button>
+            <button class="px-4 py-2 bg-gray-100 text-gray-600 text-sm rounded-full whitespace-nowrap">3-6岁</button>
+            <button class="px-4 py-2 bg-gray-100 text-gray-600 text-sm rounded-full whitespace-nowrap">7-12岁</button>
+            <button class="px-4 py-2 bg-gray-100 text-gray-600 text-sm rounded-20">13-18岁</button>
+        </div>
+        
+        <!-- 热门推荐 -->
+        <div class="card mt-4">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-gray-800">
+                    <i class="fas fa-fire mr-2 text-orange-500"></i>热门推荐
+                </h3>
+                <span class="text-xs text-gray-400">本周热度</span>
+            </div>
+            <div class="space-y-3">
+                <div class="p-3 bg-gradient-to-r from-purple-50 to-indigo-50 rounded-xl cursor-pointer hover:shadow-md transition-shadow">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-mobile-alt text-purple-600"></i>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <h4 class="font-medium text-gray-800">电子产品使用时间</h4>
+                                <span class="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded">🔥热门</span>
+                            </div>
+                            <p class="text-xs text-gray-500 mb-2">讨论每天使用手机、平板电脑的时长限制</p>
+                            <div class="flex items-center gap-3 text-xs text-gray-400">
+                                <span><i class="fas fa-thumbs-up mr-1"></i>128</span>
+                                <span><i class="fas fa-users mr-1"></i>89个家庭使用</span>
+                            </div>
+                        </div>
+                        <button class="text-purple-500 text-lg">+</button>
+                    </div>
+                </div>
+                
+                <div class="p-3 bg-gradient-to-r from-yellow-50 to-orange-50 rounded-xl cursor-pointer hover:shadow-md transition-shadow">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 bg-yellow-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-star text-yellow-600"></i>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <h4 class="font-medium text-gray-800">设定新年目标</h4>
+                            </div>
+                            <p class="text-xs text-gray-500 mb-2">一起制定2025年家庭共同目标和个人成长计划</p>
+                            <div class="flex items-center gap-3 text-xs text-gray-400">
+                                <span><i class="fas fa-thumbs-up mr-1"></i>96</span>
+                                <span><i class="fas fa-users mr-1"></i>67个家庭使用</span>
+                            </div>
+                        </div>
+                        <button class="text-purple-500 text-lg">+</button>
+                    </div>
+                </div>
+                
+                <div class="p-3 bg-gradient-to-r from-green-50 to-teal-50 rounded-xl cursor-pointer hover:shadow-md transition-shadow">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-heart text-green-600"></i>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <h4 class="font-medium text-gray-800">表达感谢与爱意</h4>
+                            </div>
+                            <p class="text-xs text-gray-500 mb-2">分享本周想感谢家人的事情，增进感情</p>
+                            <div class="flex items-center gap-3 text-xs text-gray-400">
+                                <span><i class="fas fa-thumbs-up mr-1"></i>85</span>
+                                <span><i class="fas fa-users mr-1"></i>54个家庭使用</span>
+                            </div>
+                        </div>
+                        <button class="text-purple-500 text-lg">+</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 按分类查看 -->
+        <div class="card mt-4">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-gray-800">
+                    <i class="fas fa-th-large mr-2 text-purple-500"></i>按分类查看
+                </h3>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="p-3 bg-red-50 rounded-xl cursor-pointer hover:bg-red-100 transition-colors">
+                    <i class="fas fa-heart text-red-500 text-xl mb-2"></i>
+                    <p class="font-medium text-gray-800">亲子关系</p>
+                    <p class="text-xs text-gray-400 mt-1">23个话题</p>
+                </div>
+                <div class="p-3 bg-blue-50 rounded-xl cursor-pointer hover:bg-blue-100 transition-colors">
+                    <i class="fas fa-book text-blue-500 text-xl mb-2"></i>
+                    <p class="font-medium text-gray-800">学习成长</p>
+                    <p class="text-xs text-gray-400 mt-1">31个话题</p>
+                </div>
+                <div class="p-3 bg-green-50 rounded-xl cursor-pointer hover:bg-green-100 transition-colors">
+                    <i class="fas fa-running text-green-500 text-xl mb-2"></i>
+                    <p class="font-medium text-gray-800">生活习惯</p>
+                    <p class="text-xs text-gray-400 mt-1">18个话题</p>
+                </div>
+                <div class="p-3 bg-yellow-50 rounded-xl cursor-pointer hover:bg-yellow-100 transition-colors">
+                    <i class="fas fa-coins text-yellow-600 text-xl mb-2"></i>
+                    <p class="font-medium text-gray-800">金钱观念</p>
+                    <p class="text-xs text-gray-400 mt-1">12个话题</p>
+                </div>
+                <div class="p-3 bg-purple-50 rounded-xl cursor-pointer hover:bg-purple-100 transition-colors">
+                    <i class="fas fa-users text-purple-500 text-xl mb-2"></i>
+                    <p class="font-medium text-gray-800">社交技能</p>
+                    <p class="text-xs text-gray-400 mt-1">15个话题</p>
+                </div>
+                <div class="p-3 bg-pink-50 rounded-xl cursor-pointer hover:bg-pink-100 transition-colors">
+                    <i class="fas fa-dream text-pink-500 text-xl mb-2"></i>
+                    <p class="font-medium text-gray-800">梦想规划</p>
+                    <p class="text-xs text-gray-400 mt-1">19个话题</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 我的收藏 -->
+        <div class="card mt-4 mb-4">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-gray-800">
+                    <i class="fas fa-bookmark mr-2 text-purple-500"></i>我的收藏
+                </h3>
+                <span class="text-xs text-gray-400">8个话题</span>
+            </div>
+            <div class="flex gap-2 overflow-x-auto pb-2">
+                <div class="flex-shrink-0 px-3 py-2 bg-purple-100 text-purple-700 rounded-lg text-sm">压岁钱管理</div>
+                <div class="flex-shrink-0 px-3 py-2 bg-purple-100 text-purple-700 rounded-lg text-sm">假期安排</div>
+                <div class="flex-shrink-0 px-3 py-2 bg-purple-100 text-purple-700 rounded-lg text-sm">家务分工</div>
+                <div class="flex-shrink-0 px-3 py-2 bg-purple-100 text-purple-700 rounded-lg text-sm">+</div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
