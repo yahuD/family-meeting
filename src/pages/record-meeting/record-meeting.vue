@@ -453,6 +453,10 @@ onUnmounted(() => {
     background: #fff;
     padding: 12rpx 16rpx;
     border-radius: 8rpx;
+    width: 100%;
+    height: 56rpx;
+    box-sizing: border-box;
+    line-height: 1.5;
 }
 
 .resolution-avatar {

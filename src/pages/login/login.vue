@@ -154,6 +154,11 @@ const handleLogin = () => {
     flex: 1;
     font-size: 30rpx;
     color: #333;
+    padding: 0;
+    margin: 0;
+    height: 100%;
+    line-height: 1.5;
+    box-sizing: border-box;
 }
 
 .placeholder {

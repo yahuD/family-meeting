@@ -180,6 +180,8 @@ const handleSubmit = () => {
     color: #1f2937;
     line-height: 1.5;
     min-height: 88rpx;
+    box-sizing: border-box;
+    overflow: visible;
 }
 
 .native-textarea {

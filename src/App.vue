@@ -137,6 +137,12 @@ textarea {
     border: none;
     background: transparent;
     font-family: inherit;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+    line-height: 1.5;
 }
 
 input::-webkit-input-placeholder,
