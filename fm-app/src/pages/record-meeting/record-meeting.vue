@@ -53,7 +53,11 @@
                     <view class="quick-topics">
                         <text class="label">智能议程推荐</text>
                         <text class="hint">基于您家庭的记录，为您推荐以下议题</text>
-                        <view class="topic-list">
+                        <view v-if="loadingTopics" class="loading-state">
+                            <text class="loading-icon">⏳</text>
+                            <text class="loading-text">加载中...</text>
+                        </view>
+                        <view v-else class="topic-list">
                             <view 
                                 v-for="topic in recommendedTopics" 
                                 :key="topic.id"
@@ -63,6 +67,7 @@
                             >
                                 <text class="topic-icon">{{ topic.icon }}</text>
                                 <text class="topic-name">{{ topic.name }}</text>
+                                <text v-if="topic.isHot" class="topic-hot">🔥</text>
                                 <text v-if="selectedTopics.includes(topic.id)" class="topic-check">✓</text>
                             </view>
                         </view>
@@ -444,6 +449,7 @@
 
 <script setup>
 import { ref, computed, onUnmounted } from 'vue'
+import { api } from '@/api/index.js'
 
 const currentStep = ref('members')
 const showEndConfirm = ref(false)
@@ -472,6 +478,9 @@ const autoTasks = ref([])
 const inspirations = ref([])
 const customTopics = ref([])
 
+const recommendedTopics = ref([])
+const loadingTopics = ref(false)
+
 const allFamilyMembers = [
     { id: 1, name: '爸爸', color: '#667eea' },
     { id: 2, name: '妈妈', color: '#ec4899' },
@@ -482,14 +491,6 @@ const allFamilyMembers = [
 const familyMembers = computed(() => {
     return allFamilyMembers.filter(m => selectedMembers.value.includes(m.id))
 })
-
-const recommendedTopics = [
-    { id: 1, name: '零花钱管理', icon: '💰' },
-    { id: 2, name: '屏幕时间规则', icon: '📱' },
-    { id: 3, name: '周末活动', icon: '🎉' },
-    { id: 4, name: '学习习惯', icon: '📚' },
-    { id: 5, name: '家务分工', icon: '🧹' }
-]
 
 const quickPhrases = ['购买', '制定', '安排', '减少', '增加', '整理']
 
@@ -502,10 +503,38 @@ const quickDates = [
     { value: '待定', label: '待定' }
 ]
 
+async function loadRecommendedTopics() {
+    loadingTopics.value = true
+    try {
+        const res = await api.getRecommendedTopics({ childAge: 10 }, 5)
+        if (res.code === 200) {
+            recommendedTopics.value = res.data.map(topic => ({
+                id: topic.id,
+                name: topic.title,
+                icon: topic.icon,
+                isHot: topic.isHot,
+                likeCount: topic.likeCount,
+                usageCount: topic.usageCount
+            }))
+        }
+    } catch (error) {
+        console.error('加载推荐议题失败:', error)
+        recommendedTopics.value = [
+            { id: 1, name: '零花钱管理', icon: '💰' },
+            { id: 2, name: '屏幕时间规则', icon: '📱' },
+            { id: 3, name: '周末活动', icon: '🎉' },
+            { id: 4, name: '学习习惯', icon: '📚' },
+            { id: 5, name: '家务分工', icon: '🧹' }
+        ]
+    } finally {
+        loadingTopics.value = false
+    }
+}
+
 const activeTopics = computed(() => {
     const topics = []
     selectedTopics.value.forEach(id => {
-        const topic = recommendedTopics.find(t => t.id === id)
+        const topic = recommendedTopics.value.find(t => t.id === id)
         if (topic) topics.push(topic)
     })
     customTopics.value.forEach(topic => {
@@ -547,6 +576,7 @@ function goToCreateMeeting() {
         return
     }
     currentStep.value = 'create'
+    loadRecommendedTopics()
 }
 
 function showEditNameDialog() {
@@ -924,6 +954,28 @@ onUnmounted(() => {
 .topic-check {
     color: #22c55e;
     font-weight: bold;
+}
+
+.topic-hot {
+    font-size: 20rpx;
+    margin-left: auto;
+}
+
+.loading-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12rpx;
+    padding: 40rpx;
+    color: #9ca3af;
+}
+
+.loading-icon {
+    font-size: 32rpx;
+}
+
+.loading-text {
+    font-size: 26rpx;
 }
 
 .custom-topic {
