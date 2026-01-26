@@ -97,32 +97,32 @@
             {
                 "pagePath": "pages/index/index",
                 "text": "首页",
-                "iconPath": "static/tabbar/home.svg",
-                "selectedIconPath": "static/tabbar/home-active.svg"
+                "iconPath": "static/tabbar/home.png",
+                "selectedIconPath": "static/tabbar/home-active.png"
             },
             {
                 "pagePath": "pages/theme/theme",
                 "text": "主题",
-                "iconPath": "static/tabbar/theme.svg",
-                "selectedIconPath": "static/tabbar/theme-active.svg"
+                "iconPath": "static/tabbar/theme.png",
+                "selectedIconPath": "static/tabbar/theme-active.png"
             },
             {
                 "pagePath": "pages/meeting/meeting",
                 "text": "会议",
-                "iconPath": "static/tabbar/meeting.svg",
-                "selectedIconPath": "static/tabbar/meeting-active.svg"
+                "iconPath": "static/tabbar/meeting.png",
+                "selectedIconPath": "static/tabbar/meeting-active.png"
             },
             {
                 "pagePath": "pages/compare/compare",
                 "text": "对比",
-                "iconPath": "static/tabbar/compare.svg",
-                "selectedIconPath": "static/tabbar/compare-active.svg"
+                "iconPath": "static/tabbar/compare.png",
+                "selectedIconPath": "static/tabbar/compare-active.png"
             },
             {
                 "pagePath": "pages/family/family",
                 "text": "家庭",
-                "iconPath": "static/tabbar/family.svg",
-                "selectedIconPath": "static/tabbar/family-active.svg"
+                "iconPath": "static/tabbar/family.png",
+                "selectedIconPath": "static/tabbar/family-active.png"
             }
         ]
     }

@@ -15,7 +15,6 @@ onHide(() => {
 </script>
 
 <style lang="scss">
-@import './uni.scss';
 @import './styles/utilities.css';
 
 view,
