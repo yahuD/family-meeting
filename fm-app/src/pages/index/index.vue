@@ -18,7 +18,7 @@
             </view>
             
             <view class="grid grid-cols-4 gap-3 mx-4 mt-4">
-                <view class="flex flex-col items-center" @click="navigateTo('add-meeting')">
+                <view class="flex flex-col items-center" @click="navigateTo('record-meeting')">
                     <view class="w-28 h-28 bg-purple-100 rounded-xl flex items-center justify-center mb-2">
                         <text class="text-purple-600 text-xl">➕</text>
                     </view>
@@ -131,7 +131,7 @@ import { api } from '@/api/index.js'
 const navigateTo = (page) => {
     const pageMap = {
         'profile': '/pages/profile/profile',
-        'add-meeting': '/pages/add-meeting/add-meeting',
+        'record-meeting': '/pages/record-meeting/record-meeting',
         'theme': '/pages/theme/theme',
         'meeting': '/pages/meeting/meeting',
         'compare': '/pages/compare/compare',

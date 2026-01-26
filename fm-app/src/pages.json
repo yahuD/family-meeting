@@ -43,12 +43,6 @@
             }
         },
         {
-            "path": "pages/add-member/add-member",
-            "style": {
-                "navigationBarTitleText": "添加成员"
-            }
-        },
-        {
             "path": "pages/record-meeting/record-meeting",
             "style": {
                 "navigationBarTitleText": "会议进行中"

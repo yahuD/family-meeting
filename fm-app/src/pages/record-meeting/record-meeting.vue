@@ -1,227 +1,441 @@
 <template>
     <view class="container">
         <view class="content-area">
-            <view class="meeting-header mx-4 mt-4 p-5 rounded-2xl">
-                <view class="flex items-center justify-between mb-3">
-                    <text class="text-white/80 text-sm">第12次家庭会议</text>
-                    <view class="flex items-center gap-2">
-                        <view class="w-2 h-2 bg-red-500 rounded-full" :class="{ 'animate-pulse': isRecording }"></view>
-                        <text class="text-white/80 text-sm">{{ isRecording ? '录制中' : '未开始' }}</text>
-                    </view>
+            <view v-if="currentStep === 'members'" class="step-container">
+                <view class="step-header">
+                    <text class="step-icon">👨‍👩‍👧‍👦</text>
+                    <text class="step-title">选择与会人员</text>
+                    <text class="step-subtitle">本次会议有哪些家庭成员参加？</text>
                 </view>
-                <text class="text-lg font-bold block">关于如何培养良好学习习惯的讨论</text>
-                <view class="flex items-center gap-4 mt-3">
-                    <text class="text-white/80 text-sm"><text class="mr-1">👥</text>4人参与</text>
-                </view>
-            </view>
-
-            <view @click="toggleTimerSize" class="timer-container mx-4" :class="{ 'timer-small': isTimerSmall }">
-                <view class="timer-wrapper">
-                    <text class="timer-label" v-if="!isTimerSmall">会议时长</text>
-                    <text class="timer-display" :class="{ 'timer-small-text': isTimerSmall }">{{ formattedTime }}</text>
-                    <text class="timer-hint" v-if="!isTimerSmall">点击缩小 / 再次点击放大</text>
-                </view>
-            </view>
-
-            <view v-if="!isRecording" class="card mt-4">
-                <view class="flex flex-col items-center py-8">
-                    <view class="w-32 h-32 bg-purple-100 rounded-full flex items-center justify-center mb-4">
-                        <text class="text-5xl">🎙️</text>
-                    </view>
-                    <text class="text-gray-800 font-medium mb-2">准备开始会议</text>
-                    <text class="text-sm text-gray-400 text-center mb-6 px-8">点击下方按钮开始录制，会议将自动记录语音内容</text>
-                    <button class="btn btn-primary w-2/3" @click="startRecording">
-                        <text>🎬 开始录制</text>
-                    </button>
-                </view>
-            </view>
-
-            <view v-else class="card mt-4">
-                <view class="flex items-center justify-between mb-3">
-                    <text class="font-semibold text-gray-800">
-                        <text class="mr-2 text-purple-500">📝</text>实时转写
-                    </text>
-                    <text class="text-xs text-gray-400">点击文本可编辑</text>
-                </view>
-                <view class="transcript-container">
-                    <view 
-                        v-for="(item, index) in transcriptList" 
-                        :key="index"
-                        class="transcript-item"
-                    >
-                        <view class="flex items-start gap-2">
-                            <view class="speaker-avatar" :style="{ background: item.color }">
-                                {{ item.speaker }}
+                
+                <view class="members-card">
+                    <text class="card-hint">点击选择与会人员</text>
+                    <view class="members-grid">
+                        <view 
+                            v-for="member in allFamilyMembers" 
+                            :key="member.id"
+                            class="member-item"
+                            :class="{ 'member-active': selectedMembers.includes(member.id) }"
+                            @click="toggleMember(member.id)"
+                        >
+                            <view class="member-avatar-lg" :style="{ background: member.color }">
+                                <text>{{ member.name.charAt(0) }}</text>
                             </view>
-                            <view class="flex-1">
-                                <view class="flex items-center gap-2 mb-1">
-                                    <text class="text-xs font-medium text-gray-700">{{ item.name }}</text>
-                                    <text class="text-xs text-gray-400">{{ item.time }}</text>
-                                </view>
-                                <textarea 
-                                    class="transcript-text" 
-                                    :value="item.content"
-                                    @input="(e) => updateTranscript(index, e.detail.value)"
-                                    :rows="item.content.length > 30 ? 2 : 1"
-                                ></textarea>
-                            </view>
-                        </view>
-                    </view>
-                    <view class="transcript-item" v-if="isListening">
-                        <view class="flex items-start gap-2">
-                            <view class="speaker-avatar bg-green-500">
-                                🎤
-                            </view>
-                            <view class="flex-1">
-                                <view class="flex items-center gap-2 mb-1">
-                                    <text class="text-xs font-medium text-gray-700">正在识别</text>
-                                    <view class="flex gap-1">
-                                        <view class="w-1 h-3 bg-green-500 rounded animate-pulse"></view>
-                                        <view class="w-1 h-3 bg-green-500 rounded animate-pulse" style="animation-delay: 0.1s"></view>
-                                        <view class="w-1 h-3 bg-green-500 rounded animate-pulse" style="animation-delay: 0.2s"></view>
-                                    </view>
-                                </view>
-                                <text class="text-sm text-gray-600">{{ listeningText }}</text>
-                            </view>
+                            <text class="member-name">{{ member.name }}</text>
+                            <text v-if="selectedMembers.includes(member.id)" class="member-check">✓</text>
                         </view>
                     </view>
                 </view>
-            </view>
-
-            <view v-if="isRecording" class="card mt-4">
-                <view class="flex items-center justify-between mb-3">
-                    <text class="font-semibold text-gray-800">
-                        <text class="mr-2 text-green-500">✅</text>快速决策
-                    </text>
-                    <text class="text-xs text-purple-600" @click="addResolution">+ 添加决议</text>
+                
+                <view class="start-btn" @click="goToCreateMeeting" :class="{ 'btn-disabled': selectedMembers.length === 0 }">
+                    <text class="btn-text">下一步 →</text>
                 </view>
-                <view class="space-y-3">
-                    <view 
-                        v-for="(item, index) in resolutions" 
-                        :key="index"
-                        class="resolution-item"
-                    >
-                        <view class="flex items-center gap-2 mb-2">
-                            <view class="resolution-number">{{ index + 1 }}</view>
+            </view>
+            
+            <view v-if="currentStep === 'create'" class="step-container">
+                <view class="step-header">
+                    <text class="step-icon">📦</text>
+                    <text class="step-title">决议盒子</text>
+                    <text class="step-subtitle">捕捉每一个家庭共识</text>
+                </view>
+                
+                <view class="create-card">
+                    <view class="auto-name">
+                        <text class="label">会议名称</text>
+                        <view class="name-preview" @click="showEditNameDialog">
+                            <text class="name-icon">📅</text>
+                            <text class="name-text">{{ meetingName || autoMeetingName }}</text>
+                            <text class="edit-hint">✏️</text>
+                        </view>
+                        <text class="hint">点击名称可自定义修改</text>
+                    </view>
+                    
+                    <view class="quick-topics">
+                        <text class="label">智能议程推荐</text>
+                        <text class="hint">基于您家庭的记录，为您推荐以下议题</text>
+                        <view class="topic-list">
+                            <view 
+                                v-for="topic in recommendedTopics" 
+                                :key="topic.id"
+                                class="topic-item"
+                                :class="{ 'topic-selected': selectedTopics.includes(topic.id) }"
+                                @click="toggleTopic(topic.id)"
+                            >
+                                <text class="topic-icon">{{ topic.icon }}</text>
+                                <text class="topic-name">{{ topic.name }}</text>
+                                <text v-if="selectedTopics.includes(topic.id)" class="topic-check">✓</text>
+                            </view>
+                        </view>
+                    </view>
+                    
+                    <view class="custom-topic">
+                        <text class="label">添加自定义议题</text>
+                        <view class="input-row">
                             <input 
-                                class="resolution-input flex-1" 
+                                class="custom-input flex-1" 
                                 type="text"
-                                :value="item.content"
-                                @input="(e) => updateResolution(index, 'content', e.detail.value)"
-                                placeholder="决议内容"
+                                v-model="customTopic"
+                                placeholder="输入关键词，如：国庆出游"
+                                maxlength="20"
+                                @confirm="addCustomTopic"
                             />
-                            <view class="resolution-avatar" :style="{ background: item.assignee?.color }">
-                                {{ item.assignee?.name?.charAt(0) || '?' }}
+                            <view class="add-btn" @click="addCustomTopic">
+                                <text>＋</text>
                             </view>
                         </view>
-                        <view class="flex items-center gap-3">
-                            <view class="flex-1">
-                                <text class="text-xs text-gray-400">责任人</text>
-                                <view class="flex gap-1 mt-1">
-                                    <view 
-                                        v-for="member in familyMembers" 
-                                        :key="member.id"
-                                        class="member-chip"
-                                        :class="{ 'member-chip-active': item.assignee?.id === member.id }"
-                                        @click="setAssignee(index, member)"
-                                    >
-                                        {{ member.name.charAt(0) }}
+                        <view v-if="customTopics.length > 0" class="custom-topics-list">
+                            <view 
+                                v-for="(topic, index) in customTopics" 
+                                :key="'custom-' + index"
+                                class="custom-topic-item"
+                            >
+                                <text>{{ topic.icon }} {{ topic.name }}</text>
+                                <text class="custom-topic-remove" @click="removeCustomTopic(index)">×</text>
+                            </view>
+                        </view>
+                    </view>
+                    
+                    <view class="start-btn" @click="startMeeting">
+                        <text class="btn-text">🚀 开始会议</text>
+                    </view>
+                </view>
+            </view>
+            
+            <view v-if="currentStep === 'meeting'" class="step-container">
+                <view class="meeting-header">
+                    <view class="meeting-title-row">
+                        <text class="meeting-title">{{ meetingName }}</text>
+                        <view class="timer-wrapper" @click="toggleTimerSize">
+                            <view class="timer-display" :class="{ 'timer-small': isTimerSmall }">
+                                <text class="timer-icon">⏱️</text>
+                                <text class="timer-value">{{ formattedTime }}</text>
+                            </view>
+                        </view>
+                    </view>
+                    <scroll-view v-if="activeTopics.length > 0" scroll-x class="topics-bar">
+                        <view class="topics-container">
+                            <view 
+                                v-for="(topic, index) in activeTopics" 
+                                :key="index"
+                                class="topic-tag"
+                                :class="{ 'topic-active': currentTopicIndex === index }"
+                                @click="selectTopic(index)"
+                            >
+                                <text>{{ topic.icon }} {{ topic.name }}</text>
+                            </view>
+                        </view>
+                    </scroll-view>
+                </view>
+                
+                <view class="card-tabs">
+                    <view 
+                        class="tab-item" 
+                        :class="{ 'tab-active': activeCard === 'decision' }"
+                        @click="activeCard = 'decision'"
+                    >
+                        <text class="tab-icon">✅</text>
+                        <text class="tab-name">决议</text>
+                    </view>
+                    <view 
+                        class="tab-item" 
+                        :class="{ 'tab-active': activeCard === 'task' }"
+                        @click="activeCard = 'task'"
+                    >
+                        <text class="tab-icon">📋</text>
+                        <text class="tab-name">待办</text>
+                    </view>
+                    <view 
+                        class="tab-item" 
+                        :class="{ 'tab-active': activeCard === 'inspiration' }"
+                        @click="activeCard = 'inspiration'"
+                    >
+                        <text class="tab-icon">💡</text>
+                        <text class="tab-name">灵感</text>
+                    </view>
+                </view>
+                
+                <view v-if="activeCard === 'decision'" class="card-content">
+                    <view class="decision-card">
+                        <view class="card-header">
+                            <text class="card-title">新增决议</text>
+                        </view>
+                        
+                        <view class="form-group">
+                            <text class="group-label">事项</text>
+                            <view class="quick-phrases">
+                                <view 
+                                    v-for="phrase in quickPhrases" 
+                                    :key="phrase"
+                                    class="phrase-chip"
+                                    @click="applyPhrase(phrase)"
+                                >
+                                    {{ phrase }}
+                                </view>
+                                <input 
+                                    class="phrase-input"
+                                    type="text"
+                                    v-model="decisionContent"
+                                    placeholder="或直接输入事项..."
+                                    maxlength="30"
+                                />
+                            </view>
+                        </view>
+                        
+                        <view class="form-group">
+                            <text class="group-label">责任人</text>
+                            <view class="member-avatars">
+                                <view 
+                                    v-for="member in familyMembers" 
+                                    :key="member.id"
+                                    class="member-avatar"
+                                    :class="{ 'member-selected': selectedAssignee?.id === member.id }"
+                                    :style="{ background: member.color }"
+                                    @click="selectAssignee(member)"
+                                >
+                                    <text>{{ member.name }}</text>
+                                </view>
+                            </view>
+                        </view>
+                        
+                        <view class="form-group">
+                            <text class="group-label">截止时间</text>
+                            <view class="quick-dates">
+                                <view 
+                                    v-for="date in quickDates" 
+                                    :key="date.value"
+                                    class="date-chip"
+                                    :class="{ 'date-selected': selectedDeadline === date.value }"
+                                    @click="selectedDeadline = date.value"
+                                >
+                                    {{ date.label }}
+                                </view>
+                            </view>
+                        </view>
+                        
+                        <view class="add-decision-btn" :class="{ 'add-decision-btn-disabled': !canAddDecision }" @click="canAddDecision && addDecision()">
+                            <text>✓ 添加决议</text>
+                        </view>
+                    </view>
+                    
+                    <view class="decisions-list">
+                        <text class="list-title">本次会议决议 ({{ decisions.length }})</text>
+                        <view 
+                            v-for="(item, index) in decisions" 
+                            :key="index"
+                            class="decision-item"
+                        >
+                            <view class="decision-number">{{ index + 1 }}</view>
+                            <view class="decision-content">
+                                <text class="decision-text">{{ item.content }}</text>
+                                <view class="decision-meta">
+                                    <view class="meta-tag">
+                                        <text class="tag-icon">👤</text>
+                                        <text>{{ item.assignee?.name || '待分配' }}</text>
+                                    </view>
+                                    <view class="meta-tag">
+                                        <text class="tag-icon">📅</text>
+                                        <text>{{ item.deadline || '无截止' }}</text>
                                     </view>
                                 </view>
                             </view>
-                            <view class="w-1/3">
-                                <text class="text-xs text-gray-400">截止时间</text>
-                                <picker mode="date" :value="item.deadline" @change="(e) => setDeadline(index, e.detail.value)">
-                                    <view class="deadline-picker">
-                                        <text :class="item.deadline ? 'text-gray-800' : 'text-gray-400'">
-                                            {{ item.deadline || '选择日期' }}
-                                        </text>
-                                        <text class="text-gray-400">📅</text>
+                            <view class="decision-delete" @click="removeDecision(index)">×</view>
+                        </view>
+                    </view>
+                </view>
+                
+                <view v-if="activeCard === 'task'" class="card-content">
+                    <view class="task-intro">
+                        <text class="intro-icon">📋</text>
+                        <text class="intro-text">决议自动生成待办</text>
+                    </view>
+                    <view class="task-list">
+                        <view 
+                            v-for="(task, index) in autoTasks" 
+                            :key="index"
+                            class="task-item"
+                        >
+                            <view 
+                                class="task-checkbox"
+                                :class="{ 'task-checked': task.claimed }"
+                                @click="toggleTaskClaim(task)"
+                            >
+                                <text v-if="task.claimed">✓</text>
+                            </view>
+                            <view class="task-content">
+                                <text class="task-text" :class="{ 'task-done': task.claimed }">{{ task.content }}</text>
+                                <view class="task-meta">
+                                    <view class="task-assignee" :style="{ background: task.assignee?.color }">
+                                        {{ task.assignee?.name?.charAt(0) || '?' }}
                                     </view>
-                                </picker>
+                                    <text class="task-deadline">{{ task.deadline }}</text>
+                                </view>
+                            </view>
+                        </view>
+                        <view v-if="autoTasks.length === 0" class="empty-tasks">
+                            <text class="empty-text">暂无待办决议</text>
+                            <text class="empty-hint">请先添加决议，将自动生成待办</text>
+                        </view>
+                    </view>
+                </view>
+                
+                <view v-if="activeCard === 'inspiration'" class="card-content">
+                    <view class="inspiration-intro">
+                        <text class="intro-icon">💡</text>
+                        <text class="intro-text">记录灵感，不转写仅回顾</text>
+                    </view>
+                    
+                    <view class="inspiration-options">
+                        <view class="inspiration-card" @click="takePhoto">
+                            <view class="inspiration-icon bg-blue-100">
+                                <text>📷</text>
+                            </view>
+                            <text class="inspiration-name">拍照</text>
+                            <text class="inspiration-hint">白板/笔记照片</text>
+                        </view>
+                        <view class="inspiration-card" @click="recordVoice">
+                            <view class="inspiration-icon bg-purple-100">
+                                <text>🎙️</text>
+                            </view>
+                            <text class="inspiration-name">录音</text>
+                            <text class="inspiration-hint">30秒核心观点</text>
+                        </view>
+                    </view>
+                    
+                    <view v-if="inspirations.length > 0" class="inspirations-list">
+                        <text class="list-title">本次灵感 ({{ inspirations.length }})</text>
+                        <view 
+                            v-for="(item, index) in inspirations" 
+                            :key="index"
+                            class="inspiration-item"
+                        >
+                            <view class="inspiration-type">
+                                <text>{{ item.type === 'photo' ? '📷' : '🎙️' }}</text>
+                            </view>
+                            <view class="inspiration-preview">
+                                <text v-if="item.type === 'photo'" class="preview-text">照片已保存</text>
+                                <text v-else class="preview-text">{{ item.duration }}s 录音</text>
+                            </view>
+                            <view class="inspiration-delete" @click="removeInspiration(index)">×</view>
+                        </view>
+                    </view>
+                </view>
+                
+                <view class="end-meeting-btn" @click="showEndConfirm = true">
+                    <text>🛑 结束会议</text>
+                </view>
+            </view>
+            
+            <view v-if="currentStep === 'summary'" class="step-container">
+                <view class="summary-header">
+                    <text class="summary-icon">🎉</text>
+                    <text class="summary-title">会议完成！</text>
+                    <text class="summary-stats">共 {{ decisions.length }} 项决议，{{ autoTasks.length }} 项待办</text>
+                </view>
+                
+                <view class="summary-card">
+                    <view class="summary-section">
+                        <view class="section-header">
+                            <text class="section-icon">📋</text>
+                            <text class="section-title">议题</text>
+                        </view>
+                        <view class="summary-topics">
+                            <view 
+                                v-for="(topic, index) in activeTopics" 
+                                :key="index"
+                                class="summary-topic"
+                            >
+                                <text>{{ topic.icon }} {{ topic.name }}</text>
+                            </view>
+                        </view>
+                    </view>
+                    
+                    <view class="summary-section">
+                        <view class="section-header">
+                            <text class="section-icon">✅</text>
+                            <text class="section-title">决议 ({{ decisions.length }})</text>
+                        </view>
+                        <view class="summary-decisions">
+                            <view 
+                                v-for="(item, index) in decisions" 
+                                :key="index"
+                                class="summary-decision"
+                            >
+                                <view class="decision-badge">{{ index + 1 }}</view>
+                                <view class="decision-info">
+                                    <text class="decision-text">{{ item.content }}</text>
+                                    <view class="decision-tags">
+                                        <view class="tag" :style="{ background: item.assignee?.color }">
+                                            {{ item.assignee?.name || '待分配' }}
+                                        </view>
+                                        <view class="tag tag-gray">{{ item.deadline || '无截止' }}</view>
+                                    </view>
+                                </view>
+                            </view>
+                        </view>
+                    </view>
+                    
+                    <view class="summary-section" v-if="inspirations.length > 0">
+                        <view class="section-header">
+                            <text class="section-icon">💡</text>
+                            <text class="section-title">灵感 ({{ inspirations.length }})</text>
+                        </view>
+                        <view class="summary-inspirations">
+                            <view 
+                                v-for="(item, index) in inspirations" 
+                                :key="index"
+                                class="summary-inspiration"
+                            >
+                                <text>{{ item.type === 'photo' ? '📷' : '🎙️' }} {{ item.type === 'photo' ? '照片' : item.duration + 's录音' }}</text>
                             </view>
                         </view>
                     </view>
                 </view>
-            </view>
-
-            <view v-if="isRecording" class="mt-4 mb-4 mx-4">
-                <button class="btn btn-danger w-full" @click="endMeeting">
-                    <text>🛑 结束会议</text>
-                </button>
+                
+                <view class="summary-actions">
+                    <view class="action-btn secondary" @click="discardMeeting">
+                        <text>丢弃</text>
+                    </view>
+                    <view class="action-btn primary" @click="saveMeeting">
+                        <text>💾 保存到家庭档案</text>
+                    </view>
+                </view>
             </view>
         </view>
-
-        <view v-if="showSummary" class="summary-modal">
-            <view class="summary-content">
-                <view class="summary-header">
-                    <text class="text-xl font-bold">会议纪要</text>
-                    <text class="text-gray-400 text-sm mt-1">共 {{ resolutions.length }} 项待办</text>
+        
+        <view v-if="showEndConfirm" class="modal-mask" @click="showEndConfirm = false">
+            <view class="modal-content" @click.stop>
+                <view class="modal-icon">🤔</view>
+                <text class="modal-title">确定结束会议？</text>
+                <text class="modal-text">将生成会议纪要，可编辑后保存</text>
+                <view class="modal-actions">
+                    <view class="modal-btn secondary" @click="showEndConfirm = false">
+                        <text>继续开会</text>
+                    </view>
+                    <view class="modal-btn primary" @click="endMeeting">
+                        <text>结束</text>
+                    </view>
                 </view>
-                
-                <scroll-view scroll-y class="summary-body">
-                    <view class="summary-section">
-                        <view class="section-title">
-                            <text class="mr-2">📋</text>
-                            <text>议题</text>
-                        </view>
-                        <view class="section-content">
-                            <textarea 
-                                class="edit-textarea" 
-                                :value="summary.topic"
-                                @input="(e) => summary.topic = e.detail.value"
-                                rows="2"
-                            ></textarea>
-                        </view>
+            </view>
+        </view>
+        
+        <view v-if="showNameDialog" class="modal-mask" @click="showNameDialog = false">
+            <view class="modal-content dialog-small" @click.stop>
+                <text class="dialog-title">修改会议名称</text>
+                <input 
+                    class="dialog-input"
+                    type="text"
+                    v-model="editingName"
+                    placeholder="输入会议名称"
+                    maxlength="30"
+                    :focus="showNameDialog"
+                />
+                <view class="dialog-actions">
+                    <view class="dialog-btn secondary" @click="showNameDialog = false">
+                        <text>取消</text>
                     </view>
-                    
-                    <view class="summary-section">
-                        <view class="section-title">
-                            <text class="mr-2">💬</text>
-                            <text>讨论内容</text>
-                        </view>
-                        <view class="section-content">
-                            <textarea 
-                                class="edit-textarea" 
-                                :value="summary.discussion"
-                                @input="(e) => summary.discussion = e.detail.value"
-                                rows="4"
-                            ></textarea>
-                        </view>
+                    <view class="dialog-btn primary" @click="confirmEditName">
+                        <text>确定</text>
                     </view>
-                    
-                    <view class="summary-section">
-                        <view class="section-title">
-                            <text class="mr-2">✅</text>
-                            <text>决议事项 ({{ resolutions.length }})</text>
-                        </view>
-                        <view class="resolution-list">
-                            <view v-for="(item, index) in resolutions" :key="index" class="resolution-card">
-                                <view class="flex items-center gap-2 mb-2">
-                                    <view class="res-number">{{ index + 1 }}</view>
-                                    <textarea 
-                                        class="res-content flex-1" 
-                                        :value="item.content"
-                                        @input="(e) => updateResolution(index, 'content', e.detail.value)"
-                                        rows="2"
-                                    ></textarea>
-                                </view>
-                                <view class="flex items-center gap-3 text-xs text-gray-400">
-                                    <text>👤 {{ item.assignee?.name || '待分配' }}</text>
-                                    <text>📅 {{ item.deadline || '无截止日期' }}</text>
-                                </view>
-                            </view>
-                        </view>
-                    </view>
-                </scroll-view>
-                
-                <view class="summary-footer">
-                    <button class="btn btn-secondary flex-1" @click="discardSummary">
-                        <text>丢弃</text>
-                    </button>
-                    <button class="btn btn-primary flex-2" @click="saveSummary">
-                        <text>保存到家庭档案</text>
-                    </button>
                 </view>
             </view>
         </view>
@@ -231,39 +445,80 @@
 <script setup>
 import { ref, computed, onUnmounted } from 'vue'
 
-const isRecording = ref(false)
-const isListening = ref(false)
+const currentStep = ref('members')
+const showEndConfirm = ref(false)
+const showNameDialog = ref(false)
+const editingName = ref('')
+
 const isTimerSmall = ref(false)
 const startTime = ref(null)
 const elapsedSeconds = ref(0)
 const timerInterval = ref(null)
-const listeningText = ref('')
 
-const transcriptList = ref([
-    { speaker: '爸', name: '张爸爸', color: '#667eea', time: '20:00', content: '今天我们主要讨论一下孩子们的学习习惯问题。' },
-    { speaker: '妈', name: '李妈妈', color: '#4caf50', time: '20:01', content: '是的，小明最近作业总是粗心大意，需要重视起来。' },
-    { speaker: '明', name: '张小明', color: '#2196f3', time: '20:02', content: '我知道了，我会注意检查的。' },
-    { speaker: '爸', name: '张爸爸', color: '#667eea', time: '20:03', content: '我们一起来制定一个具体的改进计划吧。' }
-])
+const activeCard = ref('decision')
+const currentTopicIndex = ref(0)
 
-const resolutions = ref([
-    { content: '每天完成作业后检查一遍', assignee: { id: 3, name: '张小明', color: '#2196f3' }, deadline: '2025-01-25' },
-    { content: '周末增加1小时阅读时间', assignee: { id: 3, name: '张小明', color: '#2196f3' }, deadline: '' },
-    { content: '电子产品使用不超过1小时/天', assignee: null, deadline: '' }
-])
+const meetingName = ref('')
+const customTopic = ref('')
+const selectedTopics = ref([])
+const selectedMembers = ref([])
 
-const familyMembers = [
-    { id: 1, name: '张爸爸', color: '#667eea' },
-    { id: 2, name: '李妈妈', color: '#4caf50' },
-    { id: 3, name: '张小明', color: '#2196f3' },
-    { id: 4, name: '张小宝', color: '#ffc107' }
+const selectedAssignee = ref(null)
+const selectedDeadline = ref('')
+const decisionContent = ref('')
+
+const decisions = ref([])
+const autoTasks = ref([])
+const inspirations = ref([])
+const customTopics = ref([])
+
+const allFamilyMembers = [
+    { id: 1, name: '爸爸', color: '#667eea' },
+    { id: 2, name: '妈妈', color: '#ec4899' },
+    { id: 3, name: '小明', color: '#22c55e' },
+    { id: 4, name: '小红', color: '#f59e0b' }
 ]
 
-const showSummary = ref(false)
-const summary = ref({
-    topic: '关于如何培养良好学习习惯的讨论',
-    discussion: '本次家庭会议围绕孩子们的学习习惯培养展开讨论。大家都认同良好的学习习惯对未来的重要性。经过讨论，确定了以下几项具体措施...',
-    resolutions: []
+const familyMembers = computed(() => {
+    return allFamilyMembers.filter(m => selectedMembers.value.includes(m.id))
+})
+
+const recommendedTopics = [
+    { id: 1, name: '零花钱管理', icon: '💰' },
+    { id: 2, name: '屏幕时间规则', icon: '📱' },
+    { id: 3, name: '周末活动', icon: '🎉' },
+    { id: 4, name: '学习习惯', icon: '📚' },
+    { id: 5, name: '家务分工', icon: '🧹' }
+]
+
+const quickPhrases = ['购买', '制定', '安排', '减少', '增加', '整理']
+
+const quickDates = [
+    { value: '今天', label: '今天' },
+    { value: '明天', label: '明天' },
+    { value: '本周末', label: '本周末' },
+    { value: '下周', label: '下周' },
+    { value: '下月5号', label: '下月5号' },
+    { value: '待定', label: '待定' }
+]
+
+const activeTopics = computed(() => {
+    const topics = []
+    selectedTopics.value.forEach(id => {
+        const topic = recommendedTopics.find(t => t.id === id)
+        if (topic) topics.push(topic)
+    })
+    customTopics.value.forEach(topic => {
+        topics.push(topic)
+    })
+    return topics
+})
+
+const autoMeetingName = computed(() => {
+    const now = new Date()
+    const week = Math.ceil(now.getDate() / 7)
+    const month = now.getMonth() + 1
+    return `${now.getFullYear()}年${month}月第${week}周家庭会议`
 })
 
 const formattedTime = computed(() => {
@@ -273,8 +528,159 @@ const formattedTime = computed(() => {
     return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
 })
 
-function toggleTimerSize() {
-    isTimerSmall.value = !isTimerSmall.value
+const canAddDecision = computed(() => {
+    return decisionContent.value.trim().length > 0 && selectedAssignee.value !== null
+})
+
+function toggleMember(id) {
+    const index = selectedMembers.value.indexOf(id)
+    if (index > -1) {
+        selectedMembers.value.splice(index, 1)
+    } else {
+        selectedMembers.value.push(id)
+    }
+}
+
+function goToCreateMeeting() {
+    if (selectedMembers.value.length === 0) {
+        uni.showToast({ title: '请选择与会人员', icon: 'none' })
+        return
+    }
+    currentStep.value = 'create'
+}
+
+function showEditNameDialog() {
+    editingName.value = meetingName.value || autoMeetingName.value
+    showNameDialog.value = true
+}
+
+function confirmEditName() {
+    if (editingName.value.trim()) {
+        meetingName.value = editingName.value.trim()
+    }
+    showNameDialog.value = false
+}
+
+function toggleTopic(id) {
+    const index = selectedTopics.value.indexOf(id)
+    if (index > -1) {
+        selectedTopics.value.splice(index, 1)
+    } else {
+        if (selectedTopics.value.length >= 3) {
+            uni.showToast({ title: '最多选择3个议题', icon: 'none' })
+            return
+        }
+        selectedTopics.value.push(id)
+    }
+}
+
+function addCustomTopic() {
+    const text = customTopic.value.trim()
+    if (!text) return
+    
+    customTopics.value.push({
+        id: Date.now(),
+        name: text,
+        icon: '📌'
+    })
+    customTopic.value = ''
+}
+
+function removeCustomTopic(index) {
+    customTopics.value.splice(index, 1)
+}
+
+function selectTopic(index) {
+    currentTopicIndex.value = index
+}
+
+function applyPhrase(phrase) {
+    decisionContent.value = phrase
+}
+
+function addDecision() {
+    if (!decisionContent.value.trim()) {
+        uni.showToast({ title: '请输入事项', icon: 'none' })
+        return
+    }
+    
+    if (!selectedAssignee.value) {
+        uni.showToast({ title: '请选择责任人', icon: 'none' })
+        return
+    }
+    
+    const decision = {
+        content: decisionContent.value.trim(),
+        assignee: selectedAssignee.value,
+        deadline: selectedDeadline.value || '待定'
+    }
+    
+    decisions.value.push(decision)
+    
+    autoTasks.value.push({
+        content: decisionContent.value.trim(),
+        assignee: selectedAssignee.value,
+        deadline: selectedDeadline.value || '待定',
+        claimed: false
+    })
+    
+    selectedAssignee.value = null
+    selectedDeadline.value = ''
+    decisionContent.value = ''
+    
+    uni.showToast({ title: '已添加决议', icon: 'success' })
+}
+
+function removeDecision(index) {
+    const removed = decisions.value.splice(index, 1)[0]
+    const taskIndex = autoTasks.value.findIndex(t => t.content === removed.content && t.assignee?.id === removed.assignee?.id)
+    if (taskIndex > -1) {
+        autoTasks.value.splice(taskIndex, 1)
+    }
+}
+
+function toggleTaskClaim(task) {
+    task.claimed = !task.claimed
+}
+
+function selectAssignee(member) {
+    if (selectedAssignee.value?.id === member.id) {
+        selectedAssignee.value = null
+    } else {
+        selectedAssignee.value = member
+    }
+}
+
+function takePhoto() {
+    uni.chooseImage({
+        count: 1,
+        success: (res) => {
+            inspirations.value.push({
+                type: 'photo',
+                url: res.tempFilePaths[0],
+                timestamp: Date.now()
+            })
+            uni.showToast({ title: '照片已保存', icon: 'success' })
+        }
+    })
+}
+
+function recordVoice() {
+    uni.showModal({
+        title: '录音功能',
+        content: '请使用系统录音功能录制最多30秒语音',
+        showCancel: false
+    })
+    
+    inspirations.value.push({
+        type: 'voice',
+        duration: 30,
+        timestamp: Date.now()
+    })
+}
+
+function removeInspiration(index) {
+    inspirations.value.splice(index, 1)
 }
 
 function startTimer() {
@@ -291,82 +697,45 @@ function stopTimer() {
     }
 }
 
-async function startRecording() {
-    isRecording.value = true
-    isListening.value = true
+function toggleTimerSize() {
+    isTimerSmall.value = !isTimerSmall.value
+}
+
+function startMeeting() {
+    meetingName.value = autoMeetingName.value
+    currentStep.value = 'meeting'
     startTimer()
-    
-    simulateSpeechRecognition()
-}
-
-function simulateSpeechRecognition() {
-    const phrases = [
-        '关于这个议题，我的看法是...',
-        '我同意这个观点',
-        '我们可以这样安排...',
-        '这个任务我来负责'
-    ]
-    
-    let index = 0
-    const interval = setInterval(() => {
-        if (!isListening.value || index >= phrases.length) {
-            clearInterval(interval)
-            return
-        }
-        listeningText.value = phrases[index]
-        index++
-    }, 3000)
-}
-
-function stopListening() {
-    isListening.value = false
-}
-
-function updateTranscript(index, value) {
-    transcriptList.value[index].content = value
-}
-
-function addResolution() {
-    resolutions.value.push({
-        content: '',
-        assignee: null,
-        deadline: ''
-    })
-}
-
-function updateResolution(index, field, value) {
-    resolutions.value[index][field] = value
-}
-
-function setAssignee(index, member) {
-    resolutions.value[index].assignee = member
-}
-
-function setDeadline(index, value) {
-    resolutions.value[index].deadline = value
 }
 
 function endMeeting() {
+    showEndConfirm.value = false
     stopTimer()
-    isRecording.value = false
-    isListening.value = false
-    showSummary.value = true
-    summary.value.resolutions = [...resolutions.value]
+    currentStep.value = 'summary'
 }
 
-function discardSummary() {
-    showSummary.value = false
-    uni.navigateBack()
-}
-
-function saveSummary() {
-    uni.showToast({
-        title: '保存成功',
-        icon: 'success'
+function discardMeeting() {
+    uni.showModal({
+        title: '确认丢弃',
+        content: '确定要丢弃本次会议记录吗？',
+        success: (res) => {
+            if (res.confirm) {
+                uni.navigateBack()
+            }
+        }
     })
+}
+
+function saveMeeting() {
+    uni.showLoading({ title: '保存中...' })
+    
     setTimeout(() => {
-        uni.switchTab({ url: '/pages/family/family' })
-    }, 1500)
+        uni.hideLoading()
+        uni.showToast({ title: '保存成功', icon: 'success' })
+        
+        setTimeout(() => {
+            uni.switchTab({ url: '/pages/family/family' })
+        }, 1500)
+    }, 1000)
 }
 
 onUnmounted(() => {
@@ -381,131 +750,970 @@ onUnmounted(() => {
 }
 
 .content-area {
+    padding: 24rpx;
     padding-bottom: 160rpx;
 }
 
-.meeting-header {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: #fff;
+.step-container {
+    max-width: 600rpx;
+    margin: 0 auto;
 }
 
-.transcript-container {
-    max-height: 500rpx;
-    overflow-y: auto;
+.step-header {
+    text-align: center;
+    margin-bottom: 48rpx;
 }
 
-.transcript-item {
-    padding: 20rpx 0;
-    border-bottom: 2rpx solid #f3f4f6;
-    
-    &:last-child {
-        border-bottom: none;
-    }
-}
-
-.speaker-avatar {
-    width: 56rpx;
-    height: 56rpx;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #fff;
-    font-size: 24rpx;
-    font-weight: bold;
-    flex-shrink: 0;
-}
-
-.transcript-text {
-    width: 100%;
-    font-size: 26rpx;
-    color: #4b5563;
-    line-height: 1.6;
-    background: transparent;
-    padding: 0;
-    resize: none;
-}
-
-.resolution-item {
-    padding: 24rpx;
-    background: #f9fafb;
-    border-radius: 16rpx;
+.step-icon {
+    font-size: 80rpx;
+    display: block;
     margin-bottom: 16rpx;
 }
 
-.resolution-number {
-    width: 40rpx;
-    height: 40rpx;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #fff;
-    font-size: 24rpx;
+.step-title {
+    font-size: 40rpx;
     font-weight: bold;
-    flex-shrink: 0;
-}
-
-.resolution-input {
-    font-size: 26rpx;
     color: #1f2937;
-    background: #fff;
-    padding: 12rpx 16rpx;
-    border-radius: 8rpx;
-    width: 100%;
-    height: 56rpx;
-    box-sizing: border-box;
-    line-height: 1.5;
+    display: block;
 }
 
-.resolution-avatar {
-    width: 48rpx;
-    height: 48rpx;
+.step-subtitle {
+    font-size: 26rpx;
+    color: #9ca3af;
+    margin-top: 8rpx;
+}
+
+.members-card {
+    background: #fff;
+    border-radius: 24rpx;
+    padding: 32rpx;
+    box-shadow: 0 4rpx 24rpx rgba(0, 0, 0, 0.08);
+}
+
+.members-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24rpx;
+    margin-top: 24rpx;
+}
+
+.member-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32rpx 16rpx;
+    background: #f9fafb;
+    border-radius: 20rpx;
+    border: 4rpx solid transparent;
+    transition: all 0.3s;
+}
+
+.member-active {
+    background: #eff6ff;
+    border-color: #3b82f6;
+}
+
+.member-avatar-lg {
+    width: 96rpx;
+    height: 96rpx;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     color: #fff;
+    font-size: 36rpx;
+    font-weight: 600;
+    margin-bottom: 12rpx;
+}
+
+.member-name {
+    font-size: 28rpx;
+    color: #374151;
+    font-weight: 500;
+}
+
+.member-check {
+    position: absolute;
+    top: 12rpx;
+    right: 12rpx;
+    width: 40rpx;
+    height: 40rpx;
+    background: #3b82f6;
+    border-radius: 50%;
+    color: #fff;
     font-size: 24rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.create-card {
+    background: #fff;
+    border-radius: 32rpx;
+    padding: 40rpx;
+    box-shadow: 0 4rpx 24rpx rgba(0, 0, 0, 0.08);
+}
+
+.auto-name {
+    margin-bottom: 40rpx;
+}
+
+.name-preview {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 24rpx 32rpx;
+    border-radius: 16rpx;
+    margin: 16rpx 0;
+}
+
+.name-icon {
+    font-size: 40rpx;
+}
+
+.name-text {
+    flex: 1;
+    font-size: 32rpx;
+    color: #fff;
+    font-weight: 600;
+}
+
+.edit-hint {
+    font-size: 28rpx;
+    opacity: 0.8;
+}
+
+.quick-topics {
+    margin-bottom: 40rpx;
+}
+
+.topic-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16rpx;
+    margin-top: 16rpx;
+}
+
+.topic-item {
+    display: flex;
+    align-items: center;
+    gap: 12rpx;
+    padding: 16rpx 20rpx;
+    background: #f3f4f6;
+    border-radius: 24rpx;
+    border: 4rpx solid transparent;
+    transition: all 0.3s;
+}
+
+.topic-selected {
+    background: #f0fdf4;
+    border-color: #22c55e;
+}
+
+.topic-icon {
+    font-size: 32rpx;
+}
+
+.topic-name {
+    font-size: 26rpx;
+    color: #374151;
+}
+
+.topic-check {
+    color: #22c55e;
     font-weight: bold;
 }
 
-.member-chip {
-    width: 40rpx;
-    height: 40rpx;
-    border-radius: 50%;
-    background: #e5e7eb;
+.custom-topic {
+    margin-bottom: 40rpx;
+}
+
+.input-row {
+    display: flex;
+    gap: 16rpx;
+    margin-top: 16rpx;
+}
+
+.custom-input {
+    background: #f9fafb;
+    border: 2rpx solid #e5e7eb;
+    border-radius: 12rpx;
+    padding: 20rpx 24rpx;
+    font-size: 28rpx;
+}
+
+.add-btn {
+    width: 80rpx;
+    height: 80rpx;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 12rpx;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 20rpx;
-    color: #6b7280;
-    cursor: pointer;
 }
 
-.member-chip-active {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+.add-btn text {
     color: #fff;
+    font-size: 40rpx;
 }
 
-.deadline-picker {
+.custom-topics-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12rpx;
+    margin-top: 16rpx;
+}
+
+.custom-topic-item {
+    display: flex;
+    align-items: center;
+    gap: 8rpx;
+    padding: 12rpx 16rpx;
+    background: #fef3c7;
+    border-radius: 16rpx;
+    font-size: 26rpx;
+    color: #92400e;
+}
+
+.custom-topic-remove {
+    color: #ef4444;
+    font-size: 28rpx;
+    font-weight: bold;
+}
+
+.start-btn {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 28rpx;
+    border-radius: 16rpx;
+    text-align: center;
+    margin-top: 32rpx;
+}
+
+.btn-disabled {
+    opacity: 0.5;
+}
+
+.btn-text {
+    color: #fff;
+    font-size: 32rpx;
+    font-weight: 600;
+}
+
+.meeting-header {
+    margin-bottom: 24rpx;
+}
+
+.meeting-title-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8rpx 12rpx;
-    background: #fff;
-    border-radius: 8rpx;
-    margin-top: 8rpx;
+    gap: 16rpx;
+    margin-bottom: 16rpx;
+}
+
+.meeting-title {
+    font-size: 32rpx;
+    font-weight: bold;
+    color: #1f2937;
+    flex: 1;
+}
+
+.timer-wrapper {
+    flex-shrink: 0;
+}
+
+.timer-display {
+    display: flex;
+    align-items: center;
+    gap: 8rpx;
+    background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+    padding: 16rpx 24rpx;
+    border-radius: 32rpx;
+    box-shadow: 0 4rpx 12rpx rgba(245, 158, 11, 0.3);
+}
+
+.timer-display.timer-small {
+    padding: 8rpx 16rpx;
+}
+
+.timer-icon {
+    font-size: 28rpx;
+}
+
+.timer-value {
+    font-size: 36rpx;
+    font-weight: 700;
+    color: #78350f;
+    font-family: 'SF Mono', Monaco, monospace;
+}
+
+.timer-display.timer-small .timer-value {
     font-size: 24rpx;
 }
 
-.btn-danger {
-    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+.topics-bar {
+    margin-top: 12rpx;
+}
+
+.topics-container {
+    display: flex;
+    gap: 12rpx;
+    padding: 8rpx 0;
+}
+
+.topic-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6rpx;
+    padding: 12rpx 20rpx;
+    background: #f3f4f6;
+    border-radius: 20rpx;
+    font-size: 26rpx;
+    color: #6b7280;
+    white-space: nowrap;
+    transition: all 0.2s;
+}
+
+.topic-active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: #fff;
 }
 
-.summary-modal {
+.card-tabs {
+    display: flex;
+    background: #fff;
+    border-radius: 16rpx;
+    padding: 8rpx;
+    margin-bottom: 24rpx;
+}
+
+.tab-item {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8rpx;
+    padding: 16rpx;
+    border-radius: 12rpx;
+    font-size: 28rpx;
+    color: #6b7280;
+}
+
+.tab-active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+}
+
+.card-content {
+    padding-bottom: 120rpx;
+}
+
+.decision-card {
+    background: #fff;
+    border-radius: 24rpx;
+    padding: 32rpx;
+    margin-bottom: 24rpx;
+}
+
+.card-header {
+    margin-bottom: 24rpx;
+}
+
+.card-title {
+    font-size: 32rpx;
+    font-weight: 600;
+    color: #1f2937;
+    display: block;
+}
+
+.card-hint {
+    font-size: 24rpx;
+    color: #9ca3af;
+    margin-top: 4rpx;
+}
+
+.form-group {
+    margin-bottom: 28rpx;
+}
+
+.group-label {
+    display: block;
+    font-size: 26rpx;
+    font-weight: 500;
+    color: #374151;
+    margin-bottom: 12rpx;
+}
+
+.quick-phrases {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12rpx;
+}
+
+.phrase-chip {
+    padding: 12rpx 20rpx;
+    background: #f3f4f6;
+    border-radius: 16rpx;
+    font-size: 26rpx;
+    color: #4b5563;
+    transition: all 0.2s;
+}
+
+.phrase-chip:active {
+    background: #e5e7eb;
+}
+
+.phrase-input {
+    width: 100%;
+    background: #f9fafb;
+    border: 2rpx solid #e5e7eb;
+    border-radius: 12rpx;
+    padding: 16rpx 20rpx;
+    font-size: 28rpx;
+    margin-top: 12rpx;
+}
+
+.member-avatars {
+    display: flex;
+    gap: 16rpx;
+}
+
+.member-avatar {
+    width: 88rpx;
+    height: 88rpx;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 24rpx;
+    font-weight: 600;
+    border: 4rpx solid transparent;
+    transition: all 0.2s;
+}
+
+.member-avatar:active {
+    transform: scale(0.95);
+}
+
+.member-selected {
+    border-color: #667eea;
+    box-shadow: 0 0 0 4rpx rgba(102, 126, 234, 0.3);
+}
+
+.quick-dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12rpx;
+}
+
+.date-chip {
+    padding: 12rpx 20rpx;
+    background: #f3f4f6;
+    border-radius: 16rpx;
+    font-size: 26rpx;
+    color: #4b5563;
+    border: 2rpx solid transparent;
+    transition: all 0.2s;
+}
+
+.date-chip:active {
+    transform: scale(0.95);
+}
+
+.date-selected {
+    background: #eff6ff;
+    border-color: #3b82f6;
+    color: #1d4ed8;
+}
+
+.add-decision-btn {
+    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+    padding: 24rpx;
+    border-radius: 16rpx;
+    text-align: center;
+    margin-top: 24rpx;
+}
+
+.add-decision-btn text {
+    color: #fff;
+    font-size: 30rpx;
+    font-weight: 600;
+}
+
+.add-decision-btn-disabled {
+    opacity: 0.5;
+}
+
+.decisions-list {
+    background: #fff;
+    border-radius: 24rpx;
+    padding: 32rpx;
+}
+
+.list-title {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #1f2937;
+    display: block;
+    margin-bottom: 20rpx;
+}
+
+.decision-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16rpx;
+    padding: 20rpx 0;
+    border-bottom: 1rpx solid #f3f4f6;
+}
+
+.decision-item:last-child {
+    border-bottom: none;
+}
+
+.decision-number {
+    width: 48rpx;
+    height: 48rpx;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 50%;
+    color: #fff;
+    font-size: 24rpx;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.decision-content {
+    flex: 1;
+}
+
+.decision-text {
+    font-size: 28rpx;
+    color: #1f2937;
+    display: block;
+    margin-bottom: 8rpx;
+}
+
+.decision-meta {
+    display: flex;
+    gap: 16rpx;
+}
+
+.meta-tag {
+    display: flex;
+    align-items: center;
+    gap: 6rpx;
+    font-size: 22rpx;
+    color: #6b7280;
+}
+
+.decision-delete {
+    width: 48rpx;
+    height: 48rpx;
+    background: #fef2f2;
+    border-radius: 50%;
+    color: #ef4444;
+    font-size: 28rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.task-intro, .inspiration-intro {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12rpx;
+    padding: 32rpx;
+    background: #fff;
+    border-radius: 24rpx;
+    margin-bottom: 24rpx;
+}
+
+.intro-icon {
+    font-size: 40rpx;
+}
+
+.intro-text {
+    font-size: 28rpx;
+    color: #6b7280;
+}
+
+.task-list {
+    background: #fff;
+    border-radius: 24rpx;
+    padding: 32rpx;
+}
+
+.task-item {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+    padding: 20rpx 0;
+    border-bottom: 1rpx solid #f3f4f6;
+}
+
+.task-item:last-child {
+    border-bottom: none;
+}
+
+.task-checkbox {
+    width: 44rpx;
+    height: 44rpx;
+    border: 3rpx solid #d1d5db;
+    border-radius: 12rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+}
+
+.task-checkbox:active {
+    transform: scale(0.9);
+}
+
+.task-checked {
+    background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+    border-color: #22c55e;
+}
+
+.task-checked text {
+    color: #fff;
+    font-size: 24rpx;
+}
+
+.task-content {
+    flex: 1;
+}
+
+.task-text {
+    font-size: 28rpx;
+    color: #1f2937;
+    display: block;
+    margin-bottom: 8rpx;
+}
+
+.task-text.task-done {
+    color: #9ca3af;
+    text-decoration: line-through;
+}
+
+.task-meta {
+    display: flex;
+    align-items: center;
+    gap: 12rpx;
+}
+
+.task-assignee {
+    width: 32rpx;
+    height: 32rpx;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 20rpx;
+    font-weight: 600;
+}
+
+.task-deadline {
+    font-size: 22rpx;
+    color: #6b7280;
+}
+
+.empty-tasks {
+    text-align: center;
+    padding: 48rpx 0;
+}
+
+.empty-text {
+    font-size: 28rpx;
+    color: #6b7280;
+    display: block;
+    margin-bottom: 8rpx;
+}
+
+.empty-hint {
+    font-size: 24rpx;
+    color: #9ca3af;
+}
+
+.inspiration-options {
+    display: flex;
+    gap: 24rpx;
+    margin-bottom: 24rpx;
+}
+
+.inspiration-card {
+    flex: 1;
+    background: #fff;
+    border-radius: 24rpx;
+    padding: 32rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12rpx;
+    transition: all 0.2s;
+}
+
+.inspiration-card:active {
+    transform: scale(0.98);
+}
+
+.inspiration-icon {
+    width: 96rpx;
+    height: 96rpx;
+    border-radius: 24rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48rpx;
+}
+
+.inspiration-name {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.inspiration-hint {
+    font-size: 22rpx;
+    color: #9ca3af;
+}
+
+.inspirations-list {
+    background: #fff;
+    border-radius: 24rpx;
+    padding: 32rpx;
+}
+
+.inspiration-item {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+    padding: 20rpx 0;
+    border-bottom: 1rpx solid #f3f4f6;
+}
+
+.inspiration-item:last-child {
+    border-bottom: none;
+}
+
+.inspiration-type {
+    width: 56rpx;
+    height: 56rpx;
+    background: #f3f4f6;
+    border-radius: 16rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28rpx;
+}
+
+.inspiration-preview {
+    flex: 1;
+}
+
+.preview-text {
+    font-size: 28rpx;
+    color: #1f2937;
+}
+
+.inspiration-delete {
+    width: 48rpx;
+    height: 48rpx;
+    background: #fef2f2;
+    border-radius: 50%;
+    color: #ef4444;
+    font-size: 28rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.end-meeting-btn {
+    position: fixed;
+    bottom: 32rpx;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    padding: 24rpx 64rpx;
+    border-radius: 48rpx;
+    box-shadow: 0 8rpx 24rpx rgba(239, 68, 68, 0.4);
+}
+
+.end-meeting-btn text {
+    color: #fff;
+    font-size: 30rpx;
+    font-weight: 600;
+}
+
+.summary-header {
+    text-align: center;
+    margin-bottom: 32rpx;
+}
+
+.summary-icon {
+    font-size: 80rpx;
+    display: block;
+    margin-bottom: 16rpx;
+}
+
+.summary-title {
+    font-size: 40rpx;
+    font-weight: bold;
+    color: #1f2937;
+    display: block;
+}
+
+.summary-stats {
+    font-size: 26rpx;
+    color: #6b7280;
+    margin-top: 8rpx;
+}
+
+.summary-card {
+    background: #fff;
+    border-radius: 24rpx;
+    padding: 32rpx;
+    margin-bottom: 32rpx;
+}
+
+.summary-section {
+    margin-bottom: 32rpx;
+}
+
+.summary-section:last-child {
+    margin-bottom: 0;
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    gap: 12rpx;
+    margin-bottom: 16rpx;
+}
+
+.section-icon {
+    font-size: 32rpx;
+}
+
+.section-title {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.summary-topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12rpx;
+}
+
+.summary-topic {
+    padding: 12rpx 20rpx;
+    background: #f3f4f6;
+    border-radius: 16rpx;
+    font-size: 26rpx;
+    color: #4b5563;
+}
+
+.summary-decisions {
+    display: flex;
+    flex-direction: column;
+    gap: 16rpx;
+}
+
+.summary-decision {
+    display: flex;
+    align-items: flex-start;
+    gap: 16rpx;
+    padding: 20rpx;
+    background: #f9fafb;
+    border-radius: 16rpx;
+}
+
+.decision-badge {
+    width: 40rpx;
+    height: 40rpx;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 50%;
+    color: #fff;
+    font-size: 22rpx;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.decision-info {
+    flex: 1;
+}
+
+.decision-tags {
+    display: flex;
+    gap: 12rpx;
+    margin-top: 8rpx;
+}
+
+.tag {
+    padding: 6rpx 12rpx;
+    border-radius: 8rpx;
+    font-size: 20rpx;
+    color: #fff;
+}
+
+.tag-gray {
+    background: #f3f4f6;
+    color: #6b7280;
+}
+
+.summary-inspirations {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12rpx;
+}
+
+.summary-inspiration {
+    padding: 12rpx 16rpx;
+    background: #fef3c7;
+    border-radius: 12rpx;
+    font-size: 24rpx;
+    color: #92400e;
+}
+
+.summary-actions {
+    display: flex;
+    gap: 24rpx;
+}
+
+.action-btn {
+    flex: 1;
+    padding: 28rpx;
+    border-radius: 16rpx;
+    text-align: center;
+    font-size: 30rpx;
+    font-weight: 600;
+}
+
+.action-btn.secondary {
+    background: #f3f4f6;
+    color: #6b7280;
+}
+
+.action-btn.primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+}
+
+.modal-mask {
     position: fixed;
     top: 0;
     left: 0;
@@ -513,72 +1721,369 @@ onUnmounted(() => {
     bottom: 0;
     background: rgba(0, 0, 0, 0.5);
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: center;
     z-index: 1000;
 }
 
-.summary-content {
-    width: 100%;
-    max-height: 90vh;
+.modal-content {
     background: #fff;
-    border-radius: 32rpx 32rpx 0 0;
+    border-radius: 32rpx;
+    padding: 48rpx;
+    width: 560rpx;
+    max-width: 80vw;
+    text-align: center;
+}
+
+.modal-content.dialog-small {
     padding: 32rpx;
-    padding-bottom: calc(32rpx + env(safe-area-inset-bottom));
+}
+
+.modal-icon {
+    font-size: 80rpx;
+    display: block;
+    margin-bottom: 16rpx;
+}
+
+.modal-title {
+    font-size: 34rpx;
+    font-weight: bold;
+    color: #1f2937;
+    display: block;
+    margin-bottom: 8rpx;
+}
+
+.modal-text {
+    font-size: 26rpx;
+    color: #6b7280;
+    margin-bottom: 32rpx;
+}
+
+.dialog-title {
+    font-size: 32rpx;
+    font-weight: 600;
+    color: #1f2937;
+    display: block;
+    margin-bottom: 24rpx;
+}
+
+.dialog-input {
+    background: #f9fafb;
+    border: 2rpx solid #e5e7eb;
+    border-radius: 12rpx;
+    padding: 20rpx 24rpx;
+    font-size: 28rpx;
+    text-align: left;
+    margin-bottom: 24rpx;
+}
+
+.modal-actions, .dialog-actions {
+    display: flex;
+    gap: 16rpx;
+}
+
+.modal-btn, .dialog-btn {
+    flex: 1;
+    padding: 24rpx;
+    border-radius: 16rpx;
+    text-align: center;
+    font-size: 28rpx;
+    font-weight: 600;
+}
+
+.modal-btn.secondary, .dialog-btn.secondary {
+    background: #f3f4f6;
+    color: #6b7280;
+}
+
+.modal-btn.primary, .dialog-btn.primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+}
+
+.deadline-chip {
+    padding: 12rpx 20rpx;
+    background: #f3f4f6;
+    border-radius: 16rpx;
+    font-size: 26rpx;
+    color: #4b5563;
+}
+
+.deadline-selected {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+}
+
+.task-intro, .inspiration-intro {
+    display: flex;
+    align-items: center;
+    gap: 12rpx;
+    background: #fff;
+    padding: 24rpx;
+    border-radius: 16rpx;
+    margin-bottom: 24rpx;
+}
+
+.intro-icon {
+    font-size: 40rpx;
+}
+
+.intro-text {
+    font-size: 28rpx;
+    color: #6b7280;
+}
+
+.task-list {
+    background: #fff;
+    border-radius: 24rpx;
+    padding: 32rpx;
+}
+
+.task-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16rpx;
+    padding: 20rpx 0;
+    border-bottom: 2rpx solid #f3f4f6;
+}
+
+.task-item:last-child {
+    border-bottom: none;
+}
+
+.task-checkbox {
+    width: 48rpx;
+    height: 48rpx;
+    border: 4rpx solid #d1d5db;
+    border-radius: 12rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.task-checked {
+    background: #22c55e;
+    border-color: #22c55e;
+    color: #fff;
+}
+
+.task-content {
+    flex: 1;
+}
+
+.task-text {
+    font-size: 28rpx;
+    color: #1f2937;
+    display: block;
+    margin-bottom: 8rpx;
+}
+
+.task-done {
+    color: #9ca3af;
+    text-decoration: line-through;
+}
+
+.task-meta {
+    display: flex;
+    align-items: center;
+    gap: 12rpx;
+}
+
+.task-assignee {
+    width: 36rpx;
+    height: 36rpx;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 20rpx;
+}
+
+.task-deadline {
+    font-size: 22rpx;
+    color: #6b7280;
+}
+
+.empty-tasks {
+    text-align: center;
+    padding: 48rpx;
+}
+
+.empty-text {
+    font-size: 28rpx;
+    color: #6b7280;
+    display: block;
+}
+
+.empty-hint {
+    font-size: 24rpx;
+    color: #9ca3af;
+    margin-top: 8rpx;
+}
+
+.inspiration-options {
+    display: flex;
+    gap: 24rpx;
+    margin-bottom: 24rpx;
+}
+
+.inspiration-card {
+    flex: 1;
+    background: #fff;
+    border-radius: 24rpx;
+    padding: 32rpx;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12rpx;
+}
+
+.inspiration-icon {
+    width: 96rpx;
+    height: 96rpx;
+    border-radius: 24rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48rpx;
+}
+
+.inspiration-name {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.inspiration-hint {
+    font-size: 22rpx;
+    color: #9ca3af;
+}
+
+.inspirations-list {
+    background: #fff;
+    border-radius: 24rpx;
+    padding: 32rpx;
+}
+
+.inspiration-item {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+    padding: 16rpx 0;
+    border-bottom: 2rpx solid #f3f4f6;
+}
+
+.inspiration-type {
+    font-size: 32rpx;
+}
+
+.inspiration-preview {
+    flex: 1;
+}
+
+.preview-text {
+    font-size: 28rpx;
+    color: #4b5563;
+}
+
+.inspiration-delete {
+    width: 48rpx;
+    height: 48rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ef4444;
+    font-size: 32rpx;
 }
 
 .summary-header {
     text-align: center;
-    padding-bottom: 24rpx;
-    border-bottom: 2rpx solid #f3f4f6;
+    margin-bottom: 32rpx;
 }
 
-.summary-body {
-    max-height: 60vh;
-    margin-top: 24rpx;
+.summary-icon {
+    font-size: 80rpx;
+    display: block;
+    margin-bottom: 16rpx;
+}
+
+.summary-title {
+    font-size: 40rpx;
+    font-weight: bold;
+    color: #1f2937;
+    display: block;
+}
+
+.summary-stats {
+    font-size: 26rpx;
+    color: #6b7280;
+    margin-top: 8rpx;
+}
+
+.summary-card {
+    background: #fff;
+    border-radius: 24rpx;
+    padding: 32rpx;
+    margin-bottom: 32rpx;
 }
 
 .summary-section {
     margin-bottom: 32rpx;
 }
 
-.section-title {
+.summary-section:last-child {
+    margin-bottom: 0;
+}
+
+.section-header {
     display: flex;
     align-items: center;
-    font-size: 28rpx;
-    font-weight: 600;
-    color: #374151;
+    gap: 12rpx;
     margin-bottom: 16rpx;
 }
 
-.section-content {
-    background: #f9fafb;
+.section-icon {
+    font-size: 32rpx;
+}
+
+.section-title {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #374151;
+}
+
+.summary-topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12rpx;
+}
+
+.summary-topic {
+    padding: 8rpx 16rpx;
+    background: #f3f4f6;
     border-radius: 16rpx;
-    padding: 16rpx;
-}
-
-.edit-textarea {
-    width: 100%;
-    font-size: 26rpx;
+    font-size: 24rpx;
     color: #4b5563;
-    line-height: 1.6;
-    background: transparent;
-    resize: none;
 }
 
-.resolution-list {
+.summary-decisions {
     display: flex;
     flex-direction: column;
-    gap: 16rpx;
+    gap: 12rpx;
 }
 
-.resolution-card {
+.summary-decision {
+    display: flex;
+    align-items: flex-start;
+    gap: 12rpx;
+    padding: 16rpx;
     background: #f9fafb;
-    border-radius: 16rpx;
-    padding: 20rpx;
+    border-radius: 12rpx;
 }
 
-.res-number {
+.decision-badge {
     width: 36rpx;
     height: 36rpx;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -588,84 +2093,70 @@ onUnmounted(() => {
     justify-content: center;
     color: #fff;
     font-size: 22rpx;
-    font-weight: bold;
+    font-weight: 600;
     flex-shrink: 0;
 }
 
-.res-content {
-    font-size: 26rpx;
-    color: #1f2937;
-    background: #fff;
-    padding: 12rpx;
+.decision-info {
+    flex: 1;
+}
+
+.decision-tags {
+    display: flex;
+    gap: 8rpx;
+    margin-top: 8rpx;
+}
+
+.tag {
+    padding: 4rpx 12rpx;
     border-radius: 8rpx;
-    resize: none;
-}
-
-.summary-footer {
-    display: flex;
-    gap: 16rpx;
-    margin-top: 24rpx;
-    padding-top: 24rpx;
-    border-top: 2rpx solid #f3f4f6;
-}
-
-.flex-2 {
-    flex: 2;
-}
-
-.timer-container {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    border-radius: 32rpx;
-    padding: 48rpx 32rpx;
-    margin-top: 24rpx;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    box-shadow: 0 12rpx 40rpx rgba(102, 126, 234, 0.4);
-}
-
-.timer-container:active {
-    transform: scale(0.98);
-}
-
-.timer-small {
-    padding: 16rpx 24rpx;
-    margin-top: 16rpx;
-    border-radius: 16rpx;
-    box-shadow: 0 4rpx 16rpx rgba(102, 126, 234, 0.3);
-}
-
-.timer-wrapper {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-
-.timer-label {
-    font-size: 24rpx;
-    color: rgba(255, 255, 255, 0.8);
-    margin-bottom: 16rpx;
-    letter-spacing: 4rpx;
-}
-
-.timer-display {
-    font-size: 96rpx;
-    font-weight: 700;
-    color: #fff;
-    font-family: 'SF Mono', 'Monaco', 'Consolas', monospace;
-    letter-spacing: 4rpx;
-    text-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.2);
-    line-height: 1;
-    transition: all 0.3s ease;
-}
-
-.timer-small-text {
-    font-size: 48rpx;
-}
-
-.timer-hint {
     font-size: 20rpx;
-    color: rgba(255, 255, 255, 0.6);
-    margin-top: 16rpx;
+    color: #fff;
+}
+
+.tag-gray {
+    background: #e5e7eb;
+    color: #6b7280;
+}
+
+.summary-inspirations {
+    display: flex;
+    gap: 12rpx;
+    flex-wrap: wrap;
+}
+
+.summary-inspiration {
+    padding: 8rpx 16rpx;
+    background: #fef3c7;
+    border-radius: 12rpx;
+    font-size: 24rpx;
+    color: #92400e;
+}
+
+.summary-actions {
+    display: flex;
+    gap: 24rpx;
+}
+
+.action-btn {
+    flex: 1;
+    padding: 28rpx;
+    border-radius: 16rpx;
+    text-align: center;
+}
+
+.action-btn text {
+    font-size: 30rpx;
+    font-weight: 600;
+}
+
+.action-btn.secondary {
+    background: #f3f4f6;
+    color: #6b7280;
+}
+
+.action-btn.primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
 }
 </style>
