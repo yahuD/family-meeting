@@ -1,0 +1,51 @@
+/*二次封装uni.request*/
+/*import.meta.env.VITE_APP_BASE_API*/
+// const baseUrl = 'https://smartold.ruizhihuitech.com/prod-api'
+// const baseUrl = 'http://192.168.0.22:8082'
+const baseUrl = 'https://smartold.ruizhihuitech.com/prod-api'
+// let countClient = 0; //计数器，为多次调用接口准备
+const request = (options = {}) =>{
+    // countClient++;
+    // uni.showLoading({
+    //     title: 'loading...',
+    //     mask: true
+    // }).then(()=>{})
+
+    return new Promise((resolve,reject)=>{
+        uni.request({
+            url:baseUrl + options.url || '',
+            method: options.method || 'POST',
+            data: options.data || {},
+            responseType: options.responseType || '',
+            dataType: options.dataType || '',
+            header: {
+                'Content-Type':'application/json; charset=utf-8',
+                'Authorization':uni.getStorageSync('token'),
+            },
+            success(res) {
+                if (res.data.code === 401 || res.data.code === 428) {
+                    uni.removeStorageSync("token");
+                } else if (!uni.getStorageSync('token')) {
+                    resolve(res);
+                } else if (res.data.code === 400 && res.data.msg.includes("注册")) {
+                    resolve(res);
+                } else if(res.data.code === 200 || res.data.code === 500) {
+                    if (res.data.data !== null && uni.getStorageSync('token')) {}
+                    resolve(res)
+                }
+            },
+            fail(err) {
+                reject(err)
+            },
+            complete() {
+                // countClient--;
+                // if(countClient === 0){
+                //     wx.hideLoading()
+                // }
+            }
+        })
+    })
+}
+
+
+export default request

@@ -4,8 +4,8 @@
             <view class="logo">
                 <text class="logo-icon">🏠</text>
             </view>
-            <text class="app-name">家庭会议</text>
-            <text class="app-slogan">连接每一个温暖的家</text>
+            <text class="app-name">家晤</text>
+            <text class="app-slogan">每周家晤，让爱清晰</text>
         </view>
 
         <view class="form-container">

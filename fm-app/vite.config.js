@@ -6,7 +6,8 @@ module.exports = defineConfig({
     css: {
         preprocessorOptions: {
             scss: {
-                additionalData: `@import "./src/uni.scss";`
+                additionalData: `@import "./src/uni.scss";`,
+                quietDeps: true  // 减少依赖警告
             }
         }
     },

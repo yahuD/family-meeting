@@ -52,36 +52,20 @@
                     <text class="text-xs text-purple-600">查看全部</text>
                 </view>
                 <view class="space-y-3">
-                    <view class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
-                        <view class="w-16 h-16 bg-red-100 rounded-lg flex items-center justify-center">
-                            <text class="text-red-500 text-sm">🛒</text>
+                    <view 
+                        v-for="todo in todoList" 
+                        :key="todo.id" 
+                        class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl"
+                    >
+                        <view :class="['w-16 h-16 rounded-lg flex items-center justify-center', todo.emojiBg]">
+                            <text :class="['text-sm', todo.emojiColor]">{{ todo.emoji }}</text>
                         </view>
                         <view class="flex-1">
-                            <text class="text-sm font-medium text-gray-800 block">购买下周会议零食</text>
-                            <text class="text-xs text-gray-400">小明负责 · 截止明天</text>
+                            <text class="text-sm font-medium text-gray-800 block">{{ todo.title }}</text>
+                            <text class="text-xs text-gray-400">{{ todo.assignee }}负责 · {{ todo.deadline }}</text>
                         </view>
-                        <view class="w-12 h-12 border-4 border-gray-300 rounded-full"></view>
-                    </view>
-                    <view class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
-                        <view class="w-16 h-16 bg-blue-100 rounded-lg flex items-center justify-center">
-                            <text class="text-blue-500 text-sm">📝</text>
-                        </view>
-                        <view class="flex-1">
-                            <text class="text-sm font-medium text-gray-800 block">准备会议主题资料</text>
-                            <text class="text-xs text-gray-400">爸爸负责 · 截止周五</text>
-                        </view>
-                        <view class="w-12 h-12 border-4 border-gray-300 rounded-full"></view>
-                    </view>
-                    <view class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
-                        <view class="w-16 h-16 bg-green-100 rounded-lg flex items-center justify-center">
-                            <text class="text-green-500 text-sm">✅</text>
-                        </view>
-                        <view class="flex-1">
-                            <text class="text-sm font-medium text-gray-800 block">确认参会人员</text>
-                            <text class="text-xs text-gray-400">妈妈负责 · 已完成</text>
-                        </view>
-                        <view class="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center">
-                            <text class="text-white text-xs">✓</text>
+                        <view :class="getTodoStatusIcon(todo.status).class">
+                            <text :class="getTodoStatusIcon(todo.status).textClass">{{ getTodoStatusIcon(todo.status).icon }}</text>
                         </view>
                     </view>
                 </view>
@@ -95,26 +79,20 @@
                     <text class="text-xs text-purple-600" @click="navigateTo('meeting')">更多</text>
                 </view>
                 <view class="space-y-3">
-                    <view class="p-3 border border-gray-100 rounded-xl" @click="navigateTo('meeting-detail')">
+                    <view 
+                        v-for="meeting in recentMeetings" 
+                        :key="meeting.id" 
+                        class="p-3 border border-gray-100 rounded-xl" 
+                        @click="navigateTo('meeting-detail')"
+                    >
                         <view class="flex items-center justify-between mb-2">
-                            <text class="tag tag-primary">学习习惯</text>
-                            <text class="text-xs text-gray-400">1月18日</text>
+                            <text class="tag tag-primary">{{ meeting.title }}</text>
+                            <text class="text-xs text-gray-400">{{ meeting.date }}</text>
                         </view>
-                        <text class="text-sm text-gray-700 block mb-2">关于如何培养良好学习习惯的讨论</text>
+                        <text class="text-sm text-gray-700 block mb-2">{{ meeting.summary || '暂无会议描述' }}</text>
                         <view class="flex items-center gap-4 text-xs text-gray-400">
                             <text><text class="mr-1">👥</text>4人参与</text>
                             <text><text class="mr-1 text-green-500">✓</text>3项待办</text>
-                        </view>
-                    </view>
-                    <view class="p-3 border border-gray-100 rounded-xl" @click="navigateTo('meeting-detail')">
-                        <view class="flex items-center justify-between mb-2">
-                            <text class="tag tag-success">周末活动</text>
-                            <text class="text-xs text-gray-400">1月11日</text>
-                        </view>
-                        <text class="text-sm text-gray-700 block mb-2">安排寒假家庭旅行计划</text>
-                        <view class="flex items-center gap-4 text-xs text-gray-400">
-                            <text><text class="mr-1">👥</text>4人参与</text>
-                            <text><text class="mr-1 text-green-500">✓</text>5项待办</text>
                         </view>
                     </view>
                 </view>
@@ -129,15 +107,15 @@
                 </view>
                 <view class="grid grid-cols-3 gap-3">
                     <view class="text-center p-3 bg-purple-50 rounded-xl">
-                        <text class="text-2xl font-bold text-purple-600">4</text>
+                        <text class="text-2xl font-bold text-purple-600">{{ statistics.meetingCount }}</text>
                         <text class="text-xs text-gray-500 block mt-1">会议次数</text>
                     </view>
                     <view class="text-center p-3 bg-green-50 rounded-xl">
-                        <text class="text-2xl font-bold text-green-600">12</text>
+                        <text class="text-2xl font-bold text-green-600">{{ statistics.completedTasks }}</text>
                         <text class="text-xs text-gray-500 block mt-1">待办完成</text>
                     </view>
                     <view class="text-center p-3 bg-blue-50 rounded-xl">
-                        <text class="text-2xl font-bold text-blue-600">89%</text>
+                        <text class="text-2xl font-bold text-blue-600">{{ statistics.participationRate }}</text>
                         <text class="text-xs text-gray-500 block mt-1">参与率</text>
                     </view>
                 </view>
@@ -147,6 +125,9 @@
 </template>
 
 <script setup>
+import { ref, onMounted } from 'vue'
+import { api } from '@/api/index.js'
+
 const navigateTo = (page) => {
     const pageMap = {
         'profile': '/pages/profile/profile',
@@ -162,6 +143,61 @@ const navigateTo = (page) => {
         uni.navigateTo({ url: pageMap[page] })
     }
 }
+
+const todoList = ref([])
+const recentMeetings = ref([])
+const statistics = ref({
+    meetingCount: 0,
+    completedTasks: 0,
+    participationRate: 0
+})
+const loading = ref(true)
+
+const getTodoStatusIcon = (status) => {
+    if (status === 'completed') {
+        return {
+            class: 'w-10 h-10 bg-green-500 rounded-full flex items-center justify-center',
+            textClass: 'text-white text-xs',
+            icon: '✓'
+        }
+    }
+    return {
+        class: 'w-12 h-12 border-4 border-gray-300 rounded-full',
+        textClass: '',
+        icon: ''
+    }
+}
+
+onMounted(async () => {
+    try {
+        const [todosRes, meetingsRes, statsRes] = await Promise.all([
+            api.getTodos(),
+            api.getMeetings(),
+            api.getStatistics()
+        ])
+        
+        if (todosRes.code === 200) {
+            todoList.value = todosRes.data
+        }
+        
+        if (meetingsRes.code === 200) {
+            recentMeetings.value = meetingsRes.data.slice(0, 2)
+        }
+        
+        if (statsRes.code === 200) {
+            const stats = statsRes.data
+            statistics.value = {
+                meetingCount: stats.thisMonthMeetings || stats.totalMeetings || 0,
+                completedTasks: stats.completedTasks || 0,
+                participationRate: '89%'
+            }
+        }
+    } catch (error) {
+        console.error('获取数据失败:', error)
+    } finally {
+        loading.value = false
+    }
+})
 </script>
 
 <style lang="scss" scoped>
