@@ -68,6 +68,7 @@ public class AppController extends BaseController {
         if (greetingCard != null) {
             // 生成问候语
             String greeting = getGreetingByTime();
+            ajax.put("hasData", true);
             ajax.put("greeting", greeting);
             ajax.put("familyName", greetingCard.getFamilyName());
             ajax.put("nextMeeting", greetingCard.getNextMeeting());

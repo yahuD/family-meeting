@@ -3,7 +3,7 @@
         <view class="content-area">
             <view class="ai-recommend-card">
                 <view class="flex items-center gap-3">
-                    <view class="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center">
+                    <view class="w-20 h-20 bg-white-20 rounded-full flex items-center justify-center">
                         <text class="text-lg">🤖</text>
                     </view>
                     <view class="flex-1">

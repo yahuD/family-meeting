@@ -153,10 +153,10 @@ const statistics = ref({
     participationRate: 0
 })
 const greetingCard = ref({
-    greeting: '',
-    familyName: '',
+    greeting: '您好',
+    familyName: uni.getStorageSync('userInfo').nickName || '新用户',
     nextMeeting: '',
-    meetingCount: ''
+    meetingCount: '还未举行家庭会议哦，期待您的家庭小议'
 })
 const loading = ref(true)
 
@@ -204,8 +204,8 @@ onMounted(async () => {
                 participationRate: '89%'
             }
         }
-        console.log(greetingRes)
         if (greetingRes.code === 200) {
+            uni.setStorageSync('hasFamily', greetingRes.hasData)
             if (greetingRes.hasData === false) {
                 // 无数据时显示提示框
                 uni.showModal({

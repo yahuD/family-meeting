@@ -3,15 +3,15 @@
         <view class="content-area">
             <view class="profile-card mx-4 mt-4 p-5 rounded-2xl">
                 <view class="flex items-center gap-4">
-                    <view class="w-32 h-32 bg-white/20 rounded-full flex items-center justify-center">
+                    <view class="w-32 h-32 bg-white-20 rounded-full flex items-center justify-center">
                         <text class="text-3xl">👤</text>
                     </view>
                     <view class="flex-1">
-                        <text class="text-xl font-bold block">张明</text>
-                        <text class="text-sm opacity-80 mt-1 block">微信号: zhangming2024</text>
+                        <text class="text-xl font-bold block">{{ userInfo.nickName || '新用户' }}</text>
+                        <text class="text-sm opacity-80 mt-1 block">开开心心每一天</text>
                         <view class="flex items-center gap-2 mt-2">
-                            <text class="text-xs bg-white/20 px-2 py-1 rounded">家长</text>
-                            <text class="text-xs bg-white/20 px-2 py-1 rounded">主持人</text>
+                            <text class="text-xs bg-white-20 px-2 py-1 rounded">家长</text>
+                            <text class="text-xs bg-white-20 px-2 py-1 rounded">主持人</text>
                         </view>
                     </view>
                 </view>
@@ -22,8 +22,8 @@
                     <view class="flex items-center gap-3">
                         <text class="text-orange-500 text-xl">🏠</text>
                         <view>
-                            <text class="font-medium text-gray-800 block">当前家庭: 张明一家</text>
-                            <text class="text-xs text-gray-400">点击切换或管理家庭</text>
+                            <text class="font-medium text-gray-800 block">{{ userInfo.nickName || '新用户' }}一家</text>
+                            <text class="text-xs text-gray-400">点击管理家庭</text>
                         </view>
                     </view>
                     <text class="text-gray-300">›</text>
@@ -147,6 +147,11 @@
 </template>
 
 <script setup>
+import { ref, onMounted } from 'vue'
+const userInfo = ref({})
+onMounted(async () => {
+    userInfo.value = uni.getStorageSync('userInfo')
+});
 const navigateTo = (page) => {
     const pageMap = {
         'settings': '/pages/settings/settings'

@@ -3,7 +3,7 @@
         <view class="content-area">
             <view class="family-card mx-4 mt-4 p-5 rounded-2xl">
                 <view class="flex items-center gap-4">
-                    <view class="w-32 h-32 bg-white/20 rounded-full flex items-center justify-center">
+                    <view class="w-32 h-32 bg-white-20 rounded-full flex items-center justify-center">
                         <text class="text-3xl">🏠</text>
                     </view>
                     <view class="flex-1">
