@@ -1,9 +1,8 @@
 package com.ruoyi.app.service;
 
-
+import com.ruoyi.app.domain.LoginAppUser;
 import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.constant.Constants;
-import com.ruoyi.app.domain.LoginAppUser;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.common.utils.ServletUtils;
 import com.ruoyi.common.utils.StringUtils;

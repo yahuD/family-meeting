@@ -56,102 +56,102 @@ public class FmUser extends BaseEntity
     @Excel(name = "最后登录时间", width = 30, dateFormat = "yyyy-MM-dd")
     private Date loginDate;
 
-    public void setUserId(Long userId) 
+    public void setUserId(Long userId)
     {
         this.userId = userId;
     }
 
-    public Long getUserId() 
+    public Long getUserId()
     {
         return userId;
     }
 
-    public void setNickName(String nickName) 
+    public void setNickName(String nickName)
     {
         this.nickName = nickName;
     }
 
-    public String getNickName() 
+    public String getNickName()
     {
         return nickName;
     }
 
-    public void setMobile(String mobile) 
+    public void setMobile(String mobile)
     {
         this.mobile = mobile;
     }
 
-    public String getMobile() 
+    public String getMobile()
     {
         return mobile;
     }
 
-    public void setSex(String sex) 
+    public void setSex(String sex)
     {
         this.sex = sex;
     }
 
-    public String getSex() 
+    public String getSex()
     {
         return sex;
     }
 
-    public void setAge(Long age) 
+    public void setAge(Long age)
     {
         this.age = age;
     }
 
-    public Long getAge() 
+    public Long getAge()
     {
         return age;
     }
 
-    public void setOpenid(String openid) 
+    public void setOpenid(String openid)
     {
         this.openid = openid;
     }
 
-    public String getOpenid() 
+    public String getOpenid()
     {
         return openid;
     }
 
-    public void setAvatar(String avatar) 
+    public void setAvatar(String avatar)
     {
         this.avatar = avatar;
     }
 
-    public String getAvatar() 
+    public String getAvatar()
     {
         return avatar;
     }
 
-    public void setDelFlag(String delFlag) 
+    public void setDelFlag(String delFlag)
     {
         this.delFlag = delFlag;
     }
 
-    public String getDelFlag() 
+    public String getDelFlag()
     {
         return delFlag;
     }
 
-    public void setLoginIp(String loginIp) 
+    public void setLoginIp(String loginIp)
     {
         this.loginIp = loginIp;
     }
 
-    public String getLoginIp() 
+    public String getLoginIp()
     {
         return loginIp;
     }
 
-    public void setLoginDate(Date loginDate) 
+    public void setLoginDate(Date loginDate)
     {
         this.loginDate = loginDate;
     }
 
-    public Date getLoginDate() 
+    public Date getLoginDate()
     {
         return loginDate;
     }

@@ -126,8 +126,8 @@ public class FmUserServiceImpl implements IFmUserService
         return getFmUser(jsonObject);
     }
 
-    private FmUser getFmUser(HashMap<String, Object> userJsonObject) {
-        String openid = (String) userJsonObject.get("openid");
+    private FmUser getFmUser(JSONObject userJsonObject) {
+        String openid = userJsonObject.getString("openid");
 
         //2根据openId判断用户是否存在 不存在自动注册 openId对应数据库表user_name
         FmUser fmUser = getUserByOpenid(openid);

@@ -24,18 +24,22 @@ const request = (options = {}) =>{
             dataType: options.dataType || '',
             header: {
                 'Content-Type':'application/json; charset=utf-8',
-                'Authorization':uni.getStorageSync('token'),
+                'Authorization':uni.getStorageSync('token') ? 'Bearer ' + uni.getStorageSync('token') : '',
             },
             success(res) {
                 if (res.data.code === 401 || res.data.code === 428) {
                     uni.removeStorageSync("token");
+                    resolve(res.data);
                 } else if (!uni.getStorageSync('token')) {
-                    resolve(res);
+                    resolve(res.data);
                 } else if (res.data.code === 400 && res.data.msg.includes("注册")) {
-                    resolve(res);
+                    resolve(res.data);
                 } else if(res.data.code === 200 || res.data.code === 500) {
                     if (res.data.data !== null && uni.getStorageSync('token')) {}
-                    resolve(res)
+                    resolve(res.data)
+                } else {
+                    // 处理其他状态码
+                    resolve(res.data);
                 }
             },
             fail(err) {

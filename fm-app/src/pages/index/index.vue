@@ -204,13 +204,13 @@ onMounted(async () => {
                 participationRate: '89%'
             }
         }
-        
+        console.log(greetingRes)
         if (greetingRes.code === 200) {
-            if (greetingRes.data.hasData === false) {
+            if (greetingRes.hasData === false) {
                 // 无数据时显示提示框
                 uni.showModal({
                     title: '提示',
-                    content: greetingRes.data.message,
+                    content: greetingRes.message,
                     showCancel: false,
                     success: function(res) {
                         if (res.confirm) {
@@ -257,13 +257,17 @@ const onHandeleLogin = () => {
 };
 
 const baseUserToken = (code) => {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
         api.login(code).then((res) => {
             if (res.data.code === 200) {
                 uni.setStorageSync("token", res.data.token);
                 uni.setStorageSync("userInfo", res.data.userInfo);
+                resolve(res);
+            } else {
+                reject(res);
             }
-            resolve(res)
+        }).catch((error) => {
+            reject(error);
         });
     })
 };
