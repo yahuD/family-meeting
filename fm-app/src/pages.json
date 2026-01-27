@@ -37,9 +37,9 @@
             }
         },
         {
-            "path": "pages/add-meeting/add-meeting",
+            "path": "pages/add-member/add-member",
             "style": {
-                "navigationBarTitleText": "新建会议"
+                "navigationBarTitleText": "添加成员"
             }
         },
         {

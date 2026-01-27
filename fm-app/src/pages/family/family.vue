@@ -24,53 +24,37 @@
                     </view>
                 </view>
                 <view class="space-y-3">
-                    <view class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
-                        <view class="w-24 h-24 bg-purple-500 rounded-full flex items-center justify-center text-white font-bold">爸</view>
-                        <view class="flex-1">
-                            <text class="font-medium text-gray-800 block">张爸爸</text>
-                            <text class="text-xs text-gray-400">1985年5月 · 狮子座</text>
-                            <view class="flex gap-1 mt-2">
-                                <text class="text-xs bg-purple-100 text-purple-600 px-2 py-1 rounded">🏃</text>
-                                <text class="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded">📖</text>
-                            </view>
+                    <view 
+                        v-for="member in familyMembers" 
+                        :key="member.id"
+                        class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl"
+                        @click="goToMemberDetail(member.id)"
+                    >
+                        <view 
+                            class="w-24 h-24 rounded-full flex items-center justify-center text-white font-bold"
+                            :style="{ background: member.color }"
+                        >
+                            {{ member.avatarText || member.name.charAt(0) }}
                         </view>
-                        <text class="text-gray-300">›</text>
-                    </view>
-                    
-                    <view class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
-                        <view class="w-24 h-24 bg-green-500 rounded-full flex items-center justify-center text-white font-bold">妈</view>
                         <view class="flex-1">
-                            <text class="font-medium text-gray-800 block">李妈妈</text>
-                            <text class="text-xs text-gray-400">1987年8月 · 处女座</text>
-                            <view class="flex gap-1 mt-2">
-                                <text class="text-xs bg-pink-100 text-pink-600 px-2 py-1 rounded">🎂</text>
-                                <text class="text-xs bg-yellow-100 text-yellow-600 px-2 py-1 rounded">✈️</text>
-                            </view>
-                        </view>
-                        <text class="text-gray-300">›</text>
-                    </view>
-                    
-                    <view class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
-                        <view class="w-24 h-24 bg-blue-500 rounded-full flex items-center justify-center text-white font-bold">明</view>
-                        <view class="flex-1">
-                            <text class="font-medium text-gray-800 block">张小明 <text class="text-xs bg-purple-100 text-purple-600 px-2 py-1 rounded ml-2">10岁</text></text>
-                            <text class="text-xs text-gray-400">2015年3月 · 双鱼座</text>
-                            <view class="flex gap-1 mt-2">
-                                <text class="text-xs bg-red-100 text-red-600 px-2 py-1 rounded">🏀</text>
-                                <text class="text-xs bg-green-100 text-green-600 px-2 py-1 rounded">🔬</text>
-                            </view>
-                        </view>
-                        <text class="text-gray-300">›</text>
-                    </view>
-                    
-                    <view class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
-                        <view class="w-24 h-24 bg-yellow-500 rounded-full flex items-center justify-center text-white font-bold">宝</view>
-                        <view class="flex-1">
-                            <text class="font-medium text-gray-800 block">张小宝 <text class="text-xs bg-green-100 text-green-600 px-2 py-1 rounded ml-2">5岁</text></text>
-                            <text class="text-xs text-gray-400">2020年7月 · 巨蟹座</text>
-                            <view class="flex gap-1 mt-2">
-                                <text class="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded">🎨</text>
-                                <text class="text-xs bg-orange-100 text-orange-600 px-2 py-1 rounded">🧱</text>
+                            <text class="font-medium text-gray-800 block">
+                                {{ member.name }}
+                                <text v-if="member.age !== null && member.age !== undefined" class="text-xs bg-purple-100 text-purple-600 px-2 py-1 rounded ml-2">
+                                    {{ getAgeText(member.age) }}岁
+                                </text>
+                            </text>
+                            <text class="text-xs text-gray-400">
+                                {{ getBirthdayText(member.birthday) }} · {{ member.zodiac }}
+                            </text>
+                            <view v-if="member.interests && member.interests.length > 0" class="flex gap-1 mt-2">
+                                <text 
+                                    v-for="interest in member.interests" 
+                                    :key="interest.id"
+                                    class="text-xs px-2 py-1 rounded"
+                                    :class="getInterestClass(interest)"
+                                >
+                                    {{ interest.icon }}
+                                </text>
                             </view>
                         </view>
                         <text class="text-gray-300">›</text>
@@ -129,11 +113,56 @@
 </template>
 
 <script setup>
+import { ref, onMounted } from 'vue'
+import { api } from '@/api/index.js'
+
+const familyMembers = ref([])
+const loading = ref(true)
+
 function goToAddMember() {
     uni.navigateTo({
         url: '/pages/add-member/add-member'
     })
 }
+
+function goToMemberDetail(memberId) {
+    uni.navigateTo({
+        url: `/pages/member-detail/member-detail?id=${memberId}`
+    })
+}
+
+function getBirthdayText(birthday) {
+    if (!birthday) return ''
+    const [year, month] = birthday.split('-')
+    return `${year}年${month}月`
+}
+
+function getAgeText(age) {
+    if (age === null || age === undefined) return ''
+    return `${age}岁`
+}
+
+function getInterestClass(interest) {
+    return interest.color || 'bg-gray-100 text-gray-600'
+}
+
+async function loadFamilyMembers() {
+    loading.value = true
+    try {
+        const res = await api.getFamilyMembers()
+        if (res.code === 200) {
+            familyMembers.value = res.data
+        }
+    } catch (error) {
+        console.error('获取家庭成员失败:', error)
+    } finally {
+        loading.value = false
+    }
+}
+
+onMounted(() => {
+    loadFamilyMembers()
+})
 </script>
 
 <style lang="scss" scoped>

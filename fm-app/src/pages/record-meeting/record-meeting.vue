@@ -217,6 +217,36 @@
                             </view>
                         </view>
                         
+                        <view class="form-group">
+                            <text class="group-label">优先级</text>
+                            <view class="priority-options">
+                                <view 
+                                    class="priority-chip priority-high"
+                                    :class="{ 'priority-selected': selectedPriority === 'high' }"
+                                    @click="selectedPriority = 'high'"
+                                >
+                                    <text class="priority-icon">🔴</text>
+                                    <text>重要</text>
+                                </view>
+                                <view 
+                                    class="priority-chip priority-medium"
+                                    :class="{ 'priority-selected': selectedPriority === 'medium' }"
+                                    @click="selectedPriority = 'medium'"
+                                >
+                                    <text class="priority-icon">🟡</text>
+                                    <text>普通</text>
+                                </view>
+                                <view 
+                                    class="priority-chip priority-low"
+                                    :class="{ 'priority-selected': selectedPriority === 'low' }"
+                                    @click="selectedPriority = 'low'"
+                                >
+                                    <text class="priority-icon">🔵</text>
+                                    <text>低</text>
+                                </view>
+                            </view>
+                        </view>
+                        
                         <view class="add-decision-btn" :class="{ 'add-decision-btn-disabled': !canAddDecision }" @click="canAddDecision && addDecision()">
                             <text>✓ 添加决议</text>
                         </view>
@@ -240,6 +270,10 @@
                                     <view class="meta-tag">
                                         <text class="tag-icon">📅</text>
                                         <text>{{ item.deadline || '无截止' }}</text>
+                                    </view>
+                                    <view class="meta-tag" :class="'priority-tag-' + item.priority">
+                                        <text class="tag-icon">{{ item.priority === 'high' ? '🔴' : item.priority === 'medium' ? '🟡' : '🔵' }}</text>
+                                        <text>{{ item.priority === 'high' ? '重要' : item.priority === 'medium' ? '普通' : '低' }}</text>
                                     </view>
                                 </view>
                             </view>
@@ -273,6 +307,9 @@
                                         {{ task.assignee?.name?.charAt(0) || '?' }}
                                     </view>
                                     <text class="task-deadline">{{ task.deadline }}</text>
+                                    <view class="task-priority" :class="'priority-' + task.priority">
+                                        <text>{{ task.priority === 'high' ? '重要' : task.priority === 'medium' ? '普通' : '低' }}</text>
+                                    </view>
                                 </view>
                             </view>
                         </view>
@@ -373,6 +410,9 @@
                                             {{ item.assignee?.name || '待分配' }}
                                         </view>
                                         <view class="tag tag-gray">{{ item.deadline || '无截止' }}</view>
+                                        <view class="tag" :class="'tag-priority-' + item.priority">
+                                            {{ item.priority === 'high' ? '重要' : item.priority === 'medium' ? '普通' : '低' }}
+                                        </view>
                                     </view>
                                 </view>
                             </view>
@@ -471,6 +511,7 @@ const selectedMembers = ref([])
 
 const selectedAssignee = ref(null)
 const selectedDeadline = ref('')
+const selectedPriority = ref('medium')
 const decisionContent = ref('')
 
 const decisions = ref([])
@@ -642,7 +683,8 @@ function addDecision() {
     const decision = {
         content: decisionContent.value.trim(),
         assignee: selectedAssignee.value,
-        deadline: selectedDeadline.value || '待定'
+        deadline: selectedDeadline.value || '待定',
+        priority: selectedPriority.value
     }
     
     decisions.value.push(decision)
@@ -651,11 +693,13 @@ function addDecision() {
         content: decisionContent.value.trim(),
         assignee: selectedAssignee.value,
         deadline: selectedDeadline.value || '待定',
+        priority: selectedPriority.value,
         claimed: false
     })
     
     selectedAssignee.value = null
     selectedDeadline.value = ''
+    selectedPriority.value = 'medium'
     decisionContent.value = ''
     
     uni.showToast({ title: '已添加决议', icon: 'success' })
@@ -1281,6 +1325,68 @@ onUnmounted(() => {
     color: #1d4ed8;
 }
 
+.priority-options {
+    display: flex;
+    gap: 16rpx;
+}
+
+.priority-chip {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8rpx;
+    padding: 16rpx 20rpx;
+    border-radius: 16rpx;
+    font-size: 26rpx;
+    border: 2rpx solid transparent;
+    transition: all 0.2s;
+}
+
+.priority-chip:active {
+    transform: scale(0.95);
+}
+
+.priority-high {
+    background: #fef2f2;
+    color: #dc2626;
+    border-color: #fecaca;
+}
+
+.priority-high.priority-selected {
+    background: #fee2e2;
+    border-color: #ef4444;
+    box-shadow: 0 0 0 4rpx rgba(239, 68, 68, 0.2);
+}
+
+.priority-medium {
+    background: #fefce8;
+    color: #ca8a04;
+    border-color: #fef08a;
+}
+
+.priority-medium.priority-selected {
+    background: #fef9c3;
+    border-color: #eab308;
+    box-shadow: 0 0 0 4rpx rgba(234, 179, 8, 0.2);
+}
+
+.priority-low {
+    background: #eff6ff;
+    color: #2563eb;
+    border-color: #bfdbfe;
+}
+
+.priority-low.priority-selected {
+    background: #dbeafe;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 4rpx rgba(59, 130, 246, 0.2);
+}
+
+.priority-icon {
+    font-size: 24rpx;
+}
+
 .add-decision-btn {
     background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
     padding: 24rpx;
@@ -1361,6 +1467,18 @@ onUnmounted(() => {
     gap: 6rpx;
     font-size: 22rpx;
     color: #6b7280;
+}
+
+.priority-tag-high {
+    color: #dc2626;
+}
+
+.priority-tag-medium {
+    color: #ca8a04;
+}
+
+.priority-tag-low {
+    color: #2563eb;
 }
 
 .decision-delete {
@@ -1477,6 +1595,48 @@ onUnmounted(() => {
 .task-deadline {
     font-size: 22rpx;
     color: #6b7280;
+}
+
+.task-priority {
+    font-size: 20rpx;
+    padding: 4rpx 10rpx;
+    border-radius: 8rpx;
+}
+
+.task-priority.high {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.task-priority.medium {
+    background: #fef9c3;
+    color: #ca8a04;
+}
+
+.task-priority.low {
+    background: #dbeafe;
+    color: #2563eb;
+}
+
+.task-priority {
+    font-size: 20rpx;
+    padding: 4rpx 10rpx;
+    border-radius: 8rpx;
+}
+
+.task-priority.high {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.task-priority.medium {
+    background: #fef9c3;
+    color: #ca8a04;
+}
+
+.task-priority.low {
+    background: #dbeafe;
+    color: #2563eb;
 }
 
 .empty-tasks {
@@ -1727,6 +1887,21 @@ onUnmounted(() => {
     color: #6b7280;
 }
 
+.tag-priority-high {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.tag-priority-medium {
+    background: #fef9c3;
+    color: #ca8a04;
+}
+
+.tag-priority-low {
+    background: #dbeafe;
+    color: #2563eb;
+}
+
 .summary-inspirations {
     display: flex;
     flex-wrap: wrap;
@@ -1958,6 +2133,27 @@ onUnmounted(() => {
     color: #6b7280;
 }
 
+.task-priority {
+    font-size: 20rpx;
+    padding: 4rpx 10rpx;
+    border-radius: 8rpx;
+}
+
+.task-priority.high {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.task-priority.medium {
+    background: #fef9c3;
+    color: #ca8a04;
+}
+
+.task-priority.low {
+    background: #dbeafe;
+    color: #2563eb;
+}
+
 .empty-tasks {
     text-align: center;
     padding: 48rpx;
@@ -2169,6 +2365,21 @@ onUnmounted(() => {
 .tag-gray {
     background: #e5e7eb;
     color: #6b7280;
+}
+
+.tag-priority-high {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.tag-priority-medium {
+    background: #fef9c3;
+    color: #ca8a04;
+}
+
+.tag-priority-low {
+    background: #dbeafe;
+    color: #2563eb;
 }
 
 .summary-inspirations {
