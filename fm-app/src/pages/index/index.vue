@@ -177,6 +177,10 @@ const getTodoStatusIcon = (status) => {
 
 onMounted(async () => {
     try {
+        // 先执行登录，确保获取到token
+        await onHandeleLogin()
+        
+        // 登录完成后再执行其他API调用
         const [todosRes, meetingsRes, statsRes, greetingRes] = await Promise.all([
             api.getTodos(),
             api.getMeetings(),
@@ -202,7 +206,22 @@ onMounted(async () => {
         }
         
         if (greetingRes.code === 200) {
-            greetingCard.value = greetingRes.data
+            if (greetingRes.data.hasData === false) {
+                // 无数据时显示提示框
+                uni.showModal({
+                    title: '提示',
+                    content: greetingRes.data.message,
+                    showCancel: false,
+                    success: function(res) {
+                        if (res.confirm) {
+                            // 跳转到创建家庭页面
+                            uni.navigateTo({ url: '/pages/profile/profile' })
+                        }
+                    }
+                })
+            } else {
+                greetingCard.value = greetingRes.data
+            }
         }
     } catch (error) {
         console.error('获取数据失败:', error)
@@ -211,31 +230,42 @@ onMounted(async () => {
     }
 })
 
-onShow(() => {
-  const token = uni.getStorageSync("token")
-  if(!token){
-    onHandeleLogin();
-  }
-  
-});
 
 const onHandeleLogin = () => {
-  uni.login({
-    success: (res) => {
-      if ((res.errMsg = "login:ok")) {
-        baseUserToken(res.code);
-      }
-    },
-  });
+    return new Promise((resolve) => {
+        const token = uni.getStorageSync("token")
+        console.log('token', token)
+        if(token){
+            resolve(token)
+        } else {
+            uni.login({
+                success: (res) => {
+                    if (res.errMsg === "login:ok") {
+                        baseUserToken(res.code).then(() => {
+                            resolve(uni.getStorageSync("token"))
+                        })
+                    } else {
+                        resolve(null)
+                    }
+                },
+                fail: () => {
+                    resolve(null)
+                }
+            });
+        }
+    })
 };
 
 const baseUserToken = (code) => {
-  api.login(code).then((res) => {
-    if (res.data.code === 200) {
-      uni.setStorageSync("token", res.data.token);
-      uni.setStorageSync("userInfo", res.data.userInfo);
-    }
-  });
+    return new Promise((resolve) => {
+        api.login(code).then((res) => {
+            if (res.data.code === 200) {
+                uni.setStorageSync("token", res.data.token);
+                uni.setStorageSync("userInfo", res.data.userInfo);
+            }
+            resolve(res)
+        });
+    })
 };
 </script>
 

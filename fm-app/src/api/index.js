@@ -388,12 +388,10 @@ export const api = {
      * @returns {Promise<{code: number, message: string, data: Object}>}
      */
     async getGreetingCard() {
-        await delay(200)
-        return {
-            code: 200,
-            message: 'success',
-            data: mockData.greetingCard
-        }
+        return request({
+            url: '/app/getGreetingCard',
+            method: 'post',
+        })
     },
 
     // ============ 主题接口 ============
