@@ -38,6 +38,7 @@ public class AppLoginController extends BaseController {
         // 生成令牌
         LoginAppUser loginAppUser = appLoginService.login(code);
         ajax.put(Constants.TOKEN, loginAppUser.getToken());
+        ajax.put("userInfo", loginAppUser.getAppUser());
         return ajax;
     }
 
@@ -47,9 +48,9 @@ public class AppLoginController extends BaseController {
     @GetMapping("/userInfo")
     @Anonymous
     public AjaxResult userInfo() {
-        FmUser soUser = SecurityUtils.getLoginAppUser().getAppUser();
+        FmUser fmUser = SecurityUtils.getLoginAppUser().getAppUser();
         AjaxResult ajax = AjaxResult.success();
-        ajax.put("soUser", soUser);
+        ajax.put("fmUser", fmUser);
         return ajax;
     }
 }

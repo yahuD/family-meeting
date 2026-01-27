@@ -1,15 +1,9 @@
 {
     "pages": [
         {
-            "path": "pages/login/login",
-            "style": {
-                "navigationBarTitleText": "登录"
-            }
-        },
-        {
             "path": "pages/index/index",
             "style": {
-                "navigationBarTitleText": "家庭会议"
+                "navigationBarTitleText": "首页"
             }
         },
         {

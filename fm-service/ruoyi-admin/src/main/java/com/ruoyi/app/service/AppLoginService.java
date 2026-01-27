@@ -3,10 +3,8 @@ package com.ruoyi.app.service;
 
 import com.ruoyi.app.domain.FmUser;
 import com.ruoyi.app.domain.LoginAppUser;
-import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.ip.IpUtils;
-import com.ruoyi.app.service.IFmUserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -33,13 +31,13 @@ public class AppLoginService {
      * @return
      */
     public LoginAppUser login(String code) {
-        FmUser soUser = fmUserService.getMpUser(code);
+        FmUser fmUser = fmUserService.getMpUser(code);
 
         // TODO 测试用例
-    //    FmUser soUser = fmUserService.getRandomUser();
+    //    FmUser fmUser = fmUserService.getRandomUser();
 
         //3生成token
-        LoginAppUser loginAppUser = new LoginAppUser(soUser.getUserId(), soUser);
+        LoginAppUser loginAppUser = new LoginAppUser(fmUser.getUserId(), fmUser);
         recordLoginInfo(loginAppUser.getUserId());
         loginAppUser.setToken(appTokenService.createAppToken(loginAppUser));
         return loginAppUser;
@@ -51,11 +49,11 @@ public class AppLoginService {
      * @param userId 用户ID
      */
     private void recordLoginInfo(Long userId) {
-        FmUser soUser = new FmUser();
-        soUser.setUserId(userId);
-        soUser.setLoginIp(IpUtils.getIpAddr());
-        soUser.setLoginDate(DateUtils.getNowDate());
-        fmUserService.updateFmUser(soUser);
+        FmUser fmUser = new FmUser();
+        fmUser.setUserId(userId);
+        fmUser.setLoginIp(IpUtils.getIpAddr());
+        fmUser.setLoginDate(DateUtils.getNowDate());
+        fmUserService.updateFmUser(fmUser);
     }
     
 }

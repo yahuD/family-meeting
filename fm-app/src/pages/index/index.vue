@@ -201,7 +201,11 @@ onMounted(async () => {
 })
 
 onShow(() => {
-  onHandeleLogin();
+  const token = uni.getStorageSync("token")
+  if(!token){
+    onHandeleLogin();
+  }
+  
 });
 
 const onHandeleLogin = () => {
@@ -215,10 +219,10 @@ const onHandeleLogin = () => {
 };
 
 const baseUserToken = (code) => {
-  console.log('code', code)
   api.login(code).then((res) => {
     if (res.data.code === 200) {
       uni.setStorageSync("token", res.data.token);
+      uni.setStorageSync("userInfo", res.data.userInfo);
     }
   });
 };

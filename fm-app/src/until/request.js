@@ -12,6 +12,10 @@ const request = (options = {}) =>{
     // }).then(()=>{})
 
     return new Promise((resolve,reject)=>{
+        uni.showLoading({
+            title: '加载中',
+            mask: true
+        });
         uni.request({
             url:baseUrl + options.url || '',
             method: options.method || 'POST',
@@ -38,6 +42,7 @@ const request = (options = {}) =>{
                 reject(err)
             },
             complete() {
+                uni.hideLoading();
                 // countClient--;
                 // if(countClient === 0){
                 //     wx.hideLoading()
