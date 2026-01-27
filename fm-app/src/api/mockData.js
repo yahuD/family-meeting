@@ -1,5 +1,11 @@
 // 模拟数据存储
 export const mockData = {
+    greetingCard: {
+        greeting: '晚上好',
+        familyName: '张明一家 👨‍👩‍👧',
+        nextMeeting: '本周六 20:00',
+        meetingCount: '第12次'
+    },
     todos: [
         {
             id: 1,

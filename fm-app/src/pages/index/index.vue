@@ -4,16 +4,16 @@
             <view class="greeting-card" @click="navigateTo('profile')">
                 <view class="flex justify-between items-start">
                     <view>
-                        <text class="text-sm opacity-80">晚上好</text>
-                        <text class="text-xl font-bold block mt-1">张明一家 👨‍👩‍👧</text>
+                        <text class="text-sm opacity-80">{{ greetingCard.greeting }}</text>
+                        <text class="text-xl font-bold block mt-1">{{ greetingCard.familyName }}</text>
                     </view>
                     <view class="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center">
                         <text class="text-2xl">🏠</text>
                     </view>
                 </view>
                 <view class="flex items-center gap-4 mt-3 text-sm">
-                    <text class="opacity-80"><text class="mr-1">📅</text>本周六 20:00</text>
-                    <text class="opacity-80"><text class="mr-1">⏰</text>第12次</text>
+                    <text class="opacity-80"><text class="mr-1">📅</text>{{ greetingCard.nextMeeting }}</text>
+                    <text class="opacity-80"><text class="mr-1">⏰</text>{{ greetingCard.meetingCount }}</text>
                 </view>
             </view>
             
@@ -152,6 +152,12 @@ const statistics = ref({
     completedTasks: 0,
     participationRate: 0
 })
+const greetingCard = ref({
+    greeting: '',
+    familyName: '',
+    nextMeeting: '',
+    meetingCount: ''
+})
 const loading = ref(true)
 
 const getTodoStatusIcon = (status) => {
@@ -171,10 +177,11 @@ const getTodoStatusIcon = (status) => {
 
 onMounted(async () => {
     try {
-        const [todosRes, meetingsRes, statsRes] = await Promise.all([
+        const [todosRes, meetingsRes, statsRes, greetingRes] = await Promise.all([
             api.getTodos(),
             api.getMeetings(),
-            api.getStatistics()
+            api.getStatistics(),
+            api.getGreetingCard()
         ])
         
         if (todosRes.code === 200) {
@@ -192,6 +199,10 @@ onMounted(async () => {
                 completedTasks: stats.completedTasks || 0,
                 participationRate: '89%'
             }
+        }
+        
+        if (greetingRes.code === 200) {
+            greetingCard.value = greetingRes.data
         }
     } catch (error) {
         console.error('获取数据失败:', error)

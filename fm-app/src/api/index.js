@@ -383,6 +383,19 @@ export const api = {
         }
     },
 
+    /**
+     * 获取问候卡片数据
+     * @returns {Promise<{code: number, message: string, data: Object}>}
+     */
+    async getGreetingCard() {
+        await delay(200)
+        return {
+            code: 200,
+            message: 'success',
+            data: mockData.greetingCard
+        }
+    },
+
     // ============ 主题接口 ============
 
     /**
