@@ -1,3 +1,9 @@
+server:
+  ssl:
+    enabled: true
+#    enabled: false
+    key-store: classpath:localdev.p12
+    key-store-password: 123456
 # 数据源配置
 spring:
     datasource:

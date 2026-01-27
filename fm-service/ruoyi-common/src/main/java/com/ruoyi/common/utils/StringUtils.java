@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import org.springframework.util.AntPathMatcher;
 import com.ruoyi.common.constant.Constants;
@@ -716,6 +717,17 @@ public class StringUtils extends org.apache.commons.lang3.StringUtils
             {
                 sb.append(c);
             }
+        }
+        return sb.toString();
+    }
+
+    public static String getRandomString(int length) {
+        final String CHAR_SET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        Random random = new Random();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < length; i++) {
+            int index = random.nextInt(CHAR_SET.length());
+            sb.append(CHAR_SET.charAt(index));
         }
         return sb.toString();
     }

@@ -2,7 +2,7 @@
 /*import.meta.env.VITE_APP_BASE_API*/
 // const baseUrl = 'https://smartold.ruizhihuitech.com/prod-api'
 // const baseUrl = 'http://192.168.0.22:8082'
-const baseUrl = 'https://smartold.ruizhihuitech.com/prod-api'
+const baseUrl = 'https://192.168.0.22:8088'
 // let countClient = 0; //计数器，为多次调用接口准备
 const request = (options = {}) =>{
     // countClient++;

@@ -19,7 +19,7 @@
                     </view>
                 </view>
                 <text class="text-lg font-bold block">{{ meetingInfo.title }}</text>
-                <view class="flex items-center gap-4 mt-3 text-sm text-white/80">
+                <view class="flex items-center gap-4 mt-3 text-sm text-white-80">
                     <text>
                         <text class="mr-1">📅</text>
                         {{ meetingInfo.sessionText }}
@@ -1114,7 +1114,7 @@ onMounted(() => {
     display: block;
 }
 
-.text-white\/80 {
+.text-white-80 {
     color: rgba(255, 255, 255, 0.8);
 }
 

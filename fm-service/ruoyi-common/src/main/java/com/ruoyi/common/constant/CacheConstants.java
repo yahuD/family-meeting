@@ -12,6 +12,8 @@ public class CacheConstants
      */
     public static final String LOGIN_TOKEN_KEY = "login_tokens:";
 
+    public static final String LOGIN_APP_TOKEN_KEY = "login_app_tokens:";
+
     /**
      * 验证码 redis key
      */

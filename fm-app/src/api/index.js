@@ -4,6 +4,7 @@
  */
 
 import { mockData } from '@/api/mockData.js'
+import request from '@/until/request.js'
 
 /**
  * 模拟网络延迟
@@ -17,6 +18,12 @@ const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms))
  * @description 所有接口返回格式: { code: number, message: string, data: any }
  */
 export const api = {
+    async login(code) {
+        return request({
+            url:'/app/login?code='+code,
+            method: 'get',
+        })
+    },
     // ============ 待办事项接口 ============
 
     /**

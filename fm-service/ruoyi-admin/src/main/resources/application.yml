@@ -134,3 +134,7 @@ xss:
   excludes: /system/notice
   # 匹配链接
   urlPatterns: /system/*,/monitor/*,/tool/*
+
+app:
+  appid: wx55340aa5e9d3729c
+  secret: 2ef34507f3c5dccb4dbeb03b96792a19

@@ -110,6 +110,8 @@ public class Constants
      */
     public static final String LOGIN_USER_KEY = "login_user_key";
 
+    public static final String LOGIN_APP_USER_KEY = "login_app_user_key";
+
     /**
      * 用户ID
      */

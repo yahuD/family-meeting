@@ -1,0 +1,56 @@
+package com.ruoyi.app.controller;
+
+import com.ruoyi.common.annotation.Anonymous;
+import com.ruoyi.common.constant.Constants;
+import com.ruoyi.common.core.controller.BaseController;
+import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.app.domain.FmUser;
+import com.ruoyi.app.domain.LoginAppUser;
+import com.ruoyi.common.core.redis.RedisCache;
+import com.ruoyi.app.utils.SecurityUtils;
+import com.ruoyi.app.service.AppLoginService;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * 登录验证
+ *
+ * @author ruoyi
+ */
+@Api("APP登录管理")
+@RestController
+@RequestMapping("/app")
+public class AppLoginController extends BaseController {
+    @Autowired
+    private AppLoginService appLoginService;
+    @Autowired
+    private RedisCache redisCache;
+
+
+
+    @ApiOperation("微信小程序登录")
+    @GetMapping("/login")
+    public AjaxResult login(@RequestParam(value="code") String code){
+        AjaxResult ajax = AjaxResult.success();
+        // 生成令牌
+        LoginAppUser loginAppUser = appLoginService.login(code);
+        ajax.put(Constants.TOKEN, loginAppUser.getToken());
+        return ajax;
+    }
+
+
+
+    @ApiOperation("根据token获取用户信息")
+    @GetMapping("/userInfo")
+    @Anonymous
+    public AjaxResult userInfo() {
+        FmUser soUser = SecurityUtils.getLoginAppUser().getAppUser();
+        AjaxResult ajax = AjaxResult.success();
+        ajax.put("soUser", soUser);
+        return ajax;
+    }
+}
+

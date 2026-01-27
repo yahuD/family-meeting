@@ -126,6 +126,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { api } from '@/api/index.js'
 
 const navigateTo = (page) => {
@@ -198,6 +199,29 @@ onMounted(async () => {
         loading.value = false
     }
 })
+
+onShow(() => {
+  onHandeleLogin();
+});
+
+const onHandeleLogin = () => {
+  uni.login({
+    success: (res) => {
+      if ((res.errMsg = "login:ok")) {
+        baseUserToken(res.code);
+      }
+    },
+  });
+};
+
+const baseUserToken = (code) => {
+  console.log('code', code)
+  api.login(code).then((res) => {
+    if (res.data.code === 200) {
+      uni.setStorageSync("token", res.data.token);
+    }
+  });
+};
 </script>
 
 <style lang="scss" scoped>
