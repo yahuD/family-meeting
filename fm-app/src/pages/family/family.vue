@@ -67,14 +67,16 @@
                     <text class="font-semibold text-gray-800">
                         <text class="mr-2 text-pink-500">💝</text>家庭价值观
                     </text>
-                    <text class="text-gray-400 text-sm">✏️</text>
+                    <view @click="showEditValuesPopup">
+                        <text class="text-gray-400 text-sm">✏️</text>
+                    </view>
                 </view>
                 <view class="bg-gradient-to-r from-pink-50 to-purple-50 p-4 rounded-xl">
                     <view class="flex items-center gap-2 mb-2">
                         <text class="text-pink-300">❝</text>
-                        <text class="font-medium text-gray-800">相互尊重、坦诚沟通、共同成长</text>
+                        <text class="font-medium text-gray-800">{{ familyValues || '还未设置家庭价值观' }}</text>
                     </view>
-                    <text class="text-xs text-gray-500">这是我们家庭的核心理念，每位成员都应该遵循</text>
+                    <text class="text-xs text-gray-500">{{ familyValues ? '这是我们家庭的核心理念，每位成员都应该遵循' : '点击右上角编辑按钮添加家庭价值观' }}</text>
                 </view>
             </view>
             
@@ -110,6 +112,49 @@
             </view>
         </view>
     </view>
+
+    <view v-if="showValuesPopup" class="popup-mask" @click="hideEditValuesPopup">
+        <view class="popup-content" @click.stop>
+            <view class="popup-header">
+                <text class="popup-title">编辑家庭价值观</text>
+                <text class="popup-close" @click="hideEditValuesPopup">✕</text>
+            </view>
+            <view class="popup-body">
+                <view class="form-item">
+                    <text class="form-label">💝 家庭价值观</text>
+                    <text class="form-hint">这是您家庭的核心理念</text>
+                    <view class="textarea-wrapper">
+                        <textarea 
+                            class="native-textarea"
+                            placeholder="例如：相互尊重、坦诚沟通、共同成长"
+                            placeholderClass="placeholder"
+                            v-model="editValues"
+                            :maxlength="200"
+                        ></textarea>
+                    </view>
+                </view>
+                <view class="values-tips">
+                    <text class="tips-title">💡 快速添加：</text>
+                    <view class="tips-list">
+                        <text class="tip-item" @click="addValue('相互尊重')">相互尊重</text>
+                        <text class="tip-item" @click="addValue('坦诚沟通')">坦诚沟通</text>
+                        <text class="tip-item" @click="addValue('共同成长')">共同成长</text>
+                        <text class="tip-item" @click="addValue('爱与责任')">爱与责任</text>
+                        <text class="tip-item" @click="addValue('民主协商')">民主协商</text>
+                        <text class="tip-item" @click="addValue('勤俭持家')">勤俭持家</text>
+                    </view>
+                </view>
+            </view>
+            <view class="popup-footer">
+                <button class="btn-cancel" @click="hideEditValuesPopup">
+                    <text class="btn-text-cancel">取消</text>
+                </button>
+                <button class="btn-save" @click="saveFamilyValues">
+                    <text class="btn-text-save">保存</text>
+                </button>
+            </view>
+        </view>
+    </view>
 </template>
 
 <script setup>
@@ -118,6 +163,9 @@ import { api } from '@/api/index.js'
 
 const familyMembers = ref([])
 const loading = ref(true)
+const familyValues = ref('相互尊重、坦诚沟通、共同成长')
+const showValuesPopup = ref(false)
+const editValues = ref('')
 
 function goToAddMember() {
     uni.navigateTo({
@@ -129,6 +177,29 @@ function goToMemberDetail(memberId) {
     uni.navigateTo({
         url: `/pages/member-detail/member-detail?id=${memberId}`
     })
+}
+
+function showEditValuesPopup() {
+    editValues.value = familyValues.value
+    showValuesPopup.value = true
+}
+
+function hideEditValuesPopup() {
+    showValuesPopup.value = false
+}
+
+function addValue(value) {
+    if (editValues.value) {
+        editValues.value += '、' + value
+    } else {
+        editValues.value = value
+    }
+}
+
+function saveFamilyValues() {
+    familyValues.value = editValues.value
+    showValuesPopup.value = false
+    uni.showToast({ title: '保存成功', icon: 'success' })
 }
 
 function getBirthdayText(birthday) {
@@ -178,5 +249,165 @@ onMounted(() => {
 .family-card {
     background: linear-gradient(135deg, #667eea 0%, #ec4899 100%);
     color: #fff;
+}
+
+.popup-mask {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.popup-content {
+    width: 90%;
+    max-width: 600rpx;
+    background: #fff;
+    border-radius: 24rpx;
+    overflow: hidden;
+}
+
+.popup-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 32rpx;
+    border-bottom: 1rpx solid #f3f4f6;
+}
+
+.popup-title {
+    font-size: 32rpx;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.popup-close {
+    font-size: 32rpx;
+    color: #9ca3af;
+    padding: 8rpx;
+}
+
+.popup-body {
+    padding: 32rpx;
+    max-height: 600rpx;
+    overflow-y: auto;
+}
+
+.popup-footer {
+    display: flex;
+    gap: 24rpx;
+    padding: 24rpx 32rpx;
+    border-top: 1rpx solid #f3f4f6;
+}
+
+.btn-cancel {
+    flex: 1;
+    height: 88rpx;
+    background: #f3f4f6;
+    border-radius: 44rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+}
+
+.btn-save {
+    flex: 1;
+    height: 88rpx;
+    background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
+    border-radius: 44rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+}
+
+.btn-text-cancel {
+    font-size: 28rpx;
+    color: #6b7280;
+}
+
+.btn-text-save {
+    font-size: 28rpx;
+    color: #fff;
+    font-weight: 500;
+}
+
+.form-item {
+    margin-bottom: 24rpx;
+}
+
+.form-label {
+    display: block;
+    font-size: 28rpx;
+    font-weight: 500;
+    color: #374151;
+    margin-bottom: 12rpx;
+}
+
+.form-hint {
+    display: block;
+    font-size: 24rpx;
+    color: #9ca3af;
+    margin-bottom: 16rpx;
+}
+
+.textarea-wrapper {
+    background: #f9fafb;
+    border: 2rpx solid #e5e7eb;
+    border-radius: 16rpx;
+    padding: 24rpx;
+    transition: border-color 0.2s;
+}
+
+.textarea-wrapper:focus-within {
+    border-color: #8b5cf6;
+}
+
+.native-textarea {
+    width: 100%;
+    height: 180rpx;
+    font-size: 28rpx;
+    color: #1f2937;
+    line-height: 1.5;
+}
+
+.placeholder {
+    color: #9ca3af;
+}
+
+.values-tips {
+    margin-top: 24rpx;
+    padding: 20rpx;
+    background: linear-gradient(135deg, #fdf4ff 0%, #faf5ff 100%);
+    border-radius: 16rpx;
+}
+
+.tips-title {
+    display: block;
+    font-size: 24rpx;
+    font-weight: 500;
+    color: #8b5cf6;
+    margin-bottom: 16rpx;
+}
+
+.tips-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12rpx;
+}
+
+.tip-item {
+    padding: 10rpx 20rpx;
+    background: #fff;
+    border-radius: 28rpx;
+    font-size: 22rpx;
+    color: #8b5cf6;
+    border: 2rpx solid #ede9fe;
 }
 </style>

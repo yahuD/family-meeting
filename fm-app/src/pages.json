@@ -37,6 +37,12 @@
             }
         },
         {
+            "path": "pages/create-family/create-family",
+            "style": {
+                "navigationBarTitleText": "创建家庭"
+            }
+        },
+        {
             "path": "pages/record-meeting/record-meeting",
             "style": {
                 "navigationBarTitleText": "会议进行中"

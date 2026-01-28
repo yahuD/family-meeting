@@ -1015,4 +1015,71 @@ CREATE TABLE `sys_user_role`  (
 INSERT INTO `sys_user_role` VALUES (1, 1);
 INSERT INTO `sys_user_role` VALUES (2, 2);
 
+-- ----------------------------
+-- Table structure for fm_family
+-- ----------------------------
+DROP TABLE IF EXISTS `fm_family`;
+CREATE TABLE `fm_family`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '家庭ID',
+  `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '家庭名称',
+  `values` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '家庭价值观',
+  `member_count` int NULL DEFAULT 0 COMMENT '家庭成员数量',
+  `create_by` bigint NULL DEFAULT NULL COMMENT '创建者用户ID，关联fm_user表',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `update_by` bigint NULL DEFAULT NULL COMMENT '更新者用户ID',
+  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  `del_flag` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '0' COMMENT '删除标志（0代表存在 2代表删除）',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_user_id`(`create_by` ASC) USING BTREE,
+  INDEX `idx_del_flag`(`del_flag` ASC) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '家庭信息表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Table structure for fm_family_member
+-- ----------------------------
+DROP TABLE IF EXISTS `fm_family_member`;
+CREATE TABLE `fm_family_member`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '成员ID',
+  `family_id` bigint NOT NULL COMMENT '家庭ID，关联fm_family表',
+  `name` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '成员姓名',
+  `role` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '成员角色（father-爸爸 mother-妈妈 son-儿子 daughter-女儿 grandpa-爷爷 grandma-奶奶 other-其他）',
+  `avatar_color` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '#8b5cf6' COMMENT '头像颜色',
+  `avatar_text` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '他' COMMENT '头像文字',
+  `birthday` date NULL DEFAULT NULL COMMENT '出生日期',
+  `is_current_user` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '0' COMMENT '是否当前登录用户（0否 1是）',
+  `user_id` bigint NULL DEFAULT NULL COMMENT '关联用户ID，关联fm_user表',
+  `sort` int NULL DEFAULT 0 COMMENT '排序序号',
+  `create_by` bigint NULL DEFAULT NULL COMMENT '创建者用户ID',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `update_by` bigint NULL DEFAULT NULL COMMENT '更新者用户ID',
+  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  `del_flag` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '0' COMMENT '删除标志（0代表存在 2代表删除）',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_family_id`(`family_id` ASC) USING BTREE,
+  INDEX `idx_user_id`(`user_id` ASC) USING BTREE,
+  INDEX `idx_del_flag`(`del_flag` ASC) USING BTREE,
+  CONSTRAINT `fk_family_member_family` FOREIGN KEY (`family_id`) REFERENCES `fm_family` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '家庭成员信息表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Table structure for fm_family_values_history
+-- ----------------------------
+DROP TABLE IF EXISTS `fm_family_values_history`;
+CREATE TABLE `fm_family_values_history`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `family_id` bigint NOT NULL COMMENT '家庭ID，关联fm_family表',
+  `old_values` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '旧家庭价值观',
+  `new_values` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '新家庭价值观',
+  `change_by` bigint NULL DEFAULT NULL COMMENT '修改者用户ID',
+  `change_time` datetime NULL DEFAULT NULL COMMENT '修改时间',
+  `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '' COMMENT '创建者',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_family_id`(`family_id` ASC) USING BTREE,
+  CONSTRAINT `fk_values_history_family` FOREIGN KEY (`family_id`) REFERENCES `fm_family` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '家庭价值观变更历史表' ROW_FORMAT = DYNAMIC;
+
 SET FOREIGN_KEY_CHECKS = 1;

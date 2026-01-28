@@ -215,7 +215,7 @@ onMounted(async () => {
                     success: function(res) {
                         if (res.confirm) {
                             // 跳转到创建家庭页面
-                            uni.navigateTo({ url: '/pages/profile/profile' })
+                            uni.navigateTo({ url: '/pages/create-family/create-family' })
                         }
                     }
                 })
@@ -234,7 +234,6 @@ onMounted(async () => {
 const onHandeleLogin = () => {
     return new Promise((resolve) => {
         const token = uni.getStorageSync("token")
-        console.log('token', token)
         if(token){
             resolve(token)
         } else {
@@ -259,9 +258,9 @@ const onHandeleLogin = () => {
 const baseUserToken = (code) => {
     return new Promise((resolve, reject) => {
         api.login(code).then((res) => {
-            if (res.data.code === 200) {
-                uni.setStorageSync("token", res.data.token);
-                uni.setStorageSync("userInfo", res.data.userInfo);
+            if (res.code === 200) {
+                uni.setStorageSync("token", res.token);
+                uni.setStorageSync("userInfo", res.userInfo);
                 resolve(res);
             } else {
                 reject(res);
