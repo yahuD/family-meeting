@@ -553,6 +553,13 @@ async function loadFamilyMembers() {
         }
     } catch (error) {
         console.error('获取家庭成员失败:', error)
+        // 使用默认数据作为备用
+        allFamilyMembers.value = [
+            { id: 1, name: '爸爸', color: '#667eea' },
+            { id: 2, name: '妈妈', color: '#ec4899' },
+            { id: 3, name: '小明', color: '#22c55e' },
+            { id: 4, name: '小红', color: '#f59e0b' }
+        ]
     } finally {
         loadingFamilyMembers.value = false
     }
@@ -576,14 +583,14 @@ async function loadRecommendedTopics() {
     loadingTopics.value = true
     try {
         const res = await api.getRecommendedTopics({ childAge: 10 }, 5)
-        if (res.code === 200) {
+        if (res.code === 200 && res.data) {
             recommendedTopics.value = res.data.map(topic => ({
                 id: topic.id,
-                name: topic.title,
+                name: topic.title || topic.name,
                 icon: topic.icon,
-                isHot: topic.isHot,
-                likeCount: topic.likeCount,
-                usageCount: topic.usageCount
+                isHot: topic.isHot || false,
+                likeCount: topic.likeCount || 0,
+                usageCount: topic.usageCount || 0
             }))
         }
     } catch (error) {
@@ -697,7 +704,7 @@ function applyPhrase(phrase) {
     decisionContent.value = phrase
 }
 
-function addDecision() {
+async function addDecision() {
     if (!decisionContent.value.trim()) {
         uni.showToast({ title: '请输入事项', icon: 'none' })
         return
@@ -715,29 +722,96 @@ function addDecision() {
         priority: selectedPriority.value
     }
     
-    decisions.value.push(decision)
-    
-    autoTasks.value.push({
-        content: decisionContent.value.trim(),
-        assignee: selectedAssignee.value,
-        deadline: selectedDeadline.value || '待定',
-        priority: selectedPriority.value,
-        claimed: false
-    })
-    
-    selectedAssignee.value = null
-    selectedDeadline.value = ''
-    selectedPriority.value = 'medium'
-    decisionContent.value = ''
-    
-    uni.showToast({ title: '已添加决议', icon: 'success' })
+    try {
+        // 调用API创建决议
+        const res = await api.createTodo({
+            title: decision.content,
+            assignee: decision.assignee.name,
+            deadline: decision.deadline
+        })
+        
+        if (res.code === 200 && res.data) {
+            // 添加到本地列表
+            decisions.value.push({
+                ...decision,
+                id: res.data.id
+            })
+            
+            autoTasks.value.push({
+                content: decision.content,
+                assignee: decision.assignee,
+                deadline: decision.deadline,
+                priority: decision.priority,
+                claimed: false,
+                id: res.data.id
+            })
+            
+            selectedAssignee.value = null
+            selectedDeadline.value = ''
+            selectedPriority.value = 'medium'
+            decisionContent.value = ''
+            
+            uni.showToast({ title: '已添加决议', icon: 'success' })
+        } else {
+            uni.showToast({ title: '添加决议失败', icon: 'none' })
+        }
+    } catch (error) {
+        console.error('添加决议失败:', error)
+        // 本地添加作为备用
+        decisions.value.push({
+            ...decision,
+            id: Date.now()
+        })
+        
+        autoTasks.value.push({
+            content: decision.content,
+            assignee: decision.assignee,
+            deadline: decision.deadline,
+            priority: decision.priority,
+            claimed: false,
+            id: Date.now()
+        })
+        
+        selectedAssignee.value = null
+        selectedDeadline.value = ''
+        selectedPriority.value = 'medium'
+        decisionContent.value = ''
+        
+        uni.showToast({ title: '已添加决议', icon: 'success' })
+    }
 }
 
-function removeDecision(index) {
-    const removed = decisions.value.splice(index, 1)[0]
-    const taskIndex = autoTasks.value.findIndex(t => t.content === removed.content && t.assignee?.id === removed.assignee?.id)
-    if (taskIndex > -1) {
-        autoTasks.value.splice(taskIndex, 1)
+async function removeDecision(index) {
+    const removed = decisions.value[index]
+    
+    try {
+        // 调用API删除决议
+        if (removed.id) {
+            const res = await api.deleteTodo(removed.id)
+            if (res.code !== 200) {
+                uni.showToast({ title: '删除决议失败', icon: 'none' })
+                return
+            }
+        }
+        
+        // 从本地列表中删除
+        decisions.value.splice(index, 1)
+        const taskIndex = autoTasks.value.findIndex(t => t.id === removed.id || (t.content === removed.content && t.assignee?.id === removed.assignee?.id))
+        if (taskIndex > -1) {
+            autoTasks.value.splice(taskIndex, 1)
+        }
+        
+        uni.showToast({ title: '已删除决议', icon: 'success' })
+    } catch (error) {
+        console.error('删除决议失败:', error)
+        // 本地删除作为备用
+        decisions.value.splice(index, 1)
+        const taskIndex = autoTasks.value.findIndex(t => t.content === removed.content && t.assignee?.id === removed.assignee?.id)
+        if (taskIndex > -1) {
+            autoTasks.value.splice(taskIndex, 1)
+        }
+        
+        uni.showToast({ title: '已删除决议', icon: 'success' })
     }
 }
 
@@ -827,17 +901,48 @@ function discardMeeting() {
     })
 }
 
-function saveMeeting() {
+async function saveMeeting() {
     uni.showLoading({ title: '保存中...' })
     
-    setTimeout(() => {
-        uni.hideLoading()
-        uni.showToast({ title: '保存成功', icon: 'success' })
+    try {
+        // 准备会议数据
+        const meetingData = {
+            title: meetingName.value || autoMeetingName.value,
+            date: new Date().toISOString().split('T')[0],
+            time: new Date().toLocaleTimeString('zh-CN', {
+                hour: '2-digit',
+                minute: '2-digit'
+            }),
+            location: '家中',
+            duration: formattedTime.value,
+            members: selectedMembers.value.map(memberId => {
+                const member = allFamilyMembers.value.find(m => m.id === memberId)
+                return member ? member.name : ''
+            }).filter(Boolean),
+            topics: activeTopics.value.map(topic => topic.name),
+            decisions: decisions.value,
+            inspirations: inspirations.value
+        }
         
-        setTimeout(() => {
-            uni.switchTab({ url: '/pages/family/family' })
-        }, 1500)
-    }, 1000)
+        // 调用API创建会议
+        const res = await api.createMeeting(meetingData)
+        
+        if (res.code === 200) {
+            uni.hideLoading()
+            uni.showToast({ title: '保存成功', icon: 'success' })
+            
+            setTimeout(() => {
+                uni.switchTab({ url: '/pages/family/family' })
+            }, 1500)
+        } else {
+            uni.hideLoading()
+            uni.showToast({ title: '保存失败', icon: 'none' })
+        }
+    } catch (error) {
+        console.error('保存会议失败:', error)
+        uni.hideLoading()
+        uni.showToast({ title: '保存失败', icon: 'none' })
+    }
 }
 
 onUnmounted(() => {

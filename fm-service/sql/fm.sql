@@ -1022,7 +1022,7 @@ DROP TABLE IF EXISTS `fm_family`;
 CREATE TABLE `fm_family`  (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '家庭ID',
   `name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '家庭名称',
-  `values` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '家庭价值观',
+  `sign` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '家庭价值观',
   `member_count` int NULL DEFAULT 0 COMMENT '家庭成员数量',
   `create_by` bigint NULL DEFAULT NULL COMMENT '创建者用户ID，关联fm_user表',
   `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
@@ -1064,14 +1064,14 @@ CREATE TABLE `fm_family_member`  (
 ) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '家庭成员信息表' ROW_FORMAT = DYNAMIC;
 
 -- ----------------------------
--- Table structure for fm_family_values_history
+-- Table structure for fm_family_sign_history
 -- ----------------------------
-DROP TABLE IF EXISTS `fm_family_values_history`;
-CREATE TABLE `fm_family_values_history`  (
+DROP TABLE IF EXISTS `fm_family_sign_history`;
+CREATE TABLE `fm_family_sign_history`  (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
   `family_id` bigint NOT NULL COMMENT '家庭ID，关联fm_family表',
-  `old_values` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '旧家庭价值观',
-  `new_values` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '新家庭价值观',
+  `old_sign` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '旧家庭价值观',
+  `new_sign` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '新家庭价值观',
   `change_by` bigint NULL DEFAULT NULL COMMENT '修改者用户ID',
   `change_time` datetime NULL DEFAULT NULL COMMENT '修改时间',
   `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '' COMMENT '创建者',
@@ -1079,7 +1079,134 @@ CREATE TABLE `fm_family_values_history`  (
   `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '备注',
   PRIMARY KEY (`id`) USING BTREE,
   INDEX `idx_family_id`(`family_id` ASC) USING BTREE,
-  CONSTRAINT `fk_values_history_family` FOREIGN KEY (`family_id`) REFERENCES `fm_family` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
+  CONSTRAINT `fk_sign_history_family` FOREIGN KEY (`family_id`) REFERENCES `fm_family` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
 ) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '家庭价值观变更历史表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Table structure for fm_meeting
+-- ----------------------------
+DROP TABLE IF EXISTS `fm_meeting`;
+CREATE TABLE `fm_meeting`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '会议ID',
+  `family_id` bigint NOT NULL COMMENT '家庭ID，关联fm_family表',
+  `meeting_name` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '会议名称',
+  `meeting_time` datetime NOT NULL COMMENT '会议时间',
+  `duration` int NULL DEFAULT 0 COMMENT '会议时长（秒）',
+  `status` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '0' COMMENT '会议状态（0进行中 1已结束 2已保存）',
+  `create_by` bigint NULL DEFAULT NULL COMMENT '创建者ID',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `update_by` bigint NULL DEFAULT NULL COMMENT '更新者ID',
+  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  `del_flag` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '0' COMMENT '删除标志（0代表存在 2代表删除）',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_family_id`(`family_id` ASC) USING BTREE,
+  INDEX `idx_status`(`status` ASC) USING BTREE,
+  INDEX `idx_del_flag`(`del_flag` ASC) USING BTREE,
+  CONSTRAINT `fk_meeting_family` FOREIGN KEY (`family_id`) REFERENCES `fm_family` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '会议记录表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Table structure for fm_meeting_inspiration
+-- ----------------------------
+DROP TABLE IF EXISTS `fm_meeting_inspiration`;
+CREATE TABLE `fm_meeting_inspiration`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '灵感ID',
+  `meeting_id` bigint NOT NULL COMMENT '会议ID，关联fm_meeting表',
+  `type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '灵感类型（photo, voice）',
+  `url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '灵感文件URL',
+  `duration` int NULL DEFAULT 0 COMMENT '录音时长（秒）',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_meeting_id`(`meeting_id` ASC) USING BTREE,
+  CONSTRAINT `fk_inspiration_meeting` FOREIGN KEY (`meeting_id`) REFERENCES `fm_meeting` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '会议灵感表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Table structure for fm_meeting_member
+-- ----------------------------
+DROP TABLE IF EXISTS `fm_meeting_member`;
+CREATE TABLE `fm_meeting_member`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `meeting_id` bigint NOT NULL COMMENT '会议ID，关联fm_meeting表',
+  `member_id` bigint NOT NULL COMMENT '成员ID，关联fm_family_member表',
+  `join_time` datetime NULL DEFAULT NULL COMMENT '加入时间',
+  `leave_time` datetime NULL DEFAULT NULL COMMENT '离开时间',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_meeting_id`(`meeting_id` ASC) USING BTREE,
+  INDEX `idx_member_id`(`member_id` ASC) USING BTREE,
+  CONSTRAINT `fk_meeting_member_meeting` FOREIGN KEY (`meeting_id`) REFERENCES `fm_meeting` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
+  CONSTRAINT `fk_meeting_member_member` FOREIGN KEY (`member_id`) REFERENCES `fm_family_member` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '会议参与成员表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Table structure for fm_topic
+-- ----------------------------
+DROP TABLE IF EXISTS `fm_topic`;
+CREATE TABLE `fm_topic`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主题ID',
+  `title` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '主题名称',
+  `icon` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '主题图标',
+  `description` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '主题描述',
+  `category` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '主题分类',
+  `age_group` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '适用年龄组',
+  `is_hot` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '0' COMMENT '是否热门（0否 1是）',
+  `like_count` int NULL DEFAULT 0 COMMENT '点赞数',
+  `usage_count` int NULL DEFAULT 0 COMMENT '使用家庭数',
+  `create_by` bigint NULL DEFAULT NULL COMMENT '创建者ID',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  `update_by` bigint NULL DEFAULT NULL COMMENT '更新者ID',
+  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  `del_flag` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '0' COMMENT '删除标志（0代表存在 2代表删除）',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_category`(`category` ASC) USING BTREE,
+  INDEX `idx_age_group`(`age_group` ASC) USING BTREE,
+  INDEX `idx_is_hot`(`is_hot` ASC) USING BTREE,
+  INDEX `idx_del_flag`(`del_flag` ASC) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '主题表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Table structure for fm_meeting_topic
+-- ----------------------------
+DROP TABLE IF EXISTS `fm_meeting_topic`;
+CREATE TABLE `fm_meeting_topic`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '议题ID',
+  `meeting_id` bigint NOT NULL COMMENT '会议ID，关联fm_meeting表',
+  `topic_id` bigint NULL DEFAULT NULL COMMENT '主题ID，关联fm_topic表',
+  `topic_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '议题名称',
+  `topic_icon` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '议题图标',
+  `is_custom` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '0' COMMENT '是否自定义议题（0否 1是）',
+  `sort` int NULL DEFAULT 0 COMMENT '排序',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_meeting_id`(`meeting_id` ASC) USING BTREE,
+  INDEX `idx_topic_id`(`topic_id` ASC) USING BTREE,
+  CONSTRAINT `fk_topic_meeting` FOREIGN KEY (`meeting_id`) REFERENCES `fm_meeting` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
+  CONSTRAINT `fk_meeting_topic_topic` FOREIGN KEY (`topic_id`) REFERENCES `fm_topic` (`id`) ON DELETE SET NULL ON UPDATE RESTRICT
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '会议议题表' ROW_FORMAT = DYNAMIC;
+
+-- ----------------------------
+-- Table structure for fm_meeting_decision
+-- ----------------------------
+DROP TABLE IF EXISTS `fm_meeting_decision`;
+CREATE TABLE `fm_meeting_decision`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '决议ID',
+  `meeting_id` bigint NOT NULL COMMENT '会议ID，关联fm_meeting表',
+  `topic_id` bigint NULL DEFAULT NULL COMMENT '议题ID，关联fm_meeting_topic表',
+  `content` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '决议内容',
+  `assignee_id` bigint NULL DEFAULT NULL COMMENT '责任人ID，关联fm_family_member表',
+  `deadline` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '截止时间',
+  `priority` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT 'medium' COMMENT '优先级（high, medium, low）',
+  `create_time` datetime NULL DEFAULT NULL COMMENT '创建时间',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_meeting_id`(`meeting_id` ASC) USING BTREE,
+  INDEX `idx_topic_id`(`topic_id` ASC) USING BTREE,
+  INDEX `idx_assignee_id`(`assignee_id` ASC) USING BTREE,
+  CONSTRAINT `fk_decision_meeting` FOREIGN KEY (`meeting_id`) REFERENCES `fm_meeting` (`id`) ON DELETE CASCADE ON UPDATE RESTRICT,
+  CONSTRAINT `fk_decision_topic` FOREIGN KEY (`topic_id`) REFERENCES `fm_meeting_topic` (`id`) ON DELETE SET NULL ON UPDATE RESTRICT,
+  CONSTRAINT `fk_decision_member` FOREIGN KEY (`assignee_id`) REFERENCES `fm_family_member` (`id`) ON DELETE SET NULL ON UPDATE RESTRICT
+) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = '会议决议表' ROW_FORMAT = DYNAMIC;
 
 SET FOREIGN_KEY_CHECKS = 1;
