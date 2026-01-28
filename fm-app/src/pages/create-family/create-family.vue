@@ -108,13 +108,13 @@
                         </view>
                         <view class="textarea-wrapper">
                             <textarea 
-                                class="native-textarea"
-                                placeholder="请输入您的家庭价值观，如：相互尊重、坦诚沟通、共同成长"
-                                placeholderClass="placeholder"
-                                v-model="familyForm.values"
-                                :maxlength="200"
-                                count
-                            ></textarea>
+                    class="native-textarea"
+                    placeholder="请输入您的家庭价值观，如：相互尊重、坦诚沟通、共同成长"
+                    placeholderClass="placeholder"
+                    v-model="familyForm.sign"
+                    :maxlength="200"
+                    count
+                ></textarea>
                         </view>
 
                         <view class="values-tips">
@@ -242,12 +242,13 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { api } from '@/api/index.js'
 
 const currentStep = ref(1)
 
 const familyForm = ref({
     familyName: '',
-    values: ''
+    sign: ''
 })
 
 const memberRoles = [
@@ -354,10 +355,10 @@ function onMemberDateChange(e) {
 }
 
 function addValue(value) {
-    if (familyForm.value.values) {
-        familyForm.value.values += '、' + value
+    if (familyForm.value.sign) {
+        familyForm.value.sign += '、' + value
     } else {
-        familyForm.value.values = value
+        familyForm.value.sign = value
     }
 }
 
@@ -386,21 +387,38 @@ function handleCreate() {
         return
     }
 
+    const familyData = {
+        familyName: familyForm.value.familyName,
+        sign: familyForm.value.sign,
+        members: validMembers,
+        selectedMemberIndex: selectedMemberIndex.value
+    }
+
     uni.showLoading({ title: '创建中...' })
 
-    setTimeout(() => {
-        uni.hideLoading()
-        const currentUser = validMembers[selectedMemberIndex.value]
-        uni.showModal({
-            title: '🎉 创建成功',
-            content: `欢迎 ${currentUser.name}！家庭已创建，已添加 ${validMembers.length} 位成员`,
-            showCancel: false,
-            success: () => {
-                uni.setStorageSync('hasFamily', true)
-                uni.switchTab({ url: '/pages/family/family' })
+    api.createFamily(familyData)
+        .then(res => {
+            uni.hideLoading()
+            if (res.code === 200) {
+                const currentUser = validMembers[selectedMemberIndex.value]
+                uni.showModal({
+                    title: '🎉 创建成功',
+                    content: `欢迎 ${currentUser.name}！家庭已创建，已添加 ${validMembers.length} 位成员`,
+                    showCancel: false,
+                    success: () => {
+                        uni.setStorageSync('hasFamily', true)
+                        uni.switchTab({ url: '/pages/family/family' })
+                    }
+                })
+            } else {
+                uni.showToast({ title: res.message || '创建失败', icon: 'none' })
             }
         })
-    }, 1500)
+        .catch(err => {
+            uni.hideLoading()
+            uni.showToast({ title: '网络错误，请重试', icon: 'none' })
+            console.error('创建家庭失败:', err)
+        })
 }
 </script>
 

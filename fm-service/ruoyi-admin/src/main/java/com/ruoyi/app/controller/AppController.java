@@ -7,15 +7,23 @@ import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.app.domain.FmUser;
 import com.ruoyi.app.domain.FmGreetingCard;
 import com.ruoyi.app.domain.LoginAppUser;
+import com.ruoyi.app.domain.FmFamily;
+import com.ruoyi.app.domain.FmFamilyMember;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.app.utils.SecurityUtils;
 import com.ruoyi.app.service.AppLoginService;
 import com.ruoyi.app.service.IFmGreetingCardService;
+import com.ruoyi.app.service.IFmFamilyService;
+import com.ruoyi.app.service.IFmFamilyMemberService;
+import com.ruoyi.app.service.IFmFamilyValuesHistoryService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * 登录验证
@@ -32,6 +40,12 @@ public class AppController extends BaseController {
     private RedisCache redisCache;
     @Autowired
     private IFmGreetingCardService fmGreetingCardService;
+    @Autowired
+    private IFmFamilyService fmFamilyService;
+    @Autowired
+    private IFmFamilyMemberService fmFamilyMemberService;
+    @Autowired
+    private IFmFamilyValuesHistoryService fmFamilyValuesHistoryService;
 
 
 
@@ -93,6 +107,124 @@ public class AppController extends BaseController {
             return "下午好";
         } else {
             return "晚上好";
+        }
+    }
+
+    @ApiOperation("创建家庭")
+    @PostMapping("/createFamily")
+    public AjaxResult createFamily(@RequestBody Map<String, Object> request) {
+        try {
+            FmUser fmUser = SecurityUtils.getLoginAppUser().getAppUser();
+            Long userId = fmUser.getUserId();
+
+            // 解析请求数据
+            String familyName = (String) request.get("familyName");
+            String sign = (String) request.get("sign");
+            List<Map<String, Object>> memberList = (List<Map<String, Object>>) request.get("members");
+            int selectedMemberIndex = (int) request.get("selectedMemberIndex");
+
+            // 创建家庭信息
+            FmFamily fmFamily = new FmFamily();
+            fmFamily.setName(familyName);
+            fmFamily.setSign(sign);
+            fmFamily.setCreateBy(userId.toString());
+            fmFamily.setUpdateBy(userId.toString());
+
+            // 转换家庭成员
+            List<FmFamilyMember> members = new java.util.ArrayList<>();
+            for (Map<String, Object> memberMap : memberList) {
+                FmFamilyMember member = new FmFamilyMember();
+                member.setName((String) memberMap.get("name"));
+                member.setRole((String) memberMap.get("role"));
+                member.setAvatarColor((String) memberMap.get("color"));
+                member.setAvatarText((String) memberMap.get("avatarText"));
+                members.add(member);
+            }
+
+            // 创建家庭并添加成员
+            int result = fmFamilyService.createFamilyWithMembers(fmFamily, members, selectedMemberIndex, userId);
+
+            if (result > 0) {
+                // 查询创建的家庭信息
+                FmFamily createdFamily = fmFamilyService.selectFmFamilyByUserId(userId);
+                List<FmFamilyMember> createdMembers = fmFamilyMemberService.selectFmFamilyMemberByFamilyId(createdFamily.getId());
+
+                AjaxResult ajax = AjaxResult.success("家庭创建成功");
+                ajax.put("family", createdFamily);
+                ajax.put("members", createdMembers);
+                return ajax;
+            } else {
+                return AjaxResult.error("家庭创建失败");
+            }
+        } catch (Exception e) {
+            logger.error("创建家庭失败", e);
+            return AjaxResult.error("创建家庭失败: " + e.getMessage());
+        }
+    }
+
+    @ApiOperation("获取当前家庭信息")
+    @GetMapping("/getCurrentFamily")
+    public AjaxResult getCurrentFamily() {
+        try {
+            FmUser fmUser = SecurityUtils.getLoginAppUser().getAppUser();
+            Long userId = fmUser.getUserId();
+
+            // 查询家庭信息
+            FmFamily family = fmFamilyService.selectFmFamilyByUserId(userId);
+
+            if (family != null) {
+                // 查询家庭成员
+                List<FmFamilyMember> members = fmFamilyMemberService.selectFmFamilyMemberByFamilyId(family.getId());
+
+                AjaxResult ajax = AjaxResult.success();
+                ajax.put("family", family);
+                ajax.put("members", members);
+                return ajax;
+            } else {
+                return AjaxResult.success("未找到家庭信息").put("family", null).put("members", null);
+            }
+        } catch (Exception e) {
+            logger.error("获取家庭信息失败", e);
+            return AjaxResult.error("获取家庭信息失败: " + e.getMessage());
+        }
+    }
+
+    @ApiOperation("更新家庭价值观")
+    @PostMapping("/updateFamilyValues")
+    public AjaxResult updateFamilyValues(@RequestBody Map<String, Object> request) {
+        try {
+            FmUser fmUser = SecurityUtils.getLoginAppUser().getAppUser();
+            Long userId = fmUser.getUserId();
+
+            // 解析请求数据
+            String sign = (String) request.get("sign");
+
+            // 查询家庭信息
+            FmFamily family = fmFamilyService.selectFmFamilyByUserId(userId);
+
+            if (family != null) {
+                // 记录旧价值观
+                String oldSign = family.getSign();
+
+                // 更新家庭价值观
+                family.setSign(sign);
+                family.setUpdateBy(userId.toString());
+                int result = fmFamilyService.updateFmFamilySign(family);
+
+                if (result > 0) {
+                    // 记录价值观变更历史
+                    fmFamilyValuesHistoryService.recordValuesChange(family.getId(), oldSign, sign, userId);
+
+                    return AjaxResult.success("家庭价值观更新成功").put("family", family);
+                } else {
+                    return AjaxResult.error("家庭价值观更新失败");
+                }
+            } else {
+                return AjaxResult.error("未找到家庭信息");
+            }
+        } catch (Exception e) {
+            logger.error("更新家庭价值观失败", e);
+            return AjaxResult.error("更新家庭价值观失败: " + e.getMessage());
         }
     }
 }

@@ -590,6 +590,50 @@ export const api = {
             message: 'success',
             data: results
         }
+    },
+
+    // ============ 家庭相关接口 ============
+
+    /**
+     * 创建家庭
+     * @param {Object} familyData - 家庭数据
+     * @param {string} familyData.familyName - 家庭名称
+     * @param {string} familyData.sign - 家庭价值观
+     * @param {Array} familyData.members - 家庭成员列表
+     * @param {number} familyData.selectedMemberIndex - 选中的成员索引
+     * @returns {Promise<{code: number, message: string, data: Object}>}
+     */
+    async createFamily(familyData) {
+        return request({
+            url: '/app/createFamily',
+            method: 'post',
+            data: familyData
+        })
+    },
+
+    /**
+     * 获取当前家庭信息
+     * @returns {Promise<{code: number, message: string, data: Object}>}
+     */
+    async getCurrentFamily() {
+        return request({
+            url: '/app/getCurrentFamily',
+            method: 'get'
+        })
+    },
+
+    /**
+     * 更新家庭价值观
+     * @param {Object} valuesData - 价值观数据
+     * @param {string} valuesData.sign - 新的家庭价值观
+     * @returns {Promise<{code: number, message: string, data: Object}>}
+     */
+    async updateFamilyValues(valuesData) {
+        return request({
+            url: '/app/updateFamilyValues',
+            method: 'post',
+            data: valuesData
+        })
     }
 }
 

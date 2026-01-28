@@ -7,9 +7,9 @@
                         <text class="text-3xl">🏠</text>
                     </view>
                     <view class="flex-1">
-                        <text class="text-xl font-bold block">张明一家</text>
-                        <text class="text-sm opacity-80 mt-2 block">成立于 2019年6月</text>
-                        <text class="text-xs opacity-70 mt-1 block">已举办 12 次家庭会议</text>
+                        <text class="text-xl font-bold block">{{ familyName || '我的家庭' }}</text>
+                        <text class="text-sm opacity-80 mt-2 block">{{ familyCreateTime ? '成立于 ' + familyCreateTime : '新家庭' }}</text>
+                        <text class="text-xs opacity-70 mt-1 block">已添加 {{ familyMembers.length }} 位成员</text>
                     </view>
                 </view>
             </view>
@@ -32,7 +32,7 @@
                     >
                         <view 
                             class="w-24 h-24 rounded-full flex items-center justify-center text-white font-bold"
-                            :style="{ background: member.color }"
+                            :style="{ background: member.avatarColor }"
                         >
                             {{ member.avatarText || member.name.charAt(0) }}
                         </view>
@@ -74,9 +74,9 @@
                 <view class="bg-gradient-to-r from-pink-50 to-purple-50 p-4 rounded-xl">
                     <view class="flex items-center gap-2 mb-2">
                         <text class="text-pink-300">❝</text>
-                        <text class="font-medium text-gray-800">{{ familyValues || '还未设置家庭价值观' }}</text>
+                        <text class="font-medium text-gray-800">{{ familySign || '还未设置家庭价值观' }}</text>
                     </view>
-                    <text class="text-xs text-gray-500">{{ familyValues ? '这是我们家庭的核心理念，每位成员都应该遵循' : '点击右上角编辑按钮添加家庭价值观' }}</text>
+                    <text class="text-xs text-gray-500">{{ familySign ? '这是我们家庭的核心理念，每位成员都应该遵循' : '点击右上角编辑按钮添加家庭价值观' }}</text>
                 </view>
             </view>
             
@@ -128,7 +128,7 @@
                             class="native-textarea"
                             placeholder="例如：相互尊重、坦诚沟通、共同成长"
                             placeholderClass="placeholder"
-                            v-model="editValues"
+                            v-model="editSign"
                             :maxlength="200"
                         ></textarea>
                     </view>
@@ -163,9 +163,11 @@ import { api } from '@/api/index.js'
 
 const familyMembers = ref([])
 const loading = ref(true)
-const familyValues = ref('相互尊重、坦诚沟通、共同成长')
+const familySign = ref('')
+const familyName = ref('')
+const familyCreateTime = ref('')
 const showValuesPopup = ref(false)
-const editValues = ref('')
+const editSign = ref('')
 
 function goToAddMember() {
     uni.navigateTo({
@@ -180,7 +182,7 @@ function goToMemberDetail(memberId) {
 }
 
 function showEditValuesPopup() {
-    editValues.value = familyValues.value
+    editSign.value = familySign.value
     showValuesPopup.value = true
 }
 
@@ -189,17 +191,27 @@ function hideEditValuesPopup() {
 }
 
 function addValue(value) {
-    if (editValues.value) {
-        editValues.value += '、' + value
+    if (editSign.value) {
+        editSign.value += '、' + value
     } else {
-        editValues.value = value
+        editSign.value = value
     }
 }
 
-function saveFamilyValues() {
-    familyValues.value = editValues.value
-    showValuesPopup.value = false
-    uni.showToast({ title: '保存成功', icon: 'success' })
+async function saveFamilyValues() {
+    try {
+        const res = await api.updateFamilyValues({ sign: editSign.value })
+        if (res.code === 200) {
+            familySign.value = editSign.value
+            showValuesPopup.value = false
+            uni.showToast({ title: '保存成功', icon: 'success' })
+        } else {
+            uni.showToast({ title: res.message || '保存失败', icon: 'none' })
+        }
+    } catch (error) {
+        console.error('更新家庭价值观失败:', error)
+        uni.showToast({ title: '网络错误，请重试', icon: 'none' })
+    }
 }
 
 function getBirthdayText(birthday) {
@@ -220,12 +232,26 @@ function getInterestClass(interest) {
 async function loadFamilyMembers() {
     loading.value = true
     try {
-        const res = await api.getFamilyMembers()
+        const res = await api.getCurrentFamily()
         if (res.code === 200) {
-            familyMembers.value = res.data
+            if (res && res.family) {
+                const family = res.family
+                familyName.value = family.name
+                familySign.value = family.sign
+                
+                // 格式化创建时间
+                if (family.createTime) {
+                    const date = new Date(family.createTime)
+                    familyCreateTime.value = date.getFullYear() + '年' + (date.getMonth() + 1) + '月'
+                }
+            }
+            if (res && res && res.members) {
+                familyMembers.value = res.members
+            }
         }
     } catch (error) {
-        console.error('获取家庭成员失败:', error)
+        console.error('获取家庭信息失败:', error)
+        uni.showToast({ title: '获取家庭信息失败', icon: 'none' })
     } finally {
         loading.value = false
     }
