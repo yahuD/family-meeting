@@ -583,8 +583,8 @@ async function loadRecommendedTopics() {
     loadingTopics.value = true
     try {
         const res = await api.getRecommendedTopics({ childAge: 10 }, 5)
-        if (res.code === 200 && res.data) {
-            recommendedTopics.value = res.data.map(topic => ({
+        if (res.code === 200 && res) {
+            recommendedTopics.value = res.map(topic => ({
                 id: topic.id,
                 name: topic.title || topic.name,
                 icon: topic.icon,
@@ -730,11 +730,11 @@ async function addDecision() {
             deadline: decision.deadline
         })
         
-        if (res.code === 200 && res.data) {
+        if (res && res.code === 200) {
             // 添加到本地列表
             decisions.value.push({
                 ...decision,
-                id: res.data.id
+                id: res.id
             })
             
             autoTasks.value.push({
@@ -743,7 +743,7 @@ async function addDecision() {
                 deadline: decision.deadline,
                 priority: decision.priority,
                 claimed: false,
-                id: res.data.id
+                id: res.id
             })
             
             selectedAssignee.value = null

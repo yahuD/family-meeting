@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.app.mapper.FmTodoMapper">
+    <resultMap type="com.ruoyi.app.domain.FmTodo" id="FmTodoResult">
+        <id property="id" column="id"/>
+        <result property="familyId" column="family_id"/>
+        <result property="title" column="title"/>
+        <result property="assignee" column="assignee"/>
+        <result property="deadline" column="deadline"/>
+        <result property="status" column="status"/>
+        <result property="priority" column="priority"/>
+        <result property="meetingId" column="meeting_id"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="selectFmTodoVo">
+        select id, family_id, title, assignee, deadline, status, priority, meeting_id, create_by, create_time, update_by, update_time
+        from fm_todo
+    </sql>
+
+    <select id="selectFmTodoById" parameterType="Long" resultMap="FmTodoResult">
+        <include refid="selectFmTodoVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectFmTodoList" parameterType="com.ruoyi.app.domain.FmTodo" resultMap="FmTodoResult">
+        <include refid="selectFmTodoVo"/>
+        <where>
+            <if test="familyId != null">
+                and family_id = #{familyId}
+            </if>
+            <if test="title != null and title != ''">
+                and title like concat('%', #{title}, '%')
+            </if>
+            <if test="assignee != null and assignee != ''">
+                and assignee like concat('%', #{assignee}, '%')
+            </if>
+            <if test="deadline != null and deadline != ''">
+                and deadline = #{deadline}
+            </if>
+            <if test="status != null and status != ''">
+                and status = #{status}
+            </if>
+            <if test="priority != null and priority != ''">
+                and priority = #{priority}
+            </if>
+            <if test="meetingId != null">
+                and meeting_id = #{meetingId}
+            </if>
+        </where>
+    </select>
+
+    <insert id="insertFmTodo" parameterType="com.ruoyi.app.domain.FmTodo" useGeneratedKeys="true" keyProperty="id">
+        insert into fm_todo
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="familyId != null">
+                family_id,
+            </if>
+            <if test="title != null">
+                title,
+            </if>
+            <if test="assignee != null">
+                assignee,
+            </if>
+            <if test="deadline != null">
+                deadline,
+            </if>
+            <if test="status != null">
+                status,
+            </if>
+            <if test="priority != null">
+                priority,
+            </if>
+            <if test="meetingId != null">
+                meeting_id,
+            </if>
+            <if test="createBy != null">
+                create_by,
+            </if>
+            <if test="createTime != null">
+                create_time,
+            </if>
+            <if test="updateBy != null">
+                update_by,
+            </if>
+            <if test="updateTime != null">
+                update_time,
+            </if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="familyId != null">
+                #{familyId},
+            </if>
+            <if test="title != null">
+                #{title},
+            </if>
+            <if test="assignee != null">
+                #{assignee},
+            </if>
+            <if test="deadline != null">
+                #{deadline},
+            </if>
+            <if test="status != null">
+                #{status},
+            </if>
+            <if test="priority != null">
+                #{priority},
+            </if>
+            <if test="meetingId != null">
+                #{meetingId},
+            </if>
+            <if test="createBy != null">
+                #{createBy},
+            </if>
+            <if test="createTime != null">
+                #{createTime},
+            </if>
+            <if test="updateBy != null">
+                #{updateBy},
+            </if>
+            <if test="updateTime != null">
+                #{updateTime},
+            </if>
+        </trim>
+    </insert>
+
+    <update id="updateFmTodo" parameterType="com.ruoyi.app.domain.FmTodo">
+        update fm_todo
+        <trim prefix="set" suffixOverrides=",">
+            <if test="familyId != null">
+                family_id = #{familyId},
+            </if>
+            <if test="title != null">
+                title = #{title},
+            </if>
+            <if test="assignee != null">
+                assignee = #{assignee},
+            </if>
+            <if test="deadline != null">
+                deadline = #{deadline},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+            <if test="priority != null">
+                priority = #{priority},
+            </if>
+            <if test="meetingId != null">
+                meeting_id = #{meetingId},
+            </if>
+            <if test="createBy != null">
+                create_by = #{createBy},
+            </if>
+            <if test="createTime != null">
+                create_time = #{createTime},
+            </if>
+            <if test="updateBy != null">
+                update_by = #{updateBy},
+            </if>
+            <if test="updateTime != null">
+                update_time = #{updateTime},
+            </if>
+        </trim>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteFmTodoById" parameterType="Long">
+        delete from fm_todo
+        where id = #{id}
+    </delete>
+
+    <delete id="deleteFmTodoByIds" parameterType="Long[]">
+        delete from fm_todo
+        where id in
+        <foreach collection="array" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+    <select id="selectFmTodoByFamilyId" parameterType="Long" resultMap="FmTodoResult">
+        <include refid="selectFmTodoVo"/>
+        where family_id = #{familyId}
+        order by create_time desc
+    </select>
+
+    <select id="selectFmTodoByMeetingId" parameterType="Long" resultMap="FmTodoResult">
+        <include refid="selectFmTodoVo"/>
+        where meeting_id = #{meetingId}
+        order by create_time desc
+    </select>
+</mapper>

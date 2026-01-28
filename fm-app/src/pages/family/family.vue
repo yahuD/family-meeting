@@ -245,7 +245,7 @@ async function loadFamilyMembers() {
                     familyCreateTime.value = date.getFullYear() + '年' + (date.getMonth() + 1) + '月'
                 }
             }
-            if (res && res && res.members) {
+            if (res && res.members) {
                 familyMembers.value = res.members
             }
         }

@@ -16,12 +16,17 @@ import com.ruoyi.app.service.IFmGreetingCardService;
 import com.ruoyi.app.service.IFmFamilyService;
 import com.ruoyi.app.service.IFmFamilyMemberService;
 import com.ruoyi.app.service.IFmFamilyValuesHistoryService;
+import com.ruoyi.app.service.IFmMeetingService;
+import com.ruoyi.app.service.IFmMeetingTopicService;
+import com.ruoyi.app.service.IFmTodoService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -46,7 +51,12 @@ public class AppController extends BaseController {
     private IFmFamilyMemberService fmFamilyMemberService;
     @Autowired
     private IFmFamilyValuesHistoryService fmFamilyValuesHistoryService;
-
+    @Autowired
+    private IFmMeetingService fmMeetingService;
+    @Autowired
+    private IFmMeetingTopicService fmMeetingTopicService;
+    @Autowired
+    private IFmTodoService fmTodoService;
 
 
     @ApiOperation("微信小程序登录")
@@ -225,6 +235,198 @@ public class AppController extends BaseController {
         } catch (Exception e) {
             logger.error("更新家庭价值观失败", e);
             return AjaxResult.error("更新家庭价值观失败: " + e.getMessage());
+        }
+    }
+
+    @ApiOperation("获取智能推荐议题")
+    @PostMapping("/getRecommendedTopics")
+    public AjaxResult getRecommendedTopics(@RequestBody Map<String, Object> request) {
+        try {
+            Integer childAge = request.get("childAge") != null ? (Integer) request.get("childAge") : null;
+            Integer limit = request.get("limit") != null ? (Integer) request.get("limit") : 5;
+            
+            List<Map<String, Object>> topics = new ArrayList<>();
+            List<com.ruoyi.app.domain.FmMeetingTopic> recommendedTopics = fmMeetingTopicService.getRecommendedTopics(childAge, limit);
+            
+            for (com.ruoyi.app.domain.FmMeetingTopic topic : recommendedTopics) {
+                Map<String, Object> topicMap = new HashMap<>();
+                topicMap.put("id", topic.getId());
+                topicMap.put("title", topic.getTitle());
+                topicMap.put("icon", topic.getIcon());
+                topicMap.put("category", topic.getCategory());
+                topicMap.put("isHot", topic.getIsHot() != null && topic.getIsHot() == 1);
+                topicMap.put("likeCount", topic.getLikeCount());
+                topicMap.put("usageCount", topic.getUsageCount());
+                topics.add(topicMap);
+            }
+            
+            return AjaxResult.success().put("data", topics);
+        } catch (Exception e) {
+            logger.error("获取推荐议题失败", e);
+            return AjaxResult.error("获取推荐议题失败: " + e.getMessage());
+        }
+    }
+
+    @ApiOperation("创建待办事项")
+    @PostMapping("/createTodo")
+    public AjaxResult createTodo(@RequestBody Map<String, Object> request) {
+        try {
+            FmUser fmUser = SecurityUtils.getLoginAppUser().getAppUser();
+            Long userId = fmUser.getUserId();
+            
+            // 查询家庭信息
+            com.ruoyi.app.domain.FmFamily family = fmFamilyService.selectFmFamilyByUserId(userId);
+            if (family == null) {
+                return AjaxResult.error("未找到家庭信息");
+            }
+            
+            String title = (String) request.get("title");
+            String assignee = (String) request.get("assignee");
+            String deadline = (String) request.get("deadline");
+            String priority = (String) request.get("priority");
+            Long meetingId = request.get("meetingId") != null ? Long.valueOf(request.get("meetingId").toString()) : null;
+            
+            if (title == null || title.trim().isEmpty()) {
+                return AjaxResult.error("标题不能为空");
+            }
+            
+            com.ruoyi.app.domain.FmTodo todo = fmTodoService.createTodo(family.getId(), title, assignee, deadline, priority, meetingId);
+            if (todo != null) {
+                Map<String, Object> todoMap = new HashMap<>();
+                todoMap.put("id", todo.getId());
+                todoMap.put("title", todo.getTitle());
+                todoMap.put("assignee", todo.getAssignee());
+                todoMap.put("deadline", todo.getDeadline());
+                todoMap.put("status", todo.getStatus());
+                todoMap.put("priority", todo.getPriority());
+                todoMap.put("meetingId", todo.getMeetingId());
+                
+                return AjaxResult.success().put("data", todoMap);
+            } else {
+                return AjaxResult.error("创建待办事项失败");
+            }
+        } catch (Exception e) {
+            logger.error("创建待办事项失败", e);
+            return AjaxResult.error("创建待办事项失败: " + e.getMessage());
+        }
+    }
+
+    @ApiOperation("删除待办事项")
+    @PostMapping("/deleteTodo")
+    public AjaxResult deleteTodo(@RequestBody Map<String, Object> request) {
+        try {
+            Long id = Long.valueOf(request.get("id").toString());
+            
+            int result = fmTodoService.deleteFmTodoById(id);
+            if (result > 0) {
+                Map<String, Object> resultMap = new HashMap<>();
+                resultMap.put("id", id);
+                return AjaxResult.success().put("data", resultMap);
+            } else {
+                return AjaxResult.error("删除待办事项失败");
+            }
+        } catch (Exception e) {
+            logger.error("删除待办事项失败", e);
+            return AjaxResult.error("删除待办事项失败: " + e.getMessage());
+        }
+    }
+
+    @ApiOperation("获取待办事项列表")
+    @PostMapping("/getTodos")
+    public AjaxResult getTodos() {
+        try {
+            FmUser fmUser = SecurityUtils.getLoginAppUser().getAppUser();
+            Long userId = fmUser.getUserId();
+            
+            // 查询家庭信息
+            com.ruoyi.app.domain.FmFamily family = fmFamilyService.selectFmFamilyByUserId(userId);
+            if (family == null) {
+                return AjaxResult.success().put("data", new ArrayList<>());
+            }
+            
+            List<com.ruoyi.app.domain.FmTodo> todos = fmTodoService.selectFmTodoByFamilyId(family.getId());
+            List<Map<String, Object>> todoList = new ArrayList<>();
+            
+            for (com.ruoyi.app.domain.FmTodo todo : todos) {
+                Map<String, Object> todoMap = new HashMap<>();
+                todoMap.put("id", todo.getId());
+                todoMap.put("title", todo.getTitle());
+                todoMap.put("assignee", todo.getAssignee());
+                todoMap.put("deadline", todo.getDeadline());
+                todoMap.put("status", todo.getStatus());
+                todoMap.put("priority", todo.getPriority());
+                todoMap.put("meetingId", todo.getMeetingId());
+                todoList.add(todoMap);
+            }
+            
+            return AjaxResult.success().put("data", todoList);
+        } catch (Exception e) {
+            logger.error("获取待办事项失败", e);
+            return AjaxResult.error("获取待办事项失败: " + e.getMessage());
+        }
+    }
+
+    @ApiOperation("创建会议")
+    @PostMapping("/createMeeting")
+    public AjaxResult createMeeting(@RequestBody Map<String, Object> request) {
+        try {
+            FmUser fmUser = SecurityUtils.getLoginAppUser().getAppUser();
+            Long userId = fmUser.getUserId();
+            
+            // 查询家庭信息
+            com.ruoyi.app.domain.FmFamily family = fmFamilyService.selectFmFamilyByUserId(userId);
+            if (family == null) {
+                return AjaxResult.error("未找到家庭信息");
+            }
+            
+            String title = (String) request.get("title");
+            String date = (String) request.get("date");
+            String time = (String) request.get("time");
+            String location = (String) request.get("location");
+            String members = request.get("members") != null ? request.get("members").toString() : "[]";
+            String topics = request.get("topics") != null ? request.get("topics").toString() : "[]";
+            String decisions = request.get("decisions") != null ? request.get("decisions").toString() : "[]";
+            String inspirations = request.get("inspirations") != null ? request.get("inspirations").toString() : "[]";
+            String duration = (String) request.get("duration");
+            
+            if (title == null || title.trim().isEmpty()) {
+                return AjaxResult.error("会议标题不能为空");
+            }
+            
+            com.ruoyi.app.domain.FmMeeting meeting = fmMeetingService.createMeeting(
+                family.getId(),
+                title,
+                date != null ? date : java.time.LocalDate.now().toString(),
+                time != null ? time : java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
+                location != null ? location : "家中",
+                members,
+                topics,
+                decisions,
+                inspirations,
+                duration
+            );
+            
+            if (meeting != null) {
+                Map<String, Object> meetingMap = new HashMap<>();
+                meetingMap.put("id", meeting.getId());
+                meetingMap.put("title", meeting.getTitle());
+                meetingMap.put("date", meeting.getDate());
+                meetingMap.put("time", meeting.getTime());
+                meetingMap.put("location", meeting.getLocation());
+                meetingMap.put("duration", meeting.getDuration());
+                meetingMap.put("status", meeting.getStatus());
+                meetingMap.put("members", meeting.getMembers());
+                meetingMap.put("topics", meeting.getTopics());
+                meetingMap.put("decisions", meeting.getDecisions());
+                meetingMap.put("inspirations", meeting.getInspirations());
+                
+                return AjaxResult.success().put("data", meetingMap);
+            } else {
+                return AjaxResult.error("创建会议失败");
+            }
+        } catch (Exception e) {
+            logger.error("创建会议失败", e);
+            return AjaxResult.error("创建会议失败: " + e.getMessage());
         }
     }
 }
