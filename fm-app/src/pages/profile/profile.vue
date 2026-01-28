@@ -22,7 +22,7 @@
                     <view class="flex items-center gap-3">
                         <text class="text-orange-500 text-xl">🏠</text>
                         <view>
-                            <text class="font-medium text-gray-800 block">{{ userInfo.nickName || '新用户' }}一家</text>
+                            <text class="font-medium text-gray-800 block">{{ familyInfo.name || (userInfo.nickName || '新用户') + '一家' }}</text>
                             <text class="text-xs text-gray-400">点击管理家庭</text>
                         </view>
                     </view>
@@ -148,10 +148,24 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { api } from '@/api/index.js'
 const userInfo = ref({})
+const familyInfo = ref({})
 onMounted(async () => {
     userInfo.value = uni.getStorageSync('userInfo')
+    await loadFamilyInfo()
 });
+
+async function loadFamilyInfo() {
+    try {
+        const res = await api.getCurrentFamily()
+        if (res.code === 200 && res.family) {
+            familyInfo.value = res.family
+        }
+    } catch (error) {
+        console.error('获取家庭信息失败:', error)
+    }
+}
 const navigateTo = (page) => {
     const pageMap = {
         'settings': '/pages/settings/settings'

@@ -10,7 +10,10 @@
                 
                 <view class="members-card">
                     <text class="card-hint">点击选择与会人员</text>
-                    <view class="members-grid">
+                    <view v-if="loadingFamilyMembers" class="loading-container">
+                        <text class="loading-text">加载家庭成员中...</text>
+                    </view>
+                    <view v-else class="members-grid">
                         <view 
                             v-for="member in allFamilyMembers" 
                             :key="member.id"
@@ -522,16 +525,41 @@ const customTopics = ref([])
 const recommendedTopics = ref([])
 const loadingTopics = ref(false)
 
-const allFamilyMembers = [
+const allFamilyMembers = ref([
     { id: 1, name: '爸爸', color: '#667eea' },
     { id: 2, name: '妈妈', color: '#ec4899' },
     { id: 3, name: '小明', color: '#22c55e' },
     { id: 4, name: '小红', color: '#f59e0b' }
-]
+])
+const loadingFamilyMembers = ref(false)
 
 const familyMembers = computed(() => {
-    return allFamilyMembers.filter(m => selectedMembers.value.includes(m.id))
+    return allFamilyMembers.value.filter(m => selectedMembers.value.includes(m.id))
 })
+
+async function loadFamilyMembers() {
+    loadingFamilyMembers.value = true
+    try {
+        const res = await api.getCurrentFamily()
+        if (res.code === 200 && res.members) {
+            allFamilyMembers.value = res.members.map((member, index) => {
+                const colors = ['#667eea', '#ec4899', '#22c55e', '#f59e0b', '#8b5cf6', '#ef4444']
+                return {
+                    id: member.id,
+                    name: member.name,
+                    color: member.avatarColor || colors[index % colors.length]
+                }
+            })
+        }
+    } catch (error) {
+        console.error('获取家庭成员失败:', error)
+    } finally {
+        loadingFamilyMembers.value = false
+    }
+}
+
+// 组件挂载时加载家庭成员
+loadFamilyMembers()
 
 const quickPhrases = ['购买', '制定', '安排', '减少', '增加', '整理']
 
@@ -869,6 +897,18 @@ onUnmounted(() => {
     grid-template-columns: repeat(2, 1fr);
     gap: 24rpx;
     margin-top: 24rpx;
+}
+
+.loading-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 100rpx 0;
+}
+
+.loading-text {
+    font-size: 28rpx;
+    color: #999;
 }
 
 .member-item {

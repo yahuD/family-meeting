@@ -181,11 +181,12 @@ onMounted(async () => {
         await onHandeleLogin()
         
         // 登录完成后再执行其他API调用
-        const [todosRes, meetingsRes, statsRes, greetingRes] = await Promise.all([
+        const [todosRes, meetingsRes, statsRes, greetingRes, familyRes] = await Promise.all([
             api.getTodos(),
             api.getMeetings(),
             api.getStatistics(),
-            api.getGreetingCard()
+            api.getGreetingCard(),
+            api.getCurrentFamily()
         ])
         
         if (todosRes.code === 200) {
@@ -205,17 +206,32 @@ onMounted(async () => {
             }
         }
         if (greetingRes.code === 200) {
-            uni.setStorageSync('hasFamily', greetingRes.hasData)
-            if (greetingRes.hasData === false) {
-                // 无数据时显示提示框
+            uni.setStorageSync('hasFamily', familyRes.code === 200 && familyRes.family)
+            
+            // 检查是否有家庭信息
+            const hasFamilyInfo = familyRes.code === 200 && familyRes.family
+            
+            if (!hasFamilyInfo) {
+                // 无家庭信息时跳转到创建家庭页面
+                uni.showModal({
+                    title: '提示',
+                    content: '请先创建家庭',
+                    showCancel: false,
+                    success: function(res) {
+                        if (res.confirm) {
+                            uni.navigateTo({ url: '/pages/create-family/create-family' })
+                        }
+                    }
+                })
+            } else if (greetingRes.hasData === false) {
+                // 有家庭信息但无会议记录时跳转到创建会议页面
                 uni.showModal({
                     title: '提示',
                     content: greetingRes.message,
                     showCancel: false,
                     success: function(res) {
                         if (res.confirm) {
-                            // 跳转到创建家庭页面
-                            uni.navigateTo({ url: '/pages/create-family/create-family' })
+                            uni.navigateTo({ url: '/pages/record-meeting/record-meeting' })
                         }
                     }
                 })

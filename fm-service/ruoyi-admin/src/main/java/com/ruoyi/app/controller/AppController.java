@@ -90,7 +90,7 @@ public class AppController extends BaseController {
         } else {
             // 无数据时返回提示
             ajax.put("hasData", false);
-            ajax.put("message", "请创建家庭并设定第一次家庭会议的时间");
+            ajax.put("message", "快来组织您的第一次家庭会议吧");
         }
         return ajax;
     }
