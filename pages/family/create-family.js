@@ -140,9 +140,20 @@ Page({
       let userId
       try {
         const res = await withTimeout(wx.cloud.callFunction({ name: 'login' }))
-        userId = res.result.openid
+        userId = res.result && res.result.openid
       } catch (e) {
-        userId = 'user_' + Date.now()
+        userId = null
+      }
+
+      if (!userId) {
+        wx.showModal({
+          title: '网络异常',
+          content: '获取用户身份失败，请检查网络连接后重试',
+          showCancel: false,
+          confirmText: '知道了'
+        })
+        this.setData({ joinLoading: false })
+        return
       }
 
       await db.submitJoinRequest(foundFamily._id, {
@@ -223,9 +234,20 @@ Page({
       let userId
       try {
         const res = await withTimeout(wx.cloud.callFunction({ name: 'login' }))
-        userId = res.result.openid
+        userId = res.result && res.result.openid
       } catch (e) {
-        userId = 'user_' + Date.now()
+        userId = null
+      }
+
+      if (!userId) {
+        wx.showModal({
+          title: '网络异常',
+          content: '获取用户身份失败，请检查网络连接后重试',
+          showCancel: false,
+          confirmText: '知道了'
+        })
+        this.setData({ createLoading: false })
+        return
       }
 
       const familyResult = await db.createFamily(familyName, {

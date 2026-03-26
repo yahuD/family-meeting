@@ -2,7 +2,7 @@
 // 云函数：调用 DeepSeek API，根据用户描述智能生成家庭会议议程
 
 const cloud = require('wx-server-sdk')
-cloud.init()
+cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
 const https = require('https')
 
@@ -93,6 +93,10 @@ exports.main = async (event) => {
     return { success: false, error: '请描述本次会议想讨论的内容' }
   }
 
+  // 在 main 顶部获取调用者 openid（此处上下文有效）
+  const wxContext = cloud.getWXContext()
+  const callerOpenid = (wxContext && wxContext.OPENID) || 'anonymous'
+
   // 从云函数环境变量读取 API Key（在微信云开发控制台配置）
   // 环境变量名：DEEPSEEK_API_KEY
   const apiKey = process.env.DEEPSEEK_API_KEY
@@ -105,7 +109,7 @@ exports.main = async (event) => {
     return {
       success: true,
       mock: true,
-      agendas: await generateMockAgendas(topic)
+      agendas: await generateMockAgendas(topic, callerOpenid)
     }
   }
 
@@ -181,20 +185,20 @@ exports.main = async (event) => {
 
     // 记录 AI 调用日志
     const db = cloud.database()
-    const _ = db.command
     try {
-      await db.collection('ai_logs').add({
+      const addRes = await db.collection('ai_logs').add({
         data: {
           type: 'agenda',
           topic: topic,
           success: true,
           agendaCount: agendas.length,
-          _openid: cloud.getWXContext().OPENID || 'anonymous',
+          _openid: callerOpenid,
           createTime: db.serverDate()
         }
       })
+      console.log('[aiAgenda] 日志写入成功，_id:', addRes._id)
     } catch (logErr) {
-      console.warn('AI 调用日志记录失败：', logErr)
+      console.error('[aiAgenda] AI 调用日志记录失败：', JSON.stringify(logErr))
       // 不影响主流程，继续返回
     }
 
@@ -217,42 +221,32 @@ exports.main = async (event) => {
 /**
  * 未配置 API Key 时返回的模拟数据（便于前端界面联调）
  * 根据 topic 关键词做简单匹配
+ * @param {string} topic
+ * @param {string} openid  调用者 openid，须在 main() 顶部获取后透传，不可在此函数内调用 getWXContext()
  */
-async function generateMockAgendas(topic) {
+async function generateMockAgendas(topic, openid) {
   const t = topic.toLowerCase()
 
-  if (t.includes('暑假') || t.includes('假期')) {
-    return ['暑假时间规划讨论', '兴趣班报名决策', '家庭旅游计划', '暑假零花钱标准', '作息时间制定']
-  }
-  if (t.includes('学习') || t.includes('成绩') || t.includes('考试')) {
-    return ['本阶段学习情况回顾', '薄弱科目提升计划', '课外辅导班讨论', '学习目标与奖励机制', '家庭学习环境改善']
-  }
-  if (t.includes('旅游') || t.includes('出行')) {
-    return ['目的地选择投票', '出行时间确认', '行程安排讨论', '预算分配', '个人物品清单分工']
-  }
-  if (t.includes('规则') || t.includes('约定') || t.includes('家规')) {
-    return ['现有问题梳理', '新规则草案讨论', '奖惩机制制定', '执行监督方式', '试行周期确定']
-  }
+  let agendas = ['上次待办事项回顾', topic.trim().slice(0, 15) + '讨论', '行动方案制定', '责任人与截止时间确认']
 
-  // 通用议程
-  const agendas = ['上次待办事项回顾', topic.trim().slice(0, 15) + '讨论', '行动方案制定', '责任人与截止时间确认']
-
-  // 记录模拟数据的 AI 调用日志
+  // 所有分支统一写日志（之前关键词分支直接 return，导致日志漏写）
   const db = cloud.database()
   try {
-    await db.collection('ai_logs').add({
+    const addRes = await db.collection('ai_logs').add({
       data: {
         type: 'agenda',
         topic: topic,
         success: true,
         agendaCount: agendas.length,
-        mock: true, // 标记为模拟数据
-        _openid: cloud.getWXContext().OPENID || 'anonymous',
+        mock: true,
+        _openid: openid || 'anonymous',
         createTime: db.serverDate()
       }
     })
+    console.log('[aiAgenda] 日志写入成功，_id:', addRes._id)
   } catch (logErr) {
-    console.warn('AI 调用日志记录失败：', logErr)
+    // 打印完整错误，方便在云函数日志里排查
+    console.error('[aiAgenda] AI 调用日志记录失败：', JSON.stringify(logErr))
   }
 
   return agendas

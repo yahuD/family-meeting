@@ -385,3 +385,19 @@
 .btn-ai-confirm.disabled {
   opacity: 0.5;
 }
+
+/* 时间选择器 */
+.picker-value {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 2rpx solid var(--bg-gray);
+  border-radius: var(--radius-md);
+  font-size: 28rpx;
+  color: var(--text-primary);
+  min-height: 80rpx;
+  display: flex;
+  align-items: center;
+}
+
+.picker-value.placeholder {
+  color: var(--text-light);
+}

@@ -12,6 +12,15 @@
     </view>
 
     <view class="form-item">
+      <view class="form-label">预定时间</view>
+      <picker mode="dateTime" value="{{scheduledTime}}" bindchange="onScheduledTimeChange">
+        <view class="picker-value {{scheduledTime ? '' : 'placeholder'}}">
+          {{scheduledTime || '选择会议时间（选填）'}}
+        </view>
+      </picker>
+    </view>
+
+    <view class="form-item">
       <view class="section-label-row">
         <view class="form-label required">议程安排</view>
         <!-- AI 生成入口 -->

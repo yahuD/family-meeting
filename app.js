@@ -223,6 +223,7 @@ App({
     wx.removeStorageSync('familyId')
     wx.removeStorageSync('memberId')
     wx.removeStorageSync('userId')
+    wx.removeStorageSync('loginTime')  // 清除登录时间戳，避免过期计算残留
   },
 
   // 兼容旧方法名

@@ -46,9 +46,8 @@
               class="btn btn-sm {{item.isFavorited ? 'btn-favorited' : 'btn-secondary'}}" 
               bindtap="toggleFavorite" 
               data-id="{{item.id}}"
-              disabled="{{item.isFavorited}}"
             >
-              {{item.isFavorited ? '已收藏' : '收藏'}}
+              {{item.isFavorited ? '❤️ 已收藏' : '🤍 收藏'}}
             </button>
             <button
               class="btn btn-sm btn-primary"

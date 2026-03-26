@@ -22,7 +22,9 @@ const COLLECTIONS = {
   AGENDAS:     'agendas',
   INTERACTIONS:'interactions',
   POINTS:      'points',
-  FAVORITES:   'activity_favorites'
+  FAVORITES:   'activity_favorites',
+  TODOS:       'todos',
+  PARTICIPATIONS: 'activity_participations'
 }
 const COLL_JOIN_REQUESTS = 'join_requests'
 
@@ -62,7 +64,13 @@ exports.main = async (event) => {
     // 4. 删除所有加入申请
     await deleteWhere(COLL_JOIN_REQUESTS, { familyId })
 
-    // 5. 最后删除家庭文档本体
+    // 5. 删除所有待办事项
+    await deleteWhere(COLLECTIONS.TODOS, { familyId })
+
+    // 6. 删除所有活动参与记录
+    await deleteWhere(COLLECTIONS.PARTICIPATIONS, { familyId })
+
+    // 7. 最后删除家庭文档本体
     try {
       await db.collection(COLLECTIONS.FAMILIES).doc(familyId).remove()
     } catch (e) {

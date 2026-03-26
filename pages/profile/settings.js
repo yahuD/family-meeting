@@ -45,15 +45,10 @@ Page({
       confirmColor: '#ff4757',
       success: (res) => {
         if (res.confirm) {
-          // 清除本地存储
-          wx.clearStorageSync()
-          // 清除 globalData
+          // 统一通过 app.clearUserInfo() 清除登录态（包括 loginTime）
           const app = getApp()
           if (app) {
-            app.globalData.userId = null
-            app.globalData.userInfo = null
-            app.globalData.familyId = null
-            app.globalData.memberId = null
+            app.clearUserInfo()
           }
           wx.showToast({ title: '已退出登录', icon: 'success' })
           // 跳转到首页

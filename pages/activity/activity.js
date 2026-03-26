@@ -116,7 +116,7 @@ Page({
     })
   },
 
-  // 收藏活动（已收藏则禁止重复点击）
+  // 收藏 / 取消收藏活动（双向切换）
   async toggleFavorite(e) {
     const activityId = String(e.currentTarget.dataset.id)
     const appInstance = getApp()
@@ -140,14 +140,15 @@ Page({
       return
     }
 
-    // 已收藏时不允许重复点击（与 WXML disabled 双重保险）
     const { favorites, activities } = this.data
-    if (favorites.includes(activityId)) return
+    const isFavorited = favorites.includes(activityId)
 
-    // 乐观更新：立即把该 activity 的 isFavorited 改为 true
-    const newFavorites = [...favorites, activityId]
+    // 乐观更新：立即切换该 activity 的 isFavorited 状态
+    const newFavorites = isFavorited
+      ? favorites.filter(id => id !== activityId)
+      : [...favorites, activityId]
     const newActivities = activities.map(a =>
-      String(a.id) === activityId ? { ...a, isFavorited: true } : a
+      String(a.id) === activityId ? { ...a, isFavorited: !isFavorited } : a
     )
     const { currentCategory, categories } = this.data
     const category = categories[currentCategory]
@@ -163,7 +164,7 @@ Page({
 
     try {
       await db.toggleActivityFavorite(userId, activityId)
-      wx.showToast({ title: '已收藏', icon: 'success' })
+      wx.showToast({ title: isFavorited ? '已取消收藏' : '已收藏', icon: 'success' })
     } catch (err) {
       // 云端失败时回滚
       console.error('收藏操作失败：', db.safeStringify(err))
@@ -312,6 +313,12 @@ Page({
     const selectedMembers = this.data.familyMembers.filter(m => m.selected)
     if (selectedMembers.length === 0) {
       wx.showToast({ title: '请至少选择一位家庭成员', icon: 'none' })
+      return
+    }
+
+    const familyId = wx.getStorageSync('familyId')
+    if (!familyId) {
+      wx.showToast({ title: '请先加入家庭', icon: 'none' })
       return
     }
 

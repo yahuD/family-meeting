@@ -5,6 +5,7 @@ Page({
   data: {
     title: '',
     description: '',
+    scheduledTime: '',   // 预定会议时间（ISO 字符串），选填
     agendaItems: [],
     newAgendaItem: '',
     loading: false,
@@ -26,6 +27,10 @@ Page({
 
   onDescriptionInput(e) {
     this.setData({ description: e.detail.value })
+  },
+
+  onScheduledTimeChange(e) {
+    this.setData({ scheduledTime: e.detail.value })
   },
 
   onNewAgendaInput(e) {
@@ -200,7 +205,7 @@ Page({
   // ==================== 创建会议 ====================
 
   async createMeeting() {
-    const { title, description, agendaItems } = this.data
+    const { title, description, scheduledTime, agendaItems } = this.data
 
     if (!title.trim()) {
       wx.showToast({ title: '请输入会议标题', icon: 'none' })
@@ -223,6 +228,7 @@ Page({
       await db.createMeeting(familyId, {
         title: title.trim(),
         description,
+        scheduledTime: scheduledTime || null,
         createMemberId: memberId,
         agendaItems
       })
