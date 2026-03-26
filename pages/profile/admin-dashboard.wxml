@@ -1,0 +1,116 @@
+<!--pages/profile/admin-dashboard.wxml-->
+<view class="container">
+
+  <!-- 顶部标语 -->
+  <view class="dashboard-header">
+    <view class="header-title">🛡️ 管理员后台</view>
+    <view class="header-subtitle">平台数据总览</view>
+  </view>
+
+  <!-- 加载中 -->
+  <view class="loading-wrap" wx:if="{{loading}}">
+    <view class="loading-text">⏳ 数据加载中...</view>
+  </view>
+
+  <block wx:else>
+    <!-- 核心数据卡片 -->
+    <view class="stats-grid">
+      <view class="stat-card stat-users">
+        <view class="stat-icon">👥</view>
+        <view class="stat-num">{{stats.userCount}}</view>
+        <view class="stat-label">注册用户数</view>
+      </view>
+      <view class="stat-card stat-families">
+        <image class="stat-icon" src="/images/logo.png" mode="aspectFit"></image>
+        <view class="stat-num">{{stats.familyCount}}</view>
+        <view class="stat-label">家庭数</view>
+      </view>
+      <view class="stat-card stat-meetings">
+        <view class="stat-icon">📅</view>
+        <view class="stat-num">{{stats.meetingCount}}</view>
+        <view class="stat-label">会议创建数</view>
+      </view>
+      <view class="stat-card stat-members">
+        <view class="stat-icon">🙋</view>
+        <view class="stat-num">{{stats.memberCount}}</view>
+        <view class="stat-label">家庭成员数</view>
+      </view>
+      <view class="stat-card stat-activities">
+        <view class="stat-icon">🎯</view>
+        <view class="stat-num">{{stats.activityCount}}</view>
+        <view class="stat-label">活动总数</view>
+      </view>
+      <view class="stat-card stat-done">
+        <view class="stat-icon">✅</view>
+        <view class="stat-num">{{stats.completedTodoCount}}</view>
+        <view class="stat-label">待办完成数</view>
+      </view>
+      <view class="stat-card stat-ai">
+        <view class="stat-icon">✨</view>
+        <view class="stat-num">{{stats.aiCallCount}}</view>
+        <view class="stat-label">AI 调用数</view>
+      </view>
+    </view>
+
+    <!-- 会议状态分布 -->
+    <view class="section">
+      <view class="section-title">会议状态分布</view>
+      <view class="distribution-list">
+        <view class="dist-item">
+          <view class="dist-left">
+            <text class="dist-dot dot-pending"></text>
+            <text class="dist-label">待开始</text>
+          </view>
+          <view class="dist-right">
+            <text class="dist-num">{{stats.meetingPending}}</text>
+            <view class="dist-bar-wrap">
+              <view class="dist-bar bar-pending" style="width:{{stats.meetingPendingPct}}%"></view>
+            </view>
+          </view>
+        </view>
+        <view class="dist-item">
+          <view class="dist-left">
+            <text class="dist-dot dot-ongoing"></text>
+            <text class="dist-label">进行中</text>
+          </view>
+          <view class="dist-right">
+            <text class="dist-num">{{stats.meetingOngoing}}</text>
+            <view class="dist-bar-wrap">
+              <view class="dist-bar bar-ongoing" style="width:{{stats.meetingOngoingPct}}%"></view>
+            </view>
+          </view>
+        </view>
+        <view class="dist-item">
+          <view class="dist-left">
+            <text class="dist-dot dot-completed"></text>
+            <text class="dist-label">已完成</text>
+          </view>
+          <view class="dist-right">
+            <text class="dist-num">{{stats.meetingCompleted}}</text>
+            <view class="dist-bar-wrap">
+              <view class="dist-bar bar-completed" style="width:{{stats.meetingCompletedPct}}%"></view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 待办完成率 -->
+    <view class="section">
+      <view class="section-title">待办完成率</view>
+      <view class="ratio-wrap">
+        <view class="ratio-bar-bg">
+          <view class="ratio-bar-fill" style="width:{{stats.todoCompletionRate}}%"></view>
+        </view>
+        <view class="ratio-label">{{stats.todoCompletionRate}}%（{{stats.completedTodoCount}} / {{stats.totalTodoCount}}）</view>
+      </view>
+    </view>
+
+    <!-- 刷新时间 -->
+    <view class="refresh-wrap">
+      <text class="refresh-text">数据更新于 {{stats.refreshTime}}</text>
+      <text class="refresh-btn" bindtap="loadStats">↻ 刷新</text>
+    </view>
+  </block>
+
+</view>

@@ -1,0 +1,141 @@
+<!--pages/family/join-family.wxml-->
+<view class="container">
+  <view class="header">
+    <view class="title">加入家庭</view>
+    <view class="subtitle">输入家人分享的邀请码</view>
+  </view>
+
+  <!-- 查找阶段 -->
+  <block wx:if="{{!foundFamily}}">
+    <view class="form">
+      <view class="form-item">
+        <view class="form-label">邀请码</view>
+        <input 
+          class="input input-code" 
+          placeholder="请输入6位邀请码" 
+          value="{{inviteCode}}"
+          bindinput="onInviteCodeInput"
+          maxlength="6"
+        />
+      </view>
+
+      <button 
+        class="btn btn-primary btn-block {{loading ? 'btn-disabled' : ''}}" 
+        bindtap="searchFamily"
+        disabled="{{loading}}"
+      >
+        {{loading ? '查找中...' : '查找家庭'}}
+      </button>
+    </view>
+  </block>
+
+  <!-- 找到家庭后 -->
+  <block wx:if="{{foundFamily}}">
+    <!-- 身份选择界面 -->
+    <block wx:if="{{showRoleSelect}}">
+      <view class="found-card">
+        <view class="found-title">选择您的身份</view>
+        <view class="family-preview">
+          <view class="family-name">{{foundFamily.name}}</view>
+          <view class="family-members">{{foundFamily.memberCount}} 位家庭成员</view>
+        </view>
+
+        <view class="roles-list">
+          <view
+            class="role-item {{selectedRole && selectedRole.key === item.key ? 'selected' : ''}} {{item.type === 'occupied' ? 'disabled' : ''}}"
+            wx:for="{{availableRoles}}"
+            wx:key="key"
+            bindtap="selectRole"
+            data-role="{{item}}"
+          >
+            <text class="role-emoji">{{item.emoji}}</text>
+            <view class="role-info">
+              <view class="role-name">{{item.label}}</view>
+              <view class="role-status" wx:if="{{item.type === 'occupied'}}">已占用</view>
+              <view class="role-status" wx:elif="{{item.type === 'bind'}}">可绑定</view>
+              <view class="role-status" wx:else>可创建</view>
+              <view class="role-note" wx:if="{{item.type === 'bind'}}">成员：{{item.memberName}}</view>
+            </view>
+            <text class="role-check" wx:if="{{selectedRole && selectedRole.key === item.key}}">✓</text>
+          </view>
+        </view>
+
+        <view class="form-actions">
+          <button
+            class="btn btn-secondary btn-block"
+            bindtap="cancelRoleSelect"
+          >
+            取消
+          </button>
+          <button
+            class="btn btn-primary btn-block {{loading ? 'btn-disabled' : ''}}"
+            bindtap="joinFamily"
+            disabled="{{loading || !selectedRole || selectedRole.type === 'occupied'}}"
+          >
+            {{loading ? '处理中...' : '确认'}}
+          </button>
+        </view>
+      </view>
+    </block>
+
+    <!-- 填写信息界面 -->
+    <block wx:else>
+      <view class="found-card">
+        <image class="found-icon" src="/images/logo.png" mode="aspectFit"></image>
+        <view class="found-title">找到家庭啦！</view>
+
+        <view class="family-preview">
+          <view class="family-name">{{foundFamily.name}}</view>
+          <view class="family-members">{{foundFamily.memberCount}} 位家庭成员</view>
+        </view>
+
+        <view class="form">
+          <view class="form-item">
+            <view class="form-label">您的昵称</view>
+            <view class="user-info-row">
+              <input
+                class="input"
+                placeholder="请输入您的昵称"
+                value="{{userName}}"
+                bindinput="onUserNameInput"
+                maxlength="15"
+              />
+              <button class="btn-avatar" bindtap="getUserProfile">
+                <text wx:if="{{!avatar}}">📷</text>
+                <image wx:else src="{{avatar}}" mode="aspectFill" />
+              </button>
+            </view>
+          </view>
+
+          <button
+            class="btn btn-primary btn-block {{loading ? 'btn-disabled' : ''}}"
+            bindtap="joinFamily"
+            disabled="{{loading}}"
+          >
+            {{loading ? '加入中...' : '下一步'}}
+          </button>
+
+          <button
+            class="btn btn-secondary btn-block mt-md"
+            bindtap="resetSearch"
+          >
+            重新查找
+          </button>
+        </view>
+      </view>
+    </block>
+  </block>
+
+  <!-- 提示 -->
+  <view class="tips">
+    <view class="tip-title">如何获取邀请码？</view>
+    <view class="tip-item">
+      <text class="tip-icon">1.</text>
+      <text class="tip-text">询问您的家庭成员获取邀请码</text>
+    </view>
+    <view class="tip-item">
+      <text class="tip-icon">2.</text>
+      <text class="tip-text">家庭管理员可以在首页查看邀请码</text>
+    </view>
+  </view>
+</view>

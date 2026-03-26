@@ -1,0 +1,375 @@
+// pages/activity/activity.js
+const app = getApp()
+const db = require('../../utils/db.js')
+
+Page({
+  data: {
+    activities: [],
+    filteredActivities: [],
+    categories: ['全部', '家务', '阅读', '厨艺', '运动', '手工', '会议', '户外', '情感'],
+    currentCategory: 0,
+    loading: true,
+    favorites: [],       // 已收藏的 activityId 数组（从云端加载）
+    showJoinModal: false,
+    currentActivity: null,
+    familyMembers: [],
+    activityPhotos: []
+  },
+
+  onLoad() {
+    this.loadActivitiesAndFavorites()
+  },
+
+  onShow() {
+    // 非首次显示时（activities 已有数据），只刷新收藏状态
+    if (this.data.activities.length > 0) {
+      this.loadFavorites()
+    }
+  },
+
+  // 首次加载：并行获取活动列表 + 收藏 ID，合并后一并 setData 避免竞态
+  async loadActivitiesAndFavorites() {
+    this.setData({ loading: true })
+    try {
+      const [actResult, favoriteIds] = await Promise.all([
+        db.getActivities(),
+        this._fetchFavoriteIds()
+      ])
+      const rawActivities = actResult.data || []
+      // 把 isFavorited 直接附加到每个 activity 对象，WXML 直接用 item.isFavorited
+      const activities = this._markFavorites(rawActivities, favoriteIds)
+      this.setData({
+        activities,
+        filteredActivities: activities,
+        favorites: favoriteIds,
+        loading: false
+      })
+    } catch (error) {
+      console.error('加载活动失败：', db.safeStringify(error))
+      this.setData({ loading: false })
+    }
+  },
+
+  async loadFavorites() {
+    const favoriteIds = await this._fetchFavoriteIds()
+    const { activities, currentCategory, categories } = this.data
+    if (!activities.length) return
+    const markedActivities = this._markFavorites(activities, favoriteIds)
+    const category = categories[currentCategory]
+    const filteredActivities = currentCategory === 0
+      ? markedActivities
+      : markedActivities.filter(a => a.category === category)
+    this.setData({ activities: markedActivities, filteredActivities, favorites: favoriteIds })
+  },
+
+  // 将 isFavorited 标记合并到活动数组（统一字符串比较）
+  _markFavorites(activities, favoriteIds) {
+    const favSet = new Set((favoriteIds || []).map(id => String(id)))
+    return activities.map(a => ({
+      ...a,
+      isFavorited: favSet.has(String(a.id))
+    }))
+  },
+
+  // 内部方法：获取收藏 ID 字符串数组（不抛异常）
+  async _fetchFavoriteIds() {
+    try {
+      const ids = await db.getMyFavoriteIds()
+      wx.removeStorageSync('activityFavorites')
+      return (ids || []).map(id => String(id))
+    } catch (e) {
+      console.error('加载收藏失败：', db.safeStringify(e))
+      return []
+    }
+  },
+
+  async loadActivities() {
+    this.setData({ loading: true })
+    try {
+      const result = await db.getActivities()
+      const activities = this._markFavorites(result.data || [], this.data.favorites)
+      this.setData({
+        activities,
+        filteredActivities: activities,
+        loading: false
+      })
+    } catch (error) {
+      console.error('加载活动失败：', db.safeStringify(error))
+      this.setData({ loading: false })
+    }
+  },
+
+  switchCategory(e) {
+    const index = e.currentTarget.dataset.index
+    const category = this.data.categories[index]
+
+    let filteredActivities
+    if (index === 0) {
+      filteredActivities = this.data.activities
+    } else {
+      filteredActivities = this.data.activities.filter(a => a.category === category)
+    }
+
+    this.setData({
+      currentCategory: index,
+      filteredActivities
+    })
+  },
+
+  // 收藏活动（已收藏则禁止重复点击）
+  async toggleFavorite(e) {
+    const activityId = String(e.currentTarget.dataset.id)
+    const appInstance = getApp()
+    const userInfo = wx.getStorageSync('userInfo')
+    const userId = wx.getStorageSync('userId')
+
+    // 检查登录状态（未登录或登录过期）
+    if (!userInfo || !userId || appInstance.isLoginExpired()) {
+      // 显示与 profile 页面一致的登录提示
+      wx.showModal({
+        title: '登录提示',
+        content: '您还未登录，登录后可使用完整功能',
+        confirmText: '快速登录',
+        cancelText: '稍后',
+        success: (res) => {
+          if (res.confirm) {
+            this.performLogin()
+          }
+        }
+      })
+      return
+    }
+
+    // 已收藏时不允许重复点击（与 WXML disabled 双重保险）
+    const { favorites, activities } = this.data
+    if (favorites.includes(activityId)) return
+
+    // 乐观更新：立即把该 activity 的 isFavorited 改为 true
+    const newFavorites = [...favorites, activityId]
+    const newActivities = activities.map(a =>
+      String(a.id) === activityId ? { ...a, isFavorited: true } : a
+    )
+    const { currentCategory, categories } = this.data
+    const category = categories[currentCategory]
+    const newFiltered = currentCategory === 0
+      ? newActivities
+      : newActivities.filter(a => a.category === category)
+
+    this.setData({
+      favorites: newFavorites,
+      activities: newActivities,
+      filteredActivities: newFiltered
+    })
+
+    try {
+      await db.toggleActivityFavorite(userId, activityId)
+      wx.showToast({ title: '已收藏', icon: 'success' })
+    } catch (err) {
+      // 云端失败时回滚
+      console.error('收藏操作失败：', db.safeStringify(err))
+      this.setData({
+        favorites,
+        activities,
+        filteredActivities: this.data.filteredActivities
+      })
+      wx.showToast({ title: '操作失败，请重试', icon: 'none' })
+    }
+  },
+
+  // 执行登录操作（与 profile 页面一致）
+  async performLogin() {
+    wx.showLoading({ title: '登录中...', mask: true })
+    const appInstance = getApp()
+
+    try {
+      const success = await appInstance.manualLogin()
+
+      wx.hideLoading()
+
+      if (success) {
+        wx.showToast({ title: '登录成功', icon: 'success', duration: 2000 })
+        // 登录成功后刷新页面数据
+        setTimeout(() => {
+          this.loadActivitiesAndFavorites()
+        }, 1500)
+      } else {
+        wx.showToast({ title: '登录失败，请重试', icon: 'none', duration: 2000 })
+      }
+    } catch (error) {
+      wx.hideLoading()
+      wx.showToast({ title: '登录异常，请重试', icon: 'none', duration: 2000 })
+    }
+  },
+
+  // 参与活动
+  async joinActivity(e) {
+    const activityId = e.currentTarget.dataset.id
+    const appInstance = getApp()
+    const userInfo = wx.getStorageSync('userInfo')
+    const userId = wx.getStorageSync('userId')
+
+    // 检查登录状态（未登录或登录过期）
+    if (!userInfo || !userId || appInstance.isLoginExpired()) {
+      // 显示与 profile 页面一致的登录提示
+      wx.showModal({
+        title: '登录提示',
+        content: '您还未登录，登录后可使用完整功能',
+        confirmText: '快速登录',
+        cancelText: '稍后',
+        success: (res) => {
+          if (res.confirm) {
+            this.performLogin()
+          }
+        }
+      })
+      return
+    }
+
+    const activity = this.data.activities.find(a => a.id === activityId)
+    if (!activity) return
+
+    const familyId = wx.getStorageSync('familyId')
+    if (!familyId) {
+      wx.showToast({ title: '请先加入家庭', icon: 'none' })
+      return
+    }
+
+    // 加载家庭成员列表
+    try {
+      const membersRes = await db.getFamilyMembers(familyId)
+      const familyMembers = (membersRes.data || []).map(m => ({
+        ...m,
+        selected: false
+      }))
+
+      this.setData({
+        showJoinModal: true,
+        currentActivity: activity,
+        familyMembers,
+        activityPhotos: []
+      })
+    } catch (error) {
+      console.error('加载家庭成员失败：', db.safeStringify(error))
+      wx.showToast({ title: '加载失败，请重试', icon: 'none' })
+    }
+  },
+
+  // 关闭参与活动弹框
+  closeJoinModal() {
+    this.setData({
+      showJoinModal: false,
+      currentActivity: null,
+      familyMembers: [],
+      activityPhotos: []
+    })
+  },
+
+  // 阻止冒泡
+  stopPropagation() {
+    // 阻止点击弹框内容时关闭弹框
+  },
+
+  // 切换家庭成员选择
+  toggleMember(e) {
+    const memberId = e.currentTarget.dataset.id
+    const familyMembers = this.data.familyMembers.map(m =>
+      m._id === memberId ? { ...m, selected: !m.selected } : m
+    )
+    this.setData({ familyMembers })
+  },
+
+  // 选择照片
+  choosePhoto() {
+    wx.chooseMedia({
+      count: 1,  // 限制只能选择一张
+      mediaType: ['image'],  // 仅允许图片
+      sourceType: ['album', 'camera'],
+      success: (res) => {
+        const tempFilePath = res.tempFiles[0].tempFilePath
+        this.setData({
+          activityPhotos: [tempFilePath]  // 直接替换为一张
+        })
+      }
+    })
+  },
+
+  // 预览照片
+  previewPhoto(e) {
+    const url = e.currentTarget.dataset.url
+    wx.previewImage({
+      current: url,
+      urls: [url]
+    })
+  },
+
+  // 删除照片
+  deletePhoto() {
+    this.setData({ activityPhotos: [] })
+  },
+
+  // 确认参与活动
+  async confirmJoinActivity() {
+    const selectedMembers = this.data.familyMembers.filter(m => m.selected)
+    if (selectedMembers.length === 0) {
+      wx.showToast({ title: '请至少选择一位家庭成员', icon: 'none' })
+      return
+    }
+
+    const activity = this.data.currentActivity
+    const activityPhotos = this.data.activityPhotos
+
+    wx.showLoading({ title: '提交中...' })
+
+    try {
+      // 上传照片到云存储
+      const photoUrls = []
+      for (const photo of activityPhotos) {
+        const uploadRes = await wx.cloud.uploadFile({
+          cloudPath: `activity-photos/${Date.now()}-${Math.random().toString(36).substr(2)}.jpg`,
+          filePath: photo
+        })
+        photoUrls.push(uploadRes.fileID)
+      }
+
+      // 为每个选中的成员增加积分
+      const promises = selectedMembers.map(member =>
+        db.addPoints(member._id, activity.points, `参与活动：${activity.title}`)
+      )
+      await Promise.all(promises)
+
+      // 保存活动参与记录
+      await db.addActivityParticipation({
+        familyId: familyId,
+        activityId: activity.id,
+        activityTitle: activity.title,
+        activityPoints: activity.points,
+        memberIds: selectedMembers.map(m => m._id),
+        memberNames: selectedMembers.map(m => m.name).join(', '),
+        photoUrls: photoUrls
+      })
+
+      wx.hideLoading()
+      wx.showToast({ title: '活动参与成功！', icon: 'success', duration: 2000 })
+      this.closeJoinModal()
+
+      // 刷新资料页积分
+      const pages = getCurrentPages()
+      const profilePage = pages.find(p => p.route === 'pages/profile/profile')
+      if (profilePage) profilePage.loadProfile()
+    } catch (error) {
+      wx.hideLoading()
+      console.error('参与活动失败：', db.safeStringify(error))
+      wx.showToast({ title: '操作失败，请重试', icon: 'none' })
+    }
+  },
+
+  // 获取当前用户 ID（openid，由 app.js autoLogin 写入 storage）
+  _getUserId() {
+    return wx.getStorageSync('userId') || null
+  },
+
+  onPullDownRefresh() {
+    Promise.all([this.loadActivities(), this.loadFavorites()])
+      .then(() => wx.stopPullDownRefresh())
+  }
+})

@@ -1,0 +1,57 @@
+<!--pages/activity/my-favorites.wxml-->
+<view class="container">
+
+  <view class="header">
+    <view class="title">我的收藏</view>
+    <view class="subtitle">收藏的活动，随时开启</view>
+  </view>
+
+  <!-- 加载中 -->
+  <view class="loading" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+
+  <block wx:elif="{{favorites.length > 0}}">
+    <view class="activity-list">
+      <view class="activity-card" wx:for="{{favorites}}" wx:key="id">
+
+        <view class="activity-header">
+          <view class="activity-category">{{item.category}}</view>
+          <view class="activity-points">+{{item.points}} 积分</view>
+        </view>
+
+        <view class="activity-title">{{item.title}}</view>
+        <view class="activity-desc">{{item.description}}</view>
+
+        <view class="activity-meta">
+          <text class="meta-item">⏱ {{item.duration}}</text>
+          <text class="meta-item">👶 {{item.ageRange}}</text>
+        </view>
+
+        <view class="activity-actions">
+          <button
+            class="btn btn-sm btn-ghost"
+            bindtap="removeFavorite"
+            data-id="{{item.id}}"
+            data-title="{{item.title}}"
+          >取消收藏</button>
+          <button
+            class="btn btn-sm btn-primary"
+            bindtap="startActivity"
+            data-id="{{item.id}}"
+          >开始活动</button>
+        </view>
+
+      </view>
+    </view>
+  </block>
+
+  <!-- 空状态 -->
+  <view class="empty" wx:elif="{{!loading}}">
+    <view class="empty-icon">⭐</view>
+    <view class="empty-title">还没有收藏任何活动</view>
+    <view class="empty-desc">去活动广场发现感兴趣的活动吧</view>
+    <button class="btn btn-primary empty-btn" bindtap="goToActivity">去看看</button>
+  </view>
+
+</view>

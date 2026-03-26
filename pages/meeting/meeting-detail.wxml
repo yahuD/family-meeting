@@ -1,0 +1,148 @@
+<!--pages/meeting/meeting-detail.wxml-->
+<view class="container" wx:if="{{!loading}}">
+  <block wx:if="{{meeting}}">
+
+    <!-- 顶部会议信息卡片 -->
+    <view class="meeting-card">
+      <view class="status-row">
+        <view class="status-badge {{meeting.status}}">
+          {{meeting.status === 'pending' ? '待开始' : meeting.status === 'ongoing' ? '进行中' : '已结束'}}
+        </view>
+        <view class="meeting-time" wx:if="{{meeting.endTimeStr}}">
+          <text>🏁 {{meeting.endTimeStr}}</text>
+        </view>
+        <view class="meeting-time" wx:elif="{{meeting.startTimeStr}}">
+          <text>▶ {{meeting.startTimeStr}} 开始</text>
+        </view>
+      </view>
+      <view class="meeting-title">{{meeting.title}}</view>
+      <view class="meeting-desc" wx:if="{{meeting.description}}">{{meeting.description}}</view>
+    </view>
+
+    <!-- 操作按钮 -->
+    <view class="actions" wx:if="{{meeting.status !== 'completed'}}">
+      <button wx:if="{{meeting.status === 'pending'}}" class="btn-action btn-start" bindtap="startMeeting">▶ 开始会议</button>
+      <button wx:if="{{meeting.status === 'ongoing'}}"  class="btn-action btn-end"  bindtap="endMeeting">🏁 结束会议</button>
+    </view>
+
+    <!-- 议程 + 待办区 -->
+    <block wx:if="{{meeting.agendaItems && meeting.agendaItems.length > 0}}">
+
+      <!-- 议程 Tab 滑动栏 -->
+      <view class="section">
+        <view class="section-header">
+          <text class="section-title">议程</text>
+          <text class="section-count">共 {{meeting.agendaItems.length}} 项</text>
+        </view>
+        <scroll-view scroll-x class="agenda-tabs">
+          <view
+            class="agenda-tab {{currentAgendaIndex === index ? 'active' : ''}}"
+            wx:for="{{meeting.agendaItems}}"
+            wx:key="index"
+            bindtap="switchAgenda"
+            data-index="{{index}}"
+          >
+            <text class="tab-num">{{index + 1}}</text>
+            <text class="tab-text">{{item}}</text>
+          </view>
+        </scroll-view>
+      </view>
+
+      <!-- 当前议程的待办事项 -->
+      <view class="section todo-section">
+        <view class="section-header">
+          <text class="section-title">待办事项</text>
+          <!-- 仅会议进行中才能新增 -->
+          <view
+            class="add-todo-btn {{meeting.status !== 'ongoing' ? 'disabled' : ''}}"
+            bindtap="{{meeting.status === 'ongoing' ? 'openAddTodo' : ''}}"
+          >
+            <text>＋ 添加</text>
+          </view>
+        </view>
+
+        <!-- 待办列表 -->
+        <view class="todo-list" wx:if="{{todos.length > 0}}">
+          <view
+            class="todo-item {{item.done ? 'done' : ''}}"
+            wx:for="{{todos}}"
+            wx:key="_id"
+          >
+            <!-- 完成勾选（会议结束后也可标记）-->
+            <view class="todo-check" bindtap="toggleDone" data-id="{{item._id}}" data-done="{{item.done}}">
+              <text class="check-icon">{{item.done ? '✅' : '⬜'}}</text>
+            </view>
+            <view class="todo-body">
+              <view class="todo-content">{{item.content}}</view>
+              <view class="todo-assignee" wx:if="{{item.assigneeName}}">
+                <text class="assignee-label">👤 {{item.assigneeName}}</text>
+              </view>
+            </view>
+            <!-- 会议结束前可删除 -->
+            <view
+              class="todo-delete {{meeting.status === 'completed' ? 'hidden' : ''}}"
+              bindtap="deleteTodo"
+              data-id="{{item._id}}"
+              data-content="{{item.content}}"
+            >×</view>
+          </view>
+        </view>
+
+        <!-- 空状态 -->
+        <view class="todo-empty" wx:else>
+          <text wx:if="{{meeting.status === 'ongoing'}}">暂无待办，点击「添加」创建</text>
+          <text wx:else>本议程无待办事项</text>
+        </view>
+      </view>
+
+    </block>
+
+    <!-- 无议程时的提示 -->
+    <view class="section" wx:else>
+      <view class="no-agenda">创建会议时未设置议程，暂无待办功能</view>
+    </view>
+
+  </block>
+
+  <!-- 无数据 -->
+  <view class="empty" wx:else>
+    <text>会议数据不存在或已被删除</text>
+  </view>
+</view>
+
+<!-- 加载中 -->
+<view class="loading-wrap" wx:if="{{loading}}">
+  <text class="loading-text">加载中...</text>
+</view>
+
+<!-- 新增待办事项弹窗（半屏） -->
+<view class="modal-mask" wx:if="{{showAddTodo}}" bindtap="closeAddTodo"></view>
+<view class="modal-sheet {{showAddTodo ? 'show' : ''}}">
+  <view class="modal-handle"></view>
+  <view class="modal-title">添加待办事项</view>
+  <view class="modal-body">
+    <view class="field-label">待办内容 <text class="required">*</text></view>
+    <input
+      class="field-input"
+      placeholder="简短描述，如：买绘本读物"
+      value="{{newTodoContent}}"
+      bindinput="onTodoContentInput"
+      maxlength="40"
+      focus="{{showAddTodo}}"
+    />
+
+    <view class="field-label mt20">指定待办人（选填）</view>
+    <picker mode="selector" range="{{members}}" range-key="displayName" value="{{newTodoAssigneeIndex}}" bindchange="onAssigneeChange">
+      <view class="field-picker">
+        <text class="{{newTodoAssigneeIndex === 0 ? 'picker-placeholder' : ''}}">
+          {{members[newTodoAssigneeIndex] ? members[newTodoAssigneeIndex].displayName : '不指定'}}
+        </text>
+        <text class="picker-arrow">›</text>
+      </view>
+    </picker>
+
+    <button class="btn-confirm mt24 {{adding ? 'disabled' : ''}}" bindtap="confirmAddTodo" disabled="{{adding}}">
+      {{adding ? '添加中...' : '确认添加'}}
+    </button>
+  </view>
+</view>

@@ -1,0 +1,223 @@
+<!--pages/family/create-family.wxml-->
+<view class="container">
+  <!-- 顶部标题 -->
+  <view class="header">
+    <view class="title">加入或创建家庭</view>
+    <view class="subtitle">和家庭成员一起开启美好时光</view>
+  </view>
+
+  <!-- Tab 切换 -->
+  <view class="tab-bar">
+    <view
+      class="tab-item {{activeTab === 'join' ? 'tab-active' : ''}}"
+      bindtap="switchTab"
+      data-tab="join"
+    >加入家庭</view>
+    <view
+      class="tab-item {{activeTab === 'create' ? 'tab-active' : ''}}"
+      bindtap="switchTab"
+      data-tab="create"
+    >创建家庭</view>
+  </view>
+
+  <!-- ===== 加入家庭 Tab ===== -->
+  <block wx:if="{{activeTab === 'join'}}">
+
+    <!-- 阶段1：输入邀请码 -->
+    <block wx:if="{{!foundFamily}}">
+      <view class="form">
+        <view class="form-item">
+          <view class="form-label">邀请码</view>
+          <input
+            class="input input-code"
+            placeholder="请输入6位邀请码"
+            value="{{inviteCode}}"
+            bindinput="onInviteCodeInput"
+            maxlength="6"
+          />
+          <view class="form-hint">邀请码由家庭管理员分享，6位字母或数字</view>
+        </view>
+
+        <button
+        class="btn-create {{joinLoading ? 'disabled' : ''}}"
+        bindtap="searchFamily"
+        disabled="{{joinLoading}}"
+      >
+        {{joinLoading ? '查询中...' : '查询家庭'}}
+      </button>
+      </view>
+
+      <!-- 提示 -->
+      <view class="tips">
+        <view class="tip-title">如何获取邀请码？</view>
+        <view class="tip-item">
+          <text class="tip-num">1</text>
+          <text class="tip-text">让家庭管理员在首页「我的」中查看邀请码</text>
+        </view>
+        <view class="tip-item">
+          <text class="tip-num">2</text>
+          <text class="tip-text">输入邀请码后查询，确认家庭信息再申请加入</text>
+        </view>
+        <view class="tip-item">
+          <text class="tip-num">3</text>
+          <text class="tip-text">管理员审核通过后即可加入家庭</text>
+        </view>
+      </view>
+    </block>
+
+    <!-- 阶段2：找到家庭，填写信息并申请 -->
+    <block wx:if="{{foundFamily}}">
+      <!-- 家庭预览卡片 -->
+      <view class="found-card">
+        <image class="found-icon" src="/images/logo.png" mode="aspectFit"></image>
+        <view class="found-label">找到家庭</view>
+        <view class="family-name-display">{{foundFamily.name}}</view>
+        <view class="family-meta">
+          <text class="meta-item">{{foundFamily.memberCount}} 位成员</text>
+          <text class="meta-divider">·</text>
+          <text class="meta-item">创建人：{{foundFamily.creatorNameMasked}}</text>
+        </view>
+      </view>
+
+      <!-- 填写个人信息 -->
+      <view class="form">
+        <view class="section-title">填写您的信息</view>
+
+        <view class="form-item">
+          <view class="form-label">您的昵称</view>
+          <view class="user-info-row">
+            <input
+              class="input"
+              placeholder="请输入您的昵称"
+              value="{{joinUserName}}"
+              bindinput="onJoinUserNameInput"
+              maxlength="15"
+            />
+            <button class="btn-avatar" bindtap="getUserProfile">
+              <text wx:if="{{!joinAvatar}}">📷</text>
+              <image wx:else src="{{joinAvatar}}" mode="aspectFill" />
+            </button>
+          </view>
+        </view>
+
+        <!-- 身份选择 -->
+        <view class="form-item">
+          <view class="form-label">您的身份</view>
+          <view class="role-grid">
+            <view
+              wx:for="{{roles}}"
+              wx:key="key"
+              class="role-item {{item.disabled ? 'role-disabled' : ''}} {{joinRoleIndex === index ? 'role-selected' : ''}}"
+              bindtap="selectRole"
+              data-index="{{index}}"
+              data-tab="join"
+            >
+              <text class="role-emoji">{{item.emoji}}</text>
+              <text class="role-label">{{item.label}}</text>
+              <view class="role-taken-tag" wx:if="{{item.disabled}}">
+                <text>已有</text>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <view class="apply-notice">
+          <text class="notice-icon">ℹ️</text>
+          <text class="notice-text">申请提交后需等待家庭管理员审核，审核通过后即可加入</text>
+        </view>
+
+        <button
+          class="btn-create {{joinLoading ? 'disabled' : ''}}"
+          bindtap="applyJoinFamily"
+          disabled="{{joinLoading}}"
+        >
+          {{joinLoading ? '提交中...' : '申请加入'}}
+        </button>
+
+        <button
+          class="btn-secondary mt-sm"
+          bindtap="resetSearch"
+        >
+          重新查询
+        </button>
+      </view>
+    </block>
+
+  </block>
+
+  <!-- ===== 创建家庭 Tab ===== -->
+  <block wx:if="{{activeTab === 'create'}}">
+    <view class="form">
+      <view class="form-item">
+        <view class="form-label">家庭名称</view>
+        <input
+          class="input"
+          placeholder="请输入家庭名称"
+          value="{{familyName}}"
+          bindinput="onFamilyNameInput"
+          maxlength="20"
+        />
+        <view class="form-hint">例如：幸福的一家、李家大院</view>
+      </view>
+
+      <view class="form-item">
+        <view class="form-label">您的昵称</view>
+        <view class="user-info-row">
+          <input
+            class="input"
+            placeholder="请输入您的昵称"
+            value="{{createUserName}}"
+            bindinput="onCreateUserNameInput"
+            maxlength="15"
+          />
+          <button class="btn-avatar" bindtap="getUserProfile">
+            <text wx:if="{{!createAvatar}}">📷</text>
+            <image wx:else src="{{createAvatar}}" mode="aspectFill" />
+          </button>
+        </view>
+      </view>
+
+      <!-- 身份选择（创建时家庭只有自己，所有身份均可选） -->
+      <view class="form-item">
+        <view class="form-label">您的身份</view>
+        <view class="role-grid">
+          <view
+            wx:for="{{roles}}"
+            wx:key="key"
+            class="role-item {{createRoleIndex === index ? 'role-selected' : ''}}"
+            bindtap="selectRole"
+            data-index="{{index}}"
+            data-tab="create"
+          >
+            <text class="role-emoji">{{item.emoji}}</text>
+            <text class="role-label">{{item.label}}</text>
+          </view>
+        </view>
+      </view>
+
+      <button
+        class="btn-create {{createLoading ? 'disabled' : ''}}"
+        bindtap="createFamily"
+        disabled="{{createLoading}}"
+      >
+        {{createLoading ? '创建中...' : '创建家庭'}}
+      </button>
+    </view>
+
+    <view class="tips">
+      <view class="tip-item">
+        <text class="tip-check">✓</text>
+        <text class="tip-text">创建后您将成为家庭管理员</text>
+      </view>
+      <view class="tip-item">
+        <text class="tip-check">✓</text>
+        <text class="tip-text">可以邀请家人加入您的家庭</text>
+      </view>
+      <view class="tip-item">
+        <text class="tip-check">✓</text>
+        <text class="tip-text">管理员可审核加入申请</text>
+      </view>
+    </view>
+  </block>
+
+</view>

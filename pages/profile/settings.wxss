@@ -1,0 +1,126 @@
+/* pages/profile/settings.wxss */
+@import "/app.wxss";
+
+.container {
+  min-height: 100vh;
+  background-color: var(--bg-color);
+  padding: var(--spacing-md);
+}
+
+.section {
+  background-color: var(--bg-white);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+}
+
+.section-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-md);
+}
+
+.menu-list {}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-md) 0;
+  border-bottom: 1rpx solid var(--bg-gray);
+}
+
+.menu-item:last-child {
+  border-bottom: none;
+}
+
+.menu-icon {
+  font-size: 36rpx;
+  margin-right: var(--spacing-md);
+}
+
+.menu-text {
+  flex: 1;
+  font-size: 28rpx;
+  color: var(--text-primary);
+}
+
+.menu-arrow {
+  font-size: 36rpx;
+  color: var(--text-light);
+}
+
+/* 客服按钮样式 - 与菜单项样式完全一致 */
+.menu-item[open-type="contact"] {
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-md) 0;
+  border-bottom: 1rpx solid var(--bg-gray);
+  background: transparent;
+  border: none;
+  line-height: 1.5;
+  border-radius: 0;
+  font-weight: normal;
+  width: 100%;
+  text-align: left;
+}
+
+/* 去除按钮默认样式 */
+.menu-item[open-type="contact"]::after {
+  border: none;
+}
+
+.menu-item[open-type="contact"]:active {
+  background-color: transparent;
+}
+
+.menu-item[open-type="contact"]:active .menu-icon,
+.menu-item[open-type="contact"]:active .menu-text,
+.menu-item[open-type="contact"]:active .menu-arrow {
+  opacity: 0.6;
+}
+
+.menu-item-danger .menu-text {
+  color: #ff4757;
+}
+
+/* 危险操作区 */
+.danger-section {
+  border: 1rpx solid #ffe0e0;
+  background-color: #fff8f8;
+}
+
+.danger-title {
+  color: #cc0000 !important;
+}
+
+.danger-desc {
+  font-size: 24rpx;
+  color: #cc7070;
+  margin-bottom: var(--spacing-md);
+  line-height: 1.5;
+}
+
+.btn-danger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 88rpx;
+  background-color: #fff;
+  border: 2rpx solid #ff4757;
+  border-radius: var(--radius-md);
+  color: #ff4757;
+  font-size: 28rpx;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0;
+}
+
+.btn-danger[disabled] { opacity: 0.5; }
+.btn-danger::after    { border: none; }
+
+.btn-danger-icon {
+  font-size: 30rpx;
+  margin-right: 10rpx;
+}

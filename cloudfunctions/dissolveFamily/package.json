@@ -1,0 +1,10 @@
+{
+  "name": "dissolveFamily",
+  "version": "1.0.0",
+  "description": "注销家庭云函数，删除家庭及所有关联数据",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  },
+  "license": "MIT"
+}

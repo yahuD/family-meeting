@@ -1,0 +1,256 @@
+/* pages/profile/about.wxss */
+
+.container {
+  min-height: 100vh;
+  background-color: var(--bg-color);
+  padding: var(--spacing-md);
+}
+
+/* ===== Hero 区域 ===== */
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 60rpx var(--spacing-lg) 40rpx;
+  background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--spacing-md);
+  color: #fff;
+}
+
+.app-logo {
+  width: 120rpx;
+  height: 120rpx;
+  margin-bottom: 16rpx;
+  display: inline-block;
+}
+
+.app-name {
+  font-size: 44rpx;
+  font-weight: 700;
+  letter-spacing: 4rpx;
+  margin-bottom: 8rpx;
+}
+
+.app-version {
+  font-size: 24rpx;
+  opacity: 0.8;
+}
+
+.tap-hint {
+  margin-top: 16rpx;
+  font-size: 22rpx;
+  opacity: 0.7;
+  background-color: rgba(255,255,255,0.2);
+  padding: 6rpx 24rpx;
+  border-radius: 40rpx;
+}
+
+/* ===== 内容区块 ===== */
+.section {
+  background-color: var(--bg-white);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md) var(--spacing-lg);
+  margin-bottom: var(--spacing-md);
+}
+
+.section-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-md);
+}
+
+.section-content {
+  font-size: 26rpx;
+  color: var(--text-secondary);
+  line-height: 1.8;
+}
+
+/* ===== 功能列表 ===== */
+.feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 20rpx;
+}
+
+.feature-icon {
+  font-size: 40rpx;
+  flex-shrink: 0;
+  margin-top: 4rpx;
+}
+
+.feature-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4rpx;
+}
+
+.feature-desc {
+  font-size: 24rpx;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+/* ===== 联系我们 ===== */
+.contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.contact-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.contact-label {
+  font-size: 26rpx;
+  color: var(--text-secondary);
+}
+
+.contact-value {
+  font-size: 26rpx;
+  color: var(--text-primary);
+}
+
+/* ===== 底部 ===== */
+.footer {
+  text-align: center;
+  padding: var(--spacing-lg) 0 var(--spacing-xl);
+}
+
+.footer-text {
+  font-size: 22rpx;
+  color: var(--text-light);
+  margin-bottom: 12rpx;
+}
+
+.footer-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.footer-link {
+  font-size: 22rpx;
+  color: var(--primary-color);
+}
+
+.footer-sep {
+  font-size: 22rpx;
+  color: var(--text-light);
+}
+
+/* ===== 管理员密码弹窗 ===== */
+.modal-mask {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-color: rgba(0,0,0,0.45);
+  z-index: 100;
+}
+
+.modal-sheet {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  background-color: var(--bg-white);
+  border-radius: 32rpx 32rpx 0 0;
+  padding: 24rpx var(--spacing-lg) env(safe-area-inset-bottom, 32rpx);
+  z-index: 101;
+  transform: translateY(100%);
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.modal-sheet.show {
+  transform: translateY(0);
+}
+
+.modal-handle {
+  width: 80rpx;
+  height: 8rpx;
+  background-color: var(--bg-gray);
+  border-radius: 4rpx;
+  margin: 0 auto 24rpx;
+}
+
+.modal-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: center;
+  margin-bottom: var(--spacing-lg);
+}
+
+.modal-body {
+  margin-bottom: var(--spacing-lg);
+}
+
+.field-label {
+  font-size: 26rpx;
+  color: var(--text-secondary);
+  margin-bottom: 12rpx;
+}
+
+.pwd-input {
+  width: 100%;
+  height: 88rpx;
+  padding: 0 var(--spacing-md);
+  background-color: var(--bg-gray);
+  border-radius: var(--radius-md);
+  font-size: 32rpx;
+  letter-spacing: 8rpx;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.pwd-error {
+  font-size: 24rpx;
+  color: #ff4757;
+  margin-top: 12rpx;
+  text-align: center;
+}
+
+.modal-footer {
+  display: flex;
+  gap: var(--spacing-md);
+}
+
+.btn-cancel {
+  flex: 1;
+  height: 88rpx;
+  padding: 0;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  font-size: 28rpx;
+  border: 2rpx solid var(--bg-gray);
+  background-color: var(--bg-white);
+  color: var(--text-secondary);
+}
+
+.btn-confirm-pwd {
+  flex: 2;
+  height: 88rpx;
+  padding: 0;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  font-size: 28rpx;
+  font-weight: 600;
+  border: none;
+  background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+  color: #fff;
+}

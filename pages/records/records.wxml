@@ -1,0 +1,187 @@
+<!--pages/records/records.wxml-->
+<view class="container">
+
+  <!-- 顶部标题区 -->
+  <view class="page-header">
+    <view class="page-title">记录</view>
+  </view>
+
+  <!-- 胶囊 Tab 切换器 -->
+  <view class="tab-capsule">
+    <view
+      class="tab-item {{activeTab === 'meetings' ? 'active' : ''}}"
+      bindtap="switchTab"
+      data-tab="meetings"
+    >
+      <text class="tab-icon">📋</text>
+      <text class="tab-label">会议记录</text>
+      <text class="tab-badge" wx:if="{{records.length > 0}}">{{records.length}}</text>
+    </view>
+    <view
+      class="tab-item {{activeTab === 'todos' ? 'active' : ''}}"
+      bindtap="switchTab"
+      data-tab="todos"
+    >
+      <text class="tab-icon">✅</text>
+      <text class="tab-label">我的待办</text>
+      <text class="tab-badge pending-badge" wx:if="{{pendingCount > 0}}">{{pendingCount}}</text>
+    </view>
+    <view
+      class="tab-item {{activeTab === 'activities' ? 'active' : ''}}"
+      bindtap="switchTab"
+      data-tab="activities"
+    >
+      <text class="tab-icon">🎯</text>
+      <text class="tab-label">活动参与</text>
+      <text class="tab-badge" wx:if="{{activityRecords.length > 0}}">{{activityRecords.length}}</text>
+    </view>
+  </view>
+
+  <!-- ═══════════════ 会议记录 Tab ═══════════════ -->
+  <block wx:if="{{activeTab === 'meetings'}}">
+    <view class="tab-content">
+
+      <view class="state-loading" wx:if="{{recordsLoading}}">
+        <text>加载中...</text>
+      </view>
+
+      <block wx:elif="{{records.length > 0}}">
+        <view class="record-item" wx:for="{{records}}" wx:key="_id" bindtap="viewDetail" data-id="{{item._id}}">
+          <view class="record-left">
+            <view class="record-icon-wrap">
+              <text class="record-icon">🗓</text>
+            </view>
+          </view>
+          <view class="record-body">
+            <view class="record-title">{{item.title}}</view>
+            <view class="record-desc" wx:if="{{item.description}}">{{item.description}}</view>
+            <view class="record-meta">
+              <text class="record-date">{{item.endTimeStr || '已完成'}}</text>
+              <text class="record-agenda-count" wx:if="{{item.agendaItems && item.agendaItems.length > 0}}">
+                · {{item.agendaItems.length}} 项议程
+              </text>
+            </view>
+          </view>
+          <text class="record-arrow">›</text>
+        </view>
+      </block>
+
+      <view class="state-empty" wx:elif="{{!recordsLoading}}">
+        <text class="empty-emoji">📜</text>
+        <text class="empty-title">暂无会议记录</text>
+        <text class="empty-hint">完成的会议将自动保存在这里</text>
+      </view>
+
+    </view>
+  </block>
+
+  <!-- ═══════════════ 我的待办 Tab ═══════════════ -->
+  <block wx:if="{{activeTab === 'todos'}}">
+    <view class="tab-content">
+
+      <!-- 筛选栏 -->
+      <view class="filter-bar" wx:if="{{!todosLoading && todos.length > 0}}">
+        <view class="filter-item {{todoFilter === 'all' ? 'active' : ''}}"     bindtap="setTodoFilter" data-filter="all">全部</view>
+        <view class="filter-item {{todoFilter === 'pending' ? 'active' : ''}}" bindtap="setTodoFilter" data-filter="pending">待完成</view>
+        <view class="filter-item {{todoFilter === 'done' ? 'active' : ''}}"    bindtap="setTodoFilter" data-filter="done">已完成</view>
+      </view>
+
+      <view class="state-loading" wx:if="{{todosLoading}}">
+        <text>加载中...</text>
+      </view>
+
+      <block wx:elif="{{filteredTodos.length > 0}}">
+        <view
+          class="todo-card {{item.done ? 'done' : ''}}"
+          wx:for="{{filteredTodos}}"
+          wx:key="_id"
+        >
+          <!-- 完成状态切换 -->
+          <view class="todo-check" bindtap="toggleDone" data-id="{{item._id}}" data-done="{{item.done}}">
+            <text class="check-icon">{{item.done ? '✅' : '⬜'}}</text>
+          </view>
+
+          <!-- 内容 + 来源 -->
+          <view class="todo-body" bindtap="viewTodoMeeting" data-meetingid="{{item.meetingId}}">
+            <view class="todo-content">{{item.content}}</view>
+            <view class="todo-source">
+              <text class="source-meeting">{{item.meetingTitle}}</text>
+              <text class="source-sep" wx:if="{{item.agendaTitle}}"> · </text>
+              <text class="source-agenda" wx:if="{{item.agendaTitle}}">{{item.agendaTitle}}</text>
+            </view>
+            <view class="todo-assignee" wx:if="{{item.assigneeName}}">
+              <text>👤 {{item.assigneeName}}</text>
+            </view>
+          </view>
+
+          <!-- 跳转箭头 -->
+          <text class="todo-arrow">›</text>
+        </view>
+      </block>
+
+      <!-- 空状态：todos 有数据但当前筛选无结果 -->
+      <view class="state-empty" wx:elif="{{!todosLoading && todos.length > 0}}">
+        <text class="empty-emoji">🎉</text>
+        <text class="empty-title">{{todoFilter === 'pending' ? '没有待完成的事项' : '没有已完成的事项'}}</text>
+      </view>
+
+      <!-- 空状态：todos 本身为空 -->
+      <view class="state-empty" wx:elif="{{!todosLoading}}">
+        <text class="empty-emoji">✅</text>
+        <text class="empty-title">暂无待办事项</text>
+        <text class="empty-hint">在会议进行中为议程添加待办后，会显示在这里</text>
+      </view>
+
+    </view>
+  </block>
+
+  <!-- ═══════════════ 活动参与 Tab ═══════════════ -->
+  <block wx:if="{{activeTab === 'activities'}}">
+    <view class="tab-content">
+
+      <view class="state-loading" wx:if="{{activityLoading}}">
+        <text>加载中...</text>
+      </view>
+
+      <block wx:elif="{{activityRecords.length > 0}}">
+        <view class="activity-record-item" wx:for="{{activityRecords}}" wx:key="_id">
+          <view class="activity-record-left">
+            <text class="activity-record-icon">🎉</text>
+          </view>
+          <view class="activity-record-body">
+            <view class="activity-record-title">{{item.activityTitle}}</view>
+            <view class="activity-record-meta">
+              <text class="activity-record-date">{{item.createTimeStr}}</text>
+              <text class="activity-record-points">+{{item.activityPoints}} 积分</text>
+            </view>
+            <view class="activity-record-members">
+              <text class="members-label">参与成员：</text>
+              <text class="members-names">{{item.memberNames}}</text>
+            </view>
+            <view class="activity-record-photos" wx:if="{{item.photoUrls && item.photoUrls.length > 0}}">
+              <view
+                class="record-photo-item"
+                wx:for="{{item.photoUrls}}"
+                wx:for-item="photo"
+                wx:key="*this"
+                bindtap="previewRecordPhoto"
+                data-urls="{{item.photoUrls}}"
+                data-current="{{photo}}"
+              >
+                <image class="record-photo" src="{{photo}}" mode="aspectFill"></image>
+              </view>
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <view class="state-empty" wx:elif="{{!activityLoading}}">
+        <text class="empty-emoji">🎯</text>
+        <text class="empty-title">暂无活动参与记录</text>
+        <text class="empty-hint">参与活动后，记录将显示在这里</text>
+      </view>
+
+    </view>
+  </block>
+
+</view>

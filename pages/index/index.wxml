@@ -1,0 +1,196 @@
+<!--pages/index/index.wxml-->
+<view class="container">
+
+  <!-- 加载中：优先显示，屏蔽其他内容 -->
+  <block wx:if="{{loading}}">
+    <view class="loading">
+      <view class="loading-icon">⏳</view>
+      <view class="loading-text">加载中...</view>
+    </view>
+  </block>
+
+  <block wx:else>
+
+    <!-- 无家庭状态 -->
+    <block wx:if="{{!hasFamily}}">
+    <view class="no-family">
+      <view class="welcome-card">
+        <image class="welcome-icon" src="/images/logo.png" mode="aspectFit"></image>
+        <view class="welcome-title">欢迎来到家晤</view>
+        <view class="welcome-desc">时常家晤，让爱清晰</view>
+      </view>
+
+      <!-- 申请状态卡片（有申请记录时展示） -->
+      <block wx:if="{{applyStatus === 'pending'}}">
+        <view class="apply-status-card apply-pending">
+          <view class="apply-status-icon">⏳</view>
+          <view class="apply-status-body">
+            <view class="apply-status-title">申请审核中</view>
+            <view class="apply-status-desc">
+              您申请加入「{{applyFamilyName || '家庭'}}」的请求正在等待管理员审核，请耐心等待
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <block wx:elif="{{applyStatus === 'rejected'}}">
+        <view class="apply-status-card apply-rejected">
+          <view class="apply-status-icon">❌</view>
+          <view class="apply-status-body">
+            <view class="apply-status-title">申请未通过</view>
+            <view class="apply-status-desc">您的加入申请被拒绝，可以重新申请其他家庭或创建自己的家庭</view>
+          </view>
+        </view>
+      </block>
+
+      <!-- 加入/创建按钮 -->
+      <view class="join-create-row">
+        <button class="btn btn-primary btn-block" bindtap="goToCreateFamily">加入或创建家庭</button>
+      </view>
+
+      <!-- AI 智能助手介绍卡片 -->
+      <view class="ai-banner">
+        <view class="ai-banner-header">
+          <view class="ai-banner-icon">✨</view>
+          <view class="ai-banner-title">AI 智能助手</view>
+          <view class="ai-badge">免费</view>
+        </view>
+      <view class="ai-banner-desc">AI 帮你生成会议议程</view>
+      <view class="ai-banner-features">
+        <view class="ai-feature-item">
+          <text class="ai-feature-icon">📝</text>
+          <text>智能议程</text>
+        </view>
+      </view>
+      </view>
+
+      <view class="features">
+        <view class="feature-item">
+          <view class="feature-icon">📝</view>
+          <view class="feature-text">会议管理</view>
+        </view>
+        <view class="feature-item">
+          <view class="feature-icon">📚</view>
+          <view class="feature-text">活动建议</view>
+        </view>
+        <view class="feature-item">
+          <view class="feature-icon">⭐</view>
+          <view class="feature-text">积分奖励</view>
+        </view>
+      </view>
+    </view>
+    </block>
+
+    <!-- 有家庭状态 -->
+    <block wx:if="{{hasFamily}}">
+    <!-- 家庭信息卡片 -->
+    <view class="family-card">
+      <view class="family-header">
+        <view class="family-avatar">
+          <image wx:if="{{!familyInfo.avatar}}" src="/images/logo.png" mode="aspectFit"></image>
+          <image wx:else src="{{familyInfo.avatar}}" mode="aspectFill" />
+        </view>
+        <view class="family-info">
+          <view class="family-name">{{familyInfo.name}}</view>
+          <view class="family-meta">
+            <text class="member-count">{{familyInfo.memberCount}} 位成员</text>
+            <text class="invite-code">邀请码: {{familyInfo.inviteCode}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- AI 智能助手入口（有家庭时显示） -->
+    <view class="ai-section">
+      <view class="ai-section-header">
+        <view class="ai-section-title">
+          <text class="ai-section-icon">✨</text>
+          <text>AI 智能助手</text>
+        </view>
+        <view class="ai-section-desc">让家庭会议更高效</view>
+      </view>
+      <view class="ai-actions">
+        <view class="ai-action-card" bindtap="goToAiAgenda">
+          <view class="ai-action-icon">📝</view>
+          <view class="ai-action-title">生成议程</view>
+          <view class="ai-action-desc">AI 帮你想会议议题</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 下次会议 -->
+    <view class="section">
+      <view class="section-header">
+        <view class="section-title">下次会议</view>
+        <view class="section-action" bindtap="goToCreateMeeting">创建 ></view>
+      </view>
+      
+      <block wx:if="{{nextMeeting}}">
+        <view class="meeting-card next-meeting" bindtap="goToMeetingDetail" data-id="{{nextMeeting._id}}">
+          <view class="meeting-status">即将开始</view>
+          <view class="meeting-title">{{nextMeeting.title}}</view>
+          <view class="meeting-desc" wx:if="{{nextMeeting.description}}">{{nextMeeting.description}}</view>
+          <view class="meeting-time">
+            <text class="icon">📅</text>
+            {{nextMeeting.scheduledTimeStr || '时间待定'}}
+          </view>
+        </view>
+      </block>
+      
+      <block wx:else>
+        <view class="empty-card" bindtap="goToCreateMeeting">
+          <view class="empty-icon">📝</view>
+          <view class="empty-text">暂无会议安排</view>
+          <view class="empty-hint">点击创建第一次家庭会议</view>
+        </view>
+      </block>
+    </view>
+    
+    <!-- 快捷功能 -->
+    <view class="section">
+      <view class="section-title">快捷功能</view>
+      <view class="quick-actions">
+        <view class="action-item" bindtap="goToCreateMeeting">
+          <view class="action-icon">➕</view>
+          <view class="action-text">创建会议</view>
+        </view>
+        <view class="action-item" bindtap="goToRecords">
+          <view class="action-icon">📜</view>
+          <view class="action-text">会议记录</view>
+        </view>
+        <view class="action-item" bindtap="goToActivity">
+          <view class="action-icon">🎮</view>
+          <view class="action-text">亲子活动</view>
+        </view>
+      </view>
+    </view>
+    
+    <!-- 家庭成员 -->
+    <view class="section">
+      <view class="section-header">
+        <view class="section-title">家庭成员</view>
+        <view class="section-action">共 {{members.length}} 人 ></view>
+      </view>
+      
+      <view class="members-list">
+        <view class="member-item" wx:for="{{members}}" wx:key="_id">
+          <view class="member-avatar">
+            <text wx:if="{{!item.avatar}}">{{item.name[0]}}</text>
+            <image wx:else src="{{item.avatar}}" mode="aspectFill" />
+          </view>
+          <view class="member-info">
+            <view class="member-name">{{item.name}}</view>
+            <view class="member-role">{{item.role === 'admin' ? '管理员' : '成员'}}</view>
+          </view>
+          <view class="member-points">
+            <text class="points-value">{{item.points}}</text>
+            <text class="points-label">积分</text>
+          </view>
+        </view>
+      </view>
+    </view>
+    </block>
+
+  </block><!-- /wx:else -->
+
+</view>

@@ -1,0 +1,183 @@
+/* pages/family/review-requests.wxss */
+
+.container {
+  min-height: 100vh;
+  background-color: var(--bg-color);
+  padding: var(--spacing-md);
+}
+
+/* 加载/空状态 */
+.loading-wrap,
+.empty-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 120rpx var(--spacing-lg);
+}
+
+.loading-text {
+  font-size: 28rpx;
+  color: var(--text-secondary);
+}
+
+.empty-icon {
+  font-size: 100rpx;
+  margin-bottom: var(--spacing-md);
+}
+
+.empty-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-sm);
+}
+
+.empty-desc {
+  font-size: 26rpx;
+  color: var(--text-secondary);
+  text-align: center;
+  line-height: 1.6;
+}
+
+/* 列表头部 */
+.list-header {
+  margin-bottom: var(--spacing-md);
+}
+
+.list-count {
+  font-size: 26rpx;
+  color: var(--text-secondary);
+}
+
+/* 申请卡片 */
+.request-card {
+  background-color: var(--bg-white);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.06);
+}
+
+/* 申请人信息行 */
+.applicant-info {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--spacing-md);
+}
+
+.applicant-avatar {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: var(--radius-full);
+  background-color: var(--primary-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  margin-right: var(--spacing-md);
+  flex-shrink: 0;
+}
+
+.applicant-avatar image {
+  width: 100%;
+  height: 100%;
+}
+
+.avatar-text {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: var(--primary-color);
+}
+
+.applicant-detail {
+  flex: 1;
+}
+
+.applicant-name {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-xs);
+}
+
+.apply-role {
+  font-size: 24rpx;
+  color: var(--text-secondary);
+  margin-bottom: 4rpx;
+}
+
+.apply-time,
+.review-time {
+  font-size: 24rpx;
+  color: var(--text-light);
+}
+
+.status-badge {
+  background-color: #fff8ee;
+  border: 1rpx solid #ffd49a;
+  border-radius: 20rpx;
+  padding: 6rpx 18rpx;
+  font-size: 22rpx;
+  color: #a06020;
+  flex-shrink: 0;
+}
+
+/* 状态样式 */
+.status-pending {
+  background-color: #fff8ee;
+  border-color: #ffd49a;
+  color: #a06020;
+}
+
+.status-approved {
+  background-color: #e8f8f0;
+  border-color: #95d5b2;
+  color: #2d8a5a;
+}
+
+.status-rejected {
+  background-color: #f8f8f8;
+  border-color: #d9d9d9;
+  color: #999;
+}
+
+/* 已审核的卡片样式 */
+.request-card.approved {
+  background-color: #f8fafb;
+  border: 1rpx solid #e8f0f2;
+}
+
+.request-card.rejected {
+  background-color: #fafafa;
+  border: 1rpx solid #f0f0f0;
+}
+
+/* 操作按钮行 */
+.action-row {
+  display: flex;
+  gap: var(--spacing-md);
+}
+
+.btn-action {
+  flex: 1;
+  height: 72rpx;
+  border-radius: var(--radius-md);
+  font-size: 28rpx;
+  font-weight: 500;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-reject {
+  background-color: #f5f5f5;
+  color: var(--text-secondary);
+}
+
+.btn-approve {
+  background-color: var(--primary-color);
+  color: #fff;
+  box-shadow: 0 4rpx 12rpx rgba(255, 159, 67, 0.4);
+}

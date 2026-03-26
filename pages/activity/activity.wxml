@@ -1,0 +1,130 @@
+<!--pages/activity/activity.wxml-->
+<view class="container">
+  <view class="header">
+    <view class="title">亲子活动</view>
+    <view class="subtitle">丰富多彩的活动，增进亲子感情</view>
+  </view>
+
+  <!-- 分类筛选 -->
+  <scroll-view scroll-x class="category-tabs">
+    <view 
+      class="tab {{currentCategory === index ? 'active' : ''}}" 
+      wx:for="{{categories}}" 
+      wx:key="index"
+      bindtap="switchCategory"
+      data-index="{{index}}"
+    >
+      {{item}}
+    </view>
+  </scroll-view>
+
+  <block wx:if="{{!loading}}">
+    <block wx:if="{{filteredActivities.length > 0}}">
+      <view class="activity-list">
+        <view class="activity-card" wx:for="{{filteredActivities}}" wx:key="id">
+          <view class="activity-header">
+            <view class="activity-category">{{item.category}}</view>
+            <view class="activity-points">+{{item.points}} 积分</view>
+          </view>
+          <view class="activity-title">{{item.title}}</view>
+          <view class="activity-desc">{{item.description}}</view>
+          <view class="activity-meta">
+            <text class="meta-item">⏱ {{item.duration}}</text>
+            <text class="meta-item">👶 {{item.ageRange}}</text>
+          </view>
+          <!-- 参与家庭数 -->
+          <view class="activity-participants">
+            <view class="participants-avatars">
+              <view class="avatar-dot"></view>
+              <view class="avatar-dot"></view>
+              <view class="avatar-dot"></view>
+            </view>
+            <text class="participants-text">已有 <text class="participants-count">{{item.familyCountStr}}</text> 个家庭参与</text>
+          </view>
+          <view class="activity-actions">
+            <button 
+              class="btn btn-sm {{item.isFavorited ? 'btn-favorited' : 'btn-secondary'}}" 
+              bindtap="toggleFavorite" 
+              data-id="{{item.id}}"
+              disabled="{{item.isFavorited}}"
+            >
+              {{item.isFavorited ? '已收藏' : '收藏'}}
+            </button>
+            <button
+              class="btn btn-sm btn-primary"
+              bindtap="joinActivity"
+              data-id="{{item.id}}"
+            >
+              参与活动
+            </button>
+          </view>
+        </view>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="empty">
+        <view class="empty-icon">🎯</view>
+        <view class="empty-text">暂无该分类活动</view>
+      </view>
+    </block>
+  </block>
+
+  <view class="loading" wx:if="{{loading}}">
+    <text>加载中...</text>
+  </view>
+</view>
+
+<!-- 参与活动弹框 -->
+<view class="modal-overlay" wx:if="{{showJoinModal}}" bindtap="closeJoinModal">
+  <view class="modal-content" catchtap="stopPropagation">
+    <view class="modal-header">
+      <text class="modal-title">参与活动</text>
+      <text class="modal-close" bindtap="closeJoinModal">×</text>
+    </view>
+    <view class="modal-body">
+      <view class="modal-activity-info">
+        <text class="activity-name">{{currentActivity.title}}</text>
+        <text class="activity-reward">完成可获得 {{currentActivity.points}} 积分</text>
+      </view>
+
+      <!-- 家庭成员选择 -->
+      <view class="section-title">选择参与的家庭成员</view>
+      <view class="members-list">
+        <view
+          class="member-item {{item.selected ? 'selected' : ''}}"
+          wx:for="{{familyMembers}}"
+          wx:key="_id"
+          bindtap="toggleMember"
+          data-id="{{item._id}}"
+        >
+          <text class="member-emoji">{{item.emoji}}</text>
+          <text class="member-name">{{item.name}}</text>
+          <text class="member-check" wx:if="{{item.selected}}">✓</text>
+        </view>
+      </view>
+
+      <!-- 上传照片 -->
+      <view class="section-title">上传活动照片（可选，最多1张）</view>
+      <view class="photo-section">
+        <block wx:if="{{activityPhotos.length > 0}}">
+          <view class="photo-grid">
+            <view class="photo-item">
+              <image class="photo-image" src="{{activityPhotos[0]}}" mode="aspectFill" bindtap="previewPhoto" data-url="{{activityPhotos[0]}}"></image>
+              <text class="photo-delete" bindtap="deletePhoto">×</text>
+            </view>
+          </view>
+        </block>
+        <block wx:else>
+          <view class="photo-placeholder" bindtap="choosePhoto">
+            <text class="photo-placeholder-icon">📷</text>
+            <text class="photo-placeholder-text">点击上传或拍照</text>
+          </view>
+        </block>
+      </view>
+    </view>
+    <view class="modal-footer">
+      <button class="btn btn-secondary" bindtap="closeJoinModal">取消</button>
+      <button class="btn btn-primary" bindtap="confirmJoinActivity">确定</button>
+    </view>
+  </view>
+</view>

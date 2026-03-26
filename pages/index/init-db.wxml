@@ -1,0 +1,22 @@
+<!--pages/index/init-db.wxml-->
+<view class="container">
+  <view class="header">
+    <text class="title">数据库初始化</text>
+    <text class="subtitle">{{message}}</text>
+  </view>
+
+  <view class="loading" wx:if="{{loading}}">
+    <view class="spinner"></view>
+    <text>正在检查数据库...</text>
+  </view>
+
+  <view class="results" wx:else>
+    <view class="result-item {{item.status}}" wx:for="{{results}}" wx:key="name">
+      <text class="name">{{item.name}}</text>
+      <text class="desc">{{item.desc}}</text>
+      <text class="status">{{item.status === 'ok' ? '✓ 已创建' : '✗ 未创建'}}</text>
+    </view>
+  </view>
+
+  <button class="guide-btn" bindtap="showGuide">查看创建指南</button>
+</view>

@@ -1,0 +1,9 @@
+{
+  "name": "ai-agenda",
+  "version": "1.0.0",
+  "description": "AI 智能生成家庭会议议程",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

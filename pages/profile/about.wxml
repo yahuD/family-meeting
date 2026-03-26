@@ -1,0 +1,108 @@
+<!--pages/profile/about.wxml-->
+<view class="container">
+
+  <!-- App Logo + 标题（连续点击 5 次触发隐藏入口） -->
+  <view class="hero">
+    <image class="app-logo" src="/images/logo.png" mode="aspectFit"></image>
+    <view class="app-name" bindtap="onTitleTap">家晤</view>
+    <view class="app-version">Version 1.0.0</view>
+    <!-- 点击进度提示（仅开发调试用，连续点击时出现） -->
+    <view class="tap-hint" wx:if="{{tapCount > 0 && tapCount < 5}}">
+      <text>再点 {{5 - tapCount}} 次</text>
+    </view>
+  </view>
+
+  <!-- 产品介绍 -->
+  <view class="section">
+    <view class="section-title">产品介绍</view>
+    <view class="section-content">
+      家晤是一款专为家庭设计的会议管理小程序，帮助家庭成员通过有组织的会议增进沟通、制定计划、共同成长。
+    </view>
+  </view>
+
+  <!-- 核心功能 -->
+  <view class="section">
+    <view class="section-title">核心功能</view>
+    <view class="feature-list">
+      <view class="feature-item">
+        <text class="feature-icon">📅</text>
+        <view class="feature-info">
+          <view class="feature-name">家庭会议</view>
+          <view class="feature-desc">创建、管理、记录每一次家庭会议</view>
+        </view>
+      </view>
+      <view class="feature-item">
+        <text class="feature-icon">✅</text>
+        <view class="feature-info">
+          <view class="feature-name">待办追踪</view>
+          <view class="feature-desc">会议产生的任务，一一落实到人</view>
+        </view>
+      </view>
+      <view class="feature-item">
+        <text class="feature-icon">🎯</text>
+        <view class="feature-info">
+          <view class="feature-name">家庭活动</view>
+          <view class="feature-desc">丰富的亲子活动，获取积分奖励</view>
+        </view>
+      </view>
+      <view class="feature-item">
+        <text class="feature-icon">✨</text>
+        <view class="feature-info">
+          <view class="feature-name">AI 智能助手</view>
+          <view class="feature-desc">AI 帮你生成会议议程，轻松开好每次会</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 联系我们 -->
+  <view class="section">
+    <view class="section-title">联系我们</view>
+    <view class="contact-list">
+      <view class="contact-item">
+        <text class="contact-label">客服邮箱</text>
+        <text class="contact-value">support@jiawu.app</text>
+      </view>
+      <view class="contact-item">
+        <text class="contact-label">反馈建议</text>
+        <text class="contact-value">欢迎在小程序内留言</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 法律信息 -->
+  <view class="footer">
+    <view class="footer-text">© 2026 家晤 · 保留所有权利</view>
+    <view class="footer-links">
+      <text class="footer-link">用户协议</text>
+      <text class="footer-sep">·</text>
+      <text class="footer-link">隐私政策</text>
+    </view>
+  </view>
+
+</view>
+
+<!-- 管理员密码弹窗 -->
+<view class="modal-mask" wx:if="{{showPwdModal}}" bindtap="closePwdModal"></view>
+<view class="modal-sheet {{showPwdModal ? 'show' : ''}}">
+  <view class="modal-handle"></view>
+  <view class="modal-title">🔐 管理员入口</view>
+  <view class="modal-body">
+    <view class="field-label">请输入管理员密码</view>
+    <input
+      class="pwd-input"
+      type="number"
+      password
+      placeholder="输入密码"
+      value="{{adminPwd}}"
+      bindinput="onPwdInput"
+      maxlength="10"
+      focus="{{showPwdModal}}"
+    />
+    <view class="pwd-error" wx:if="{{pwdError}}">{{pwdError}}</view>
+  </view>
+  <view class="modal-footer">
+    <button class="btn-cancel" bindtap="closePwdModal">取消</button>
+    <button class="btn-confirm-pwd" bindtap="confirmPwd">确认</button>
+  </view>
+</view>

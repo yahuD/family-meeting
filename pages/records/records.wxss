@@ -1,0 +1,383 @@
+/* pages/records/records.wxss */
+
+/* ─── 基础容器 ─── */
+.container {
+  min-height: 100vh;
+  background-color: var(--bg-color);
+  padding: var(--spacing-md);
+  padding-bottom: 40rpx;
+}
+
+/* ─── 页面标题 ─── */
+.page-header {
+  margin-bottom: var(--spacing-md);
+}
+
+.page-title {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* ─── 胶囊 Tab 切换器 ─── */
+.tab-capsule {
+  display: flex;
+  background-color: var(--bg-white);
+  border-radius: var(--radius-full);
+  padding: 8rpx;
+  margin-bottom: var(--spacing-md);
+  box-shadow: var(--shadow-sm);
+  gap: 4rpx;
+}
+
+.tab-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  padding: 20rpx 0;
+  border-radius: var(--radius-full);
+  font-size: 26rpx;
+  color: var(--text-secondary);
+  transition: all 0.2s;
+}
+
+.tab-item.active {
+  background-color: var(--primary-color);
+  color: #fff;
+}
+
+.tab-icon {
+  font-size: 30rpx;
+}
+
+.tab-label {
+  font-weight: 500;
+}
+
+.tab-badge {
+  min-width: 36rpx;
+  height: 36rpx;
+  padding: 0 8rpx;
+  background-color: rgba(0, 0, 0, 0.12);
+  border-radius: var(--radius-full);
+  font-size: 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  box-sizing: border-box;
+}
+
+.tab-item.active .tab-badge {
+  background-color: rgba(255, 255, 255, 0.3);
+}
+
+.pending-badge:empty {
+  display: none;
+}
+
+/* ─── Tab 内容区 ─── */
+.tab-content {
+  min-height: 400rpx;
+}
+
+/* ─── 筛选栏 ─── */
+.filter-bar {
+  display: flex;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
+}
+
+.filter-item {
+  padding: 10rpx 28rpx;
+  border-radius: var(--radius-full);
+  font-size: 26rpx;
+  color: var(--text-secondary);
+  background-color: var(--bg-white);
+  border: 2rpx solid var(--bg-gray);
+}
+
+.filter-item.active {
+  background-color: var(--primary-color);
+  color: #fff;
+  border-color: var(--primary-color);
+}
+
+/* ─── 会议记录卡片 ─── */
+.record-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  background-color: var(--bg-white);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md);
+  margin-bottom: var(--spacing-sm);
+  box-shadow: var(--shadow-sm);
+}
+
+.record-left {
+  flex-shrink: 0;
+}
+
+.record-icon-wrap {
+  width: 80rpx;
+  height: 80rpx;
+  background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.record-icon {
+  font-size: 40rpx;
+}
+
+.record-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.record-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 6rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.record-desc {
+  font-size: 24rpx;
+  color: var(--text-secondary);
+  margin-bottom: 8rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.record-meta {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.record-date {
+  font-size: 22rpx;
+  color: var(--primary-color);
+}
+
+.record-agenda-count {
+  font-size: 22rpx;
+  color: var(--text-light);
+}
+
+.record-arrow {
+  font-size: 40rpx;
+  color: var(--text-light);
+  flex-shrink: 0;
+}
+
+/* ─── 待办卡片 ─── */
+.todo-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+  background-color: var(--bg-white);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md);
+  margin-bottom: var(--spacing-sm);
+  box-shadow: var(--shadow-sm);
+  transition: opacity 0.2s;
+}
+
+.todo-card.done {
+  opacity: 0.55;
+}
+
+.todo-check {
+  flex-shrink: 0;
+  padding-top: 4rpx;
+}
+
+.check-icon {
+  font-size: 44rpx;
+}
+
+.todo-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.todo-content {
+  font-size: 30rpx;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.5;
+  margin-bottom: 8rpx;
+}
+
+.todo-card.done .todo-content {
+  text-decoration: line-through;
+  color: var(--text-light);
+}
+
+.todo-source {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 6rpx;
+}
+
+.source-meeting {
+  font-size: 22rpx;
+  color: var(--primary-color);
+  background-color: rgba(79, 140, 255, 0.1);
+  padding: 2rpx 12rpx;
+  border-radius: var(--radius-full);
+}
+
+.source-sep {
+  font-size: 22rpx;
+  color: var(--text-light);
+  margin: 0 4rpx;
+}
+
+.source-agenda {
+  font-size: 22rpx;
+  color: var(--text-secondary);
+}
+
+.todo-assignee {
+  font-size: 22rpx;
+  color: var(--text-secondary);
+  margin-top: 4rpx;
+}
+
+.todo-arrow {
+  font-size: 40rpx;
+  color: var(--text-light);
+  flex-shrink: 0;
+  align-self: center;
+}
+
+/* ─── 状态：加载中 / 空 ─── */
+.state-loading {
+  text-align: center;
+  padding: var(--spacing-xl);
+  font-size: 28rpx;
+  color: var(--text-secondary);
+}
+
+.state-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 80rpx var(--spacing-md);
+  gap: var(--spacing-sm);
+}
+
+.empty-emoji {
+  font-size: 100rpx;
+  opacity: 0.5;
+}
+
+.empty-title {
+  font-size: 32rpx;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.empty-hint {
+  font-size: 26rpx;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* ─── 活动参与记录 ─── */
+.activity-record-item {
+  display: flex;
+  gap: var(--spacing-md);
+  background-color: var(--bg-white);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.activity-record-left {
+  display: flex;
+  align-items: flex-start;
+}
+
+.activity-record-icon {
+  font-size: 40rpx;
+}
+
+.activity-record-body {
+  flex: 1;
+}
+
+.activity-record-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-xs);
+}
+
+.activity-record-meta {
+  display: flex;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-sm);
+}
+
+.activity-record-date {
+  font-size: 24rpx;
+  color: var(--text-light);
+}
+
+.activity-record-points {
+  font-size: 24rpx;
+  color: var(--warning-color);
+  font-weight: 500;
+}
+
+.activity-record-members {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--spacing-sm);
+  font-size: 26rpx;
+  color: var(--text-secondary);
+}
+
+.members-label {
+  margin-right: var(--spacing-xs);
+}
+
+.members-names {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.activity-record-photos {
+  display: flex;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+}
+
+.record-photo-item {
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.record-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+

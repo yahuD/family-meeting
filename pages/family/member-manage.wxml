@@ -1,0 +1,175 @@
+<!--pages/family/member-manage.wxml-->
+<view class="container">
+
+  <!-- 标题栏 -->
+  <view class="page-header">
+    <view class="page-title">成员管理</view>
+    <view class="member-count">共 {{members.length}} 位成员</view>
+  </view>
+
+  <!-- 加载中 -->
+  <view class="loading-wrap" wx:if="{{loading}}">
+    <view class="loading-text">加载中...</view>
+  </view>
+
+  <!-- 成员列表 -->
+  <block wx:elif="{{members.length > 0}}">
+    <view class="member-list">
+      <view class="member-card" wx:for="{{members}}" wx:key="_id">
+        <!-- 身份头像 -->
+        <view class="member-avatar-wrap">
+          <view class="member-avatar {{item.isSelf ? 'avatar-self' : ''}}">
+            <text wx:if="{{!item.avatar}}">{{item.roleEmoji}}</text>
+            <image wx:else src="{{item.avatar}}" mode="aspectFill" />
+          </view>
+          <!-- 管理员标记 -->
+          <view class="admin-badge" wx:if="{{item.role === 'admin'}}">
+            <text>管</text>
+          </view>
+        </view>
+
+        <!-- 成员信息 -->
+        <view class="member-info">
+          <view class="member-name-row">
+            <text class="member-name">{{item.name}}</text>
+            <text class="self-tag" wx:if="{{item.isSelf}}">我</text>
+          </view>
+          <view class="member-role-tag">
+            <text class="role-emoji-sm">{{item.roleEmoji}}</text>
+            <text class="role-label-sm">{{item.roleLabel}}</text>
+            <!-- 绑定状态标记（userId 不为空为已绑定） -->
+            <text class="real-user-dot" wx:if="{{item.userId}}">· 已绑定</text>
+            <text class="real-user-dot unbound" wx:else>· 未绑定</text>
+          </view>
+        </view>
+
+        <!-- 积分 -->
+        <view class="member-points">
+          <text class="points-num">{{item.points || 0}}</text>
+          <text class="points-unit">分</text>
+        </view>
+
+        <!-- 管理员操作区（仅管理员可见，且不能操作自己） -->
+        <view class="member-actions" wx:if="{{isAdmin && !item.isSelf}}">
+          <view class="action-btn action-edit" bindtap="editMember" data-id="{{item._id}}">
+            <text>编辑</text>
+          </view>
+          <view class="action-btn action-delete" bindtap="deleteMember" data-id="{{item._id}}">
+            <text>删除</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 空状态 -->
+  <view class="empty" wx:elif="{{!loading}}">
+    <view class="empty-icon">👥</view>
+    <view class="empty-text">暂无成员</view>
+  </view>
+
+  <!-- 管理员添加成员按钮 -->
+  <view class="add-btn-wrap" wx:if="{{isAdmin && !loading}}">
+    <button class="btn btn-primary btn-block" bindtap="openAddModal">
+      + 添加成员
+    </button>
+    <view class="add-hint">添加的成员暂无登录账号，身份不占用登录名额</view>
+  </view>
+
+  <!-- ===== 编辑成员弹窗 ===== -->
+  <view class="modal-mask" wx:if="{{showEditModal}}" bindtap="closeEditModal" />
+  <view class="modal-panel" wx:if="{{showEditModal}}">
+    <view class="modal-title">编辑成员</view>
+
+    <view class="modal-form-item">
+      <view class="modal-label">昵称</view>
+      <input
+        id="input-edit-name"
+        class="input"
+        placeholder="请输入昵称"
+        value="{{editName}}"
+        bindinput="onEditNameInput"
+        maxlength="10"
+      />
+    </view>
+
+    <view class="modal-form-item">
+      <view class="modal-label">成员身份</view>
+      <view class="role-grid">
+        <view
+          wx:for="{{editRoles}}"
+          wx:key="key"
+          class="role-item {{item.disabled ? 'role-disabled' : ''}} {{editRoleIndex === index ? 'role-selected' : ''}}"
+          bindtap="selectEditRole"
+          data-index="{{index}}"
+        >
+          <text class="role-emoji">{{item.emoji}}</text>
+          <text class="role-label">{{item.label}}</text>
+          <view class="role-taken-tag" wx:if="{{item.disabled}}">
+            <text>已有</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="modal-actions">
+      <button class="btn btn-secondary modal-btn" bindtap="closeEditModal">取消</button>
+      <button
+        class="btn btn-primary modal-btn {{editing ? 'btn-disabled' : ''}}"
+        bindtap="confirmEditMember"
+        disabled="{{editing}}"
+      >
+        {{editing ? '保存中...' : '保存'}}
+      </button>
+    </view>
+  </view>
+
+  <!-- ===== 添加成员弹窗 ===== -->
+  <view class="modal-mask" wx:if="{{showAddModal}}" bindtap="closeAddModal" />
+  <view class="modal-panel" wx:if="{{showAddModal}}">
+    <view class="modal-title">添加成员</view>
+
+    <view class="modal-form-item">
+      <view class="modal-label">成员姓名</view>
+      <input
+        id="input-add-name"
+        class="input"
+        placeholder="请输入姓名"
+        value="{{addName}}"
+        bindinput="onAddNameInput"
+        maxlength="10"
+      />
+    </view>
+
+    <view class="modal-form-item">
+      <view class="modal-label">成员身份</view>
+      <view class="role-grid">
+        <view
+          wx:for="{{roles}}"
+          wx:key="key"
+          class="role-item {{item.disabled ? 'role-disabled' : ''}} {{addRoleIndex === index ? 'role-selected' : ''}}"
+          bindtap="selectAddRole"
+          data-index="{{index}}"
+        >
+          <text class="role-emoji">{{item.emoji}}</text>
+          <text class="role-label">{{item.label}}</text>
+          <view class="role-taken-tag" wx:if="{{item.disabled}}">
+            <text>已有</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="modal-actions">
+      <button class="btn btn-secondary modal-btn" bindtap="closeAddModal">取消</button>
+      <button
+        class="btn btn-primary modal-btn {{adding ? 'btn-disabled' : ''}}"
+        bindtap="confirmAddMember"
+        disabled="{{adding}}"
+      >
+        {{adding ? '添加中...' : '确认添加'}}
+      </button>
+    </view>
+  </view>
+
+</view>

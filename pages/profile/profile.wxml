@@ -1,0 +1,160 @@
+<!--pages/profile/profile.wxml-->
+<view class="container">
+
+  <!-- 加载中 -->
+  <block wx:if="{{loading}}">
+    <view class="loading-wrap">
+      <view class="loading-text">加载中...</view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <!-- ===== 未登录状态 ===== -->
+    <block wx:if="{{!userInfo}}">
+      <view class="no-login-section">
+        <view class="no-login-icon">👤</view>
+        <view class="no-login-title">欢迎来到家晤</view>
+        <view class="no-login-desc">登录后可创建家庭、管理会议、查看活动</view>
+        <button class="btn btn-primary btn-block login-btn" bindtap="performLogin">
+          快速登录
+        </button>
+      </view>
+    </block>
+
+    <!-- ===== 已登录状态 ===== -->
+    <block wx:if="{{userInfo}}">
+      <!-- 用户信息头部（有 userInfo 时始终展示） -->
+      <view class="profile-header">
+        <view class="avatar-container">
+          <view class="avatar {{userInfo.avatarUrl ? 'has-avatar' : ''}}" bindtap="chooseAvatar">
+            <text wx:if="{{!userInfo.avatarUrl}}">👤</text>
+            <image wx:else src="{{userInfo.avatarUrl}}" mode="aspectFill" />
+            <view class="avatar-edit-hint" wx:if="{{!userInfo.avatarUrl}}">点击设置</view>
+          </view>
+          <view class="avatar-edit-icon" bindtap="chooseAvatar">📷</view>
+        </view>
+        <view class="user-info">
+          <view class="nickname" bindtap="editNickname">
+            {{userInfo.nickName || '用户'}}
+            <text class="edit-icon">✎</text>
+          </view>
+          <view class="role" wx:if="{{memberInfo && familyInfo}}">
+            {{memberInfo.role === 'admin' ? '家庭管理员' : '家庭成员'}}
+          </view>
+          <view class="role no-family-role" wx:elif="{{!familyInfo}}">尚未加入家庭</view>
+        </view>
+      </view>
+
+      <!-- ===== 有家庭：展示完整信息 ===== -->
+      <block wx:if="{{familyInfo}}">
+
+      <!-- 积分卡片 -->
+      <view class="points-card" wx:if="{{memberInfo}}">
+        <view class="points-label">我的积分</view>
+        <view class="points-value">{{memberInfo.points}}</view>
+        <view class="points-hint">参与活动可获得积分</view>
+      </view>
+
+      <!-- 家庭信息 -->
+      <view class="section">
+        <view class="section-title">我的家庭</view>
+        <view class="family-card">
+          <view class="family-name">{{familyInfo.name}}</view>
+          <view class="family-info">
+            <text>{{familyInfo.memberCount}} 位成员</text>
+            <text class="divider">|</text>
+            <text class="invite-code" bindtap="copyInviteCode">邀请码: {{familyInfo.inviteCode}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 功能菜单（有家庭时才显示） -->
+      <view class="section">
+        <view class="menu-list">
+          <!-- 审核加入申请（仅管理员可见） -->
+          <view class="menu-item" wx:if="{{isAdmin}}" bindtap="goToReviewRequests">
+            <text class="menu-icon">📋</text>
+            <text class="menu-text">加入申请审核</text>
+            <view class="menu-badge" wx:if="{{pendingCount > 0}}">
+              <text class="badge-text">{{pendingCount}}</text>
+            </view>
+            <text class="menu-arrow">›</text>
+          </view>
+          <view class="menu-item" bindtap="goToMemberManage">
+            <text class="menu-icon">👥</text>
+            <text class="menu-text">成员管理</text>
+            <text class="menu-arrow">›</text>
+          </view>
+          <view class="menu-item" bindtap="goToRanking">
+            <text class="menu-icon">🏆</text>
+            <text class="menu-text">积分排行</text>
+            <text class="menu-arrow">›</text>
+          </view>
+          <view class="menu-item" bindtap="goToMyFavorites">
+            <text class="menu-icon">⭐</text>
+            <text class="menu-text">我的收藏</text>
+            <text class="menu-arrow">›</text>
+          </view>
+          <!-- 家庭足迹（所有成员可见） -->
+          <view class="menu-item" bindtap="viewFamilyTimeline">
+            <text class="menu-icon">📖</text>
+            <text class="menu-text">家庭足迹</text>
+            <view class="menu-tag-dev"><text class="menu-tag-text">开发中</text></view>
+            <text class="menu-arrow">›</text>
+          </view>
+          <!-- 系统设置 -->
+          <view class="menu-item" bindtap="goToSettings">
+            <text class="menu-icon">⚙️</text>
+            <text class="menu-text">系统设置</text>
+            <text class="menu-arrow">›</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 积分记录 -->
+      <view class="section" wx:if="{{pointsHistory.length > 0}}">
+        <view class="section-title">最近积分</view>
+        <view class="points-list">
+          <view class="points-item" wx:for="{{pointsHistory}}" wx:key="_id">
+            <view class="points-reason">{{item.reason}}</view>
+            <view class="points-amount {{item.type === 'add' ? 'positive' : 'negative'}}">
+              {{item.type === 'add' ? '+' : '-'}}{{item.points}}
+            </view>
+          </view>
+        </view>
+      </view>
+
+    </block>
+
+    <!-- ===== 无家庭：展示加入/创建入口 ===== -->
+    <block wx:else>
+      <view class="no-family-section">
+        <image class="no-family-icon" src="/images/logo.png" mode="aspectFit"></image>
+        <view class="no-family-title">您还没有加入家庭</view>
+        <view class="no-family-desc">加入或创建一个家庭，开始召开家庭会议吧</view>
+        <button class="btn btn-primary btn-block no-family-btn" bindtap="goToCreateFamily">
+          加入或创建家庭
+        </button>
+      </view>
+      <!-- 无家庭时也可查看收藏和系统设置 -->
+      <view class="section">
+        <view class="menu-list">
+          <view class="menu-item" bindtap="goToMyFavorites">
+            <text class="menu-icon">⭐</text>
+            <text class="menu-text">我的收藏</text>
+            <text class="menu-arrow">›</text>
+          </view>
+          <!-- 系统设置（无家庭时也显示） -->
+          <view class="menu-item" bindtap="goToSettings">
+            <text class="menu-icon">⚙️</text>
+            <text class="menu-text">系统设置</text>
+            <text class="menu-arrow">›</text>
+          </view>
+        </view>
+      </view>
+    </block>
+    </block>
+
+  </block>
+
+</view>

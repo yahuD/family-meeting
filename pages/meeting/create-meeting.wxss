@@ -1,0 +1,387 @@
+/* pages/meeting/create-meeting.wxss */
+
+.container {
+  padding: var(--spacing-md);
+  min-height: 100vh;
+  background-color: var(--bg-color);
+}
+
+.form {
+  background-color: var(--bg-white);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-lg);
+}
+
+.form-item {
+  margin-bottom: var(--spacing-lg);
+}
+
+.form-label {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-sm);
+}
+
+.form-label.required::after {
+  content: ' *';
+  color: var(--error-color);
+}
+
+.textarea {
+  width: 100%;
+  height: 160rpx;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 2rpx solid var(--bg-gray);
+  border-radius: var(--radius-md);
+  font-size: 28rpx;
+  box-sizing: border-box;
+}
+
+.agenda-input {
+  display: flex;
+  gap: var(--spacing-md);
+  align-items: stretch;
+}
+
+/* 覆盖 app.wxss 里 .input { width: 100% }，让 flex:1 正常生效 */
+.agenda-input .input {
+  flex: 1;
+  width: 0 !important;
+  min-width: 0;
+  height: 80rpx;
+}
+
+.btn-add {
+  width: 120rpx !important;
+  min-width: 0 !important;
+  height: 80rpx;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  background-color: var(--primary-color);
+  color: var(--text-white);
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 28rpx;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.agenda-list {
+  margin-top: var(--spacing-md);
+}
+
+.agenda-item {
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background-color: var(--bg-gray);
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--spacing-xs);
+}
+
+.agenda-num {
+  color: var(--primary-color);
+  font-weight: 600;
+  margin-right: var(--spacing-sm);
+  font-size: 26rpx;
+}
+
+.agenda-text {
+  flex: 1;
+  font-size: 26rpx;
+  color: var(--text-primary);
+}
+
+.agenda-delete {
+  color: var(--error-color);
+  font-size: 36rpx;
+  padding: 0 var(--spacing-xs);
+}
+
+.agenda-hint {
+  margin-top: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background-color: #f0f7ff;
+  border-radius: var(--radius-sm);
+  border-left: 4rpx solid var(--primary-color);
+}
+
+.agenda-hint text {
+  font-size: 24rpx;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.disabled {
+  opacity: 0.6;
+}
+
+/* 创建会议按钮 — 水平居中 */
+.btn-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--spacing-lg);
+}
+
+.btn-create {
+  width: 480rpx;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+  border-radius: var(--radius-md);
+  font-size: 32rpx;
+  font-weight: 600;
+  border: none;
+  background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+  color: #fff;
+  letter-spacing: 2rpx;
+}
+
+.btn-create.disabled {
+  opacity: 0.6;
+}
+
+/* ===== AI 议程生成 ===== */
+
+/* 议程标签行：标题 + AI 按钮并排 */
+.section-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-sm);
+}
+
+.section-label-row .form-label {
+  margin-bottom: 0;
+}
+
+/* AI 入口按钮 */
+.ai-btn {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 8rpx 20rpx;
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  color: #fff;
+  border-radius: var(--radius-full);
+  font-size: 24rpx;
+  font-weight: 500;
+}
+
+.ai-btn-loading {
+  opacity: 0.7;
+}
+
+.ai-icon {
+  font-size: 26rpx;
+}
+
+/* ===== AI 弹窗（底部半屏，复用 meeting-detail 风格） ===== */
+.modal-mask {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-color: rgba(0, 0, 0, 0.45);
+  z-index: 100;
+}
+
+.modal-sheet {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  background-color: var(--bg-white);
+  border-radius: 32rpx 32rpx 0 0;
+  padding: 24rpx var(--spacing-lg) env(safe-area-inset-bottom, 24rpx);
+  z-index: 101;
+  transform: translateY(100%);
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.modal-sheet.show {
+  transform: translateY(0);
+}
+
+.modal-handle {
+  width: 80rpx;
+  height: 8rpx;
+  background-color: var(--bg-gray);
+  border-radius: 4rpx;
+  margin: 0 auto 24rpx;
+}
+
+.modal-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: center;
+  margin-bottom: var(--spacing-lg);
+}
+
+.modal-body {}
+
+.field-label {
+  font-size: 26rpx;
+  color: var(--text-secondary);
+  margin-bottom: 12rpx;
+}
+
+/* AI 主题输入框 */
+.ai-textarea {
+  width: 100%;
+  min-height: 120rpx;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background-color: var(--bg-gray);
+  border-radius: var(--radius-md);
+  font-size: 28rpx;
+  box-sizing: border-box;
+  line-height: 1.6;
+}
+
+/* 快速示例 */
+.ai-examples {
+  margin-top: var(--spacing-md);
+}
+
+.examples-label {
+  font-size: 24rpx;
+  color: var(--text-light);
+  margin-bottom: 12rpx;
+  display: block;
+}
+
+.example-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.example-tag {
+  padding: 8rpx 20rpx;
+  background-color: rgba(167, 139, 250, 0.12);
+  color: #7c3aed;
+  border-radius: var(--radius-full);
+  font-size: 24rpx;
+}
+
+/* 生成按钮 */
+.btn-ai-generate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 88rpx;
+  padding: 0;
+  line-height: 1;
+  margin-top: var(--spacing-lg);
+  border-radius: var(--radius-md);
+  font-size: 30rpx;
+  font-weight: 600;
+  border: none;
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  color: #fff;
+}
+
+.btn-ai-generate.disabled {
+  opacity: 0.5;
+}
+
+/* AI 结果列表 */
+.suggestions-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-md);
+}
+
+.suggestions-label {
+  font-size: 26rpx;
+  color: var(--text-secondary);
+}
+
+.re-generate {
+  font-size: 24rpx;
+  color: #7c3aed;
+}
+
+.suggestions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  margin-bottom: var(--spacing-lg);
+}
+
+.suggestion-item {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 20rpx;
+  background-color: var(--bg-gray);
+  border-radius: var(--radius-md);
+  border: 2rpx solid transparent;
+  transition: all 0.15s;
+}
+
+.suggestion-item.selected {
+  background-color: rgba(167, 139, 250, 0.1);
+  border-color: #a78bfa;
+}
+
+.suggestion-check {
+  font-size: 36rpx;
+  flex-shrink: 0;
+}
+
+.suggestion-text {
+  flex: 1;
+  font-size: 28rpx;
+  color: var(--text-primary);
+}
+
+/* 底部操作按钮 */
+.suggestions-actions {
+  display: flex;
+  gap: var(--spacing-md);
+}
+
+.btn-ai-cancel {
+  flex: 1;
+  height: 88rpx;
+  padding: 0;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  font-size: 28rpx;
+  border: 2rpx solid var(--bg-gray);
+  background-color: var(--bg-white);
+  color: var(--text-secondary);
+}
+
+.btn-ai-confirm {
+  flex: 2;
+  height: 88rpx;
+  padding: 0;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  font-size: 28rpx;
+  font-weight: 600;
+  border: none;
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  color: #fff;
+}
+
+.btn-ai-confirm.disabled {
+  opacity: 0.5;
+}

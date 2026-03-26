@@ -1,0 +1,43 @@
+<!--pages/profile/settings.wxml-->
+<view class="container">
+
+  <!-- 通用设置 -->
+  <view class="section">
+    <view class="section-title">通用</view>
+    <view class="menu-list">
+      <button class="menu-item" open-type="contact" session-from="settings" bindcontact="handleContact">
+        <text class="menu-icon">💬</text>
+        <text class="menu-text">联系客服</text>
+        <text class="menu-arrow">›</text>
+      </button>
+      <view class="menu-item" bindtap="goToAbout">
+        <text class="menu-icon">ℹ️</text>
+        <text class="menu-text">关于我们</text>
+        <text class="menu-arrow">›</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 账户操作 -->
+  <view class="section">
+    <view class="section-title">账户</view>
+    <view class="menu-list">
+      <view class="menu-item menu-item-danger" bindtap="logout">
+        <text class="menu-icon">🚪</text>
+        <text class="menu-text">退出登录</text>
+        <text class="menu-arrow">›</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 危险操作（仅家庭创建人可见） -->
+  <view class="section danger-section" wx:if="{{isCreator}}">
+    <view class="section-title danger-title">危险操作</view>
+    <view class="danger-desc">以下操作不可逆，请谨慎操作</view>
+    <button class="btn-danger" bindtap="dissolveFamily" disabled="{{dissolving}}">
+      <text class="btn-danger-icon">⚠️</text>
+      <text>注销家庭</text>
+    </button>
+  </view>
+
+</view>

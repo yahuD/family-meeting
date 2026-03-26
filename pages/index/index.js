@@ -1,0 +1,298 @@
+// pages/index/index.js
+const app = getApp()
+const db = require('../../utils/db.js')
+
+/**
+ * 将云开发时间戳对象格式化为 "MM月DD日 HH:mm" 字符串
+ * 云开发返回的时间字段可能是：
+ *   - Date 对象
+ *   - { $date: number } 对象
+ *   - 数字时间戳
+ *   - ISO 字符串
+ * 直接在 WXML 中渲染对象会输出 [object Object]，必须提前转字符串
+ */
+function formatCloudTime(val) {
+  if (!val) return ''
+  let ts = null
+  if (val instanceof Date) {
+    ts = val.getTime()
+  } else if (typeof val === 'number') {
+    ts = val
+  } else if (typeof val === 'string') {
+    ts = new Date(val).getTime()
+  } else if (typeof val === 'object') {
+    // 云开发 ServerDate 序列化后的格式
+    ts = val.$date || val.getTime && val.getTime() || null
+  }
+  if (!ts || isNaN(ts)) return String(val) === '[object Object]' ? '' : String(val)
+  const d = new Date(ts)
+  const M = String(d.getMonth() + 1).padStart(2, '0')
+  const D = String(d.getDate()).padStart(2, '0')
+  const h = String(d.getHours()).padStart(2, '0')
+  const m = String(d.getMinutes()).padStart(2, '0')
+  return `${M}月${D}日 ${h}:${m}`
+}
+
+
+Page({
+  data: {
+    hasFamily: false,
+    familyInfo: null,
+    nextMeeting: null,
+    members: [],
+    userInfo: null,
+    loading: true,
+    // 申请状态：null=未申请 / 'pending'=待审核 / 'approved'=已通过 / 'rejected'=已拒绝
+    applyStatus: null,
+    applyFamilyName: ''
+  },
+
+  // 标记当前是否有加载请求正在进行，防止并发重复触发
+  _loading: false,
+
+  onLoad() {
+    // onLoad 只做登录态监听注册；实际加载由 onShow 统一负责
+    // 监听自动登录完成（应对云端恢复登录态的场景）
+    app.onLoginReady(() => {
+      // autoLogin 完成后，若 globalData 里才有 familyId（本地缓存原本为空），刷新一次
+      const newFamilyId = app.globalData.familyId
+      if (newFamilyId && !this.data.hasFamily) {
+        this.checkFamilyStatus()
+      }
+    })
+  },
+
+  onShow() {
+    // 每次页面显示时触发一次加载（包含首次进入）
+    this.checkFamilyStatus()
+  },
+
+  // 检查用户是否有家庭（同时检查申请状态）
+  async checkFamilyStatus() {
+    const userInfo = wx.getStorageSync('userInfo')
+    const familyId = wx.getStorageSync('familyId')
+
+    if (!userInfo || !familyId) {
+      this.setData({ hasFamily: false, loading: false, userInfo: userInfo || null })
+      // 无家庭时检查是否有待审核申请
+      this.checkApplyStatus()
+      return
+    }
+
+    this.setData({ userInfo, hasFamily: true })
+    await this.loadFamilyData()
+  },
+
+  // 加载家庭数据
+  async loadFamilyData() {
+    // 防止并发重复调用：若已有请求正在进行，直接返回
+    if (this._loading) return
+    this._loading = true
+
+    try {
+      this.setData({ loading: true })
+
+      const familyId = wx.getStorageSync('familyId')
+      if (!familyId) {
+        this.setData({ hasFamily: false, loading: false })
+        return
+      }
+
+      // 先单独获取家庭基本信息（需要判断是否存在）
+      const familyRes = await db.getById(db.COLLECTIONS.FAMILIES, familyId)
+
+      if (!familyRes.data) {
+        wx.removeStorageSync('familyId')
+        this.setData({ hasFamily: false, loading: false, familyInfo: null })
+        return
+      }
+
+      // 成员列表和下一次会议并行请求，减少等待时间
+      const [membersRes, meetingsRes] = await Promise.all([
+        db.getFamilyMembers(familyId),
+        db.getFamilyMeetings(familyId, 'pending')
+      ])
+
+      let nextMeeting = meetingsRes.data && meetingsRes.data.length > 0
+        ? meetingsRes.data[0] : null
+
+      // 将 scheduledTime（云开发时间戳对象）格式化为可展示的字符串
+      // 直接渲染时间戳对象会导致 WXML 输出 [object Object]
+      if (nextMeeting && nextMeeting.scheduledTime) {
+        nextMeeting = {
+          ...nextMeeting,
+          scheduledTimeStr: formatCloudTime(nextMeeting.scheduledTime)
+        }
+      }
+
+      this.setData({
+        familyInfo: familyRes.data,
+        members: membersRes.data || [],
+        nextMeeting,
+        loading: false
+      })
+    } catch (error) {
+      // 将错误对象格式化为可读字符串，避免控制台输出 [object Object]
+      const errMsg = db.safeStringify(error) || '未知错误'
+      console.error('加载家庭数据失败：', errMsg)
+      this.setData({ loading: false })
+      wx.showToast({ title: '加载失败: ' + errMsg.slice(0, 20), icon: 'none', duration: 3000 })
+    } finally {
+      this._loading = false
+    }
+  },
+
+  /**
+   * 检查当前用户的加入申请状态
+   * 若申请已通过（approved），自动完成登录态绑定并刷新页面
+   */
+  async checkApplyStatus() {
+    const userId = wx.getStorageSync('userId') || (app.globalData && app.globalData.userId)
+    if (!userId) return
+
+    try {
+      const res = await db.getMyJoinRequests(userId)
+      const requests = res.data || []
+      if (requests.length === 0) {
+        this.setData({ applyStatus: null })
+        return
+      }
+
+      const latest = requests[0] // 按 createTime desc 排序，取最新一条
+      this.setData({ applyStatus: latest.status })
+
+      if (latest.status === 'approved') {
+        // 申请已通过：从成员数据库查找对应记录，补全登录态
+        await this.recoverLoginAfterApproval(userId, latest.familyId)
+      } else if (latest.status === 'pending') {
+        // 查询家庭名称用于展示
+        try {
+          const familyRes = await db.getById(db.COLLECTIONS.FAMILIES, latest.familyId)
+          if (familyRes.data) {
+            this.setData({ applyFamilyName: familyRes.data.name })
+          }
+        } catch (e) { /* ignore */ }
+      }
+    } catch (e) {
+      const msg = db.safeStringify(e) || '未知错误'
+      console.warn('查询申请状态失败：', msg)
+    }
+  },
+
+  /**
+   * 申请通过后，自动查找成员记录并写入登录态
+   */
+  async recoverLoginAfterApproval(userId, familyId) {
+    try {
+      const membersRes = await db.getFamilyMembers(familyId)
+      const myMember = (membersRes.data || []).find(m => m.userId === userId)
+      if (!myMember) return
+
+      const userInfo = wx.getStorageSync('userInfo') || {
+        nickName: myMember.name,
+        avatarUrl: myMember.avatar || '',
+        userId
+      }
+      app.saveUserInfo(userInfo, familyId, myMember._id)
+
+      // 刷新页面
+      this.setData({ hasFamily: true, applyStatus: null, userInfo })
+      await this.loadFamilyData()
+    } catch (e) {
+      console.warn('恢复申请通过后的登录态失败：', db.safeStringify(e))
+    }
+  },
+
+  // ==================== 跳转 ====================
+
+  goToCreateFamily() {
+    // 检查登录状态
+    const appInstance = getApp()
+    const userInfo = wx.getStorageSync('userInfo')
+    const userId = wx.getStorageSync('userId')
+
+    if (!userInfo || !userId || appInstance.isLoginExpired()) {
+      // 未登录或登录过期，显示登录提示
+      wx.showModal({
+        title: '登录提示',
+        content: '加入或创建家庭需要先登录',
+        confirmText: '快速登录',
+        cancelText: '取消',
+        success: (res) => {
+          if (res.confirm) {
+            this.performLogin()
+          }
+        }
+      })
+      return
+    }
+
+    // 已登录，直接跳转
+    wx.navigateTo({ url: '/pages/family/create-family' })
+  },
+
+  // 保留旧方法兼容（现在合并到 create-family 页面）
+  goToJoinFamily() {
+    this.goToCreateFamily()
+  },
+
+  goToCreateMeeting() {
+    wx.navigateTo({ url: '/pages/meeting/create-meeting' })
+  },
+
+  // AI 智能助手入口
+  goToAiAgenda() {
+    // 跳转到创建会议页面，自动打开 AI 议程生成弹窗
+    wx.navigateTo({ url: '/pages/meeting/create-meeting?openAi=true' })
+  },
+
+  goToAiSummary() {
+    wx.showToast({ title: '会议纪要功能开发中...', icon: 'none' })
+    // 未来实现：跳转到会议纪要列表页
+    // wx.navigateTo({ url: '/pages/ai/ai-summary' })
+  },
+
+  goToAiTodo() {
+    wx.showToast({ title: '任务拆分功能开发中...', icon: 'none' })
+    // 未来实现：跳转到待办拆分页
+    // wx.navigateTo({ url: '/pages/ai/ai-todo' })
+  },
+
+  goToMeetingDetail(e) {
+    const meetingId = e.currentTarget.dataset.id
+    wx.navigateTo({ url: `/pages/meeting/meeting-detail?id=${meetingId}` })
+  },
+
+  goToMeeting()  { wx.navigateTo({ url: '/pages/meeting/create-meeting' }) },
+  goToRecords()  { wx.switchTab({ url: '/pages/records/records' }) },
+  goToActivity() { wx.switchTab({ url: '/pages/activity/activity' }) },
+
+  // 执行登录操作
+  async performLogin() {
+    wx.showLoading({ title: '登录中...', mask: true })
+    const appInstance = getApp()
+
+    try {
+      const success = await appInstance.manualLogin()
+
+      wx.hideLoading()
+
+      if (success) {
+        wx.showToast({ title: '登录成功', icon: 'success', duration: 2000 })
+        // 登录成功后刷新页面
+        setTimeout(() => {
+          this.checkFamilyStatus()
+        }, 1500)
+      } else {
+        wx.showToast({ title: '登录失败，请重试', icon: 'none', duration: 2000 })
+      }
+    } catch (error) {
+      wx.hideLoading()
+      wx.showToast({ title: '登录异常，请重试', icon: 'none', duration: 2000 })
+    }
+  },
+
+  onPullDownRefresh() {
+    this.checkFamilyStatus().then(() => wx.stopPullDownRefresh())
+  }
+})
