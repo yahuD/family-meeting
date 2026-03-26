@@ -30,7 +30,7 @@ Page({
         todosRes,
         aiLogsRes
       ] = await Promise.all([
-        this._countCollection(db, 'members', { _openid: db.command.exists(true) }, MAX),
+        this._countCollection(db, 'users', {}, MAX),
         this._countCollection(db, 'families', {}, MAX),
         this._countCollection(db, 'members', {}, MAX),
         db.collection('meetings').limit(MAX).get(),

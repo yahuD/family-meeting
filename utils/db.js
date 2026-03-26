@@ -124,7 +124,8 @@ const COLLECTIONS = {
   POINTS: 'points',
   FAVORITES: 'activity_favorites',
   TODOS: 'todos',            // 待办事项集合（与议程/会议关联）
-  ACTIVITY_PARTICIPATIONS: 'activity_participations'  // 活动参与记录集合
+  ACTIVITY_PARTICIPATIONS: 'activity_participations',  // 活动参与记录集合
+  USERS: 'users'            // 用户信息集合（登录时自动记录）
 }
 
 /**
