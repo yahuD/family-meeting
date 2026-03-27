@@ -234,8 +234,8 @@
   justify-content: center;
   border-radius: var(--radius-md);
   font-size: 28rpx;
-  border: 2rpx solid var(--bg-gray);
-  background-color: var(--bg-white);
+  border: 2rpx solid #D1D5DB;
+  background-color: transparent;
   color: var(--text-secondary);
 }
 

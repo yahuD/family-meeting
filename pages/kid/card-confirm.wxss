@@ -103,14 +103,18 @@
 
 .confirm-btn-reject {
   flex: 1;
-  background: #F3F4F6;
+  background: transparent;
   color: #6B7280;
   font-size: 26rpx;
   border-radius: 14rpx;
   height: 80rpx;
-  line-height: 80rpx;
+  line-height: 1;
   margin: 0;
-  border: none;
+  border: 2rpx solid #D1D5DB;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 
 .confirm-btn-approve {
@@ -121,7 +125,11 @@
   font-weight: 700;
   border-radius: 14rpx;
   height: 80rpx;
-  line-height: 80rpx;
+  line-height: 1;
   margin: 0;
   border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }

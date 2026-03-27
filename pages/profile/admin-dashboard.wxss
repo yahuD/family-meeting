@@ -725,12 +725,17 @@
 
 .clear-modal-btn-cancel {
   flex: 1;
-  background: #f5f5f5;
+  background: transparent;
   color: var(--text-secondary);
-  border: none;
+  border: 2rpx solid #D1D5DB;
   border-radius: var(--radius-md);
   font-size: 28rpx;
-  padding: 20rpx 0;
+  height: 88rpx;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 
 .clear-modal-btn-cancel::after { border: none; }
@@ -743,7 +748,12 @@
   border-radius: var(--radius-md);
   font-size: 28rpx;
   font-weight: 600;
-  padding: 20rpx 0;
+  height: 88rpx;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 
 .clear-modal-btn-danger::after { border: none; }
@@ -757,7 +767,12 @@
   border-radius: var(--radius-md);
   font-size: 28rpx;
   font-weight: 600;
-  padding: 20rpx 0;
+  height: 88rpx;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 
 .clear-modal-btn-primary::after { border: none; }

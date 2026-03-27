@@ -523,12 +523,17 @@
 
 .modal-btn-cancel {
   flex: 1;
-  background: #F3F4F6;
+  background: transparent;
   color: #6B7280;
-  border: none;
+  border: 2rpx solid #D1D5DB;
   border-radius: 16rpx;
   font-size: 28rpx;
-  padding: 24rpx 0;
+  height: 88rpx;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 .modal-btn-cancel::after { border: none; }
 
@@ -540,7 +545,12 @@
   border-radius: 16rpx;
   font-size: 28rpx;
   font-weight: 700;
-  padding: 24rpx 0;
+  height: 88rpx;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 .modal-btn-primary::after { border: none; }
 .modal-btn-primary:active { opacity: 0.88; }
@@ -976,9 +986,13 @@
   font-weight: 700;
   border-radius: 20rpx;
   height: 96rpx;
-  line-height: 96rpx;
+  line-height: 1;
   margin: 0;
   border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 
 /* ══════════ 弹窗：使用卡片 ══════════ */
@@ -1042,14 +1056,18 @@
 
 .use-card-cancel {
   flex: 1;
-  background: #F3F4F6;
+  background: transparent;
   color: #6B7280;
   font-size: 28rpx;
   border-radius: 16rpx;
   height: 88rpx;
-  line-height: 88rpx;
+  line-height: 1;
   margin: 0;
-  border: none;
+  border: 2rpx solid #D1D5DB;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
 
 .use-card-confirm {
@@ -1060,7 +1078,11 @@
   font-weight: 700;
   border-radius: 16rpx;
   height: 88rpx;
-  line-height: 88rpx;
+  line-height: 1;
   margin: 0;
   border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
