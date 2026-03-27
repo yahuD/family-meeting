@@ -115,14 +115,14 @@ const COLLECTIONS_MEMBERS_PLACEHOLDER = 'members'
  * 数据库集合名称
  */
 const COLLECTIONS = {
-  FAMILIES: 'families',
-  MEMBERS: 'members',
-  MEETINGS: 'meetings',
-  AGENDAS: 'agendas',
-  INTERACTIONS: 'interactions',
-  ACTIVITIES: 'activities',
-  POINTS: 'points',
-  FAVORITES: 'activity_favorites',
+  FAMILIES: 'families',      // 家庭集合
+  MEMBERS: 'members',        // 家庭成员集合
+  MEETINGS: 'meetings',       // 会议集合
+  AGENDAS: 'agendas',         // 议程集合
+  INTERACTIONS: 'interactions',  // 互动记录集合
+  ACTIVITIES: 'activities',    // 活动集合
+  POINTS: 'points',            // 积分集合
+  FAVORITES: 'activity_favorites',  // 活动收藏集合
   TODOS: 'todos',            // 待办事项集合（与议程/会议关联）
   ACTIVITY_PARTICIPATIONS: 'activity_participations',  // 活动参与记录集合
   USERS: 'users'            // 用户信息集合（登录时自动记录）

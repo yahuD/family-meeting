@@ -6,7 +6,10 @@
 Page({
   data: {
     loading: true,
-    stats: {}
+    stats: {},
+    showClearModal: false,
+    confirmInput: '',
+    clearing: false
   },
 
   onLoad() {
@@ -104,5 +107,98 @@ Page({
       console.warn(`_countCollection [${collectionName}] 失败：`, e)
       return 0
     }
+  },
+
+  // ===== 清空数据库 =====
+
+  /** 点击「清空所有数据库数据」按钮 */
+  confirmClearAllData() {
+    this.setData({ showClearModal: true, confirmInput: '' })
+  },
+
+  /** 取消弹窗 */
+  cancelClear() {
+    if (this.data.clearing) return
+    this.setData({ showClearModal: false, confirmInput: '' })
+  },
+
+  /** 输入确认关键字 */
+  onConfirmInput(e) {
+    this.setData({ confirmInput: e.detail.value })
+  },
+
+  /** 清除本地所有缓存和全局状态 */
+  _clearLocalCache() {
+    const LOCAL_STORAGE_KEYS = [
+      'userInfo',
+      'familyId',
+      'memberId',
+      'userId',
+      'loginTime',
+      'activityFavorites'
+    ]
+    LOCAL_STORAGE_KEYS.forEach(key => {
+      try { wx.removeStorageSync(key) } catch (e) { /* 忽略 */ }
+    })
+    // 重置 app 全局状态
+    const app = getApp()
+    if (app && app.clearUserInfo) {
+      app.clearUserInfo()
+    } else if (app && app.globalData) {
+      app.globalData.userInfo  = null
+      app.globalData.userId    = null
+      app.globalData.familyId  = null
+      app.globalData.memberId  = null
+    }
+    console.log('[clearAllData] 本地缓存已清除')
+  },
+
+  /** 执行清空（调用云函数 + 清除本地缓存） */
+  async executeClearAllData() {
+    if (this.data.confirmInput !== 'DELETE' || this.data.clearing) return
+
+    this.setData({ clearing: true })
+
+    try {
+      const res = await wx.cloud.callFunction({
+        name: 'clearAllData',
+        data: { confirm: 'DELETE' }
+      })
+
+      const result = res.result || {}
+
+      // 无论云端结果如何，都清除本地缓存
+      this._clearLocalCache()
+
+      this.setData({ clearing: false, showClearModal: false, confirmInput: '' })
+
+      if (result.success) {
+        wx.showModal({
+          title: '清空完成',
+          content: `已删除 ${result.totalDeleted} 条数据库记录，本地缓存已清除`,
+          showCancel: false,
+          confirmText: '知道了',
+          success: () => {
+            // 跳回首页，让用户重新登录
+            wx.reLaunch({ url: '/pages/index/index' })
+          }
+        })
+      } else {
+        wx.showModal({
+          title: '部分集合清空失败',
+          content: result.message || '未知错误',
+          showCancel: false,
+          confirmText: '知道了'
+        })
+        // 即使失败也刷新统计
+        this.loadStats()
+      }
+
+    } catch (err) {
+      console.error('调用清空云函数失败：', err)
+      this.setData({ clearing: false })
+      wx.showToast({ title: '清空失败，请重试', icon: 'none', duration: 2500 })
+    }
   }
 })
+

@@ -219,3 +219,199 @@
   color: var(--primary-color);
   padding: 8rpx 20rpx;
 }
+
+/* ===== 危险区域 ===== */
+.danger-section {
+  background: #fff5f5;
+  border: 2rpx solid #ffc9c9;
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-md) var(--spacing-lg);
+  margin-bottom: var(--spacing-lg);
+}
+
+.danger-header {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-bottom: 8rpx;
+}
+
+.danger-icon {
+  font-size: 30rpx;
+}
+
+.danger-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #c0392b;
+}
+
+.danger-desc {
+  font-size: 24rpx;
+  color: #e74c3c;
+  margin-bottom: var(--spacing-md);
+  opacity: 0.8;
+}
+
+.danger-btn {
+  width: 100%;
+  background: linear-gradient(135deg, #e74c3c, #c0392b);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 28rpx;
+  font-weight: 600;
+  padding: 22rpx 0;
+  letter-spacing: 2rpx;
+}
+
+.danger-btn::after {
+  border: none;
+}
+
+/* ===== 清空确认弹窗（底部抽屉，遮罩与内容分离） ===== */
+
+/* 遮罩层：单独 fixed，不包裹内容 */
+.clear-modal-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 100;
+}
+
+/* 底部抽屉：从屏幕底部滑入，键盘弹起时自然上移，input 始终在键盘上方 */
+.clear-modal-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #fff;
+  border-radius: 32rpx 32rpx 0 0;
+  padding: 24rpx var(--spacing-lg) env(safe-area-inset-bottom, 32rpx);
+  z-index: 101;
+  transform: translateY(100%);
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.clear-modal-sheet.show {
+  transform: translateY(0);
+}
+
+.clear-modal-handle {
+  width: 80rpx;
+  height: 8rpx;
+  background: var(--bg-gray);
+  border-radius: 4rpx;
+  margin: 0 auto 24rpx;
+}
+
+.clear-modal-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #c0392b;
+  text-align: center;
+  margin-bottom: var(--spacing-md);
+}
+
+.clear-modal-body {
+  margin-bottom: var(--spacing-md);
+}
+
+.clear-modal-warning {
+  font-size: 26rpx;
+  color: var(--text-primary);
+  margin-bottom: 12rpx;
+}
+
+.clear-modal-list {
+  background: #fff5f5;
+  border-radius: var(--radius-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  margin-bottom: 16rpx;
+}
+
+.clear-modal-item {
+  display: block;
+  font-size: 24rpx;
+  color: #e74c3c;
+  line-height: 2;
+}
+
+.clear-modal-confirm-text {
+  font-size: 26rpx;
+  color: var(--text-secondary);
+  margin-bottom: 12rpx;
+}
+
+.clear-modal-red {
+  color: #e74c3c;
+  font-weight: 600;
+}
+
+.clear-modal-code {
+  font-family: monospace;
+  background: #f0f0f0;
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+  color: #c0392b;
+  font-weight: 700;
+}
+
+.clear-modal-input {
+  width: 100%;
+  height: 88rpx;
+  border: 2rpx solid #ffc9c9;
+  border-radius: var(--radius-sm);
+  padding: 0 20rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+  text-align: center;
+  color: #c0392b;
+  background: #fff;
+  letter-spacing: 4rpx;
+  box-sizing: border-box;
+}
+
+.clear-modal-footer {
+  display: flex;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-sm);
+}
+
+.clear-modal-btn-cancel {
+  flex: 1;
+  background: #f5f5f5;
+  color: var(--text-secondary);
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 28rpx;
+  padding: 20rpx 0;
+}
+
+.clear-modal-btn-cancel::after {
+  border: none;
+}
+
+.clear-modal-btn-danger {
+  flex: 1;
+  background: linear-gradient(135deg, #e74c3c, #c0392b);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 28rpx;
+  font-weight: 600;
+  padding: 20rpx 0;
+}
+
+.clear-modal-btn-danger::after {
+  border: none;
+}
+
+.clear-modal-btn-danger[disabled] {
+  opacity: 0.4;
+}
+
+

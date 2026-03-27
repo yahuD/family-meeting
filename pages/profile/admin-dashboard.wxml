@@ -111,6 +111,55 @@
       <text class="refresh-text">数据更新于 {{stats.refreshTime}}</text>
       <text class="refresh-btn" bindtap="loadStats">↻ 刷新</text>
     </view>
+
+    <!-- 危险区域 -->
+    <view class="danger-section">
+      <view class="danger-header">
+        <text class="danger-icon">⚠️</text>
+        <text class="danger-title">危险区域</text>
+      </view>
+      <view class="danger-desc">以下操作不可恢复，请谨慎操作</view>
+      <button class="danger-btn" bindtap="confirmClearAllData" loading="{{clearing}}">
+        🗑️ 清空所有数据库数据
+      </button>
+    </view>
   </block>
+
+  <!-- 清空确认弹窗：遮罩层（单独一个 fixed 层） -->
+  <view class="clear-modal-mask" wx:if="{{showClearModal}}" bindtap="cancelClear"></view>
+
+  <!-- 清空确认弹窗：底部抽屉内容（与遮罩平级，不嵌套） -->
+  <view class="clear-modal-sheet {{showClearModal ? 'show' : ''}}">
+    <view class="clear-modal-handle"></view>
+    <view class="clear-modal-title">⚠️ 危险操作确认</view>
+    <view class="clear-modal-body">
+      <view class="clear-modal-warning">此操作将永久删除所有云数据库数据，包括：</view>
+      <view class="clear-modal-list">
+        <text class="clear-modal-item">• 所有用户、家庭、成员</text>
+        <text class="clear-modal-item">• 所有会议、议程</text>
+        <text class="clear-modal-item">• 所有活动、互动、积分</text>
+        <text class="clear-modal-item">• 所有待办、AI日志等</text>
+      </view>
+      <view class="clear-modal-confirm-text">删除后<text class="clear-modal-red">无法恢复</text>，请输入 <text class="clear-modal-code">DELETE</text> 确认：</view>
+      <input
+        class="clear-modal-input"
+        placeholder="请输入 DELETE"
+        value="{{confirmInput}}"
+        bindinput="onConfirmInput"
+        maxlength="10"
+        confirm-type="done"
+        cursor-spacing="16"
+      />
+    </view>
+    <view class="clear-modal-footer">
+      <button class="clear-modal-btn-cancel" bindtap="cancelClear">取消</button>
+      <button
+        class="clear-modal-btn-danger"
+        bindtap="executeClearAllData"
+        disabled="{{confirmInput !== 'DELETE' || clearing}}"
+        loading="{{clearing}}"
+      >确认清空</button>
+    </view>
+  </view>
 
 </view>
