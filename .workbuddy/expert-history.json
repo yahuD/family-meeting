@@ -3,6 +3,15 @@
   "sessions": {
     "a62a3e0f6cce4199b937fe17cc0cb225": [
       {
+        "expertId": "UiDesigner",
+        "name": "Sam",
+        "profession": "UI设计师",
+        "avatarUrl": "https://acc-1258344699.cos.accelerate.myqcloud.com/workbuddy/experts/avatars/01-Design/UiDesigner/UiDesigner.png",
+        "promptUrl": "https://acc-1258344699.cos.accelerate.myqcloud.com/workbuddy/experts/experts/01-Design/UiDesigner/UiDesigner_zh.md",
+        "usedAt": 1774597323436,
+        "industryId": "01-Design"
+      },
+      {
         "expertId": "FrontendDeveloper",
         "name": "Paul",
         "profession": "前端开发工程师",
@@ -22,5 +31,5 @@
       }
     ]
   },
-  "lastUpdated": 1774596337297
+  "lastUpdated": 1774598024314
 }

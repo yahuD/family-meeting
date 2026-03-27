@@ -17,6 +17,15 @@
 - families, members, meetings, agendas, interactions, activities, points
 - activity_favorites, todos, activity_participations, join_requests, ai_logs
 
+## UI 重构记录（2026-03-27 完成）
+- **全局 app.wxss**：设计令牌系统重构，橙色从大面积渐变改为点缀用色（按钮/强调），背景改为 `#F7F8FA`
+- **全局 app.json**：导航栏改为白底黑字，tabBar 选中色同步到新主色 `#FF8C42`
+- **首页 index**：家庭卡片从全橙渐变 → 白底+左橙边，Emoji 全部替换为内联 SVG，视觉层级重构
+- **个人页 profile**：头部从全橙渐变 → 白底+左橙边，积分卡片改为白底+数字展示，菜单图标 SVG 化
+- **记录页 records**：loading 从纯文字 → CSS spinner 动效，待办 checkbox 改为圆形 SVG，Emoji 全替换
+- **活动页 activity**：活动卡片圆角+白底，收藏按钮改为 SVG 心形，loading 改为 spinner
+- **设计规范**：SVG 图标统一用 `icon-box + icon-box-{color}` 封装，尺寸分 sm/md/lg 三档
+
 ## 已发现的主要问题（2026-03-26 首次检查）
 1. **Bug（严重）**：`activity.js` 第342行 `familyId` 未定义（应为 `wx.getStorageSync('familyId')`）
 2. **Bug（严重）**：`dissolveFamily` 云函数未删除 `todos` 和 `activity_participations` 集合数据

@@ -1,14 +1,14 @@
 <!--pages/activity/activity.wxml-->
 <view class="container">
   <view class="header">
-    <view class="title">亲子活动</view>
-    <view class="subtitle">丰富多彩的活动，增进亲子感情</view>
+    <view class="page-title">亲子活动</view>
+    <view class="page-subtitle">丰富多彩的活动，增进亲子感情</view>
   </view>
 
   <!-- 分类筛选 -->
   <scroll-view scroll-x class="category-tabs">
     <view 
-      class="tab {{currentCategory === index ? 'active' : ''}}" 
+      class="cat-tab {{currentCategory === index ? 'active' : ''}}" 
       wx:for="{{categories}}" 
       wx:key="index"
       bindtap="switchCategory"
@@ -22,15 +22,21 @@
     <block wx:if="{{filteredActivities.length > 0}}">
       <view class="activity-list">
         <view class="activity-card" wx:for="{{filteredActivities}}" wx:key="id">
-          <view class="activity-header">
-            <view class="activity-category">{{item.category}}</view>
-            <view class="activity-points">+{{item.points}} 积分</view>
+          <view class="activity-card-header">
+            <view class="tag tag-primary">{{item.category}}</view>
+            <view class="activity-points-badge">+{{item.points}} 积分</view>
           </view>
           <view class="activity-title">{{item.title}}</view>
           <view class="activity-desc">{{item.description}}</view>
           <view class="activity-meta">
-            <text class="meta-item">⏱ {{item.duration}}</text>
-            <text class="meta-item">👶 {{item.ageRange}}</text>
+            <view class="meta-item">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C0C5CE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <text>{{item.duration}}</text>
+            </view>
+            <view class="meta-item">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C0C5CE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <text>{{item.ageRange}}</text>
+            </view>
           </view>
           <!-- 参与家庭数 -->
           <view class="activity-participants">
@@ -47,7 +53,8 @@
               bindtap="toggleFavorite" 
               data-id="{{item.id}}"
             >
-              {{item.isFavorited ? '❤️ 已收藏' : '🤍 收藏'}}
+              <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="{{item.isFavorited ? '#EF4444' : 'none'}}" stroke="{{item.isFavorited ? '#EF4444' : 'currentColor'}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              {{item.isFavorited ? '已收藏' : '收藏'}}
             </button>
             <button
               class="btn btn-sm btn-primary"
@@ -61,14 +68,18 @@
       </view>
     </block>
     <block wx:else>
-      <view class="empty">
-        <view class="empty-icon">🎯</view>
-        <view class="empty-text">暂无该分类活动</view>
+      <view class="state-empty">
+        <view class="icon-box icon-box-lg icon-box-gray">
+          <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#C0C5CE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
+        </view>
+        <text class="empty-title">暂无该分类活动</text>
       </view>
     </block>
   </block>
 
-  <view class="loading" wx:if="{{loading}}">
+  <!-- 加载中 -->
+  <view class="state-loading" wx:if="{{loading}}">
+    <view class="loading-spinner"></view>
     <text>加载中...</text>
   </view>
 </view>
@@ -78,7 +89,9 @@
   <view class="modal-content" catchtap="stopPropagation">
     <view class="modal-header">
       <text class="modal-title">参与活动</text>
-      <text class="modal-close" bindtap="closeJoinModal">×</text>
+      <view class="modal-close" bindtap="closeJoinModal">
+        <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#C0C5CE" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </view>
     </view>
     <view class="modal-body">
       <view class="modal-activity-info">
@@ -87,10 +100,10 @@
       </view>
 
       <!-- 家庭成员选择 -->
-      <view class="section-title">选择参与的家庭成员</view>
-      <view class="members-list">
+      <view class="modal-section-title">选择参与的家庭成员</view>
+      <view class="members-grid">
         <view
-          class="member-item {{item.selected ? 'selected' : ''}}"
+          class="member-cell {{item.selected ? 'selected' : ''}}"
           wx:for="{{familyMembers}}"
           wx:key="_id"
           bindtap="toggleMember"
@@ -98,24 +111,30 @@
         >
           <text class="member-emoji">{{item.emoji}}</text>
           <text class="member-name">{{item.name}}</text>
-          <text class="member-check" wx:if="{{item.selected}}">✓</text>
+          <view class="member-check-mark" wx:if="{{item.selected}}">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </view>
         </view>
       </view>
 
       <!-- 上传照片 -->
-      <view class="section-title">上传活动照片（可选，最多1张）</view>
+      <view class="modal-section-title">上传活动照片（可选，最多1张）</view>
       <view class="photo-section">
         <block wx:if="{{activityPhotos.length > 0}}">
           <view class="photo-grid">
             <view class="photo-item">
               <image class="photo-image" src="{{activityPhotos[0]}}" mode="aspectFill" bindtap="previewPhoto" data-url="{{activityPhotos[0]}}"></image>
-              <text class="photo-delete" bindtap="deletePhoto">×</text>
+              <view class="photo-delete" bindtap="deletePhoto">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </view>
             </view>
           </view>
         </block>
         <block wx:else>
           <view class="photo-placeholder" bindtap="choosePhoto">
-            <text class="photo-placeholder-icon">📷</text>
+            <view class="icon-box icon-box-md icon-box-gray">
+              <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#C0C5CE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            </view>
             <text class="photo-placeholder-text">点击上传或拍照</text>
           </view>
         </block>

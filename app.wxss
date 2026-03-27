@@ -1,71 +1,95 @@
 /* app.wxss - 全局样式 */
 
-/* 主题色 - 温暖橙色系 */
+/* ==============================
+   设计令牌系统
+   主题：暖白 + 橙色点缀（克制用色）
+   ============================== */
 page {
-  /* 主色调 */
-  --primary-color: #FF9F43;
-  --primary-light: #F5B461;
-  --primary-dark: #FF7043;
-  
-  /* 背景色 */
-  --bg-color: #FFF9F0;
+  /* 主色调：橙色仅用于按钮、强调、状态点缀，不做大面积背景 */
+  --primary-color: #FF8C42;
+  --primary-light: #FFAD6A;
+  --primary-dark: #E8661A;
+  --primary-bg: rgba(255, 140, 66, 0.08);   /* 极浅橙，用于 tag/badge 底色 */
+  --primary-border: rgba(255, 140, 66, 0.25); /* 浅橙边框 */
+
+  /* 背景色：干净白底 + 浅灰分隔，不再用橙色背景 */
+  --bg-page: #F7F8FA;
+  --bg-color: #F7F8FA;
   --bg-white: #FFFFFF;
-  --bg-gray: #F5F5F5;
-  
+  --bg-gray: #F2F3F5;
+  --bg-gray-2: #E8E9EC;
+
   /* 文字色 */
-  --text-primary: #2D3436;
-  --text-secondary: #636E72;
+  --text-primary: #1A1A2E;
+  --text-secondary: #6B7280;
   --text-white: #FFFFFF;
-  --text-light: #B2BEC3;
-  
+  --text-light: #C0C5CE;
+
   /* 功能色 */
-  --success-color: #00B894;
-  --error-color: #E74C3C;
-  --info-color: #3498DB;
-  --warning-color: #F39C12;
-  
-  /* 阴影 */
-  --shadow-sm: 0 2rpx 8rpx rgba(0, 0, 0, 0.08);
-  --shadow-md: 0 4rpx 16rpx rgba(0, 0, 0, 0.12);
-  --shadow-lg: 0 8rpx 24rpx rgba(0, 0, 0, 0.16);
-  
+  --success-color: #10B981;
+  --success-bg: rgba(16, 185, 129, 0.10);
+  --error-color: #EF4444;
+  --error-bg: rgba(239, 68, 68, 0.08);
+  --info-color: #3B82F6;
+  --info-bg: rgba(59, 130, 246, 0.08);
+  --warning-color: #F59E0B;
+  --warning-bg: rgba(245, 158, 11, 0.08);
+
+  /* 阴影：更柔和 */
+  --shadow-sm: 0 1rpx 6rpx rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4rpx 16rpx rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8rpx 32rpx rgba(0, 0, 0, 0.10);
+  --shadow-card: 0 2rpx 12rpx rgba(0, 0, 0, 0.07);
+
   /* 圆角 */
   --radius-sm: 8rpx;
   --radius-md: 16rpx;
-  --radius-lg: 24rpx;
+  --radius-lg: 20rpx;
+  --radius-xl: 28rpx;
   --radius-full: 9999rpx;
-  
+
   /* 间距 */
   --spacing-xs: 8rpx;
   --spacing-sm: 16rpx;
   --spacing-md: 24rpx;
   --spacing-lg: 32rpx;
   --spacing-xl: 48rpx;
-  
-  background-color: var(--bg-color);
+
+  /* 图标容器尺寸 */
+  --icon-size-sm: 48rpx;
+  --icon-size-md: 64rpx;
+  --icon-size-lg: 80rpx;
+
+  background-color: var(--bg-page);
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
   font-size: 28rpx;
   line-height: 1.6;
   color: var(--text-primary);
 }
 
-/* 通用容器 */
+/* ==============================
+   通用容器
+   ============================== */
 .container {
   padding: var(--spacing-md);
   min-height: 100vh;
   box-sizing: border-box;
 }
 
-/* 卡片样式 */
+/* ==============================
+   卡片样式：白底 + 柔和阴影
+   ============================== */
 .card {
   background-color: var(--bg-white);
   border-radius: var(--radius-lg);
   padding: var(--spacing-md);
   margin-bottom: var(--spacing-md);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-card);
 }
 
-/* 标题样式 */
+/* ==============================
+   标题样式
+   ============================== */
 .title {
   font-size: 36rpx;
   font-weight: 600;
@@ -80,7 +104,11 @@ page {
   margin-bottom: var(--spacing-xs);
 }
 
-/* 按钮样式 */
+/* ==============================
+   按钮样式
+   主要按钮：实心橙，克制投影
+   次要按钮：白底 + 浅橙边
+   ============================== */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -89,43 +117,53 @@ page {
   border-radius: var(--radius-full);
   font-size: 28rpx;
   font-weight: 500;
-  transition: all 0.3s ease;
+  transition: opacity 0.15s ease, transform 0.15s ease;
   border: none;
   cursor: pointer;
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+  background-color: var(--primary-color);
   color: var(--text-white);
-  box-shadow: 0 4rpx 16rpx rgba(255, 159, 67, 0.4);
+  box-shadow: 0 4rpx 14rpx rgba(255, 140, 66, 0.35);
 }
 
 .btn-primary:active {
-  transform: scale(0.98);
-  box-shadow: 0 2rpx 8rpx rgba(255, 159, 67, 0.4);
+  opacity: 0.88;
+  transform: scale(0.97);
 }
 
 .btn-secondary {
   background-color: var(--bg-white);
   color: var(--primary-color);
-  border: 2rpx solid var(--primary-color);
+  border: 2rpx solid var(--primary-border);
+}
+
+.btn-secondary:active {
+  background-color: var(--primary-bg);
 }
 
 .btn-block {
   width: 100%;
+  display: flex;
+  margin-left: 0;
+  margin-right: 0;
+  box-sizing: border-box;
 }
 
-/* 输入框样式 */
+/* ==============================
+   输入框
+   ============================== */
 .input {
   width: 100%;
-  height: 80rpx;
+  height: 88rpx;
   padding: var(--spacing-sm) var(--spacing-md);
-  border: 2rpx solid var(--bg-gray);
+  border: 2rpx solid var(--bg-gray-2);
   border-radius: var(--radius-md);
   font-size: 28rpx;
   background-color: var(--bg-white);
   box-sizing: border-box;
-  transition: border-color 0.3s ease;
+  transition: border-color 0.2s ease;
 }
 
 .input:focus {
@@ -136,69 +174,173 @@ page {
   color: var(--text-light);
 }
 
-/* 标签样式 */
+/* ==============================
+   标签 / Badge
+   ============================== */
 .tag {
   display: inline-block;
   padding: 4rpx 16rpx;
   border-radius: var(--radius-full);
-  font-size: 24rpx;
+  font-size: 22rpx;
   font-weight: 500;
 }
 
 .tag-primary {
-  background-color: rgba(255, 159, 67, 0.15);
+  background-color: var(--primary-bg);
   color: var(--primary-color);
 }
 
 .tag-success {
-  background-color: rgba(0, 184, 148, 0.15);
+  background-color: var(--success-bg);
   color: var(--success-color);
 }
 
-/* Flex 工具类 */
-.flex {
-  display: flex;
+.tag-warning {
+  background-color: var(--warning-bg);
+  color: var(--warning-color);
 }
 
-.flex-center {
+.tag-info {
+  background-color: var(--info-bg);
+  color: var(--info-color);
+}
+
+/* ==============================
+   图标容器（替代 Emoji 的 SVG 封装）
+   统一尺寸、颜色、圆角
+   ============================== */
+.icon-box {
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: var(--radius-md);
+  flex-shrink: 0;
 }
 
-.flex-between {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.icon-box-sm  { width: var(--icon-size-sm);  height: var(--icon-size-sm);  }
+.icon-box-md  { width: var(--icon-size-md);  height: var(--icon-size-md);  }
+.icon-box-lg  { width: var(--icon-size-lg);  height: var(--icon-size-lg);  }
+.icon-box-round { border-radius: var(--radius-full); }
+
+.icon-box-orange  { background-color: var(--primary-bg); }
+.icon-box-green   { background-color: var(--success-bg); }
+.icon-box-blue    { background-color: var(--info-bg); }
+.icon-box-yellow  { background-color: var(--warning-bg); }
+.icon-box-red     { background-color: var(--error-bg); }
+.icon-box-gray    { background-color: var(--bg-gray); }
+
+/* icon-box 内的 SVG image，撑满容器 */
+.icon-box image {
+  width: 52%;
+  height: 52%;
 }
 
-.flex-column {
-  display: flex;
-  flex-direction: column;
-}
+/* ==============================
+   Flex 工具类
+   ============================== */
+.flex           { display: flex; }
+.flex-center    { display: flex; align-items: center; justify-content: center; }
+.flex-between   { display: flex; align-items: center; justify-content: space-between; }
+.flex-column    { display: flex; flex-direction: column; }
+.flex-wrap      { flex-wrap: wrap; }
 
-.flex-wrap {
-  flex-wrap: wrap;
-}
-
-/* 间距工具类 */
+/* ==============================
+   间距工具类
+   ============================== */
+.mt-xs { margin-top: var(--spacing-xs); }
 .mt-sm { margin-top: var(--spacing-sm); }
 .mt-md { margin-top: var(--spacing-md); }
 .mt-lg { margin-top: var(--spacing-lg); }
+.mb-xs { margin-bottom: var(--spacing-xs); }
 .mb-sm { margin-bottom: var(--spacing-sm); }
 .mb-md { margin-bottom: var(--spacing-md); }
 .mb-lg { margin-bottom: var(--spacing-lg); }
 
-/* 文字工具类 */
-.text-center { text-align: center; }
-.text-right { text-align: right; }
-.text-primary { color: var(--text-primary); }
-.text-secondary { color: var(--text-secondary); }
-.text-white { color: var(--text-white); }
-.text-light { color: var(--text-light); }
+/* ==============================
+   文字工具类
+   ============================== */
+.text-center       { text-align: center; }
+.text-right        { text-align: right; }
+.text-primary      { color: var(--text-primary); }
+.text-secondary    { color: var(--text-secondary); }
+.text-white        { color: var(--text-white); }
+.text-light        { color: var(--text-light); }
 .text-primary-color { color: var(--primary-color); }
+.text-success      { color: var(--success-color); }
+.text-warning      { color: var(--warning-color); }
+.text-error        { color: var(--error-color); }
 
-/* 空状态 */
+/* ==============================
+   全局 Loading 动效（旋转圆弧，替代 Emoji ⏳）
+   用法：<view class="loading-spinner"></view>
+   ============================== */
+.loading-spinner {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 50%;
+  border: 6rpx solid var(--bg-gray-2);
+  border-top-color: var(--primary-color);
+  animation: spin 0.7s linear infinite;
+}
+
+.loading-spinner-sm {
+  width: 36rpx;
+  height: 36rpx;
+  border-width: 4rpx;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Loading 包裹容器 */
+.loading-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-xl) 0;
+  gap: var(--spacing-md);
+}
+
+.loading-wrap text {
+  font-size: 26rpx;
+  color: var(--text-light);
+}
+
+/* ==============================
+   空状态：SVG插图 + 文字
+   ============================== */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80rpx var(--spacing-md);
+  gap: var(--spacing-sm);
+}
+
+.empty-state-icon {
+  width: 160rpx;
+  height: 160rpx;
+  margin-bottom: var(--spacing-sm);
+  opacity: 0.6;
+}
+
+.empty-state-title {
+  font-size: 30rpx;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.empty-state-hint {
+  font-size: 24rpx;
+  color: var(--text-light);
+  text-align: center;
+  line-height: 1.6;
+}
+
+/* 旧版 .empty 保留兼容 */
 .empty {
   display: flex;
   flex-direction: column;
@@ -208,12 +350,52 @@ page {
 }
 
 .empty-icon {
-  font-size: 96rpx;
+  font-size: 80rpx;
   margin-bottom: var(--spacing-md);
-  opacity: 0.5;
+  opacity: 0.4;
 }
 
 .empty-text {
   font-size: 28rpx;
   color: var(--text-secondary);
+}
+
+/* ==============================
+   通用 Section 标题行
+   ============================== */
+.section-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-md);
+}
+
+.section-label {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.section-label-dot {
+  display: inline-block;
+  width: 8rpx;
+  height: 8rpx;
+  border-radius: 50%;
+  background-color: var(--primary-color);
+  margin-right: 10rpx;
+  vertical-align: middle;
+}
+
+.section-action-text {
+  font-size: 26rpx;
+  color: var(--primary-color);
+}
+
+/* ==============================
+   分隔线
+   ============================== */
+.divider {
+  height: 1rpx;
+  background-color: var(--bg-gray);
+  margin: 0;
 }

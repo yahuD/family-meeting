@@ -4,7 +4,8 @@
   <!-- 加载中 -->
   <block wx:if="{{loading}}">
     <view class="loading-wrap">
-      <view class="loading-text">加载中...</view>
+      <view class="loading-spinner"></view>
+      <text>加载中...</text>
     </view>
   </block>
 
@@ -12,10 +13,12 @@
     <!-- ===== 未登录状态 ===== -->
     <block wx:if="{{!userInfo}}">
       <view class="no-login-section">
-        <view class="no-login-icon">👤</view>
+        <view class="no-login-icon-wrap">
+          <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#C0C5CE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </view>
         <view class="no-login-title">欢迎来到家晤</view>
         <view class="no-login-desc">登录后可创建家庭、管理会议、查看活动</view>
-        <button class="btn btn-primary btn-block login-btn" bindtap="performLogin">
+        <button class="btn btn-primary login-btn" bindtap="performLogin">
           快速登录
         </button>
       </view>
@@ -23,57 +26,77 @@
 
     <!-- ===== 已登录状态 ===== -->
     <block wx:if="{{userInfo}}">
-      <!-- 用户信息头部（有 userInfo 时始终展示） -->
+      <!-- 用户信息头部（白底，左侧橙边） -->
       <view class="profile-header">
         <view class="avatar-container">
           <view class="avatar {{userInfo.avatarUrl ? 'has-avatar' : ''}}" bindtap="chooseAvatar">
-            <text wx:if="{{!userInfo.avatarUrl}}">👤</text>
+            <svg wx:if="{{!userInfo.avatarUrl}}" xmlns="http://www.w3.org/2000/svg" width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             <image wx:else src="{{userInfo.avatarUrl}}" mode="aspectFill" />
             <view class="avatar-edit-hint" wx:if="{{!userInfo.avatarUrl}}">点击设置</view>
           </view>
-          <view class="avatar-edit-icon" bindtap="chooseAvatar">📷</view>
+          <view class="avatar-edit-icon" bindtap="chooseAvatar">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </view>
         </view>
         <view class="user-info">
           <view class="nickname" bindtap="editNickname">
             {{userInfo.nickName || '用户'}}
-            <text class="edit-icon">✎</text>
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
           </view>
           <view class="role" wx:if="{{memberInfo && familyInfo}}">
-            {{memberInfo.role === 'admin' ? '家庭管理员' : '家庭成员'}}
+            <view class="role-tag {{memberInfo.role === 'admin' ? 'admin' : ''}}">
+              {{memberInfo.role === 'admin' ? '家庭管理员' : '家庭成员'}}
+            </view>
           </view>
-          <view class="role no-family-role" wx:elif="{{!familyInfo}}">尚未加入家庭</view>
+          <view class="role" wx:elif="{{!familyInfo}}">
+            <view class="role-tag">尚未加入家庭</view>
+          </view>
         </view>
       </view>
 
       <!-- ===== 有家庭：展示完整信息 ===== -->
       <block wx:if="{{familyInfo}}">
 
-      <!-- 积分卡片 -->
+      <!-- 积分卡片（白底，橙色数字） -->
       <view class="points-card" wx:if="{{memberInfo}}">
-        <view class="points-label">我的积分</view>
-        <view class="points-value">{{memberInfo.points}}</view>
-        <view class="points-hint">参与活动可获得积分</view>
+        <view class="points-card-left">
+          <view class="icon-box icon-box-md icon-box-yellow">
+            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </view>
+          <view class="points-card-text">
+            <view class="points-card-label">我的积分</view>
+            <view class="points-card-hint">参与活动可获得积分</view>
+          </view>
+        </view>
+        <view class="points-card-value">{{memberInfo.points}}</view>
       </view>
 
       <!-- 家庭信息 -->
       <view class="section">
-        <view class="section-title">我的家庭</view>
-        <view class="family-card">
-          <view class="family-name">{{familyInfo.name}}</view>
-          <view class="family-info">
-            <text>{{familyInfo.memberCount}} 位成员</text>
-            <text class="divider">|</text>
-            <text class="invite-code" bindtap="copyInviteCode">邀请码: {{familyInfo.inviteCode}}</text>
+        <view class="section-label mb-md">
+          <text class="section-label-dot"></text>我的家庭
+        </view>
+        <view class="family-info-card">
+          <view class="family-info-name">{{familyInfo.name}}</view>
+          <view class="family-info-meta">
+            <text class="family-info-count">{{familyInfo.memberCount}} 位成员</text>
+            <view class="family-divider"></view>
+            <view class="invite-code-row" bindtap="copyInviteCode">
+              <view class="invite-code-tag">邀请码</view>
+              <text class="invite-code-val">{{familyInfo.inviteCode}}</text>
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C0C5CE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            </view>
           </view>
         </view>
       </view>
 
-      <!-- 功能菜单（有家庭时才显示） -->
+      <!-- 功能菜单 -->
       <view class="section">
         <view class="menu-list">
-          <!-- 审核加入申请（仅管理员可见） -->
           <view class="menu-item" wx:if="{{isAdmin}}" bindtap="goToReviewRequests">
-            <text class="menu-icon">📋</text>
+            <view class="icon-box icon-box-sm icon-box-orange menu-icon-box">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg>
+            </view>
             <text class="menu-text">加入申请审核</text>
             <view class="menu-badge" wx:if="{{pendingCount > 0}}">
               <text class="badge-text">{{pendingCount}}</text>
@@ -81,30 +104,38 @@
             <text class="menu-arrow">›</text>
           </view>
           <view class="menu-item" bindtap="goToMemberManage">
-            <text class="menu-icon">👥</text>
+            <view class="icon-box icon-box-sm icon-box-blue menu-icon-box">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </view>
             <text class="menu-text">成员管理</text>
             <text class="menu-arrow">›</text>
           </view>
           <view class="menu-item" bindtap="goToRanking">
-            <text class="menu-icon">🏆</text>
+            <view class="icon-box icon-box-sm icon-box-yellow menu-icon-box">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            </view>
             <text class="menu-text">积分排行</text>
             <text class="menu-arrow">›</text>
           </view>
           <view class="menu-item" bindtap="goToMyFavorites">
-            <text class="menu-icon">⭐</text>
+            <view class="icon-box icon-box-sm icon-box-red menu-icon-box">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </view>
             <text class="menu-text">我的收藏</text>
             <text class="menu-arrow">›</text>
           </view>
-          <!-- 家庭足迹（所有成员可见） -->
           <view class="menu-item" bindtap="viewFamilyTimeline">
-            <text class="menu-icon">📖</text>
+            <view class="icon-box icon-box-sm icon-box-green menu-icon-box">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            </view>
             <text class="menu-text">家庭足迹</text>
             <view class="menu-tag-dev"><text class="menu-tag-text">开发中</text></view>
             <text class="menu-arrow">›</text>
           </view>
-          <!-- 系统设置 -->
           <view class="menu-item" bindtap="goToSettings">
-            <text class="menu-icon">⚙️</text>
+            <view class="icon-box icon-box-sm icon-box-gray menu-icon-box">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </view>
             <text class="menu-text">系统设置</text>
             <text class="menu-arrow">›</text>
           </view>
@@ -113,7 +144,9 @@
 
       <!-- 积分记录 -->
       <view class="section" wx:if="{{pointsHistory.length > 0}}">
-        <view class="section-title">最近积分</view>
+        <view class="section-label mb-md">
+          <text class="section-label-dot"></text>最近积分
+        </view>
         <view class="points-list">
           <view class="points-item" wx:for="{{pointsHistory}}" wx:key="_id">
             <view class="points-reason">{{item.reason}}</view>
@@ -124,35 +157,37 @@
         </view>
       </view>
 
-    </block>
+      </block>
 
-    <!-- ===== 无家庭：展示加入/创建入口 ===== -->
-    <block wx:else>
-      <view class="no-family-section">
-        <image class="no-family-icon" src="/images/logo.png" mode="aspectFit"></image>
-        <view class="no-family-title">您还没有加入家庭</view>
-        <view class="no-family-desc">加入或创建一个家庭，开始召开家庭会议吧</view>
-        <button class="btn btn-primary btn-block no-family-btn" bindtap="goToCreateFamily">
-          加入或创建家庭
-        </button>
-      </view>
-      <!-- 无家庭时也可查看收藏和系统设置 -->
-      <view class="section">
-        <view class="menu-list">
-          <view class="menu-item" bindtap="goToMyFavorites">
-            <text class="menu-icon">⭐</text>
-            <text class="menu-text">我的收藏</text>
-            <text class="menu-arrow">›</text>
-          </view>
-          <!-- 系统设置（无家庭时也显示） -->
-          <view class="menu-item" bindtap="goToSettings">
-            <text class="menu-icon">⚙️</text>
-            <text class="menu-text">系统设置</text>
-            <text class="menu-arrow">›</text>
+      <!-- ===== 无家庭：展示加入/创建入口 ===== -->
+      <block wx:else>
+        <view class="no-family-section">
+          <image class="no-family-img" src="/images/logo.png" mode="aspectFit"></image>
+          <view class="no-family-title">您还没有加入家庭</view>
+          <view class="no-family-desc">加入或创建一个家庭，开始召开家庭会议吧</view>
+          <button class="btn btn-primary no-family-btn" bindtap="goToCreateFamily">
+            加入或创建家庭
+          </button>
+        </view>
+        <view class="section">
+          <view class="menu-list">
+            <view class="menu-item" bindtap="goToMyFavorites">
+              <view class="icon-box icon-box-sm icon-box-red menu-icon-box">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              </view>
+              <text class="menu-text">我的收藏</text>
+              <text class="menu-arrow">›</text>
+            </view>
+            <view class="menu-item" bindtap="goToSettings">
+              <view class="icon-box icon-box-sm icon-box-gray menu-icon-box">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </view>
+              <text class="menu-text">系统设置</text>
+              <text class="menu-arrow">›</text>
+            </view>
           </view>
         </view>
-      </view>
-    </block>
+      </block>
     </block>
 
   </block>

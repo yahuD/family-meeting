@@ -18,16 +18,16 @@
   ],
   "window": {
     "backgroundTextStyle": "light",
-    "navigationBarBackgroundColor": "#FF9F43",
-    "navigationBarTitleText": "家庭会议",
-    "navigationBarTextStyle": "white",
-    "backgroundColor": "#FFF9F0"
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "navigationBarTitleText": "家晤",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#F7F8FA"
   },
   "tabBar": {
-    "color": "#636E72",
-    "selectedColor": "#FF9F43",
+    "color": "#9CA3AF",
+    "selectedColor": "#FF8C42",
     "backgroundColor": "#FFFFFF",
-    "borderStyle": "white",
+    "borderStyle": "black",
     "list": [
       {
         "pagePath": "pages/index/index",
