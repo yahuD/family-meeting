@@ -228,6 +228,7 @@ page {
 .icon-box-yellow  { background-color: var(--warning-bg); }
 .icon-box-red     { background-color: var(--error-bg); }
 .icon-box-gray    { background-color: var(--bg-gray); }
+.icon-box-purple  { background-color: #F5F3FF; }
 
 /* icon-box 内的 SVG image，撑满容器 */
 .icon-box image {

@@ -125,9 +125,14 @@ Page({
         }
       }
 
+      const members = membersRes.data || []
+
+      // ── 并行查询各成员的活动积分和任务积分 ──
+      const enrichedMembers = await this._enrichMembersWithPoints(members, familyId)
+
       this.setData({
         familyInfo: familyRes.data,
-        members: membersRes.data || [],
+        members: enrichedMembers,
         nextMeeting,
         loading: false
       })
@@ -139,6 +144,64 @@ Page({
       wx.showToast({ title: '加载失败: ' + errMsg.slice(0, 20), icon: 'none', duration: 3000 })
     } finally {
       this._loading = false
+    }
+  },
+
+  /**
+   * 给成员列表附加活动积分和任务积分
+   * @param {Array} members  成员列表
+   * @param {string} familyId
+   * @returns {Promise<Array>}
+   */
+  async _enrichMembersWithPoints(members, familyId) {
+    if (!members || members.length === 0) return members
+
+    // 构建 memberRole → label 映射表（用 db.ROLES）
+    const roleLabelMap = {}
+    ;(db.ROLES || []).forEach(r => { roleLabelMap[r.key] = r.label })
+
+    try {
+      const cloud = wx.cloud.database()
+
+      // 并行查：活动参与记录 + 已确认任务
+      const [participRes, taskRes] = await Promise.all([
+        cloud.collection('activity_participations')
+          .where({ familyId })
+          .limit(500)
+          .get(),
+        cloud.collection('tasks')
+          .where({ familyId, status: 'confirmed' })
+          .limit(500)
+          .get()
+      ])
+
+      // 活动积分：按 memberId 汇总 activityPoints
+      const activityPointsMap = {}
+      ;(participRes.data || []).forEach(p => {
+        const ids = Array.isArray(p.memberIds) ? p.memberIds : [p.memberId].filter(Boolean)
+        const pts = Number(p.activityPoints) || 0
+        ids.forEach(mid => {
+          activityPointsMap[mid] = (activityPointsMap[mid] || 0) + pts
+        })
+      })
+
+      // 任务积分：按 assignedTo 汇总 rewardPoints
+      const taskPointsMap = {}
+      ;(taskRes.data || []).forEach(t => {
+        const mid = t.assignedTo
+        if (!mid) return
+        taskPointsMap[mid] = (taskPointsMap[mid] || 0) + (Number(t.rewardPoints) || 0)
+      })
+
+      return members.map(m => ({
+        ...m,
+        memberRoleLabel: roleLabelMap[m.memberRole] || m.memberRoleLabel || '',
+        activityPoints: activityPointsMap[m._id] || 0,
+        taskPoints:     taskPointsMap[m._id]     || 0
+      }))
+    } catch (e) {
+      console.warn('[index] enrichMembersWithPoints 失败，降级展示', e.message || e)
+      return members
     }
   },
 
@@ -266,6 +329,22 @@ Page({
   goToMeeting()  { wx.navigateTo({ url: '/pages/meeting/create-meeting' }) },
   goToRecords()  { wx.switchTab({ url: '/pages/records/records' }) },
   goToActivity() { wx.switchTab({ url: '/pages/activity/activity' }) },
+
+  // 点击家庭成员头像 → 儿童进入专属页面，家长/管理员暂不跳转
+  goToKidHome(e) {
+    const { id, name, role } = e.currentTarget.dataset
+    const CHILD_ROLES = ['child1', 'child2', 'child3']
+
+    if (!CHILD_ROLES.includes(role)) {
+      // 家长/管理员角色：不进入儿童专属页
+      wx.showToast({ title: '儿童专属页面，暂不支持家长查看', icon: 'none', duration: 2000 })
+      return
+    }
+
+    wx.navigateTo({
+      url: `/pages/kid/kid-home?memberId=${id}&memberName=${encodeURIComponent(name || '')}`
+    })
+  },
 
   // 执行登录操作
   async performLogin() {

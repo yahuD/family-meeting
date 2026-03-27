@@ -1,0 +1,78 @@
+<!-- pages/kid/task-confirm.wxml -->
+<view class="container">
+
+  <!-- 顶部说明 -->
+  <view class="page-header">
+    <view class="icon-box icon-box-md icon-box-orange">
+      <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    </view>
+    <view class="header-text">
+      <view class="header-title">任务完成确认</view>
+      <view class="header-subtitle">确认后积分自动发放给孩子</view>
+    </view>
+    <view class="refresh-icon" bindtap="loadTasks">
+      <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+    </view>
+  </view>
+
+  <!-- Loading -->
+  <view class="loading-wrap" wx:if="{{loading}}">
+    <view class="loading-spinner"></view>
+    <text class="loading-text">加载中...</text>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:elif="{{tasks.length === 0}}">
+    <view class="empty-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    </view>
+    <view class="empty-title">暂无待确认的任务</view>
+    <view class="empty-hint">孩子完成任务后会出现在这里</view>
+  </view>
+
+  <!-- 任务列表 -->
+  <view class="task-list" wx:else>
+    <view class="task-row" wx:for="{{tasks}}" wx:key="_id">
+
+      <!-- 孩子信息 + 任务标题 -->
+      <view class="task-row-top">
+        <view class="kid-name-tag">{{item.kidName}}</view>
+        <view class="task-row-title">{{item.title}}</view>
+      </view>
+
+      <!-- 任务描述 -->
+      <view class="task-row-desc" wx:if="{{item.description}}">{{item.description}}</view>
+
+      <!-- 积分 + 提交时间 -->
+      <view class="task-row-meta">
+        <view class="task-reward">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <text>+{{item.rewardPoints}} 积分</text>
+        </view>
+        <view class="task-submit-time" wx:if="{{item.submittedAtStr}}">
+          提交于 {{item.submittedAtStr}}
+        </view>
+      </view>
+
+      <!-- 操作按钮 -->
+      <view class="task-row-actions">
+        <view class="action-btn action-btn-reject"
+          bindtap="rejectTask"
+          data-id="{{item._id}}"
+          data-title="{{item.title}}">
+          退回重做
+        </view>
+        <view class="action-btn action-btn-confirm"
+          bindtap="confirmTask"
+          data-id="{{item._id}}"
+          data-title="{{item.title}}"
+          data-memberid="{{item.assignedTo}}"
+          data-points="{{item.rewardPoints}}">
+          确认完成 ✅
+        </view>
+      </view>
+
+    </view>
+  </view>
+
+</view>

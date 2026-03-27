@@ -14,7 +14,10 @@
     "pages/meeting/meeting-detail",
     "pages/profile/settings",
     "pages/profile/about",
-    "pages/profile/admin-dashboard"
+    "pages/profile/admin-dashboard",
+    "pages/kid/kid-home",
+    "pages/kid/card-confirm",
+    "pages/kid/task-confirm"
   ],
   "window": {
     "backgroundTextStyle": "light",

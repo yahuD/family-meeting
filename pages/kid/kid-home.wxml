@@ -1,0 +1,352 @@
+<!-- pages/kid/kid-home.wxml -->
+<view class="kid-container">
+
+  <!-- ══════════ 顶部信息栏 ══════════ -->
+  <view class="kid-header">
+    <view class="kid-header-left">
+      <view class="kid-avatar">
+        <text>{{member.name ? member.name[0] : '?'}}</text>
+      </view>
+      <view class="kid-header-info">
+        <view class="kid-name">{{member.memberName || member.name || '小朋友'}}</view>
+        <view class="kid-role-tag">{{member.memberRoleLabel || '家庭成员'}}</view>
+      </view>
+    </view>
+    <view class="kid-header-right">
+      <!-- 家长才能看到「布置任务」按钮 -->
+      <view class="add-task-btn" wx:if="{{isParent}}" bindtap="openAddTaskModal">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <text>布置任务</text>
+      </view>
+      <view class="kid-points-badge">
+        <view class="kid-points-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </view>
+        <view class="kid-points-number">{{currentPoints}}</view>
+        <view class="kid-points-label">积分</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ══════════ Tab 导航 ══════════ -->
+  <view class="kid-tabs">
+    <view class="kid-tab {{activeTab === 'tasks' ? 'active' : ''}}" bindtap="switchTab" data-tab="tasks">
+      <view class="kid-tab-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </view>
+      <view class="kid-tab-label">我的任务</view>
+    </view>
+    <view class="kid-tab {{activeTab === 'draw' ? 'active' : ''}}" bindtap="switchTab" data-tab="draw">
+      <view class="kid-tab-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      </view>
+      <view class="kid-tab-label">抽卡片</view>
+    </view>
+    <view class="kid-tab {{activeTab === 'cards' ? 'active' : ''}}" bindtap="switchTab" data-tab="cards">
+      <view class="kid-tab-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      </view>
+      <view class="kid-tab-label">我的卡包</view>
+      <view class="kid-tab-badge" wx:if="{{userCards.length > 0}}">{{userCards.length}}</view>
+    </view>
+  </view>
+
+  <!-- ══════════ 内容区域 ══════════ -->
+
+  <!-- ── 我的任务 Tab ── -->
+  <view class="kid-panel" wx:if="{{activeTab === 'tasks'}}">
+
+    <!-- 状态筛选条 -->
+    <view class="task-filter-row">
+      <view class="task-filter-item {{taskFilter === 'pending' ? 'active' : ''}}" bindtap="switchTaskFilter" data-filter="pending">待完成</view>
+      <view class="task-filter-item {{taskFilter === 'submitted' ? 'active' : ''}}" bindtap="switchTaskFilter" data-filter="submitted">等待确认</view>
+      <view class="task-filter-item {{taskFilter === 'all' ? 'active' : ''}}" bindtap="switchTaskFilter" data-filter="all">全部</view>
+    </view>
+
+    <!-- loading -->
+    <view class="kid-loading" wx:if="{{tasksLoading}}">
+      <view class="loading-spinner"></view>
+    </view>
+
+    <!-- 空状态 -->
+    <view class="kid-empty" wx:elif="{{tasks.length === 0}}">
+      <view class="kid-empty-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </view>
+      <view class="kid-empty-text" wx:if="{{taskFilter === 'pending'}}">暂时没有待完成的任务</view>
+      <view class="kid-empty-text" wx:elif="{{taskFilter === 'submitted'}}">没有等待确认的任务</view>
+      <view class="kid-empty-text" wx:else>还没有任何任务</view>
+      <view class="kid-empty-hint">做完任务可以获得积分，用来抽卡片哦～</view>
+    </view>
+
+    <!-- 任务列表 -->
+    <view class="task-list" wx:else>
+      <view class="task-card" wx:for="{{tasks}}" wx:key="_id">
+        <view class="task-card-main">
+          <view class="task-card-header">
+            <view class="task-title">{{item.title}}</view>
+            <view class="task-points-badge">+{{item.rewardPoints || 10}} 分</view>
+          </view>
+          <view class="task-desc" wx:if="{{item.description}}">{{item.description}}</view>
+          <view class="task-meta-row">
+            <view class="task-deadline" wx:if="{{item.dueDateStr}}">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              <text>截止 {{item.dueDateStr}}</text>
+            </view>
+            <view class="task-status-tag task-status-{{item.status}}">
+              <text wx:if="{{item.status === 'pending'}}">待完成</text>
+              <text wx:elif="{{item.status === 'submitted'}}">等待确认</text>
+              <text wx:elif="{{item.status === 'confirmed'}}">已完成 ✅</text>
+              <text wx:elif="{{item.status === 'rejected'}}">被退回</text>
+            </view>
+          </view>
+        </view>
+        <button
+          class="task-done-btn"
+          bindtap="markTaskDone"
+          data-id="{{item._id}}"
+          data-title="{{item.title}}"
+          wx:if="{{item.status === 'pending' || item.status === 'rejected'}}">
+          我完成了
+        </button>
+        <view class="task-waiting-tag" wx:elif="{{item.status === 'submitted'}}">⏳ 等确认</view>
+        <view class="task-done-tag" wx:elif="{{item.status === 'confirmed'}}">✅ 已完成</view>
+      </view>
+    </view>
+
+  </view>
+
+  <!-- ── 抽卡 Tab ── -->
+  <view class="kid-panel" wx:if="{{activeTab === 'draw'}}">
+
+    <!-- 积分提示 -->
+    <view class="draw-points-hint">
+      <text>当前积分：</text>
+      <text class="draw-points-val">{{currentPoints}}</text>
+      <text> 分</text>
+    </view>
+
+    <!-- 卡面展示区（装饰） -->
+    <view class="draw-card-showcase">
+      <view class="showcase-card showcase-card-3">
+        <view class="showcase-card-icon">🃏</view>
+      </view>
+      <view class="showcase-card showcase-card-2">
+        <view class="showcase-card-icon">✨</view>
+      </view>
+      <view class="showcase-card showcase-card-1">
+        <view class="showcase-card-icon">🎁</view>
+      </view>
+    </view>
+
+    <!-- 保底提示 -->
+    <view class="draw-pity-bar">
+      <view class="pity-item">
+        <view class="pity-label">史诗保底</view>
+        <view class="pity-progress-wrap">
+          <view class="pity-progress-bar">
+            <view class="pity-progress-fill pity-epic" style="width: {{pity.drawCount / 10 * 100}}%"></view>
+          </view>
+          <view class="pity-count">{{pity.drawCount}}/10</view>
+        </view>
+      </view>
+      <view class="pity-item">
+        <view class="pity-label">传说保底</view>
+        <view class="pity-progress-wrap">
+          <view class="pity-progress-bar">
+            <view class="pity-progress-fill pity-legend" style="width: {{pity.legendCount / 30 * 100}}%"></view>
+          </view>
+          <view class="pity-count">{{pity.legendCount}}/30</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 抽卡按钮 -->
+    <view class="draw-btn-area">
+      <button class="draw-btn draw-btn-single {{currentPoints < DRAW_COST_SINGLE ? 'draw-btn-disabled' : ''}}"
+        bindtap="doDraw" data-type="single"
+        disabled="{{drawLoading || currentPoints < DRAW_COST_SINGLE}}">
+        <view class="draw-btn-label">单抽</view>
+        <view class="draw-btn-cost">{{DRAW_COST_SINGLE}} 积分</view>
+      </button>
+      <button class="draw-btn draw-btn-multi {{currentPoints < DRAW_COST_MULTI ? 'draw-btn-disabled' : ''}}"
+        bindtap="doDraw" data-type="multi"
+        disabled="{{drawLoading || currentPoints < DRAW_COST_MULTI}}">
+        <view class="draw-btn-label">五连抽</view>
+        <view class="draw-btn-cost">{{DRAW_COST_MULTI}} 积分 · 九折优惠</view>
+      </button>
+    </view>
+
+    <!-- 概率说明 -->
+    <view class="draw-prob-table">
+      <view class="prob-row">
+        <view class="prob-rarity prob-common">普通</view>
+        <view class="prob-val">60%</view>
+      </view>
+      <view class="prob-row">
+        <view class="prob-rarity prob-rare">稀有</view>
+        <view class="prob-val">25%</view>
+      </view>
+      <view class="prob-row">
+        <view class="prob-rarity prob-epic">史诗</view>
+        <view class="prob-val">12%</view>
+      </view>
+      <view class="prob-row">
+        <view class="prob-rarity prob-legend">传说</view>
+        <view class="prob-val">3%</view>
+      </view>
+    </view>
+
+    <!-- 加载中遮罩 -->
+    <view class="draw-loading-mask" wx:if="{{drawLoading}}">
+      <view class="loading-spinner loading-spinner-white"></view>
+      <view class="draw-loading-text">抽卡中...</view>
+    </view>
+
+  </view>
+
+  <!-- ── 我的卡包 Tab ── -->
+  <view class="kid-panel" wx:if="{{activeTab === 'cards'}}">
+
+    <!-- 分类筛选 -->
+    <scroll-view class="card-filter-scroll" scroll-x>
+      <view class="card-filter-row">
+        <view class="card-filter-item {{cardFilter === item.key ? 'active' : ''}}"
+          wx:for="{{cardTabs}}" wx:key="key"
+          bindtap="switchCardFilter"
+          data-key="{{item.key}}">
+          {{item.label}}
+        </view>
+      </view>
+    </scroll-view>
+
+    <!-- loading -->
+    <view class="kid-loading" wx:if="{{cardsLoading}}">
+      <view class="loading-spinner"></view>
+    </view>
+
+    <!-- 空状态 -->
+    <view class="kid-empty" wx:elif="{{filteredCards.length === 0}}">
+      <view class="kid-empty-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      </view>
+      <view class="kid-empty-text">卡包空空的</view>
+      <view class="kid-empty-hint">去抽卡获得你的第一张卡片吧！</view>
+    </view>
+
+    <!-- 卡片网格 -->
+    <view class="card-grid" wx:else>
+      <view class="card-item"
+        wx:for="{{filteredCards}}" wx:key="cardId"
+        style="border-color: {{item.rarityConfig.borderColor}}; background: {{item.rarityConfig.bgColor}}"
+        bindtap="tapUseCard" data-card="{{item}}">
+        <!-- 数量角标（>1 才显示） -->
+        <view class="card-count-badge" wx:if="{{item.count > 1}}">×{{item.count}}</view>
+        <view class="card-item-rarity-bar" style="background: {{item.rarityConfig.color}}"></view>
+        <view class="card-item-icon">{{item.icon || item.categoryConfig.icon}}</view>
+        <view class="card-item-name">{{item.cardName}}</view>
+        <view class="card-item-rarity-tag" style="color: {{item.rarityConfig.color}}">
+          {{item.rarityConfig.label}}
+        </view>
+        <view class="card-item-desc">{{item.description}}</view>
+        <view class="card-item-use-hint">点击使用</view>
+      </view>
+    </view>
+
+  </view>
+
+  <!-- ══════════ 退出按钮 ══════════ -->
+  <view class="kid-exit-btn" bindtap="exitKidView">退出孩子视角</view>
+
+</view>
+
+
+<!-- ══════════ 布置任务弹窗（家长用）══════════ -->
+<view class="modal-mask" wx:if="{{showAddTaskModal}}" bindtap="closeAddTaskModal"></view>
+<view class="modal-sheet {{showAddTaskModal ? 'show' : ''}}">
+  <view class="modal-handle"></view>
+  <view class="modal-title">给 {{member.memberName || member.name}} 布置任务</view>
+  <scroll-view scroll-y class="modal-form-scroll">
+
+    <!-- 任务名称 -->
+    <view class="modal-form-item">
+      <view class="modal-form-label">任务名称 <text class="modal-required">*</text></view>
+      <input class="modal-form-input" placeholder="如：整理房间、完成作业" value="{{newTask.title}}" bindinput="onTaskInput" data-field="title" maxlength="20" />
+    </view>
+
+    <!-- 任务描述 -->
+    <view class="modal-form-item">
+      <view class="modal-form-label">任务说明（可选）</view>
+      <textarea class="modal-form-textarea" placeholder="补充说明，让孩子更清楚该怎么做" value="{{newTask.description}}" bindinput="onTaskInput" data-field="description" maxlength="80" />
+    </view>
+
+    <!-- 积分奖励 -->
+    <view class="modal-form-item">
+      <view class="modal-form-label">完成奖励 <text class="modal-required">*</text></view>
+      <view class="points-quick-row">
+        <view class="points-quick-item {{newTask.rewardPoints == 10 ? 'active' : ''}}" bindtap="onRewardPointsChange" data-val="{{10}}">10分</view>
+        <view class="points-quick-item {{newTask.rewardPoints == 20 ? 'active' : ''}}" bindtap="onRewardPointsChange" data-val="{{20}}">20分</view>
+        <view class="points-quick-item {{newTask.rewardPoints == 30 ? 'active' : ''}}" bindtap="onRewardPointsChange" data-val="{{30}}">30分</view>
+        <view class="points-quick-item {{newTask.rewardPoints == 50 ? 'active' : ''}}" bindtap="onRewardPointsChange" data-val="{{50}}">50分</view>
+      </view>
+      <view class="points-custom-row">
+        <text class="points-custom-label">自定义：</text>
+        <input class="points-custom-input" type="number" placeholder="积分数量" value="{{newTask.rewardPoints}}" bindinput="onTaskInput" data-field="rewardPoints" maxlength="4" />
+        <text class="points-custom-unit">分</text>
+      </view>
+    </view>
+
+    <!-- 截止日期（可选） -->
+    <view class="modal-form-item">
+      <view class="modal-form-label">截止日期（可选）</view>
+      <input class="modal-form-input" type="date" placeholder="选择截止日期" value="{{newTask.dueDate}}" bindinput="onTaskInput" data-field="dueDate" />
+    </view>
+
+  </scroll-view>
+  <view class="modal-footer">
+    <button class="modal-btn-cancel" bindtap="closeAddTaskModal">取消</button>
+    <button class="modal-btn-primary" bindtap="saveNewTask" loading="{{addingTask}}">
+      {{addingTask ? '布置中...' : '布置任务'}}
+    </button>
+  </view>
+</view>
+
+
+<!-- ══════════ 抽卡结果弹窗 ══════════ -->
+<view class="draw-result-mask" wx:if="{{showDrawResult}}" bindtap="closeDrawResult">
+  <view class="draw-result-panel" catchtap="">
+    <view class="draw-result-title">抽卡结果</view>
+    <view class="draw-result-cards">
+      <view class="draw-result-card"
+        wx:for="{{drawResultCards}}" wx:key="index"
+        style="border-color: {{item.rarityConfig.borderColor}}; background: {{item.rarityConfig.bgColor}}">
+        <view class="draw-result-card-bar" style="background: {{item.rarityConfig.color}}"></view>
+        <view class="draw-result-card-icon">{{item.icon}}</view>
+        <view class="draw-result-card-name">{{item.cardName}}</view>
+        <view class="draw-result-card-rarity" style="color: {{item.rarityConfig.color}}">
+          {{item.rarityConfig.label}}
+        </view>
+        <view class="draw-result-card-desc">{{item.description}}</view>
+      </view>
+    </view>
+    <button class="draw-result-close-btn" bindtap="closeDrawResult">太棒了！</button>
+  </view>
+</view>
+
+
+<!-- ══════════ 使用卡片确认弹窗 ══════════ -->
+<view class="use-card-mask" wx:if="{{showUseCardModal}}" bindtap="closeUseCardModal">
+  <view class="use-card-panel" catchtap="">
+    <view class="use-card-icon" wx:if="{{usingCard}}">{{usingCard.icon}}</view>
+    <view class="use-card-name" wx:if="{{usingCard}}">{{usingCard.cardName}}</view>
+    <view class="use-card-rarity" wx:if="{{usingCard}}" style="color: {{usingCard.rarityConfig.color}}">
+      {{usingCard.rarityConfig.label}} · {{usingCard.categoryConfig.label}}
+    </view>
+    <view class="use-card-desc" wx:if="{{usingCard}}">{{usingCard.description}}</view>
+    <view class="use-card-tip">使用后会通知家长确认，家长同意后生效</view>
+    <view class="use-card-btns">
+      <button class="use-card-cancel" bindtap="closeUseCardModal">取消</button>
+      <button class="use-card-confirm" bindtap="confirmUseCard">使用这张卡</button>
+    </view>
+  </view>
+</view>

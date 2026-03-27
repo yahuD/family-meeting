@@ -200,21 +200,36 @@
       </view>
       
       <view class="members-list">
-        <view class="member-item" wx:for="{{members}}" wx:key="_id">
+        <view class="member-item" wx:for="{{members}}" wx:key="_id"
+          bindtap="goToKidHome" data-id="{{item._id}}" data-name="{{item.memberName || item.name}}" data-role="{{item.memberRole}}">
           <view class="member-avatar">
             <text wx:if="{{!item.avatar}}">{{item.name[0]}}</text>
             <image wx:else src="{{item.avatar}}" mode="aspectFill" />
           </view>
           <view class="member-info">
-            <view class="member-name">{{item.name}}</view>
-            <view class="member-role-tag {{item.role === 'admin' ? 'admin' : ''}}">
-              {{item.role === 'admin' ? '管理员' : '成员'}}
+            <view class="member-name">{{item.memberName || item.name}}</view>
+            <view class="member-role-tag">
+              {{item.memberRoleLabel || '家庭成员'}}
             </view>
           </view>
+          <!-- 积分分类展示 -->
           <view class="member-points-wrap">
-            <text class="points-value">{{item.points}}</text>
-            <text class="points-label">积分</text>
+            <view class="member-points-row">
+              <view class="member-points-item">
+                <text class="member-points-dot dot-activity"></text>
+                <text class="member-points-num">{{item.activityPoints || 0}}</text>
+                <text class="member-points-type">活动</text>
+              </view>
+              <view class="member-points-divider"></view>
+              <view class="member-points-item">
+                <text class="member-points-dot dot-task"></text>
+                <text class="member-points-num">{{item.taskPoints || 0}}</text>
+                <text class="member-points-type">任务</text>
+              </view>
+            </view>
+            <view class="member-points-total">共 {{(item.activityPoints || 0) + (item.taskPoints || 0)}} 分</view>
           </view>
+          <view class="member-arrow">›</view>
         </view>
       </view>
     </view>

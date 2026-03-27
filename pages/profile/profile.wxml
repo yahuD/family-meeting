@@ -103,6 +103,28 @@
             </view>
             <text class="menu-arrow">›</text>
           </view>
+          <!-- 卡片兑换审核（有待处理时显示红点） -->
+          <view class="menu-item" bindtap="goToCardConfirm">
+            <view class="icon-box icon-box-sm icon-box-purple menu-icon-box">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            </view>
+            <text class="menu-text">卡片兑换审核</text>
+            <view class="menu-badge" wx:if="{{pendingCardCount > 0}}">
+              <text class="badge-text">{{pendingCardCount}}</text>
+            </view>
+            <text class="menu-arrow">›</text>
+          </view>
+          <!-- 任务完成确认 -->
+          <view class="menu-item" bindtap="goToTaskConfirm">
+            <view class="icon-box icon-box-sm icon-box-green menu-icon-box">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </view>
+            <text class="menu-text">任务完成确认</text>
+            <view class="menu-badge" wx:if="{{pendingTaskCount > 0}}">
+              <text class="badge-text">{{pendingTaskCount}}</text>
+            </view>
+            <text class="menu-arrow">›</text>
+          </view>
           <view class="menu-item" bindtap="goToMemberManage">
             <view class="icon-box icon-box-sm icon-box-blue menu-icon-box">
               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>

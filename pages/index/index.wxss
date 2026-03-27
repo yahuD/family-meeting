@@ -455,26 +455,72 @@
   width: fit-content;
 }
 
-.member-role-tag.admin {
-  color: var(--primary-color);
-  background-color: var(--primary-bg);
-}
+
 
 .member-points-wrap {
   text-align: right;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  flex-shrink: 0;
 }
 
-.points-value {
-  font-size: 32rpx;
+/* 活动/任务积分并排行 */
+.member-points-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-bottom: 4rpx;
+}
+
+.member-points-item {
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+}
+
+.member-points-dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.dot-activity { background: #10B981; }  /* 绿色 = 活动 */
+.dot-task     { background: #3B82F6; }  /* 蓝色 = 任务 */
+
+.member-points-num {
+  font-size: 24rpx;
   font-weight: 700;
-  color: var(--primary-color);
-  line-height: 1.2;
+  color: #1F2937;
+  line-height: 1;
 }
 
-.points-label {
-  font-size: 20rpx;
-  color: var(--text-light);
+.member-points-type {
+  font-size: 18rpx;
+  color: #9CA3AF;
+  line-height: 1;
+}
+
+.member-points-divider {
+  width: 1rpx;
+  height: 22rpx;
+  background: #E5E7EB;
+  flex-shrink: 0;
+}
+
+.member-points-total {
+  font-size: 19rpx;
+  color: var(--primary-color);
+  font-weight: 600;
+}
+
+
+
+.member-arrow {
+  font-size: 32rpx;
+  color: #D1D5DB;
+  margin-left: 8rpx;
+  line-height: 1;
 }

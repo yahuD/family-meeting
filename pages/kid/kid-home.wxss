@@ -1,0 +1,1066 @@
+/* pages/kid/kid-home.wxss */
+
+/* ── 全局容器 ── */
+.kid-container {
+  min-height: 100vh;
+  background: #F7F8FA;
+  padding-bottom: 120rpx;
+}
+
+/* ── 顶部信息栏 ── */
+.kid-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #FFFFFF;
+  padding: 32rpx 32rpx 28rpx;
+  margin-bottom: 0;
+  box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.06);
+}
+
+.kid-header-left {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.kid-avatar {
+  width: 88rpx;
+  height: 88rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FF8C42, #FFB347);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.kid-name {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #1F2937;
+  line-height: 1.3;
+}
+
+.kid-role-tag {
+  font-size: 22rpx;
+  color: #9CA3AF;
+  margin-top: 4rpx;
+}
+
+.kid-points-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #FFFBEB;
+  border: 2rpx solid #FDE68A;
+  border-radius: 16rpx;
+  padding: 12rpx 20rpx;
+  min-width: 100rpx;
+}
+
+.kid-points-number {
+  font-size: 36rpx;
+  font-weight: 800;
+  color: #D97706;
+  line-height: 1.1;
+}
+
+.kid-points-label {
+  font-size: 20rpx;
+  color: #F59E0B;
+  margin-top: 2rpx;
+}
+
+/* ── Tab 导航 ── */
+.kid-tabs {
+  display: flex;
+  background: #FFFFFF;
+  border-bottom: 2rpx solid #F3F4F6;
+  margin-bottom: 20rpx;
+}
+
+.kid-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24rpx 16rpx 20rpx;
+  position: relative;
+  color: #9CA3AF;
+  transition: color 0.2s;
+}
+
+.kid-tab.active {
+  color: #FF8C42;
+}
+
+.kid-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 20%;
+  right: 20%;
+  height: 6rpx;
+  background: #FF8C42;
+  border-radius: 3rpx 3rpx 0 0;
+}
+
+.kid-tab-icon {
+  width: 48rpx;
+  height: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 6rpx;
+}
+
+.kid-tab-label {
+  font-size: 22rpx;
+  font-weight: 500;
+}
+
+.kid-tab-badge {
+  position: absolute;
+  top: 16rpx;
+  right: 24rpx;
+  min-width: 32rpx;
+  height: 32rpx;
+  background: #EF4444;
+  color: #FFFFFF;
+  border-radius: 16rpx;
+  font-size: 18rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6rpx;
+}
+
+/* ── 内容面板 ── */
+.kid-panel {
+  padding: 24rpx 28rpx;
+}
+
+.kid-section-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #6B7280;
+  margin-bottom: 20rpx;
+}
+
+/* ── loading / 空状态 ── */
+.kid-loading {
+  display: flex;
+  justify-content: center;
+  padding: 60rpx 0;
+}
+
+.kid-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 80rpx 40rpx;
+}
+
+.kid-empty-icon {
+  margin-bottom: 24rpx;
+  opacity: 0.5;
+}
+
+.kid-empty-text {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #9CA3AF;
+  margin-bottom: 12rpx;
+}
+
+.kid-empty-hint {
+  font-size: 24rpx;
+  color: #D1D5DB;
+  text-align: center;
+}
+
+/* ── 任务列表 ── */
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.task-card {
+  background: #FFFFFF;
+  border-radius: 20rpx;
+  padding: 28rpx 28rpx 28rpx 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.05);
+  gap: 16rpx;
+}
+
+.task-card-left {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  flex: 1;
+  min-width: 0;
+}
+
+.task-points-badge {
+  flex-shrink: 0;
+  background: #FFFBEB;
+  border: 2rpx solid #FDE68A;
+  color: #D97706;
+  font-size: 24rpx;
+  font-weight: 700;
+  border-radius: 12rpx;
+  padding: 8rpx 14rpx;
+  white-space: nowrap;
+}
+
+.task-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.task-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1F2937;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.task-deadline {
+  font-size: 22rpx;
+  color: #9CA3AF;
+  margin-top: 6rpx;
+}
+
+.task-done-btn {
+  flex-shrink: 0;
+  background: #FF8C42;
+  color: #FFFFFF;
+  font-size: 24rpx;
+  font-weight: 600;
+  border-radius: 12rpx;
+  padding: 14rpx 24rpx;
+  line-height: 1;
+  margin: 0;
+  border: none;
+}
+
+.task-pending-tag {
+  flex-shrink: 0;
+  background: #F3F4F6;
+  color: #9CA3AF;
+  font-size: 22rpx;
+  border-radius: 10rpx;
+  padding: 10rpx 18rpx;
+  white-space: nowrap;
+}
+
+/* ── 顶部右侧区域（布置任务按钮 + 积分） ── */
+.kid-header-right {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.add-task-btn {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  background: #FFF5EE;
+  border: 2rpx solid #FFD5B0;
+  color: #FF8C42;
+  font-size: 24rpx;
+  font-weight: 600;
+  border-radius: 14rpx;
+  padding: 12rpx 20rpx;
+}
+
+/* ── 任务筛选条 ── */
+.task-filter-row {
+  display: flex;
+  gap: 12rpx;
+  margin-bottom: 20rpx;
+}
+
+.task-filter-item {
+  font-size: 24rpx;
+  color: #9CA3AF;
+  background: #F3F4F6;
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  border: 2rpx solid transparent;
+}
+
+.task-filter-item.active {
+  background: #FFF5EE;
+  color: #FF8C42;
+  border-color: #FFD5B0;
+  font-weight: 600;
+}
+
+/* ── 任务卡片（新版） ── */
+.task-card-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.task-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  margin-bottom: 8rpx;
+}
+
+.task-desc {
+  font-size: 24rpx;
+  color: #6B7280;
+  line-height: 1.5;
+  margin-bottom: 10rpx;
+}
+
+.task-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  flex-wrap: wrap;
+}
+
+.task-deadline {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  font-size: 22rpx;
+  color: #9CA3AF;
+}
+
+.task-status-tag {
+  font-size: 20rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+}
+
+.task-status-pending   { background: #F3F4F6; color: #6B7280; }
+.task-status-submitted { background: #FEF3C7; color: #D97706; }
+.task-status-confirmed { background: #D1FAE5; color: #065F46; }
+.task-status-rejected  { background: #FEE2E2; color: #B91C1C; }
+
+.task-waiting-tag {
+  flex-shrink: 0;
+  background: #FEF3C7;
+  color: #D97706;
+  font-size: 22rpx;
+  border-radius: 10rpx;
+  padding: 10rpx 18rpx;
+  white-space: nowrap;
+}
+
+.task-done-tag {
+  flex-shrink: 0;
+  background: #D1FAE5;
+  color: #065F46;
+  font-size: 22rpx;
+  border-radius: 10rpx;
+  padding: 10rpx 18rpx;
+  white-space: nowrap;
+}
+
+.task-pending-tag {
+  flex-shrink: 0;
+  background: #F3F4F6;
+  color: #9CA3AF;
+  font-size: 22rpx;
+  border-radius: 10rpx;
+  padding: 10rpx 18rpx;
+  white-space: nowrap;
+}
+
+/* ── 布置任务弹窗 ── */
+.modal-mask {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 100;
+}
+
+.modal-sheet {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  background: #fff;
+  border-radius: 32rpx 32rpx 0 0;
+  padding: 24rpx 32rpx env(safe-area-inset-bottom, 32rpx);
+  z-index: 101;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(100%);
+  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.modal-sheet.show { transform: translateY(0); }
+
+.modal-handle {
+  width: 80rpx; height: 8rpx;
+  background: #E5E7EB;
+  border-radius: 4rpx;
+  margin: 0 auto 24rpx;
+  flex-shrink: 0;
+}
+
+.modal-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1F2937;
+  text-align: center;
+  margin-bottom: 24rpx;
+  flex-shrink: 0;
+}
+
+.modal-form-scroll { flex: 1; overflow: hidden; }
+
+.modal-form-item { margin-bottom: 28rpx; }
+
+.modal-form-label {
+  font-size: 26rpx;
+  color: #6B7280;
+  margin-bottom: 12rpx;
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+}
+
+.modal-required { color: #EF4444; font-size: 24rpx; }
+
+.modal-form-input {
+  width: 100%;
+  height: 84rpx;
+  border: 2rpx solid #E5E7EB;
+  border-radius: 16rpx;
+  padding: 0 20rpx;
+  font-size: 28rpx;
+  color: #1F2937;
+  background: #FAFAFA;
+  box-sizing: border-box;
+}
+
+.modal-form-textarea {
+  width: 100%;
+  min-height: 120rpx;
+  border: 2rpx solid #E5E7EB;
+  border-radius: 16rpx;
+  padding: 16rpx 20rpx;
+  font-size: 26rpx;
+  color: #1F2937;
+  background: #FAFAFA;
+  box-sizing: border-box;
+  line-height: 1.6;
+}
+
+/* 积分快捷选择 */
+.points-quick-row {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 16rpx;
+}
+
+.points-quick-item {
+  flex: 1;
+  text-align: center;
+  font-size: 26rpx;
+  color: #6B7280;
+  background: #F3F4F6;
+  padding: 16rpx 0;
+  border-radius: 12rpx;
+  border: 2rpx solid transparent;
+}
+
+.points-quick-item.active {
+  background: #FFF5EE;
+  color: #FF8C42;
+  border-color: #FFD5B0;
+  font-weight: 700;
+}
+
+.points-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.points-custom-label { font-size: 26rpx; color: #9CA3AF; flex-shrink: 0; }
+
+.points-custom-input {
+  flex: 1;
+  height: 72rpx;
+  border: 2rpx solid #E5E7EB;
+  border-radius: 12rpx;
+  padding: 0 16rpx;
+  font-size: 28rpx;
+  color: #1F2937;
+  text-align: center;
+  background: #FAFAFA;
+}
+
+.points-custom-unit { font-size: 26rpx; color: #9CA3AF; flex-shrink: 0; }
+
+/* 弹窗底部按钮 */
+.modal-footer {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 24rpx;
+  flex-shrink: 0;
+}
+
+.modal-btn-cancel {
+  flex: 1;
+  background: #F3F4F6;
+  color: #6B7280;
+  border: none;
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  padding: 24rpx 0;
+}
+.modal-btn-cancel::after { border: none; }
+
+.modal-btn-primary {
+  flex: 2;
+  background: #FF8C42;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  font-weight: 700;
+  padding: 24rpx 0;
+}
+.modal-btn-primary::after { border: none; }
+.modal-btn-primary:active { opacity: 0.88; }
+.draw-points-hint {
+  text-align: center;
+  font-size: 26rpx;
+  color: #6B7280;
+  margin-bottom: 32rpx;
+}
+
+.draw-points-val {
+  font-size: 36rpx;
+  font-weight: 800;
+  color: #D97706;
+}
+
+/* 装饰卡面 */
+.draw-card-showcase {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 260rpx;
+  margin-bottom: 40rpx;
+  position: relative;
+}
+
+.showcase-card {
+  position: absolute;
+  width: 160rpx;
+  height: 220rpx;
+  border-radius: 20rpx;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8rpx 32rpx rgba(102,126,234,0.35);
+}
+
+.showcase-card-1 {
+  z-index: 3;
+  transform: rotate(0deg);
+  background: linear-gradient(135deg, #FF8C42, #FFB347);
+  box-shadow: 0 12rpx 40rpx rgba(255,140,66,0.4);
+}
+
+.showcase-card-2 {
+  z-index: 2;
+  transform: translateX(-80rpx) rotate(-12deg);
+  background: linear-gradient(135deg, #8B5CF6, #A78BFA);
+  box-shadow: 0 8rpx 32rpx rgba(139,92,246,0.35);
+}
+
+.showcase-card-3 {
+  z-index: 1;
+  transform: translateX(80rpx) rotate(12deg);
+  background: linear-gradient(135deg, #3B82F6, #60A5FA);
+  box-shadow: 0 8rpx 32rpx rgba(59,130,246,0.35);
+}
+
+.showcase-card-icon {
+  font-size: 56rpx;
+}
+
+/* 保底进度条 */
+.draw-pity-bar {
+  background: #FFFFFF;
+  border-radius: 20rpx;
+  padding: 24rpx 28rpx;
+  margin-bottom: 32rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.pity-item {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.pity-label {
+  font-size: 22rpx;
+  color: #6B7280;
+  width: 100rpx;
+  flex-shrink: 0;
+}
+
+.pity-progress-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.pity-progress-bar {
+  flex: 1;
+  height: 12rpx;
+  background: #F3F4F6;
+  border-radius: 6rpx;
+  overflow: hidden;
+}
+
+.pity-progress-fill {
+  height: 100%;
+  border-radius: 6rpx;
+  transition: width 0.3s ease;
+}
+
+.pity-epic { background: #8B5CF6; }
+.pity-legend { background: #F59E0B; }
+
+.pity-count {
+  font-size: 20rpx;
+  color: #9CA3AF;
+  width: 60rpx;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* 抽卡按钮 */
+.draw-btn-area {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+  margin-bottom: 32rpx;
+}
+
+.draw-btn {
+  width: 100%;
+  border-radius: 20rpx;
+  padding: 0;
+  margin: 0;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 120rpx;
+  box-sizing: border-box;
+}
+
+.draw-btn-single {
+  background: linear-gradient(135deg, #FF8C42, #FFB347);
+  box-shadow: 0 8rpx 24rpx rgba(255,140,66,0.4);
+}
+
+.draw-btn-multi {
+  background: linear-gradient(135deg, #8B5CF6, #A78BFA);
+  box-shadow: 0 8rpx 24rpx rgba(139,92,246,0.35);
+}
+
+.draw-btn-disabled {
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+.draw-btn-label {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  line-height: 1.2;
+}
+
+.draw-btn-cost {
+  font-size: 22rpx;
+  color: rgba(255,255,255,0.85);
+  margin-top: 4rpx;
+}
+
+/* 概率表 */
+.draw-prob-table {
+  background: #FFFFFF;
+  border-radius: 20rpx;
+  padding: 20rpx 28rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.05);
+}
+
+.prob-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid #F9FAFB;
+}
+
+.prob-row:last-child { border-bottom: none; }
+
+.prob-rarity {
+  font-size: 24rpx;
+  font-weight: 600;
+  padding: 6rpx 16rpx;
+  border-radius: 8rpx;
+}
+
+.prob-common  { color: #6B7280; background: #F3F4F6; }
+.prob-rare    { color: #3B82F6; background: #EFF6FF; }
+.prob-epic    { color: #8B5CF6; background: #F5F3FF; }
+.prob-legend  { color: #D97706; background: #FFFBEB; }
+
+.prob-val {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #374151;
+}
+
+/* 抽卡加载遮罩 */
+.draw-loading-mask {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+}
+
+.loading-spinner-white {
+  border-color: rgba(255,255,255,0.3);
+  border-top-color: #FFFFFF;
+}
+
+.draw-loading-text {
+  color: #FFFFFF;
+  font-size: 28rpx;
+  margin-top: 20rpx;
+}
+
+/* ── 卡包 ── */
+.card-filter-scroll {
+  white-space: nowrap;
+  margin-bottom: 24rpx;
+}
+
+.card-filter-row {
+  display: inline-flex;
+  gap: 16rpx;
+  padding: 4rpx 2rpx;
+}
+
+.card-filter-item {
+  display: inline-block;
+  padding: 12rpx 28rpx;
+  border-radius: 40rpx;
+  font-size: 24rpx;
+  font-weight: 500;
+  color: #6B7280;
+  background: #F3F4F6;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.card-filter-item.active {
+  background: #FF8C42;
+  color: #FFFFFF;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20rpx;
+}
+
+.card-item {
+  border-radius: 20rpx;
+  border: 2rpx solid;
+  padding: 0 0 24rpx;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.06);
+  position: relative;
+}
+
+/* 数量角标 */
+.card-count-badge {
+  position: absolute;
+  top: 12rpx;
+  right: 12rpx;
+  background: #EF4444;
+  color: #FFFFFF;
+  font-size: 20rpx;
+  font-weight: 700;
+  line-height: 1;
+  padding: 6rpx 10rpx;
+  border-radius: 20rpx;
+  z-index: 2;
+  min-width: 36rpx;
+  text-align: center;
+}
+
+
+
+.card-item-rarity-bar {
+  width: 100%;
+  height: 8rpx;
+  margin-bottom: 20rpx;
+}
+
+.card-item-icon {
+  font-size: 64rpx;
+  margin-bottom: 12rpx;
+}
+
+.card-item-name {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #1F2937;
+  text-align: center;
+  padding: 0 16rpx;
+  margin-bottom: 8rpx;
+}
+
+.card-item-rarity-tag {
+  font-size: 20rpx;
+  font-weight: 600;
+  margin-bottom: 12rpx;
+}
+
+.card-item-desc {
+  font-size: 20rpx;
+  color: #6B7280;
+  text-align: center;
+  padding: 0 16rpx;
+  line-height: 1.5;
+  margin-bottom: 16rpx;
+}
+
+.card-item-use-hint {
+  font-size: 20rpx;
+  color: #9CA3AF;
+  background: rgba(0,0,0,0.05);
+  padding: 6rpx 18rpx;
+  border-radius: 8rpx;
+}
+
+/* ── 退出按钮 ── */
+.kid-exit-btn {
+  position: fixed;
+  bottom: 40rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(31,41,55,0.75);
+  color: #FFFFFF;
+  font-size: 24rpx;
+  padding: 16rpx 48rpx;
+  border-radius: 40rpx;
+  z-index: 100;
+}
+
+/* ══════════ 弹窗：抽卡结果 ══════════ */
+.draw-result-mask {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.7);
+  display: flex;
+  align-items: flex-end;
+  z-index: 1000;
+}
+
+.draw-result-panel {
+  width: 100%;
+  background: #FFFFFF;
+  border-radius: 32rpx 32rpx 0 0;
+  padding: 40rpx 28rpx 60rpx;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.draw-result-title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #1F2937;
+  text-align: center;
+  margin-bottom: 32rpx;
+}
+
+.draw-result-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+  margin-bottom: 36rpx;
+}
+
+.draw-result-card {
+  border-radius: 20rpx;
+  border: 2rpx solid;
+  padding: 0 28rpx 24rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+}
+
+.draw-result-card-bar {
+  width: calc(100% + 56rpx);
+  margin-left: -28rpx;
+  height: 10rpx;
+  margin-bottom: 20rpx;
+}
+
+.draw-result-card-icon {
+  font-size: 72rpx;
+  margin-bottom: 12rpx;
+}
+
+.draw-result-card-name {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1F2937;
+  margin-bottom: 8rpx;
+}
+
+.draw-result-card-rarity {
+  font-size: 22rpx;
+  font-weight: 600;
+  margin-bottom: 12rpx;
+}
+
+.draw-result-card-desc {
+  font-size: 24rpx;
+  color: #6B7280;
+  text-align: center;
+}
+
+.draw-result-close-btn {
+  width: 100%;
+  background: linear-gradient(135deg, #FF8C42, #FFB347);
+  color: #FFFFFF;
+  font-size: 30rpx;
+  font-weight: 700;
+  border-radius: 20rpx;
+  height: 96rpx;
+  line-height: 96rpx;
+  margin: 0;
+  border: none;
+}
+
+/* ══════════ 弹窗：使用卡片 ══════════ */
+.use-card-mask {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 40rpx;
+}
+
+.use-card-panel {
+  width: 100%;
+  background: #FFFFFF;
+  border-radius: 28rpx;
+  padding: 48rpx 36rpx 40rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.use-card-icon { font-size: 80rpx; margin-bottom: 16rpx; }
+
+.use-card-name {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #1F2937;
+  margin-bottom: 8rpx;
+}
+
+.use-card-rarity {
+  font-size: 24rpx;
+  font-weight: 600;
+  margin-bottom: 20rpx;
+}
+
+.use-card-desc {
+  font-size: 26rpx;
+  color: #374151;
+  text-align: center;
+  margin-bottom: 20rpx;
+  line-height: 1.6;
+}
+
+.use-card-tip {
+  font-size: 22rpx;
+  color: #9CA3AF;
+  text-align: center;
+  margin-bottom: 36rpx;
+  line-height: 1.6;
+}
+
+.use-card-btns {
+  display: flex;
+  gap: 20rpx;
+  width: 100%;
+}
+
+.use-card-cancel {
+  flex: 1;
+  background: #F3F4F6;
+  color: #6B7280;
+  font-size: 28rpx;
+  border-radius: 16rpx;
+  height: 88rpx;
+  line-height: 88rpx;
+  margin: 0;
+  border: none;
+}
+
+.use-card-confirm {
+  flex: 2;
+  background: linear-gradient(135deg, #FF8C42, #FFB347);
+  color: #FFFFFF;
+  font-size: 28rpx;
+  font-weight: 700;
+  border-radius: 16rpx;
+  height: 88rpx;
+  line-height: 88rpx;
+  margin: 0;
+  border: none;
+}

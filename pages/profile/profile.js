@@ -12,6 +12,8 @@ Page({
     isAdmin: false,
     isCreator: false,   // 是否为家庭创建人（仅创建人可注销家庭）
     pendingCount: 0,
+    pendingCardCount: 0,  // 待确认的卡片兑换数量
+    pendingTaskCount: 0,  // 待确认的任务完成数量
     loading: true,
     dissolving: false   // 注销操作进行中，防止重复点击
   },
@@ -152,6 +154,20 @@ Page({
         } catch (e) { /* ignore */ }
       }
 
+      // 查询待确认卡片兑换数量（所有成员都可见，家长需要处理）
+      let pendingCardCount = 0
+      try {
+        const pendingCardsRes = await db.query('user_cards', { familyId, status: 'pending' })
+        pendingCardCount = (pendingCardsRes.data || []).length
+      } catch (e) { /* ignore */ }
+
+      // 查询待确认任务完成数量
+      let pendingTaskCount = 0
+      try {
+        const pendingTasksRes = await db.query('tasks', { familyId, status: 'submitted' })
+        pendingTaskCount = (pendingTasksRes.data || []).length
+      } catch (e) { /* ignore */ }
+
       // 判断当前成员是否为家庭创建人
       // 双重校验：memberId 匹配 OR userId(openid) 匹配（兜底，防止 Storage 中 memberId 与数据库不一致）
       const userId = wx.getStorageSync('userId')
@@ -180,6 +196,8 @@ Page({
         isAdmin,
         isCreator,
         pendingCount,
+        pendingCardCount,
+        pendingTaskCount,
         loading: false
       })
     } catch (error) {
@@ -232,6 +250,16 @@ Page({
     wx.navigateTo({
       url: '/pages/family/review-requests'
     })
+  },
+
+  // 跳转到卡片兑换审核页面
+  goToCardConfirm() {
+    wx.navigateTo({ url: '/pages/kid/card-confirm' })
+  },
+
+  // 跳转到任务完成确认页面
+  goToTaskConfirm() {
+    wx.navigateTo({ url: '/pages/kid/task-confirm' })
   },
 
   // 复制邀请码

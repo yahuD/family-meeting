@@ -1,0 +1,167 @@
+/* pages/kid/task-confirm.wxss */
+
+.container {
+  min-height: 100vh;
+  background: #F7F8FA;
+  padding: 24rpx 28rpx 80rpx;
+}
+
+/* ── 顶部 ── */
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  background: #FFFFFF;
+  border-radius: 20rpx;
+  padding: 28rpx 24rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.06);
+}
+
+.header-text { flex: 1; }
+
+.header-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1F2937;
+}
+
+.header-subtitle {
+  font-size: 22rpx;
+  color: #9CA3AF;
+  margin-top: 4rpx;
+}
+
+.refresh-icon {
+  width: 48rpx;
+  height: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── icon-box（复用全局，但这里局部定义防止缺失） ── */
+.icon-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12rpx;
+  flex-shrink: 0;
+}
+.icon-box-md { width: 72rpx; height: 72rpx; }
+.icon-box-orange { background-color: #FFF5EE; }
+
+/* ── loading ── */
+.loading-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 80rpx 0;
+  gap: 20rpx;
+}
+.loading-text { font-size: 26rpx; color: #9CA3AF; }
+
+/* ── 空状态 ── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 100rpx 40rpx;
+}
+.empty-icon { margin-bottom: 28rpx; opacity: 0.5; }
+.empty-title { font-size: 30rpx; font-weight: 600; color: #9CA3AF; margin-bottom: 12rpx; }
+.empty-hint { font-size: 24rpx; color: #D1D5DB; text-align: center; }
+
+/* ── 任务列表 ── */
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.task-row {
+  background: #FFFFFF;
+  border-radius: 20rpx;
+  padding: 28rpx 28rpx 24rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.05);
+}
+
+.task-row-top {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  margin-bottom: 12rpx;
+  flex-wrap: wrap;
+}
+
+.kid-name-tag {
+  background: #FFF5EE;
+  color: #FF8C42;
+  font-size: 22rpx;
+  font-weight: 600;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  border: 2rpx solid #FFD5B0;
+  white-space: nowrap;
+}
+
+.task-row-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1F2937;
+  flex: 1;
+}
+
+.task-row-desc {
+  font-size: 24rpx;
+  color: #6B7280;
+  line-height: 1.6;
+  margin-bottom: 16rpx;
+}
+
+.task-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  margin-bottom: 20rpx;
+}
+
+.task-reward {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #D97706;
+}
+
+.task-submit-time {
+  font-size: 22rpx;
+  color: #9CA3AF;
+}
+
+.task-row-actions {
+  display: flex;
+  gap: 16rpx;
+}
+
+.action-btn {
+  flex: 1;
+  text-align: center;
+  font-size: 26rpx;
+  font-weight: 600;
+  padding: 20rpx 0;
+  border-radius: 14rpx;
+}
+
+.action-btn-reject {
+  background: #F3F4F6;
+  color: #6B7280;
+}
+
+.action-btn-confirm {
+  background: #FF8C42;
+  color: #FFFFFF;
+}
+
+.action-btn-confirm:active { opacity: 0.85; }
