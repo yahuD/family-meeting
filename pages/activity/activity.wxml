@@ -33,10 +33,6 @@
               <t-icon name="time" size="24rpx" color="#C0C5CE" />
               <text>{{item.duration}}</text>
             </view>
-            <view class="meta-item">
-              <t-icon name="user" size="24rpx" color="#C0C5CE" />
-              <text>{{item.ageRange}}</text>
-            </view>
           </view>
           <!-- 参与家庭数 -->
           <view class="activity-participants">

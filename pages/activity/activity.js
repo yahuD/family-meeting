@@ -6,7 +6,7 @@ Page({
   data: {
     activities: [],
     filteredActivities: [],
-    categories: ['全部', '家务', '阅读', '厨艺', '运动', '手工', '会议', '户外', '情感'],
+    categories: ['全部', '亲子', '户外', '室内', '学习', '运动', '创意', '其他'],
     currentCategory: 0,
     loading: true,
     favorites: [],       // 已收藏的 activityId 数组（从云端加载）

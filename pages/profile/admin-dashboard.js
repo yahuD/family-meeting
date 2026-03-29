@@ -4,8 +4,8 @@
 const DEFAULT_ACTIVITY = {
   title: '',
   category: '亲子',
-  difficulty: '简单',
   estimatedTime: '',
+  points: 10,
   description: ''
 }
 
@@ -276,8 +276,8 @@ Page({
       const payload = {
         title: act.title.trim(),
         category: act.category || '其他',
-        difficulty: act.difficulty || '简单',
         estimatedTime: act.estimatedTime || '',
+        points: parseInt(act.points) || 10,
         description: act.description || ''
       }
 

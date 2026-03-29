@@ -696,16 +696,52 @@ function getDefaultActivities() {
 }
 
 /**
- * 获取活动列表
+ * 获取活动列表（合并默认活动和数据库中的活动）
  */
 async function getActivities(category) {
-  const activities = getDefaultActivities()
+  // 1. 获取默认活动
+  const defaultActivities = getDefaultActivities()
   
-  if (category && category !== '全部') {
-    return { data: activities.filter(a => a.category === category) }
+  // 2. 从数据库获取管理员添加的活动（兼容没有status字段的旧数据）
+  let dbActivities = []
+  try {
+    const db = getCloud().database()
+    const result = await db
+      .collection(COLLECTIONS.ACTIVITIES)
+      .where(
+        db.command.or([
+          { status: 'active' },
+          { status: db.command.exists(false) } // 兼容旧数据
+        ])
+      )
+      .orderBy('createdAt', 'desc')
+      .get()
+    
+    dbActivities = (result.data || []).map(a => ({
+      id: a._id,
+      category: a.category,
+      title: a.title,
+      description: a.description,
+      points: a.points || 10,
+      duration: a.estimatedTime || a.duration || '30分钟',
+      ageRange: a.ageRange || '3-18岁',
+      familyCount: a.participantCount || a.favoriteCount || 0,
+      familyCountStr: formatFamilyCount(a.participantCount || a.favoriteCount || 0),
+      isCustom: true // 标记为自定义活动
+    }))
+    console.log('[getActivities] 从数据库加载活动:', dbActivities.length)
+  } catch (err) {
+    console.error('[getActivities] 加载数据库活动失败:', err)
   }
   
-  return { data: activities }
+  // 3. 合并活动列表（数据库活动在前）
+  const allActivities = [...dbActivities, ...defaultActivities]
+  
+  if (category && category !== '全部') {
+    return { data: allActivities.filter(a => a.category === category) }
+  }
+  
+  return { data: allActivities }
 }
 
 // ==================== 活动收藏（云端）====================

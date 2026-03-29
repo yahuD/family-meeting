@@ -31,6 +31,40 @@ Page({
     this.checkLoginAndLoad()
   },
 
+  // 分享给好友
+  onShareAppMessage() {
+    const { familyInfo, userInfo } = this.data
+    if (familyInfo) {
+      return {
+        title: `${userInfo?.nickName || '我'} 邀请你加入「${familyInfo.name}」家庭`,
+        path: `/pages/family/create-family?tab=join&inviteCode=${familyInfo.inviteCode}`,
+        imageUrl: '/images/logo.png'
+      }
+    }
+    return {
+      title: '家晤成长记录 - 让家庭沟通更有温度',
+      path: '/pages/index/index',
+      imageUrl: '/images/logo.png'
+    }
+  },
+
+  // 分享到朋友圈
+  onShareTimeline() {
+    const { familyInfo, userInfo } = this.data
+    if (familyInfo) {
+      return {
+        title: `${userInfo?.nickName || '我'} 邀请你加入「${familyInfo.name}」家庭`,
+        query: `tab=join&inviteCode=${familyInfo.inviteCode}`,
+        imageUrl: '/images/logo.png'
+      }
+    }
+    return {
+      title: '家晤成长记录 - 让家庭沟通更有温度',
+      query: '',
+      imageUrl: '/images/logo.png'
+    }
+  },
+
   // 检查登录状态，如果未登录则提示登录
   async checkLoginAndLoad() {
     const appInstance = getApp()
@@ -189,9 +223,15 @@ Page({
         isCreator
       })
 
+      // 使用实际的成员数量，而不是 familyInfo 中可能过期的 memberCount
+      const familyInfo = {
+        ...familyRes.data,
+        memberCount: (membersRes.data || []).length
+      }
+
       this.setData({
         userInfo: userInfo,
-        familyInfo: familyRes.data,
+        familyInfo,
         memberInfo: memberRes.data,
         members: membersRes.data || [],
         pointsHistory: pointsRes.data || [],
@@ -281,6 +321,27 @@ Page({
   goToMemberManage() {
     wx.navigateTo({
       url: '/pages/family/member-manage'
+    })
+  },
+
+  // 邀请好友
+  inviteFriend() {
+    const { familyInfo } = this.data
+    if (!familyInfo) {
+      wx.showToast({ title: '请先加入家庭', icon: 'none' })
+      return
+    }
+
+    // 显示分享菜单
+    wx.showShareMenu({
+      withShareTicket: true,
+      menus: ['shareAppMessage', 'shareTimeline']
+    })
+
+    wx.showToast({
+      title: '请点击右上角分享',
+      icon: 'none',
+      duration: 2000
     })
   },
 

@@ -51,3 +51,38 @@
 8. **代码重复**：`performLogin()` 方法在 index/profile/activity 三个页面重复
 9. **安全隐患**：`create-family.js` 获取 openid 失败时降级用 `user_${Date.now()}` 作为 userId，数据不可信
 10. **遗漏清理**：`activity.js` 第78行 `wx.removeStorageSync('activityFavorites')` 清理了一个已废弃的 key，但项目中未使用该 key
+
+## Bug 修复记录（2026-03-29）
+
+### 1. 审核申请状态不更新（已修复）
+- **问题**：通过后 `join_requests` 的 `status` 没有改变
+- **原因**：数据库权限问题，前端无法更新其他用户创建的记录
+- **方案**：创建 `reviewRequest` 云函数处理审核逻辑
+- **文件**：`cloudfunctions/reviewRequest/index.js`
+
+### 2. 首页标题和成员数（已修复）
+- **标题**：从「家庭会议」改为「家晤成长记录」
+- **成员数**：使用实际的 `members.length` 而非可能过期的 `familyInfo.memberCount`
+- **文件**：`pages/index/index.json`, `pages/index/index.js`
+
+### 3. 「我的」页面新增「邀请好友」（已修复）
+- **功能**：在功能菜单添加「邀请好友」选项
+- **实现**：点击提示用户右上角分享，分享带邀请码
+- **文件**：`pages/profile/profile.wxml`, `pages/profile/profile.js`
+
+### 4. 「我的」页面成员数（已修复）
+- **问题**：和首页一样，使用可能过期的 `memberCount`
+- **修复**：使用实际的 `members.length`
+- **文件**：`pages/profile/profile.js`
+
+### 5. 管理员新增活动不显示（已修复）
+- **问题**：`getActivities()` 只返回硬编码的默认活动
+- **修复**：从数据库 `activities` 集合读取管理员添加的活动并合并
+- **兼容**：处理没有 `status` 字段的旧数据
+- **文件**：`utils/db.js`
+
+### 6. 活动页面优化（2026-03-29 修复）
+- **去掉年龄段展示**：`activity.wxml` 移除 `ageRange` 显示
+- **统一分类**：活动页和管理端分类保持一致 `['全部', '亲子', '户外', '室内', '学习', '运动', '创意', '其他']`
+- **新增积分输入**：管理端活动弹窗添加积分字段，默认 10 分
+- **文件**：`pages/activity/activity.wxml`, `pages/activity/activity.js`, `pages/profile/admin-dashboard.js`, `pages/profile/admin-dashboard.wxml`

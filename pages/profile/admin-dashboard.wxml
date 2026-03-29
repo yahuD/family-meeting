@@ -254,9 +254,6 @@
             <view class="activity-row-title">{{item.title}}</view>
             <view class="activity-row-meta">
               <view class="tag tag-sm tag-gray">{{item.category || '未分类'}}</view>
-              <view class="tag tag-sm {{item.difficulty === '简单' ? 'tag-green' : item.difficulty === '中等' ? 'tag-yellow' : 'tag-red'}}">
-                {{item.difficulty || '-'}}
-              </view>
               <text class="activity-row-time">{{item.estimatedTime || '-'}}</text>
             </view>
             <view class="activity-row-desc" wx:if="{{item.description}}">{{item.description}}</view>
@@ -438,20 +435,12 @@
         </view>
       </view>
       <view class="form-item">
-        <view class="form-label">难度</view>
-        <view class="tag-picker-row">
-          <view
-            wx:for="{{activityDifficulties}}"
-            wx:key="*this"
-            class="tag-picker-item {{editingActivity.difficulty === item ? 'tag-picker-active' : ''}}"
-            bindtap="selectActivityDifficulty"
-            data-val="{{item}}"
-          >{{item}}</view>
-        </view>
-      </view>
-      <view class="form-item">
         <view class="form-label">预计时长</view>
         <input class="form-input" placeholder="如：30分钟、1小时" value="{{editingActivity.estimatedTime}}" bindinput="onActivityInput" data-field="estimatedTime" maxlength="10" />
+      </view>
+      <view class="form-item">
+        <view class="form-label">积分奖励</view>
+        <input class="form-input" type="number" placeholder="如：10" value="{{editingActivity.points}}" bindinput="onActivityInput" data-field="points" maxlength="5" />
       </view>
       <view class="form-item">
         <view class="form-label">活动描述</view>

@@ -120,6 +120,12 @@
             </view>
           </t-cell>
 
+          <t-cell title="邀请好友" arrow bindtap="inviteFriend">
+            <view slot="left-icon" class="icon-box icon-box-sm icon-box-orange">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="3"/><line x1="12" y1="22" x2="12" y2="8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/></svg>
+            </view>
+          </t-cell>
+
           <t-cell title="积分排行" arrow bindtap="goToRanking">
             <view slot="left-icon" class="icon-box icon-box-sm icon-box-yellow">
               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
