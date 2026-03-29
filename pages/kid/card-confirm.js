@@ -44,13 +44,15 @@ Page({
         membersMap[m._id] = m.memberName || m.name || '未知成员'
       })
 
-      // 给卡片附加样式配置和成员名称
-      const pendingCards = (cardsRes.data || []).map(c => ({
-        ...c,
-        rarityConfig: RARITY_CONFIG[c.rarity] || RARITY_CONFIG.common,
-        memberName: membersMap[c.memberId] || '未知成员',
-        usedAtStr: c.usedAt ? _formatDate(c.usedAt) : '未知时间'
-      }))
+      // 给卡片附加样式配置和成员名称，过滤掉成就类型卡片
+      const pendingCards = (cardsRes.data || [])
+        .filter(c => c.category !== 'achievement')
+        .map(c => ({
+          ...c,
+          rarityConfig: RARITY_CONFIG[c.rarity] || RARITY_CONFIG.common,
+          memberName: membersMap[c.memberId] || '未知成员',
+          usedAtStr: c.usedAt ? _formatDate(c.usedAt) : '未知时间'
+        }))
 
       this.setData({ pendingCards, members: membersMap, loading: false })
     } catch (e) {

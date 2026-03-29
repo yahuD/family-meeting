@@ -1,6 +1,38 @@
 /* app.wxss - 全局样式 */
 
 /* ==============================
+   TDesign 主题色覆盖（橙色 #FF8C42）
+   在构建 npm 后 import TDesign 主题文件
+   ============================== */
+/* @import 'miniprogram_npm/tdesign-miniprogram/common/style/theme/_index.wxss'; */
+
+page {
+  /* TDesign CSS 变量覆盖 - 橙色主题 */
+  --td-brand-color: #FF8C42;
+  --td-brand-color-1: rgba(255, 140, 66, 0.06);
+  --td-brand-color-2: rgba(255, 140, 66, 0.1);
+  --td-brand-color-3: rgba(255, 140, 66, 0.15);
+  --td-brand-color-4: rgba(255, 140, 66, 0.22);
+  --td-brand-color-5: rgba(255, 140, 66, 0.36);
+  --td-brand-color-6: #FF8C42;
+  --td-brand-color-7: #F07A2E;
+  --td-brand-color-8: #E8661A;
+  --td-brand-color-9: #D4530D;
+  --td-brand-color-10: #C04206;
+  --td-button-primary-bg-color: #FF8C42;
+  --td-button-primary-active-bg-color: #E8661A;
+  --td-button-border-radius: 48rpx;
+  --td-tab-bar-active-color: #FF8C42;
+  --td-tabs-item-active-color: #FF8C42;
+  --td-tabs-active-bar-color: #FF8C42;
+  --td-tag-primary-bg-color: rgba(255, 140, 66, 0.1);
+  --td-tag-primary-text-color: #FF8C42;
+  --td-switch-brand-color: #FF8C42;
+  --td-loading-brand-color: #FF8C42;
+  --td-badge-bg-color: #EF4444;
+}
+
+/* ==============================
    设计令牌系统
    主题：暖白 + 橙色点缀（克制用色）
    ============================== */

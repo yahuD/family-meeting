@@ -25,6 +25,11 @@ Page({
     this.setData({ title: e.detail.value })
   },
 
+  // TDesign t-input bind:change 事件
+  onTitleChange(e) {
+    this.setData({ title: e.detail.value })
+  },
+
   onDescriptionInput(e) {
     this.setData({ description: e.detail.value })
   },
@@ -75,6 +80,13 @@ Page({
   /** 关闭 AI 弹窗 */
   closeAiPanel() {
     this.setData({ showAiPanel: false })
+  },
+
+  /** TDesign Popup visible-change 事件适配 */
+  onAiPanelVisibleChange(e) {
+    if (!e.detail.visible) {
+      this.setData({ showAiPanel: false })
+    }
   },
 
   /** 输入会议主题 */

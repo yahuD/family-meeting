@@ -2,8 +2,15 @@
 <view class="container">
   <view class="form">
     <view class="form-item">
-      <view class="form-label required">会议标题</view>
-      <input class="input" placeholder="请输入会议标题" value="{{title}}" bindinput="onTitleInput" maxlength="30" />
+      <t-input
+        label="会议标题"
+        placeholder="请输入会议标题"
+        value="{{title}}"
+        bind:change="onTitleChange"
+        maxlength="30"
+        required
+        t-class="td-input"
+      />
     </view>
 
     <view class="form-item">
@@ -15,7 +22,9 @@
       <view class="form-label">预定时间</view>
       <picker mode="dateTime" value="{{scheduledTime}}" bindchange="onScheduledTimeChange">
         <view class="picker-value {{scheduledTime ? '' : 'placeholder'}}">
-          {{scheduledTime || '选择会议时间（选填）'}}
+          <t-icon name="calendar" size="32rpx" color="var(--text-light)" />
+          <text>{{scheduledTime || '选择会议时间（选填）'}}</text>
+          <t-icon name="chevron-right" size="32rpx" color="var(--text-light)" style="margin-left: auto;" />
         </view>
       </picker>
     </view>
@@ -24,109 +33,128 @@
       <view class="section-label-row">
         <view class="form-label required">议程安排</view>
         <!-- AI 生成入口 -->
-        <view class="ai-btn {{aiLoading ? 'ai-btn-loading' : ''}}" bindtap="openAiPanel">
-          <text class="ai-icon">✨</text>
-          <text>{{aiLoading ? 'AI 生成中...' : 'AI 帮我想'}}</text>
-        </view>
+        <t-button
+          size="small"
+          theme="primary"
+          variant="light"
+          bindtap="openAiPanel"
+          loading="{{aiLoading}}"
+        >
+          <t-icon slot="prefix-icon" name="star" size="26rpx" wx:if="{{!aiLoading}}" />
+          {{aiLoading ? 'AI 生成中...' : 'AI 帮我想'}}
+        </t-button>
       </view>
 
       <view class="agenda-input">
         <input class="input" placeholder="添加议程项，如：本周计划" value="{{newAgendaItem}}" bindinput="onNewAgendaInput" maxlength="50" confirm-type="done" bindconfirm="addAgendaItem" />
-        <button class="btn-add" bindtap="addAgendaItem">添加</button>
+        <t-button size="small" theme="primary" bindtap="addAgendaItem">添加</t-button>
       </view>
 
       <view class="agenda-list" wx:if="{{agendaItems.length > 0}}">
         <view class="agenda-item" wx:for="{{agendaItems}}" wx:key="index">
           <text class="agenda-num">{{index + 1}}.</text>
           <text class="agenda-text">{{item}}</text>
-          <text class="agenda-delete" bindtap="removeAgendaItem" data-index="{{index}}">×</text>
+          <view class="agenda-delete" bindtap="removeAgendaItem" data-index="{{index}}">
+            <t-icon name="close-circle" size="36rpx" color="var(--text-light)" />
+          </view>
         </view>
       </view>
 
       <view class="agenda-hint" wx:if="{{agendaItems.length === 0}}">
-        <text>至少添加一项议程，可以手动添加，也可以点「✨ AI 帮我想」自动生成</text>
+        <t-icon name="info-circle" size="28rpx" color="var(--text-light)" />
+        <text>至少添加一项议程，可手动添加或点「AI 帮我想」自动生成</text>
       </view>
     </view>
 
     <view class="btn-wrap">
-      <button
-        class="btn-create {{loading ? 'disabled' : ''}}"
+      <t-button
+        theme="primary"
+        size="large"
+        block
         bindtap="createMeeting"
+        loading="{{loading}}"
         disabled="{{loading}}"
       >
         {{loading ? '创建中...' : '创建会议'}}
-      </button>
+      </t-button>
     </view>
   </view>
 </view>
 
-<!-- AI 生成议程弹窗（底部半屏） -->
-<view class="modal-mask" wx:if="{{showAiPanel}}" bindtap="closeAiPanel"></view>
-<view class="modal-sheet {{showAiPanel ? 'show' : ''}}">
-  <view class="modal-handle"></view>
-  <view class="modal-title">✨ AI 帮我想议程</view>
-
-  <view class="modal-body">
-    <!-- 输入描述 -->
-    <view wx:if="{{!aiSuggestions.length}}">
-      <view class="field-label">这次会议想聊什么？</view>
-      <textarea
-        class="ai-textarea"
-        placeholder="简单描述一下，如：讨论孩子的暑假安排，包括是否报兴趣班"
-        value="{{aiTopic}}"
-        bindinput="onAiTopicInput"
-        maxlength="100"
-        auto-height
-        focus="{{showAiPanel && !aiSuggestions.length}}"
-      />
-      <view class="ai-examples">
-        <text class="examples-label">快速选择：</text>
-        <view class="example-tags">
-          <view class="example-tag" bindtap="fillExample" data-text="讨论孩子暑假安排和兴趣班报名">暑假计划</view>
-          <view class="example-tag" bindtap="fillExample" data-text="回顾上周学习情况，制定本周学习目标">学习计划</view>
-          <view class="example-tag" bindtap="fillExample" data-text="计划家庭旅游，讨论目的地和行程">家庭旅游</view>
-          <view class="example-tag" bindtap="fillExample" data-text="制定家庭规则和奖惩约定">家规制定</view>
-        </view>
-      </view>
-      <button
-        class="btn-ai-generate {{(aiLoading || aiTopicEmpty) ? 'disabled' : ''}}"
-        bindtap="generateAgendas"
-        disabled="{{aiLoading || aiTopicEmpty}}"
-      >
-        {{aiLoading ? '⏳ 生成中...' : '✨ 生成议程'}}
-      </button>
+<!-- AI 生成议程 - TDesign Popup 底部半屏 -->
+<t-popup visible="{{showAiPanel}}" placement="bottom" bind:visible-change="onAiPanelVisibleChange">
+  <view class="ai-popup-content">
+    <view class="ai-popup-handle"></view>
+    <view class="ai-popup-title">
+      <t-icon name="star" size="32rpx" color="var(--primary-color)" />
+      AI 帮我想议程
     </view>
 
-    <!-- AI 生成结果 -->
-    <view wx:else>
-      <view class="suggestions-header">
-        <text class="suggestions-label">AI 生成了以下议程，勾选你想要的：</text>
-        <text class="re-generate" bindtap="reGenerate">重新生成</text>
-      </view>
-      <view class="suggestions-list">
-        <view
-          class="suggestion-item {{item.selected ? 'selected' : ''}}"
-          wx:for="{{aiSuggestions}}"
-          wx:key="index"
-          bindtap="toggleSuggestion"
-          data-index="{{index}}"
-        >
-          <view class="suggestion-check">
-            <text>{{item.selected ? '✅' : '⬜'}}</text>
+    <view class="ai-popup-body">
+      <!-- 输入描述 -->
+      <view wx:if="{{!aiSuggestions.length}}">
+        <view class="field-label">这次会议想聊什么？</view>
+        <textarea
+          class="ai-textarea"
+          placeholder="简单描述一下，如：讨论孩子的暑假安排，包括是否报兴趣班"
+          value="{{aiTopic}}"
+          bindinput="onAiTopicInput"
+          maxlength="100"
+          auto-height
+          focus="{{showAiPanel && !aiSuggestions.length}}"
+        />
+        <view class="ai-examples">
+          <text class="examples-label">快速选择：</text>
+          <view class="example-tags">
+            <view class="example-tag" bindtap="fillExample" data-text="讨论孩子暑假安排和兴趣班报名">暑假计划</view>
+            <view class="example-tag" bindtap="fillExample" data-text="回顾上周学习情况，制定本周学习目标">学习计划</view>
+            <view class="example-tag" bindtap="fillExample" data-text="计划家庭旅游，讨论目的地和行程">家庭旅游</view>
+            <view class="example-tag" bindtap="fillExample" data-text="制定家庭规则和奖惩约定">家规制定</view>
           </view>
-          <text class="suggestion-text">{{item.text}}</text>
         </view>
-      </view>
-      <view class="suggestions-actions">
-        <button class="btn-ai-cancel" bindtap="closeAiPanel">取消</button>
-        <button
-          class="btn-ai-confirm {{selectedCount === 0 ? 'disabled' : ''}}"
-          bindtap="confirmSuggestions"
-          disabled="{{selectedCount === 0}}"
+        <t-button
+          theme="primary"
+          size="large"
+          block
+          bindtap="generateAgendas"
+          loading="{{aiLoading}}"
+          disabled="{{aiLoading || aiTopicEmpty}}"
         >
-          添加已选 {{selectedCount > 0 ? '(' + selectedCount + ')' : ''}}
-        </button>
+          {{aiLoading ? '生成中...' : '生成议程'}}
+        </t-button>
+      </view>
+
+      <!-- AI 生成结果 -->
+      <view wx:else>
+        <view class="suggestions-header">
+          <text class="suggestions-label">AI 生成了以下议程，勾选你想要的：</text>
+          <text class="re-generate" bindtap="reGenerate">重新生成</text>
+        </view>
+        <view class="suggestions-list">
+          <view
+            class="suggestion-item {{item.selected ? 'selected' : ''}}"
+            wx:for="{{aiSuggestions}}"
+            wx:key="index"
+            bindtap="toggleSuggestion"
+            data-index="{{index}}"
+          >
+            <view class="suggestion-check">
+              <t-icon name="{{item.selected ? 'check-circle-filled' : 'circle'}}" size="36rpx" color="{{item.selected ? 'var(--primary-color)' : 'var(--text-light)'}}" />
+            </view>
+            <text class="suggestion-text">{{item.text}}</text>
+          </view>
+        </view>
+        <view class="suggestions-actions">
+          <t-button variant="outline" bindtap="closeAiPanel">取消</t-button>
+          <t-button
+            theme="primary"
+            bindtap="confirmSuggestions"
+            disabled="{{selectedCount === 0}}"
+          >
+            添加已选 {{selectedCount > 0 ? '(' + selectedCount + ')' : ''}}
+          </t-button>
+        </view>
       </view>
     </view>
   </view>
-</view>
+</t-popup>

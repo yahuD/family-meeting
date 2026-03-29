@@ -4,8 +4,8 @@
   <!-- 加载中 -->
   <block wx:if="{{loading}}">
     <view class="loading-full">
-      <view class="loading-spinner"></view>
-      <text>加载中...</text>
+      <t-loading theme="circular" size="80rpx" />
+      <text class="loading-text">加载中...</text>
     </view>
   </block>
 
@@ -26,7 +26,6 @@
       <block wx:if="{{applyStatus === 'pending'}}">
         <view class="apply-status-card apply-pending">
           <view class="icon-box icon-box-md icon-box-yellow apply-status-icon-box">
-            <!-- 时钟 SVG -->
             <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           </view>
           <view class="apply-status-body">
@@ -41,7 +40,6 @@
       <block wx:elif="{{applyStatus === 'rejected'}}">
         <view class="apply-status-card apply-rejected">
           <view class="icon-box icon-box-md icon-box-red apply-status-icon-box">
-            <!-- X SVG -->
             <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </view>
           <view class="apply-status-body">
@@ -53,7 +51,7 @@
 
       <!-- 加入/创建按钮 -->
       <view class="join-create-row">
-        <button class="btn btn-primary btn-block join-btn" bindtap="goToCreateFamily">加入或创建家庭</button>
+        <t-button theme="primary" size="large" block bindtap="goToCreateFamily">加入或创建家庭</t-button>
       </view>
 
       <!-- AI 介绍卡片 -->
@@ -63,7 +61,7 @@
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           </view>
           <text class="ai-intro-title">AI 智能助手</text>
-          <view class="ai-free-badge">免费</view>
+          <t-tag theme="primary" size="small" variant="light">免费</t-tag>
         </view>
         <view class="ai-intro-desc">AI 帮你自动生成家庭会议议程</view>
       </view>
@@ -96,12 +94,12 @@
     <!-- ══════════════ 有家庭状态 ══════════════ -->
     <block wx:if="{{hasFamily}}">
 
-    <!-- 家庭信息卡片（白底，橙色点缀） -->
+    <!-- 家庭信息卡片 -->
     <view class="family-card">
       <view class="family-card-left">
-        <view class="family-avatar">
-          <image wx:if="{{!familyInfo.avatar}}" src="/images/logo.png" mode="aspectFit" class="family-avatar-img"></image>
-          <image wx:else src="{{familyInfo.avatar}}" mode="aspectFill" class="family-avatar-img" />
+        <t-avatar size="large" shape="circle" image="{{familyInfo.avatar}}" wx:if="{{familyInfo.avatar}}" />
+        <view class="family-avatar" wx:else>
+          <image src="/images/logo.png" mode="aspectFit" class="family-avatar-img"></image>
         </view>
         <view class="family-info">
           <view class="family-name">{{familyInfo.name}}</view>
@@ -125,7 +123,7 @@
           <view class="ai-entry-hint">让家庭会议更高效</view>
         </view>
       </view>
-      <view class="ai-entry-arrow">›</view>
+      <t-icon name="chevron-right" size="40rpx" color="var(--text-light)" />
     </view>
 
     <!-- 下次会议 -->
@@ -140,15 +138,17 @@
       <block wx:if="{{nextMeeting}}">
         <view class="meeting-next-card" bindtap="goToMeetingDetail" data-id="{{nextMeeting._id}}">
           <view class="meeting-next-status-row">
-            <view class="tag tag-primary">即将开始</view>
+            <t-tag theme="warning" size="small" variant="light">即将开始</t-tag>
           </view>
           <view class="meeting-next-title">{{nextMeeting.title}}</view>
           <view class="meeting-next-desc" wx:if="{{nextMeeting.description}}">{{nextMeeting.description}}</view>
           <view class="meeting-next-time">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C0C5CE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <t-icon name="calendar" size="28rpx" color="var(--text-light)" />
             <text>{{nextMeeting.scheduledTimeStr || '时间待定'}}</text>
           </view>
-          <view class="meeting-next-arrow">›</view>
+          <view class="meeting-next-arrow">
+            <t-icon name="chevron-right" size="40rpx" color="var(--text-light)" />
+          </view>
         </view>
       </block>
       
@@ -229,7 +229,7 @@
             </view>
             <view class="member-points-total">共 {{(item.activityPoints || 0) + (item.taskPoints || 0)}} 分</view>
           </view>
-          <view class="member-arrow">›</view>
+          <t-icon name="chevron-right" size="32rpx" color="#D1D5DB" />
         </view>
       </view>
     </view>

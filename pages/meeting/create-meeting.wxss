@@ -109,6 +109,9 @@
   background-color: #f0f7ff;
   border-radius: var(--radius-sm);
   border-left: 4rpx solid var(--primary-color);
+  display: flex;
+  align-items: flex-start;
+  gap: 10rpx;
 }
 
 .agenda-hint text {
@@ -121,35 +124,12 @@
   opacity: 0.6;
 }
 
-/* 创建会议按钮 — 水平居中 */
+/* 创建会议按钮 */
 .btn-wrap {
   display: flex;
   justify-content: center;
   margin-top: var(--spacing-lg);
 }
-
-.btn-create {
-  width: 480rpx;
-  height: 88rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  line-height: 1;
-  border-radius: var(--radius-md);
-  font-size: 32rpx;
-  font-weight: 600;
-  border: none;
-  background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
-  color: #fff;
-  letter-spacing: 2rpx;
-}
-
-.btn-create.disabled {
-  opacity: 0.6;
-}
-
-/* ===== AI 议程生成 ===== */
 
 /* 议程标签行：标题 + AI 按钮并排 */
 .section-label-row {
@@ -163,53 +143,34 @@
   margin-bottom: 0;
 }
 
-/* AI 入口按钮 */
-.ai-btn {
+/* 时间选择器 */
+.picker-value {
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 2rpx solid var(--bg-gray);
+  border-radius: var(--radius-md);
+  font-size: 28rpx;
+  color: var(--text-primary);
+  min-height: 80rpx;
   display: flex;
   align-items: center;
-  gap: 6rpx;
-  padding: 8rpx 20rpx;
-  background: linear-gradient(135deg, #a78bfa, #7c3aed);
-  color: #fff;
-  border-radius: var(--radius-full);
-  font-size: 24rpx;
-  font-weight: 500;
+  gap: 12rpx;
 }
 
-.ai-btn-loading {
-  opacity: 0.7;
+.picker-value.placeholder {
+  color: var(--text-light);
 }
 
-.ai-icon {
-  font-size: 26rpx;
-}
 
-/* ===== AI 弹窗（底部半屏，复用 meeting-detail 风格） ===== */
-.modal-mask {
-  position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background-color: rgba(0, 0, 0, 0.45);
-  z-index: 100;
-}
-
-.modal-sheet {
-  position: fixed;
-  left: 0; right: 0; bottom: 0;
+/* ===== AI 弹窗（TDesign Popup 内容） ===== */
+.ai-popup-content {
   background-color: var(--bg-white);
   border-radius: 32rpx 32rpx 0 0;
-  padding: 24rpx var(--spacing-lg) env(safe-area-inset-bottom, 24rpx);
-  z-index: 101;
-  transform: translateY(100%);
-  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  padding: 24rpx var(--spacing-lg) env(safe-area-inset-bottom, 32rpx);
   max-height: 80vh;
   overflow-y: auto;
 }
 
-.modal-sheet.show {
-  transform: translateY(0);
-}
-
-.modal-handle {
+.ai-popup-handle {
   width: 80rpx;
   height: 8rpx;
   background-color: var(--bg-gray);
@@ -217,15 +178,19 @@
   margin: 0 auto 24rpx;
 }
 
-.modal-title {
+.ai-popup-title {
   font-size: 32rpx;
   font-weight: 600;
   color: var(--text-primary);
   text-align: center;
   margin-bottom: var(--spacing-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
 }
 
-.modal-body {}
+.ai-popup-body {}
 
 .field-label {
   font-size: 26rpx;
@@ -265,32 +230,10 @@
 
 .example-tag {
   padding: 8rpx 20rpx;
-  background-color: rgba(167, 139, 250, 0.12);
-  color: #7c3aed;
+  background-color: var(--primary-bg);
+  color: var(--primary-color);
   border-radius: var(--radius-full);
   font-size: 24rpx;
-}
-
-/* 生成按钮 */
-.btn-ai-generate {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 88rpx;
-  padding: 0;
-  line-height: 1;
-  margin-top: var(--spacing-lg);
-  border-radius: var(--radius-md);
-  font-size: 30rpx;
-  font-weight: 600;
-  border: none;
-  background: linear-gradient(135deg, #a78bfa, #7c3aed);
-  color: #fff;
-}
-
-.btn-ai-generate.disabled {
-  opacity: 0.5;
 }
 
 /* AI 结果列表 */
@@ -308,7 +251,7 @@
 
 .re-generate {
   font-size: 24rpx;
-  color: #7c3aed;
+  color: var(--primary-color);
 }
 
 .suggestions-list {
@@ -330,12 +273,11 @@
 }
 
 .suggestion-item.selected {
-  background-color: rgba(167, 139, 250, 0.1);
-  border-color: #a78bfa;
+  background-color: var(--primary-bg);
+  border-color: var(--primary-color);
 }
 
 .suggestion-check {
-  font-size: 36rpx;
   flex-shrink: 0;
 }
 
@@ -351,53 +293,3 @@
   gap: var(--spacing-md);
 }
 
-.btn-ai-cancel {
-  flex: 1;
-  height: 88rpx;
-  padding: 0;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-md);
-  font-size: 28rpx;
-  border: 2rpx solid var(--bg-gray);
-  background-color: var(--bg-white);
-  color: var(--text-secondary);
-}
-
-.btn-ai-confirm {
-  flex: 2;
-  height: 88rpx;
-  padding: 0;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-md);
-  font-size: 28rpx;
-  font-weight: 600;
-  border: none;
-  background: linear-gradient(135deg, #a78bfa, #7c3aed);
-  color: #fff;
-}
-
-.btn-ai-confirm.disabled {
-  opacity: 0.5;
-}
-
-/* 时间选择器 */
-.picker-value {
-  padding: var(--spacing-sm) var(--spacing-md);
-  border: 2rpx solid var(--bg-gray);
-  border-radius: var(--radius-md);
-  font-size: 28rpx;
-  color: var(--text-primary);
-  min-height: 80rpx;
-  display: flex;
-  align-items: center;
-}
-
-.picker-value.placeholder {
-  color: var(--text-light);
-}

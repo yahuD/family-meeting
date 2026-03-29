@@ -131,9 +131,14 @@ Page({
     }
   },
 
-  // ── Tab 切换 ──
+  // ── Tab 切换（原生 bindtap 方式）──
   switchTab(e) {
     this.setData({ activeTab: e.currentTarget.dataset.tab })
+  },
+
+  // ── Tab 切换（TDesign Tabs bind:change 事件）──
+  onTabChange(e) {
+    this.setData({ activeTab: e.detail.value })
   },
 
   // ── 待办筛选 ──

@@ -23,18 +23,18 @@
       <view class="activity-list">
         <view class="activity-card" wx:for="{{filteredActivities}}" wx:key="id">
           <view class="activity-card-header">
-            <view class="tag tag-primary">{{item.category}}</view>
-            <view class="activity-points-badge">+{{item.points}} 积分</view>
+            <t-tag theme="primary" size="small" variant="light">{{item.category}}</t-tag>
+            <t-tag theme="warning" size="small" variant="light">+{{item.points}} 积分</t-tag>
           </view>
           <view class="activity-title">{{item.title}}</view>
           <view class="activity-desc">{{item.description}}</view>
           <view class="activity-meta">
             <view class="meta-item">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C0C5CE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <t-icon name="time" size="24rpx" color="#C0C5CE" />
               <text>{{item.duration}}</text>
             </view>
             <view class="meta-item">
-              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C0C5CE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <t-icon name="user" size="24rpx" color="#C0C5CE" />
               <text>{{item.ageRange}}</text>
             </view>
           </view>
@@ -48,59 +48,63 @@
             <text class="participants-text">已有 <text class="participants-count">{{item.familyCountStr}}</text> 个家庭参与</text>
           </view>
           <view class="activity-actions">
-            <button 
-              class="btn btn-sm {{item.isFavorited ? 'btn-favorited' : 'btn-secondary'}}" 
-              bindtap="toggleFavorite" 
+            <t-button
+              size="small"
+              theme="{{item.isFavorited ? 'danger' : 'default'}}"
+              variant="{{item.isFavorited ? 'light' : 'outline'}}"
+              bindtap="toggleFavorite"
               data-id="{{item.id}}"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="{{item.isFavorited ? '#EF4444' : 'none'}}" stroke="{{item.isFavorited ? '#EF4444' : 'currentColor'}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              <t-icon slot="prefix-icon" name="{{item.isFavorited ? 'heart-filled' : 'heart'}}" size="28rpx" />
               {{item.isFavorited ? '已收藏' : '收藏'}}
-            </button>
-            <button
-              class="btn btn-sm btn-primary"
+            </t-button>
+            <t-button
+              size="small"
+              theme="primary"
               bindtap="joinActivity"
               data-id="{{item.id}}"
-            >
-              参与活动
-            </button>
+            >参与活动</t-button>
           </view>
         </view>
       </view>
     </block>
     <block wx:else>
       <view class="state-empty">
-        <view class="icon-box icon-box-lg icon-box-gray">
-          <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#C0C5CE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
-        </view>
-        <text class="empty-title">暂无该分类活动</text>
+        <t-empty icon="activity" description="暂无该分类活动" />
       </view>
     </block>
   </block>
 
   <!-- 加载中 -->
   <view class="state-loading" wx:if="{{loading}}">
-    <view class="loading-spinner"></view>
+    <t-loading theme="circular" size="60rpx" />
     <text>加载中...</text>
   </view>
 </view>
 
-<!-- 参与活动弹框 -->
-<view class="modal-overlay" wx:if="{{showJoinModal}}" bindtap="closeJoinModal">
-  <view class="modal-content" catchtap="stopPropagation">
-    <view class="modal-header">
-      <text class="modal-title">参与活动</text>
-      <view class="modal-close" bindtap="closeJoinModal">
-        <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#C0C5CE" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+<!-- 参与活动 - TDesign Popup 替代自定义 modal -->
+<t-popup
+  visible="{{showJoinModal}}"
+  placement="bottom"
+  bind:visible-change="onPopupVisibleChange"
+>
+  <view class="popup-content">
+    <view class="popup-header">
+      <text class="popup-title">参与活动</text>
+      <view class="popup-close" bindtap="closeJoinModal">
+        <t-icon name="close" size="40rpx" color="#C0C5CE" />
       </view>
     </view>
-    <view class="modal-body">
-      <view class="modal-activity-info">
+    <view class="popup-body">
+      <view class="popup-activity-info">
         <text class="activity-name">{{currentActivity.title}}</text>
         <text class="activity-reward">完成可获得 {{currentActivity.points}} 积分</text>
       </view>
 
+      <t-divider />
+
       <!-- 家庭成员选择 -->
-      <view class="modal-section-title">选择参与的家庭成员</view>
+      <view class="popup-section-title">选择参与的家庭成员</view>
       <view class="members-grid">
         <view
           class="member-cell {{item.selected ? 'selected' : ''}}"
@@ -112,20 +116,20 @@
           <text class="member-emoji">{{item.emoji}}</text>
           <text class="member-name">{{item.name}}</text>
           <view class="member-check-mark" wx:if="{{item.selected}}">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <t-icon name="check" size="20rpx" color="#fff" />
           </view>
         </view>
       </view>
 
       <!-- 上传照片 -->
-      <view class="modal-section-title">上传活动照片（可选，最多1张）</view>
+      <view class="popup-section-title">上传活动照片（可选，最多1张）</view>
       <view class="photo-section">
         <block wx:if="{{activityPhotos.length > 0}}">
           <view class="photo-grid">
             <view class="photo-item">
               <image class="photo-image" src="{{activityPhotos[0]}}" mode="aspectFill" bindtap="previewPhoto" data-url="{{activityPhotos[0]}}"></image>
               <view class="photo-delete" bindtap="deletePhoto">
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                <t-icon name="close-circle-filled" size="40rpx" color="#fff" />
               </view>
             </view>
           </view>
@@ -140,9 +144,9 @@
         </block>
       </view>
     </view>
-    <view class="modal-footer">
-      <button class="btn btn-secondary" bindtap="closeJoinModal">取消</button>
-      <button class="btn btn-primary" bindtap="confirmJoinActivity">确定</button>
+    <view class="popup-footer">
+      <t-button block variant="outline" bindtap="closeJoinModal">取消</t-button>
+      <t-button block theme="primary" bindtap="confirmJoinActivity">确定参与</t-button>
     </view>
   </view>
-</view>
+</t-popup>

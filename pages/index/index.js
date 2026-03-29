@@ -130,8 +130,14 @@ Page({
       // ── 并行查询各成员的活动积分和任务积分 ──
       const enrichedMembers = await this._enrichMembersWithPoints(members, familyId)
 
+      // 使用实际的成员数量，而不是 familyInfo 中可能过期的 memberCount
+      const familyInfo = {
+        ...familyRes.data,
+        memberCount: members.length
+      }
+
       this.setData({
-        familyInfo: familyRes.data,
+        familyInfo,
         members: enrichedMembers,
         nextMeeting,
         loading: false

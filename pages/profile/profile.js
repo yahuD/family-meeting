@@ -15,7 +15,9 @@ Page({
     pendingCardCount: 0,  // 待确认的卡片兑换数量
     pendingTaskCount: 0,  // 待确认的任务完成数量
     loading: true,
-    dissolving: false   // 注销操作进行中，防止重复点击
+    dissolving: false,   // 注销操作进行中，防止重复点击
+    showNicknameInput: false,  // 是否显示昵称输入弹窗
+    tempNickname: ''  // 临时存储输入的昵称
   },
 
   // 防重入标志，避免 onLoad + onShow 同时触发两次完整数据拉取
@@ -388,95 +390,238 @@ Page({
     this.loadProfile().then(() => wx.stopPullDownRefresh())
   },
 
+  // 头像按钮点击（阻止冒泡，实际逻辑在 chooseAvatar 中处理）
+  onAvatarButtonTap() {
+    // 此方法仅用于阻止 button 的 tap 事件冒泡
+    // 实际逻辑由外层容器的 bindtap 触发 chooseAvatar
+  },
+
   // 选择头像
   async chooseAvatar() {
     const userInfo = this.data.userInfo
     if (!userInfo) return
 
+    // 弹出选项：使用微信头像 或 从相册选择
+    const { tapIndex } = await new Promise(resolve => {
+      wx.showActionSheet({
+        itemList: ['使用微信头像', '从相册选择', '拍照'],
+        success: resolve,
+        fail: () => resolve({ tapIndex: -1 })
+      })
+    })
+
+    if (tapIndex === 0) {
+      // 使用微信头像 - 打开头像选择页
+      this._openAvatarSelector()
+    } else if (tapIndex === 1) {
+      // 从相册选择
+      this._chooseAvatarFromAlbum()
+    } else if (tapIndex === 2) {
+      // 拍照
+      this._chooseAvatarFromCamera()
+    }
+  },
+
+  // 打开微信头像选择器（使用 button open-type="chooseAvatar"）
+  _openAvatarSelector() {
+    // 显示一个提示，告诉用户点击下方的头像按钮
+    wx.showModal({
+      title: '使用微信头像',
+      content: '请点击头像区域，然后选择「使用微信头像」',
+      showCancel: false,
+      confirmText: '知道了'
+    })
+  },
+
+  // 微信头像选择回调（配合 wxml 中的 button open-type="chooseAvatar"）
+  async onChooseAvatar(e) {
+    const { avatarUrl } = e.detail
+    if (!avatarUrl) return
+
+    const userInfo = this.data.userInfo
+    wx.showLoading({ title: '设置中...', mask: true })
+
+    try {
+      // 微信头像是一个临时文件路径，需要上传到云存储
+      const cloudPath = `avatars/${wx.getStorageSync('userId')}_${Date.now()}.jpg`
+      const uploadRes = await wx.cloud.uploadFile({
+        cloudPath: cloudPath,
+        filePath: avatarUrl
+      })
+
+      const fileID = uploadRes.fileID
+
+      const newUserInfo = {
+        ...userInfo,
+        avatarUrl: fileID
+      }
+
+      wx.setStorageSync('userInfo', newUserInfo)
+      this.setData({ userInfo: newUserInfo })
+
+      const memberId = wx.getStorageSync('memberId')
+      if (memberId) {
+        await db.update(db.COLLECTIONS.MEMBERS, memberId, { avatar: fileID })
+      }
+
+      wx.hideLoading()
+      wx.showToast({ title: '头像设置成功', icon: 'success' })
+    } catch (error) {
+      wx.hideLoading()
+      console.error('设置微信头像失败：', error)
+      wx.showToast({ title: '设置失败，请重试', icon: 'none' })
+    }
+  },
+
+  // 从相册选择头像
+  async _chooseAvatarFromAlbum() {
     wx.chooseMedia({
       count: 1,
       mediaType: ['image'],
-      sourceType: ['album', 'camera'],
-      success: async (res) => {
-        const tempFilePath = res.tempFiles[0].tempFilePath
+      sourceType: ['album'],
+      success: (res) => this._uploadAvatar(res.tempFiles[0].tempFilePath)
+    })
+  },
 
-        wx.showLoading({ title: '上传中...', mask: true })
+  // 拍照选择头像
+  async _chooseAvatarFromCamera() {
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['image'],
+      sourceType: ['camera'],
+      success: (res) => this._uploadAvatar(res.tempFiles[0].tempFilePath)
+    })
+  },
 
-        try {
-          // 上传图片到云存储
-          const cloudPath = `avatars/${wx.getStorageSync('userId')}_${Date.now()}.jpg`
-          const uploadRes = await wx.cloud.uploadFile({
-            cloudPath: cloudPath,
-            filePath: tempFilePath
-          })
+  // 上传头像到云存储
+  async _uploadAvatar(tempFilePath) {
+    const userInfo = this.data.userInfo
+    wx.showLoading({ title: '上传中...', mask: true })
 
-          const fileID = uploadRes.fileID
+    try {
+      const cloudPath = `avatars/${wx.getStorageSync('userId')}_${Date.now()}.jpg`
+      const uploadRes = await wx.cloud.uploadFile({
+        cloudPath: cloudPath,
+        filePath: tempFilePath
+      })
 
-          // 更新用户信息
-          const newUserInfo = {
-            ...userInfo,
-            avatarUrl: fileID
-          }
+      const fileID = uploadRes.fileID
 
-          // 更新本地存储
-          wx.setStorageSync('userInfo', newUserInfo)
-          this.setData({ userInfo: newUserInfo })
+      const newUserInfo = {
+        ...userInfo,
+        avatarUrl: fileID
+      }
 
-          // 如果已加入家庭，更新成员表中的头像
-          const memberId = wx.getStorageSync('memberId')
-          if (memberId) {
-            await db.update(db.COLLECTIONS.MEMBERS, memberId, { avatar: fileID })
-          }
+      wx.setStorageSync('userInfo', newUserInfo)
+      this.setData({ userInfo: newUserInfo })
 
-          wx.hideLoading()
-          wx.showToast({ title: '头像设置成功', icon: 'success' })
-        } catch (error) {
-          wx.hideLoading()
-          console.error('上传头像失败：', error)
-          wx.showToast({ title: '上传失败，请重试', icon: 'none' })
-        }
+      const memberId = wx.getStorageSync('memberId')
+      if (memberId) {
+        await db.update(db.COLLECTIONS.MEMBERS, memberId, { avatar: fileID })
+      }
+
+      wx.hideLoading()
+      wx.showToast({ title: '头像设置成功', icon: 'success' })
+    } catch (error) {
+      wx.hideLoading()
+      console.error('上传头像失败：', error)
+      wx.showToast({ title: '上传失败，请重试', icon: 'none' })
+    }
+  },
+
+  // 编辑昵称
+  async editNickname() {
+    const userInfo = this.data.userInfo
+    if (!userInfo) return
+
+    // 弹出选项：使用微信昵称 或 自定义输入
+    const { tapIndex } = await new Promise(resolve => {
+      wx.showActionSheet({
+        itemList: ['使用微信昵称', '自定义昵称'],
+        success: resolve,
+        fail: () => resolve({ tapIndex: -1 })
+      })
+    })
+
+    if (tapIndex === 0) {
+      // 使用微信昵称
+      this._useWechatNickname()
+    } else if (tapIndex === 1) {
+      // 自定义昵称
+      this._editNicknameCustom()
+    }
+  },
+
+  // 使用微信昵称 - 显示提示，引导用户使用昵称输入框
+  _useWechatNickname() {
+    wx.showModal({
+      title: '使用微信昵称',
+      content: '请点击昵称区域，在弹出的输入框中选择「使用微信昵称」',
+      showCancel: false,
+      confirmText: '知道了',
+      success: () => {
+        // 自动触发昵称编辑弹窗
+        this.setData({ showNicknameInput: true })
       }
     })
   },
 
-  // 编辑昵称
-  editNickname() {
+  // 昵称输入框输入回调
+  onNicknameInputChange(e) {
+    this.setData({ tempNickname: e.detail.value })
+  },
+
+  // 昵称输入框确认回调（点击键盘完成时触发）
+  onNicknameInputConfirm(e) {
+    const value = e.detail.value || this.data.tempNickname
+    if (value && value.trim()) {
+      this._updateNickname(value.trim())
+    }
+    this.setData({ showNicknameInput: false, tempNickname: '' })
+  },
+
+  // Dialog 确认按钮回调
+  onNicknameDialogConfirm() {
+    const value = this.data.tempNickname
+    if (value && value.trim()) {
+      this._updateNickname(value.trim())
+    }
+    this.setData({ showNicknameInput: false, tempNickname: '' })
+  },
+
+  // 关闭昵称输入
+  onNicknameInputClose() {
+    this.setData({ showNicknameInput: false, tempNickname: '' })
+  },
+
+  // 自定义昵称输入
+  _editNicknameCustom() {
+    const currentNickname = this.data.userInfo?.nickName || ''
+    this.setData({ showNicknameInput: true, tempNickname: currentNickname })
+  },
+
+  // 更新昵称
+  async _updateNickname(newNickName) {
     const userInfo = this.data.userInfo
-    if (!userInfo) return
 
-    wx.showModal({
-      title: '编辑昵称',
-      editable: true,
-      placeholderText: '请输入昵称',
-      content: userInfo.nickName || '',
-      success: async (res) => {
-        if (res.confirm && res.content && res.content.trim()) {
-          const newNickName = res.content.trim()
-
-          try {
-            // 更新用户信息
-            const newUserInfo = {
-              ...userInfo,
-              nickName: newNickName
-            }
-
-            // 更新本地存储
-            wx.setStorageSync('userInfo', newUserInfo)
-            this.setData({ userInfo: newUserInfo })
-
-            // 如果已加入家庭，更新成员表中的昵称
-            const memberId = wx.getStorageSync('memberId')
-            if (memberId) {
-              await db.update(db.COLLECTIONS.MEMBERS, memberId, { name: newNickName })
-            }
-
-            wx.showToast({ title: '昵称修改成功', icon: 'success' })
-          } catch (error) {
-            console.error('修改昵称失败：', error)
-            wx.showToast({ title: '修改失败，请重试', icon: 'none' })
-          }
-        }
+    try {
+      const newUserInfo = {
+        ...userInfo,
+        nickName: newNickName
       }
-    })
+
+      wx.setStorageSync('userInfo', newUserInfo)
+      this.setData({ userInfo: newUserInfo })
+
+      const memberId = wx.getStorageSync('memberId')
+      if (memberId) {
+        await db.update(db.COLLECTIONS.MEMBERS, memberId, { name: newNickName })
+      }
+
+      wx.showToast({ title: '昵称修改成功', icon: 'success' })
+    } catch (error) {
+      console.error('修改昵称失败：', error)
+      wx.showToast({ title: '修改失败，请重试', icon: 'none' })
+    }
   }
 })

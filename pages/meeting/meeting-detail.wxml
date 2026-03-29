@@ -5,14 +5,20 @@
     <!-- 顶部会议信息卡片 -->
     <view class="meeting-card">
       <view class="status-row">
-        <view class="status-badge {{meeting.status}}">
+        <t-tag
+          theme="{{meeting.status === 'pending' ? 'default' : meeting.status === 'ongoing' ? 'primary' : 'success'}}"
+          size="medium"
+          variant="light"
+        >
           {{meeting.status === 'pending' ? '待开始' : meeting.status === 'ongoing' ? '进行中' : '已结束'}}
-        </view>
+        </t-tag>
         <view class="meeting-time" wx:if="{{meeting.endTimeStr}}">
-          <text>🏁 {{meeting.endTimeStr}}</text>
+          <t-icon name="flag" size="26rpx" color="var(--text-light)" />
+          <text>{{meeting.endTimeStr}}</text>
         </view>
         <view class="meeting-time" wx:elif="{{meeting.startTimeStr}}">
-          <text>▶ {{meeting.startTimeStr}} 开始</text>
+          <t-icon name="play-circle" size="26rpx" color="var(--primary-color)" />
+          <text>{{meeting.startTimeStr}} 开始</text>
         </view>
       </view>
       <view class="meeting-title">{{meeting.title}}</view>
@@ -21,8 +27,26 @@
 
     <!-- 操作按钮 -->
     <view class="actions" wx:if="{{meeting.status !== 'completed'}}">
-      <button wx:if="{{meeting.status === 'pending'}}" class="btn-action btn-start" bindtap="startMeeting">▶ 开始会议</button>
-      <button wx:if="{{meeting.status === 'ongoing'}}"  class="btn-action btn-end"  bindtap="endMeeting">🏁 结束会议</button>
+      <t-button
+        wx:if="{{meeting.status === 'pending'}}"
+        theme="primary"
+        size="large"
+        block
+        bindtap="startMeeting"
+      >
+        <t-icon slot="prefix-icon" name="play-circle" size="32rpx" />
+        开始会议
+      </t-button>
+      <t-button
+        wx:if="{{meeting.status === 'ongoing'}}"
+        theme="danger"
+        size="large"
+        block
+        bindtap="endMeeting"
+      >
+        <t-icon slot="prefix-icon" name="flag" size="32rpx" />
+        结束会议
+      </t-button>
     </view>
 
     <!-- 议程 + 待办区 -->
@@ -32,7 +56,7 @@
       <view class="section">
         <view class="section-header">
           <text class="section-title">议程</text>
-          <text class="section-count">共 {{meeting.agendaItems.length}} 项</text>
+          <t-tag theme="default" size="small" variant="light">共 {{meeting.agendaItems.length}} 项</t-tag>
         </view>
         <scroll-view scroll-x class="agenda-tabs">
           <view
@@ -53,12 +77,16 @@
         <view class="section-header">
           <text class="section-title">待办事项</text>
           <!-- 仅会议进行中才能新增 -->
-          <view
-            class="add-todo-btn {{meeting.status !== 'ongoing' ? 'disabled' : ''}}"
-            bindtap="{{meeting.status === 'ongoing' ? 'openAddTodo' : ''}}"
+          <t-button
+            size="small"
+            theme="primary"
+            variant="light"
+            bindtap="openAddTodo"
+            disabled="{{meeting.status !== 'ongoing'}}"
           >
-            <text>＋ 添加</text>
-          </view>
+            <t-icon slot="prefix-icon" name="add" size="28rpx" />
+            添加
+          </t-button>
         </view>
 
         <!-- 待办列表 -->
@@ -68,14 +96,17 @@
             wx:for="{{todos}}"
             wx:key="_id"
           >
-            <!-- 完成勾选（会议结束后也可标记）-->
+            <!-- 完成勾选 -->
             <view class="todo-check" bindtap="toggleDone" data-id="{{item._id}}" data-done="{{item.done}}">
-              <text class="check-icon">{{item.done ? '✅' : '⬜'}}</text>
+              <view class="check-circle-wrap {{item.done ? 'checked' : ''}}">
+                <t-icon name="{{item.done ? 'check-circle-filled' : 'circle'}}" size="40rpx" color="{{item.done ? '#10B981' : '#D1D5DB'}}" />
+              </view>
             </view>
             <view class="todo-body">
               <view class="todo-content">{{item.content}}</view>
               <view class="todo-assignee" wx:if="{{item.assigneeName}}">
-                <text class="assignee-label">👤 {{item.assigneeName}}</text>
+                <t-icon name="user" size="22rpx" color="var(--text-light)" />
+                <text class="assignee-label">{{item.assigneeName}}</text>
               </view>
             </view>
             <!-- 会议结束前可删除 -->
@@ -84,14 +115,19 @@
               bindtap="deleteTodo"
               data-id="{{item._id}}"
               data-content="{{item.content}}"
-            >×</view>
+            >
+              <t-icon name="delete" size="36rpx" color="var(--text-light)" />
+            </view>
           </view>
         </view>
 
         <!-- 空状态 -->
         <view class="todo-empty" wx:else>
-          <text wx:if="{{meeting.status === 'ongoing'}}">暂无待办，点击「添加」创建</text>
-          <text wx:else>本议程无待办事项</text>
+          <t-empty
+            icon="{{meeting.status === 'ongoing' ? 'add' : 'check'}}"
+            description="{{meeting.status === 'ongoing' ? '暂无待办，点击「添加」创建' : '本议程无待办事项'}}"
+            size="small"
+          />
         </view>
       </view>
 
@@ -99,50 +135,59 @@
 
     <!-- 无议程时的提示 -->
     <view class="section" wx:else>
-      <view class="no-agenda">创建会议时未设置议程，暂无待办功能</view>
+      <t-empty icon="file" description="创建会议时未设置议程，暂无待办功能" size="small" />
     </view>
 
   </block>
 
   <!-- 无数据 -->
   <view class="empty" wx:else>
-    <text>会议数据不存在或已被删除</text>
+    <t-empty icon="close-circle" description="会议数据不存在或已被删除" />
   </view>
 </view>
 
 <!-- 加载中 -->
 <view class="loading-wrap" wx:if="{{loading}}">
-  <text class="loading-text">加载中...</text>
+  <t-loading theme="circular" size="80rpx" />
 </view>
 
-<!-- 新增待办事项弹窗（半屏） -->
-<view class="modal-mask" wx:if="{{showAddTodo}}" bindtap="closeAddTodo"></view>
-<view class="modal-sheet {{showAddTodo ? 'show' : ''}}">
-  <view class="modal-handle"></view>
-  <view class="modal-title">添加待办事项</view>
-  <view class="modal-body">
-    <view class="field-label">待办内容 <text class="required">*</text></view>
-    <input
-      class="field-input"
-      placeholder="简短描述，如：买绘本读物"
-      value="{{newTodoContent}}"
-      bindinput="onTodoContentInput"
-      maxlength="40"
-      focus="{{showAddTodo}}"
-    />
+<!-- 新增待办事项 - TDesign Popup 底部半屏 -->
+<t-popup visible="{{showAddTodo}}" placement="bottom" bind:visible-change="onAddTodoVisibleChange">
+  <view class="todo-popup-content">
+    <view class="todo-popup-handle"></view>
+    <view class="todo-popup-title">添加待办事项</view>
+    <view class="todo-popup-body">
+      <view class="field-label">待办内容 <text class="required">*</text></view>
+      <input
+        class="field-input"
+        placeholder="简短描述，如：买绘本读物"
+        value="{{newTodoContent}}"
+        bindinput="onTodoContentInput"
+        maxlength="40"
+        focus="{{showAddTodo}}"
+      />
 
-    <view class="field-label mt20">指定待办人（选填）</view>
-    <picker mode="selector" range="{{members}}" range-key="displayName" value="{{newTodoAssigneeIndex}}" bindchange="onAssigneeChange">
-      <view class="field-picker">
-        <text class="{{newTodoAssigneeIndex === 0 ? 'picker-placeholder' : ''}}">
-          {{members[newTodoAssigneeIndex] ? members[newTodoAssigneeIndex].displayName : '不指定'}}
-        </text>
-        <text class="picker-arrow">›</text>
-      </view>
-    </picker>
+      <view class="field-label mt20">指定待办人（选填）</view>
+      <picker mode="selector" range="{{members}}" range-key="displayName" value="{{newTodoAssigneeIndex}}" bindchange="onAssigneeChange">
+        <view class="field-picker">
+          <text class="{{newTodoAssigneeIndex === 0 ? 'picker-placeholder' : ''}}">
+            {{members[newTodoAssigneeIndex] ? members[newTodoAssigneeIndex].displayName : '不指定'}}
+          </text>
+          <t-icon name="chevron-right" size="32rpx" color="var(--text-light)" />
+        </view>
+      </picker>
 
-    <button class="btn-confirm mt24 {{adding ? 'disabled' : ''}}" bindtap="confirmAddTodo" disabled="{{adding}}">
-      {{adding ? '添加中...' : '确认添加'}}
-    </button>
+      <t-button
+        theme="primary"
+        size="large"
+        block
+        class="mt24"
+        bindtap="confirmAddTodo"
+        loading="{{adding}}"
+        disabled="{{adding}}"
+      >
+        {{adding ? '添加中...' : '确认添加'}}
+      </t-button>
+    </view>
   </view>
-</view>
+</t-popup>

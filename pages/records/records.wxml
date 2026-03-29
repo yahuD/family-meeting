@@ -6,39 +6,33 @@
     <view class="page-title">记录</view>
   </view>
 
-  <!-- 胶囊 Tab 切换器 -->
-  <view class="tab-capsule">
-    <view
-      class="tab-item {{activeTab === 'meetings' ? 'active' : ''}}"
-      bindtap="switchTab"
-      data-tab="meetings"
-    >
-      <!-- 会议图标 -->
-      <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-      <text class="tab-label">会议记录</text>
-      <text class="tab-badge" wx:if="{{records.length > 0}}">{{records.length}}</text>
-    </view>
-    <view
-      class="tab-item {{activeTab === 'todos' ? 'active' : ''}}"
-      bindtap="switchTab"
-      data-tab="todos"
-    >
-      <!-- 待办图标 -->
-      <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-      <text class="tab-label">我的待办</text>
-      <text class="tab-badge pending-badge" wx:if="{{pendingCount > 0}}">{{pendingCount}}</text>
-    </view>
-    <view
-      class="tab-item {{activeTab === 'activities' ? 'active' : ''}}"
-      bindtap="switchTab"
-      data-tab="activities"
-    >
-      <!-- 活动图标 -->
-      <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
-      <text class="tab-label">活动参与</text>
-      <text class="tab-badge" wx:if="{{activityRecords.length > 0}}">{{activityRecords.length}}</text>
-    </view>
-  </view>
+  <!-- TDesign Tabs 切换器 -->
+  <t-tabs value="{{activeTab}}" bind:change="onTabChange" t-class="records-tabs" animation>
+    <t-tab-panel value="meetings" label="会议记录">
+      <view slot="label">
+        <view class="tab-label-wrap">
+          <text>会议记录</text>
+          <t-badge count="{{records.length}}" wx:if="{{records.length > 0}}" size="small" offset="{{[6, -4]}}" />
+        </view>
+      </view>
+    </t-tab-panel>
+    <t-tab-panel value="todos" label="我的待办">
+      <view slot="label">
+        <view class="tab-label-wrap">
+          <text>我的待办</text>
+          <t-badge count="{{pendingCount}}" wx:if="{{pendingCount > 0}}" size="small" offset="{{[6, -4]}}" />
+        </view>
+      </view>
+    </t-tab-panel>
+    <t-tab-panel value="activities" label="活动参与">
+      <view slot="label">
+        <view class="tab-label-wrap">
+          <text>活动参与</text>
+          <t-badge count="{{activityRecords.length}}" wx:if="{{activityRecords.length > 0}}" size="small" offset="{{[6, -4]}}" />
+        </view>
+      </view>
+    </t-tab-panel>
+  </t-tabs>
 
   <!-- ═══════════════ 会议记录 Tab ═══════════════ -->
   <block wx:if="{{activeTab === 'meetings'}}">
@@ -46,36 +40,32 @@
 
       <!-- 加载中 -->
       <view class="state-loading" wx:if="{{recordsLoading}}">
-        <view class="loading-spinner"></view>
+        <t-loading theme="circular" size="60rpx" />
         <text>加载中...</text>
       </view>
 
       <block wx:elif="{{records.length > 0}}">
-        <view class="record-item" wx:for="{{records}}" wx:key="_id" bindtap="viewDetail" data-id="{{item._id}}">
-          <view class="record-left">
-            <view class="icon-box icon-box-md icon-box-orange">
+        <t-cell-group>
+          <t-cell
+            wx:for="{{records}}"
+            wx:key="_id"
+            title="{{item.title}}"
+            note="{{item.endTimeStr || '已完成'}}{{item.agendaItems && item.agendaItems.length > 0 ? ' · ' + item.agendaItems.length + ' 项议程' : ''}}"
+            description="{{item.description}}"
+            arrow
+            bindtap="viewDetail"
+            data-id="{{item._id}}"
+            t-class-title="cell-title"
+          >
+            <view slot="left-icon" class="icon-box icon-box-md icon-box-orange">
               <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             </view>
-          </view>
-          <view class="record-body">
-            <view class="record-title">{{item.title}}</view>
-            <view class="record-desc" wx:if="{{item.description}}">{{item.description}}</view>
-            <view class="record-meta">
-              <text class="record-date">{{item.endTimeStr || '已完成'}}</text>
-              <text class="record-agenda-count" wx:if="{{item.agendaItems && item.agendaItems.length > 0}}">
-                · {{item.agendaItems.length}} 项议程
-              </text>
-            </view>
-          </view>
-          <text class="record-arrow">›</text>
-        </view>
+          </t-cell>
+        </t-cell-group>
       </block>
 
       <view class="state-empty" wx:elif="{{!recordsLoading}}">
-        <view class="icon-box icon-box-lg icon-box-gray">
-          <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#C0C5CE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-        </view>
-        <text class="empty-title">暂无会议记录</text>
+        <t-empty icon="file" description="暂无会议记录" />
         <text class="empty-hint">完成的会议将自动保存在这里</text>
       </view>
 
@@ -95,7 +85,7 @@
 
       <!-- 加载中 -->
       <view class="state-loading" wx:if="{{todosLoading}}">
-        <view class="loading-spinner"></view>
+        <t-loading theme="circular" size="60rpx" />
         <text>加载中...</text>
       </view>
 
@@ -121,29 +111,23 @@
               <text class="source-agenda" wx:if="{{item.agendaTitle}}">{{item.agendaTitle}}</text>
             </view>
             <view class="todo-assignee" wx:if="{{item.assigneeName}}">
-              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C0C5CE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <t-icon name="user" size="22rpx" color="var(--text-light)" />
               <text>{{item.assigneeName}}</text>
             </view>
           </view>
 
-          <text class="todo-arrow">›</text>
+          <t-icon name="chevron-right" size="32rpx" color="#D1D5DB" />
         </view>
       </block>
 
       <!-- 空状态：筛选无结果 -->
       <view class="state-empty" wx:elif="{{!todosLoading && todos.length > 0}}">
-        <view class="icon-box icon-box-lg icon-box-green">
-          <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-        </view>
-        <text class="empty-title">{{todoFilter === 'pending' ? '没有待完成的事项' : '没有已完成的事项'}}</text>
+        <t-empty icon="check-circle" description="{{todoFilter === 'pending' ? '没有待完成的事项' : '没有已完成的事项'}}" />
       </view>
 
       <!-- 空状态：完全没有待办 -->
       <view class="state-empty" wx:elif="{{!todosLoading}}">
-        <view class="icon-box icon-box-lg icon-box-gray">
-          <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#C0C5CE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        </view>
-        <text class="empty-title">暂无待办事项</text>
+        <t-empty icon="check" description="暂无待办事项" />
         <text class="empty-hint">在会议进行中为议程添加待办后，会显示在这里</text>
       </view>
 
@@ -156,7 +140,7 @@
 
       <!-- 加载中 -->
       <view class="state-loading" wx:if="{{activityLoading}}">
-        <view class="loading-spinner"></view>
+        <t-loading theme="circular" size="60rpx" />
         <text>加载中...</text>
       </view>
 
@@ -171,7 +155,7 @@
             <view class="activity-record-title">{{item.activityTitle}}</view>
             <view class="activity-record-meta">
               <text class="activity-record-date">{{item.createTimeStr}}</text>
-              <view class="activity-points-badge">+{{item.activityPoints}} 积分</view>
+              <t-tag theme="success" size="small" variant="light">+{{item.activityPoints}} 积分</t-tag>
             </view>
             <view class="activity-record-members">
               <text class="members-label">参与成员：</text>
@@ -195,10 +179,7 @@
       </block>
 
       <view class="state-empty" wx:elif="{{!activityLoading}}">
-        <view class="icon-box icon-box-lg icon-box-gray">
-          <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#C0C5CE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
-        </view>
-        <text class="empty-title">暂无活动参与记录</text>
+        <t-empty icon="activity" description="暂无活动参与记录" />
         <text class="empty-hint">参与活动后，记录将显示在这里</text>
       </view>
 

@@ -24,71 +24,32 @@
   margin-bottom: var(--spacing-sm);
 }
 
-.status-badge {
-  display: inline-block;
-  padding: 4rpx 20rpx;
-  background-color: rgba(255, 255, 255, 0.25);
-  border-radius: var(--radius-full);
-  font-size: 24rpx;
-}
-.status-badge.completed {
-  background-color: rgba(255, 255, 255, 0.15);
-}
-.status-badge.ongoing {
-  background-color: rgba(255, 220, 0, 0.3);
-}
-
 .meeting-time {
   font-size: 22rpx;
   opacity: 0.85;
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  color: #fff;
 }
 
 .meeting-title {
   font-size: 38rpx;
   font-weight: 600;
   margin-bottom: 8rpx;
+  color: #fff;
 }
 
 .meeting-desc {
   font-size: 26rpx;
   opacity: 0.88;
   line-height: 1.5;
+  color: #fff;
 }
 
 /* ===== 操作按钮 ===== */
 .actions {
   margin-bottom: var(--spacing-md);
-  display: flex;
-  justify-content: center;
-}
-
-/* 开始 / 结束按钮共用基础样式 */
-.btn-action {
-  width: 480rpx;
-  height: 88rpx;
-  /* 微信 button 默认有内边距导致文字偏下，用 flex 强制垂直居中 */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border-radius: var(--radius-md);
-  font-size: 32rpx;
-  font-weight: 600;
-  border: none;
-  letter-spacing: 2rpx;
-  line-height: 1;
-}
-
-/* 开始会议 — 主色 */
-.btn-start {
-  background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
-  color: #fff;
-}
-
-/* 结束会议 — 沉稳橙色，区别于主色但不突兀 */
-.btn-end {
-  background: linear-gradient(135deg, #f5783a, #e05a1e);
-  color: #fff;
 }
 
 /* ===== 通用 Section ===== */
@@ -206,8 +167,10 @@
   padding-top: 2rpx;
 }
 
-.check-icon {
-  font-size: 40rpx;
+.check-circle-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .todo-body {
@@ -229,22 +192,22 @@
 
 .todo-assignee {
   margin-top: 8rpx;
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
 }
 
 .assignee-label {
   font-size: 24rpx;
   color: var(--primary-color);
-  background-color: rgba(var(--primary-rgb, 79, 140, 255), 0.1);
+  background-color: var(--primary-bg);
   padding: 4rpx 12rpx;
   border-radius: var(--radius-full);
 }
 
 .todo-delete {
   flex-shrink: 0;
-  font-size: 40rpx;
-  color: var(--error-color);
   padding: 0 8rpx;
-  line-height: 1;
 }
 
 .todo-delete.hidden {
@@ -286,35 +249,14 @@
   color: var(--text-secondary);
 }
 
-/* ===== 添加待办弹窗（底部半屏） ===== */
-.modal-mask {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.45);
-  z-index: 100;
-}
-
-.modal-sheet {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
+/* ===== 添加待办 TDesign Popup 内容样式 ===== */
+.todo-popup-content {
   background-color: var(--bg-white);
   border-radius: 32rpx 32rpx 0 0;
-  padding: 24rpx var(--spacing-lg) env(safe-area-inset-bottom, 24rpx);
-  z-index: 101;
-  transform: translateY(100%);
-  transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  padding: 24rpx var(--spacing-lg) env(safe-area-inset-bottom, 32rpx);
 }
 
-.modal-sheet.show {
-  transform: translateY(0);
-}
-
-.modal-handle {
+.todo-popup-handle {
   width: 80rpx;
   height: 8rpx;
   background-color: var(--bg-gray);
@@ -322,7 +264,7 @@
   margin: 0 auto 24rpx;
 }
 
-.modal-title {
+.todo-popup-title {
   font-size: 32rpx;
   font-weight: 600;
   color: var(--text-primary);
@@ -330,7 +272,7 @@
   margin-bottom: var(--spacing-lg);
 }
 
-.modal-body {}
+.todo-popup-body {}
 
 .field-label {
   font-size: 26rpx;
@@ -367,11 +309,6 @@
   color: var(--text-light);
 }
 
-.picker-arrow {
-  font-size: 36rpx;
-  color: var(--text-light);
-}
-
 .mt20 {
   margin-top: 20rpx;
 }
@@ -380,25 +317,3 @@
   margin-top: 24rpx;
 }
 
-/* 确认添加按钮：固定宽度水平居中 */
-.btn-confirm {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 480rpx;
-  height: 88rpx;
-  padding: 0;
-  line-height: 1;
-  text-align: center;
-  margin: 0 auto;
-  border-radius: var(--radius-md);
-  font-size: 30rpx;
-  font-weight: 600;
-  border: none;
-  background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
-  color: #fff;
-}
-
-.btn-confirm.disabled {
-  opacity: 0.6;
-}

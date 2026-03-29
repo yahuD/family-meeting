@@ -29,7 +29,7 @@
           </view>
           <view class="applicant-detail">
             <view class="applicant-name">{{item.name}}</view>
-            <view class="apply-role" wx:if="{{item.memberRole}}">身份：{{item.memberRole}}</view>
+            <view class="apply-role" wx:if="{{item.memberRoleLabel}}">身份：{{item.memberRoleLabel}}</view>
             <view class="apply-time" wx:if="{{item.applyTimeStr}}">申请时间：{{item.applyTimeStr}}</view>
             <view class="review-time" wx:if="{{item.reviewTimeStr}}">审核时间：{{item.reviewTimeStr}}</view>
           </view>

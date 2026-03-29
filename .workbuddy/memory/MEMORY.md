@@ -26,6 +26,20 @@
 - **活动页 activity**：活动卡片圆角+白底，收藏按钮改为 SVG 心形，loading 改为 spinner
 - **设计规范**：SVG 图标统一用 `icon-box + icon-box-{color}` 封装，尺寸分 sm/md/lg 三档
 
+## TDesign 组件库集成（2026-03-29 完成）
+- **安装**：`npm install tdesign-miniprogram --save --production`，已生成 `package.json`
+- **配置**：`project.config.json` 已开启 `packNpmManually: true` + `packNpmRelationList`；`app.json` 已移除 `"style": "v2"`
+- **主题色覆盖**：`app.wxss` 顶部新增 TDesign CSS 变量覆盖块，将默认蓝色主题改为橙色 `#FF8C42`
+- **⚠️ 构建步骤**：在微信开发者工具中需执行「工具 → 构建 npm」才能使组件生效
+- **已重构页面**：
+  - `pages/index/index`：t-button / t-loading / t-tag / t-icon（chevron-right、calendar）
+  - `pages/records/records`：t-tabs（bind:change=onTabChange）/ t-cell-group / t-cell / t-loading / t-empty / t-badge / t-tag
+  - `pages/activity/activity`：t-button / t-tag / t-loading / t-empty / t-popup（替代自定义 modal）/ t-icon / t-divider；js 新增 `onPopupVisibleChange`
+  - `pages/profile/profile`：t-cell-group / t-cell / t-button / t-loading / t-tag / t-badge / t-icon
+  - `pages/meeting/create-meeting`：t-input（bind:change=onTitleChange）/ t-button / t-popup（AI议程弹窗）/ t-icon；js 新增 `onTitleChange` / `onAiPanelVisibleChange`
+  - `pages/meeting/meeting-detail`：t-button / t-tag / t-loading / t-empty / t-popup（待办弹窗）/ t-icon；js 新增 `onAddTodoVisibleChange`
+- **保留未改**：所有 JS 业务逻辑、数据绑定、bindtap 事件均未修改；内联 SVG 图标在 icon-box 内保留
+
 ## 已发现的主要问题（2026-03-26 首次检查）
 1. **Bug（严重）**：`activity.js` 第342行 `familyId` 未定义（应为 `wx.getStorageSync('familyId')`）
 2. **Bug（严重）**：`dissolveFamily` 云函数未删除 `todos` 和 `activity_participations` 集合数据

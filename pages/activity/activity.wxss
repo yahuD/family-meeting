@@ -195,34 +195,17 @@
   color: var(--text-secondary);
 }
 
-/* ─── 弹框 ─── */
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: flex-end;
-  z-index: 9999;
-}
-
-.modal-content {
+/* ─── TDesign Popup 弹出层内容样式 ─── */
+.popup-content {
   width: 100%;
   max-height: 85vh;
   background-color: #fff;
   border-radius: 32rpx 32rpx 0 0;
   overflow: hidden;
-  animation: slideUp 0.28s ease-out;
+  padding-bottom: env(safe-area-inset-bottom, 24rpx);
 }
 
-@keyframes slideUp {
-  from { transform: translateY(100%); }
-  to   { transform: translateY(0); }
-}
-
-.modal-header {
+.popup-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -230,13 +213,13 @@
   border-bottom: 1rpx solid var(--bg-gray);
 }
 
-.modal-title {
+.popup-title {
   font-size: 34rpx;
   font-weight: 600;
   color: var(--text-primary);
 }
 
-.modal-close {
+.popup-close {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -246,17 +229,17 @@
   background-color: var(--bg-gray);
 }
 
-.modal-body {
+.popup-body {
   padding: var(--spacing-md);
   max-height: 60vh;
   overflow-y: auto;
 }
 
-.modal-activity-info {
+.popup-activity-info {
   background-color: var(--primary-bg);
   padding: var(--spacing-md);
   border-radius: var(--radius-lg);
-  margin-bottom: var(--spacing-lg);
+  margin-bottom: var(--spacing-md);
   border: 1rpx solid var(--primary-border);
 }
 
@@ -274,14 +257,14 @@
   color: var(--warning-color);
 }
 
-.modal-section-title {
+.popup-section-title {
   font-size: 26rpx;
   font-weight: 600;
   color: var(--text-secondary);
   margin: var(--spacing-lg) 0 var(--spacing-md);
 }
 
-.modal-section-title:first-of-type {
+.popup-section-title:first-of-type {
   margin-top: 0;
 }
 
@@ -383,16 +366,10 @@
   color: var(--text-light);
 }
 
-.modal-footer {
+.popup-footer {
   display: flex;
   gap: var(--spacing-md);
   padding: var(--spacing-md);
   border-top: 1rpx solid var(--bg-gray);
 }
 
-.modal-footer .btn {
-  flex: 1;
-  height: 88rpx;
-  font-size: 30rpx;
-  border-radius: var(--radius-xl);
-}

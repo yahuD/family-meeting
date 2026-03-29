@@ -265,6 +265,13 @@ Page({
     })
   },
 
+  // TDesign Popup visible-change 事件处理
+  onPopupVisibleChange(e) {
+    if (!e.detail.visible) {
+      this.closeJoinModal()
+    }
+  },
+
   // 阻止冒泡
   stopPropagation() {
     // 阻止点击弹框内容时关闭弹框

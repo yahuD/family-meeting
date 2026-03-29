@@ -174,6 +174,13 @@ Page({
     this.setData({ showAddTodo: false })
   },
 
+  // TDesign Popup visible-change 事件适配
+  onAddTodoVisibleChange(e) {
+    if (!e.detail.visible) {
+      this.setData({ showAddTodo: false })
+    }
+  },
+
   onTodoContentInput(e) {
     this.setData({ newTodoContent: e.detail.value })
   },

@@ -212,12 +212,20 @@ async function add(collectionName, data) {
  * 更新记录
  */
 async function update(collectionName, id, data) {
-  return await getCloud().database().collection(collectionName).doc(id).update({
-    data: {
-      ...data,
-      updateTime: getCloud().database().serverDate()
-    }
-  })
+  console.log('[update] 开始更新:', collectionName, id, JSON.stringify(data))
+  try {
+    const result = await getCloud().database().collection(collectionName).doc(id).update({
+      data: {
+        ...data,
+        updateTime: getCloud().database().serverDate()
+      }
+    })
+    console.log('[update] 更新结果:', JSON.stringify(result))
+    return result
+  } catch (err) {
+    console.error('[update] 更新失败:', err)
+    throw err
+  }
 }
 
 /**
@@ -464,11 +472,16 @@ async function reviewJoinRequest(requestId, action) {
 
       // 更新申请状态
       console.log('[reviewJoinRequest] 更新申请状态为 approved')
-      const updateResult = await update(COLLECTIONS_JOIN_REQUESTS, requestId, {
-        status: 'approved',
-        reviewTime: getCloud().database().serverDate()
-      })
-      console.log('[reviewJoinRequest] 状态更新完成:', updateResult)
+      try {
+        const updateResult = await update(COLLECTIONS_JOIN_REQUESTS, requestId, {
+          status: 'approved',
+          reviewTime: getCloud().database().serverDate()
+        })
+        console.log('[reviewJoinRequest] 状态更新完成:', JSON.stringify(updateResult))
+      } catch (updateErr) {
+        console.error('[reviewJoinRequest] 状态更新失败:', updateErr)
+        throw updateErr
+      }
       return { memberId: req.targetMemberId, action: 'bind' }
     } else {
       // 创建新成员：普通加入流程
@@ -491,20 +504,30 @@ async function reviewJoinRequest(requestId, action) {
 
       // 更新申请状态
       console.log('[reviewJoinRequest] 更新申请状态为 approved')
-      const updateResult = await update(COLLECTIONS_JOIN_REQUESTS, requestId, {
-        status: 'approved',
-        reviewTime: getCloud().database().serverDate()
-      })
-      console.log('[reviewJoinRequest] 状态更新完成:', updateResult)
+      try {
+        const updateResult = await update(COLLECTIONS_JOIN_REQUESTS, requestId, {
+          status: 'approved',
+          reviewTime: getCloud().database().serverDate()
+        })
+        console.log('[reviewJoinRequest] 状态更新完成:', JSON.stringify(updateResult))
+      } catch (updateErr) {
+        console.error('[reviewJoinRequest] 状态更新失败:', updateErr)
+        throw updateErr
+      }
       return { memberId: memberResult._id, action: 'create' }
     }
   } else {
     console.log('[reviewJoinRequest] 更新申请状态为 rejected')
-    const updateResult = await update(COLLECTIONS_JOIN_REQUESTS, requestId, {
-      status: 'rejected',
-      reviewTime: getCloud().database().serverDate()
-    })
-    console.log('[reviewJoinRequest] 状态更新完成:', updateResult)
+    try {
+      const updateResult = await update(COLLECTIONS_JOIN_REQUESTS, requestId, {
+        status: 'rejected',
+        reviewTime: getCloud().database().serverDate()
+      })
+      console.log('[reviewJoinRequest] 状态更新完成:', JSON.stringify(updateResult))
+    } catch (updateErr) {
+      console.error('[reviewJoinRequest] 状态更新失败:', updateErr)
+      throw updateErr
+    }
     return {}
   }
 }

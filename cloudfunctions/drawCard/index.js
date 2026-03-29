@@ -139,9 +139,12 @@ exports.main = async (event, context) => {
     let pityLegendCount = pityDoc ? (pityDoc.legendCount || 0) : 0
     let totalDraws     = pityDoc ? (pityDoc.totalDraws  || 0) : 0
 
-    // -------- 3. 加载卡池（按稀有度分组，只取 isActive=true 的卡） --------
+    // -------- 3. 加载卡池（按稀有度分组，只取 isActive=true 且非成就类型的卡） --------
     const cardsRes = await db.collection('cards')
-      .where({ isActive: true })
+      .where({
+        isActive: true,
+        category: _.neq('achievement')
+      })
       .limit(200)
       .get()
 

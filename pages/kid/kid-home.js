@@ -199,12 +199,14 @@ Page({
         status: 'unused'
       }, { orderBy: { field: 'obtainedAt', order: 'desc' }, limit: 100 })
 
-      // 先给每张卡附加样式配置
-      const cards = (res.data || []).map(c => ({
-        ...c,
-        rarityConfig:   RARITY_CONFIG[c.rarity]   || RARITY_CONFIG.common,
-        categoryConfig: CATEGORY_CONFIG[c.category] || { label: '卡片', icon: '🃏' }
-      }))
+      // 先给每张卡附加样式配置，并过滤掉成就类型卡片
+      const cards = (res.data || [])
+        .filter(c => c.category !== 'achievement')
+        .map(c => ({
+          ...c,
+          rarityConfig:   RARITY_CONFIG[c.rarity]   || RARITY_CONFIG.common,
+          categoryConfig: CATEGORY_CONFIG[c.category] || { label: '卡片', icon: '🃏' }
+        }))
 
       // ── 按 cardId 去重合并，相同卡片只展示一条，count 记录数量 ──
       const groupMap = {}

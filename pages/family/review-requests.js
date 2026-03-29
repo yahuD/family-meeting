@@ -37,11 +37,16 @@ Page({
     }
     this.setData({ loading: true })
     try {
-      const res = await db.query(db.COLLECTIONS_JOIN_REQUESTS, { familyId }, {
+      // 只查询待审核的申请
+      const res = await db.query(db.COLLECTIONS_JOIN_REQUESTS, { familyId, status: 'pending' }, {
         orderBy: { field: 'createTime', order: 'desc' },
         limit: 50
       })
       console.log('[loadRequests] 查询结果:', res.data?.length, '条记录')
+      // 构建 memberRole → label 映射表
+      const roleLabelMap = {}
+      ;(db.ROLES || []).forEach(r => { roleLabelMap[r.key] = r.label })
+
       const requests = (res.data || []).map(item => {
         // 格式化申请时间
         let applyTimeStr = ''
@@ -71,6 +76,9 @@ Page({
         const statusInfo = statusMap[item.status] || { text: '未知', class: '' }
         console.log(`[loadRequests] 记录 ${item._id} 状态:`, item.status, '→', statusInfo.text)
 
+        // 格式化身份为中文
+        const memberRoleLabel = roleLabelMap[item.memberRole] || item.memberRole || ''
+
         // 格式化审核时间
         let reviewTimeStr = ''
         if (item.reviewTime) {
@@ -98,7 +106,8 @@ Page({
           statusText: statusInfo.text,
           statusClass: statusInfo.class,
           reviewTimeStr,
-          canAction: item.status === 'pending'
+          canAction: item.status === 'pending',
+          memberRoleLabel
         }
       })
       console.log('[loadRequests] 格式化后的数据:', requests.map(r => ({ id: r._id, status: r.status, canAction: r.canAction })))
@@ -135,9 +144,18 @@ Page({
         if (!res.confirm) return
         wx.showLoading({ title: '处理中...' })
         try {
-          console.log('[approveRequest] 调用 db.reviewJoinRequest')
-          const result = await db.reviewJoinRequest(requestId, 'approve')
-          console.log('[approveRequest] 审核结果:', result)
+          console.log('[approveRequest] 调用云函数 reviewRequest')
+          const cloudRes = await wx.cloud.callFunction({
+            name: 'reviewRequest',
+            data: { requestId, action: 'approve' }
+          })
+          console.log('[approveRequest] 云函数返回:', cloudRes)
+
+          const result = cloudRes.result
+          if (!result.success) {
+            throw new Error(result.error || '审核失败')
+          }
+
           wx.hideLoading()
           wx.showToast({ title: '已通过申请', icon: 'success', duration: 1500 })
 
@@ -148,7 +166,7 @@ Page({
           }, 1000)
         } catch (error) {
           wx.hideLoading()
-          console.error('[approveRequest] 审核失败:', db.safeStringify(error))
+          console.error('[approveRequest] 审核失败:', error)
           wx.showToast({ title: String(error.message || error.errMsg || '操作失败').slice(0, 20), icon: 'none' })
         }
       }
@@ -168,9 +186,18 @@ Page({
         if (!res.confirm) return
         wx.showLoading({ title: '处理中...' })
         try {
-          console.log('[rejectRequest] 调用 db.reviewJoinRequest')
-          const result = await db.reviewJoinRequest(requestId, 'reject')
-          console.log('[rejectRequest] 审核结果:', result)
+          console.log('[rejectRequest] 调用云函数 reviewRequest')
+          const cloudRes = await wx.cloud.callFunction({
+            name: 'reviewRequest',
+            data: { requestId, action: 'reject' }
+          })
+          console.log('[rejectRequest] 云函数返回:', cloudRes)
+
+          const result = cloudRes.result
+          if (!result.success) {
+            throw new Error(result.error || '审核失败')
+          }
+
           wx.hideLoading()
           wx.showToast({ title: '已拒绝申请', icon: 'none' })
 
@@ -181,7 +208,7 @@ Page({
           }, 1000)
         } catch (error) {
           wx.hideLoading()
-          console.error('[rejectRequest] 审核失败:', db.safeStringify(error))
+          console.error('[rejectRequest] 审核失败:', error)
           wx.showToast({ title: String(error.message || error.errMsg || '操作失败').slice(0, 20), icon: 'none' })
         }
       }

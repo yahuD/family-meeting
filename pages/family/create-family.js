@@ -51,6 +51,66 @@ Page({
     }
   },
 
+  onShow() {
+    // 检查是否已有家庭（申请可能已被通过）
+    this.checkIfHasFamily()
+  },
+
+  // 检查是否已有家庭，有则自动跳转首页
+  async checkIfHasFamily() {
+    const familyId = wx.getStorageSync('familyId')
+    if (familyId) {
+      // 已有家庭，直接跳首页
+      wx.switchTab({ url: '/pages/index/index' })
+      return
+    }
+
+    // 没有 familyId，检查申请是否已被通过
+    const userId = wx.getStorageSync('userId')
+    if (!userId) return
+
+    try {
+      const res = await db.getMyJoinRequests(userId)
+      const requests = res.data || []
+      const approvedRequest = requests.find(r => r.status === 'approved')
+
+      if (approvedRequest) {
+        // 申请已被通过，恢复登录态并跳转
+        await this.recoverLoginAfterApproval(userId, approvedRequest.familyId)
+      }
+    } catch (e) {
+      console.warn('检查申请状态失败：', e.message || e)
+    }
+  },
+
+  // 申请通过后恢复登录态
+  async recoverLoginAfterApproval(userId, familyId) {
+    try {
+      const membersRes = await db.getFamilyMembers(familyId)
+      const myMember = (membersRes.data || []).find(m => m.userId === userId)
+      if (!myMember) return
+
+      const userInfo = wx.getStorageSync('userInfo') || {
+        nickName: myMember.name,
+        avatarUrl: myMember.avatar || '',
+        userId
+      }
+
+      // 写入登录态
+      wx.setStorageSync('familyId', familyId)
+      wx.setStorageSync('memberId', myMember._id)
+      app.globalData.familyId = familyId
+      app.globalData.memberId = myMember._id
+
+      wx.showToast({ title: '申请已通过', icon: 'success' })
+      setTimeout(() => {
+        wx.switchTab({ url: '/pages/index/index' })
+      }, 1500)
+    } catch (e) {
+      console.warn('恢复登录态失败：', e.message || e)
+    }
+  },
+
   // ==================== Tab 切换 ====================
 
   switchTab(e) {
