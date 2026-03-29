@@ -86,3 +86,17 @@
 - **统一分类**：活动页和管理端分类保持一致 `['全部', '亲子', '户外', '室内', '学习', '运动', '创意', '其他']`
 - **新增积分输入**：管理端活动弹窗添加积分字段，默认 10 分
 - **文件**：`pages/activity/activity.wxml`, `pages/activity/activity.js`, `pages/profile/admin-dashboard.js`, `pages/profile/admin-dashboard.wxml`
+
+### 7. 主包体积优化 - 配置分包（2026-03-29 修复）
+- **问题**：主包 2418KB 超过 2MB 限制，上传失败
+- **方案**：配置 6 个分包
+  - `package-family`：家庭相关页面（create-family, join-family, review-requests, member-manage）
+  - `package-meeting`：会议相关页面（create-meeting, meeting-detail）
+  - `package-profile`：个人设置页面（settings, about, admin-dashboard）
+  - `package-activity`：活动收藏页面（my-favorites）
+  - `package-kid`：儿童页面（kid-home, card-confirm, task-confirm）
+  - `package-system`：系统页面（init-db）
+- **预加载配置**：首页预加载 family 分包，活动页预加载 activity 分包，个人页预加载 profile 分包
+- **结果**：主包从 2.4MB 降至 **0.91MB**
+- **文件**：`app.json`, `project.config.json`（添加打包忽略配置）
+- **注意**：所有页面跳转路径已更新为分包路径 `/package-xxx/pages/xxx`

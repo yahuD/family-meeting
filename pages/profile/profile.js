@@ -37,7 +37,7 @@ Page({
     if (familyInfo) {
       return {
         title: `${userInfo?.nickName || '我'} 邀请你加入「${familyInfo.name}」家庭`,
-        path: `/pages/family/create-family?tab=join&inviteCode=${familyInfo.inviteCode}`,
+        path: `/package-family/pages/create-family?tab=join&inviteCode=${familyInfo.inviteCode}`,
         imageUrl: '/images/logo.png'
       }
     }
@@ -283,25 +283,25 @@ Page({
 
     // 已登录，直接跳转
     wx.navigateTo({
-      url: '/pages/family/create-family'
+      url: '/package-family/pages/create-family'
     })
   },
 
   // 跳转到审核管理页面
   goToReviewRequests() {
     wx.navigateTo({
-      url: '/pages/family/review-requests'
+      url: '/package-family/pages/review-requests'
     })
   },
 
   // 跳转到卡片兑换审核页面
   goToCardConfirm() {
-    wx.navigateTo({ url: '/pages/kid/card-confirm' })
+    wx.navigateTo({ url: '/package-kid/pages/card-confirm' })
   },
 
   // 跳转到任务完成确认页面
   goToTaskConfirm() {
-    wx.navigateTo({ url: '/pages/kid/task-confirm' })
+    wx.navigateTo({ url: '/package-kid/pages/task-confirm' })
   },
 
   // 复制邀请码
@@ -320,7 +320,7 @@ Page({
   // 跳转到成员管理
   goToMemberManage() {
     wx.navigateTo({
-      url: '/pages/family/member-manage'
+      url: '/package-family/pages/member-manage'
     })
   },
 
@@ -353,13 +353,13 @@ Page({
   // 跳转到我的收藏
   goToMyFavorites() {
     wx.navigateTo({
-      url: '/pages/activity/my-favorites'
+      url: '/package-activity/pages/my-favorites'
     })
   },
 
   // 跳转到系统设置
   goToSettings() {
-    wx.navigateTo({ url: '/pages/profile/settings' })
+    wx.navigateTo({ url: '/package-profile/pages/settings' })
   },
 
   // 家庭足迹（功能开发中）

@@ -174,7 +174,7 @@ Page({
   viewTodoMeeting(e) {
     const meetingId = e.currentTarget.dataset.meetingid
     if (meetingId) {
-      wx.navigateTo({ url: `/pages/meeting/meeting-detail?id=${meetingId}` })
+      wx.navigateTo({ url: `/package-meeting/pages/meeting-detail?id=${meetingId}` })
     }
   },
 

@@ -28,7 +28,7 @@ Page({
   },
 
   goToAbout() {
-    wx.navigateTo({ url: '/pages/profile/about' })
+    wx.navigateTo({ url: '/package-profile/pages/about' })
   },
 
   // 客服消息回调（可选）

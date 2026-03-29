@@ -2,7 +2,14 @@
   "cloudfunctionRoot": "cloudfunctions/",
   "description": "家庭会议小程序",
   "packOptions": {
-    "ignore": [],
+    "ignore": [
+      { "type": "folder", "value": ".trae" },
+      { "type": "folder", "value": ".workbuddy" },
+      { "type": "folder", "value": ".git" },
+      { "type": "folder", "value": "node_modules" },
+      { "type": "file", "value": ".gitignore" },
+      { "type": "file", "value": "README.md" }
+    ],
     "include": []
   },
   "setting": {

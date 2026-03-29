@@ -1,24 +1,70 @@
 {
   "pages": [
     "pages/index/index",
-    "pages/index/init-db",
     "pages/records/records",
     "pages/activity/activity",
-    "pages/activity/my-favorites",
-    "pages/profile/profile",
-    "pages/family/create-family",
-    "pages/family/join-family",
-    "pages/family/review-requests",
-    "pages/family/member-manage",
-    "pages/meeting/create-meeting",
-    "pages/meeting/meeting-detail",
-    "pages/profile/settings",
-    "pages/profile/about",
-    "pages/profile/admin-dashboard",
-    "pages/kid/kid-home",
-    "pages/kid/card-confirm",
-    "pages/kid/task-confirm"
+    "pages/profile/profile"
   ],
+  "subPackages": [
+    {
+      "root": "package-family",
+      "pages": [
+        "pages/create-family",
+        "pages/join-family",
+        "pages/review-requests",
+        "pages/member-manage"
+      ]
+    },
+    {
+      "root": "package-meeting",
+      "pages": [
+        "pages/create-meeting",
+        "pages/meeting-detail"
+      ]
+    },
+    {
+      "root": "package-profile",
+      "pages": [
+        "pages/settings",
+        "pages/about",
+        "pages/admin-dashboard"
+      ]
+    },
+    {
+      "root": "package-activity",
+      "pages": [
+        "pages/my-favorites"
+      ]
+    },
+    {
+      "root": "package-kid",
+      "pages": [
+        "pages/kid-home",
+        "pages/card-confirm",
+        "pages/task-confirm"
+      ]
+    },
+    {
+      "root": "package-system",
+      "pages": [
+        "pages/index/init-db"
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/index/index": {
+      "network": "all",
+      "packages": ["package-family"]
+    },
+    "pages/activity/activity": {
+      "network": "all",
+      "packages": ["package-activity"]
+    },
+    "pages/profile/profile": {
+      "network": "all",
+      "packages": ["package-profile"]
+    }
+  },
   "window": {
     "backgroundTextStyle": "light",
     "navigationBarBackgroundColor": "#FFFFFF",

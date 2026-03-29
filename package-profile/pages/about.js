@@ -55,7 +55,7 @@ Page({
     }
     // 密码正确 → 跳转管理员后台
     this.setData({ showPwdModal: false, adminPwd: '', pwdError: '' })
-    wx.navigateTo({ url: '/pages/profile/admin-dashboard' })
+    wx.navigateTo({ url: '/package-profile/pages/admin-dashboard' })
   },
 
   onUnload() {

@@ -297,7 +297,7 @@ Page({
     }
 
     // 已登录，直接跳转
-    wx.navigateTo({ url: '/pages/family/create-family' })
+    wx.navigateTo({ url: '/package-family/pages/create-family' })
   },
 
   // 保留旧方法兼容（现在合并到 create-family 页面）
@@ -306,13 +306,13 @@ Page({
   },
 
   goToCreateMeeting() {
-    wx.navigateTo({ url: '/pages/meeting/create-meeting' })
+    wx.navigateTo({ url: '/package-meeting/pages/create-meeting' })
   },
 
   // AI 智能助手入口
   goToAiAgenda() {
     // 跳转到创建会议页面，自动打开 AI 议程生成弹窗
-    wx.navigateTo({ url: '/pages/meeting/create-meeting?openAi=true' })
+    wx.navigateTo({ url: '/package-meeting/pages/create-meeting?openAi=true' })
   },
 
   goToAiSummary() {
@@ -329,10 +329,10 @@ Page({
 
   goToMeetingDetail(e) {
     const meetingId = e.currentTarget.dataset.id
-    wx.navigateTo({ url: `/pages/meeting/meeting-detail?id=${meetingId}` })
+    wx.navigateTo({ url: `/package-meeting/pages/meeting-detail?id=${meetingId}` })
   },
 
-  goToMeeting()  { wx.navigateTo({ url: '/pages/meeting/create-meeting' }) },
+  goToMeeting()  { wx.navigateTo({ url: '/package-meeting/pages/create-meeting' }) },
   goToRecords()  { wx.switchTab({ url: '/pages/records/records' }) },
   goToActivity() { wx.switchTab({ url: '/pages/activity/activity' }) },
 
@@ -348,7 +348,7 @@ Page({
     }
 
     wx.navigateTo({
-      url: `/pages/kid/kid-home?memberId=${id}&memberName=${encodeURIComponent(name || '')}`
+      url: `/package-kid/pages/kid-home?memberId=${id}&memberName=${encodeURIComponent(name || '')}`
     })
   },
 
