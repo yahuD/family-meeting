@@ -38,13 +38,13 @@ Page({
       return {
         title: `${userInfo?.nickName || '我'} 邀请你加入「${familyInfo.name}」家庭`,
         path: `/package-family/pages/create-family?tab=join&inviteCode=${familyInfo.inviteCode}`,
-        imageUrl: '/images/logo.png'
+        imageUrl: '/images/logo.jpg'
       }
     }
     return {
       title: '家晤成长记录 - 让家庭沟通更有温度',
       path: '/pages/index/index',
-      imageUrl: '/images/logo.png'
+      imageUrl: '/images/logo.jpg'
     }
   },
 
@@ -55,13 +55,13 @@ Page({
       return {
         title: `${userInfo?.nickName || '我'} 邀请你加入「${familyInfo.name}」家庭`,
         query: `tab=join&inviteCode=${familyInfo.inviteCode}`,
-        imageUrl: '/images/logo.png'
+        imageUrl: '/images/logo.jpg'
       }
     }
     return {
       title: '家晤成长记录 - 让家庭沟通更有温度',
       query: '',
-      imageUrl: '/images/logo.png'
+      imageUrl: '/images/logo.jpg'
     }
   },
 
@@ -324,7 +324,7 @@ Page({
     })
   },
 
-  // 邀请好友
+  // 邀请得福利
   inviteFriend() {
     const { familyInfo } = this.data
     if (!familyInfo) {

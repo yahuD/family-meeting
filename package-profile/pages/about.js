@@ -9,7 +9,19 @@ Page({
     tapCount: 0,       // 当前连续点击次数
     showPwdModal: false,
     adminPwd: '',
-    pwdError: ''
+    pwdError: '',
+    version: ''        // 小程序版本号
+  },
+
+  onLoad() {
+    try {
+      const accountInfo = wx.getAccountInfoSync()
+      const ver = accountInfo.miniProgram.version
+      // 正式版有 version 字段；开发版/体验版该字段为空字符串
+      this.setData({ version: ver || '开发版' })
+    } catch (e) {
+      this.setData({ version: '' })
+    }
   },
 
   _tapTimer: null,     // 超时计时器

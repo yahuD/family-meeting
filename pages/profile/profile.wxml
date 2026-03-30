@@ -120,7 +120,7 @@
             </view>
           </t-cell>
 
-          <t-cell title="邀请好友" arrow bindtap="inviteFriend">
+          <t-cell title="邀请赢福利" arrow bindtap="inviteFriend">
             <view slot="left-icon" class="icon-box icon-box-sm icon-box-orange">
               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="3"/><line x1="12" y1="22" x2="12" y2="8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/></svg>
             </view>
@@ -175,7 +175,7 @@
       <!-- ===== 无家庭：展示加入/创建入口 ===== -->
       <block wx:else>
         <view class="no-family-section">
-          <image class="no-family-img" src="/images/logo.png" mode="aspectFit"></image>
+          <image class="no-family-img" src="/images/logo.jpg" mode="aspectFit"></image>
           <view class="no-family-title">您还没有加入家庭</view>
           <view class="no-family-desc">加入或创建一个家庭，开始召开家庭会议吧</view>
           <t-button theme="primary" size="large" block bindtap="goToCreateFamily">

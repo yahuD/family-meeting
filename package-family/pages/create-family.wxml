@@ -69,7 +69,7 @@
     <block wx:if="{{foundFamily}}">
       <!-- 家庭预览卡片 -->
       <view class="found-card">
-        <image class="found-icon" src="/images/logo.png" mode="aspectFit"></image>
+        <image class="found-icon" src="/images/logo.jpg" mode="aspectFit"></image>
         <view class="found-label">找到家庭</view>
         <view class="family-name-display">{{foundFamily.name}}</view>
         <view class="family-meta">

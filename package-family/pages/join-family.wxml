@@ -81,7 +81,7 @@
     <!-- 填写信息界面 -->
     <block wx:else>
       <view class="found-card">
-        <image class="found-icon" src="/images/logo.png" mode="aspectFit"></image>
+        <image class="found-icon" src="/images/logo.jpg" mode="aspectFit"></image>
         <view class="found-title">找到家庭啦！</view>
 
         <view class="family-preview">

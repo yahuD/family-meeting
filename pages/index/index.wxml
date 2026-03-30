@@ -17,7 +17,7 @@
 
       <!-- 品牌欢迎区 -->
       <view class="welcome-card">
-        <image class="welcome-logo" src="/images/logo.png" mode="aspectFit"></image>
+        <image class="welcome-logo" src="/images/logo.jpg" mode="aspectFit"></image>
         <view class="welcome-title">欢迎来到家晤</view>
         <view class="welcome-desc">时常家晤，让爱清晰</view>
       </view>
@@ -99,7 +99,7 @@
       <view class="family-card-left">
         <t-avatar size="large" shape="circle" image="{{familyInfo.avatar}}" wx:if="{{familyInfo.avatar}}" />
         <view class="family-avatar" wx:else>
-          <image src="/images/logo.png" mode="aspectFit" class="family-avatar-img"></image>
+          <image src="/images/logo.jpg" mode="aspectFit" class="family-avatar-img"></image>
         </view>
         <view class="family-info">
           <view class="family-name">{{familyInfo.name}}</view>

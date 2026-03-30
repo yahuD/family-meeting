@@ -3,9 +3,9 @@
 
   <!-- App Logo + 标题（连续点击 5 次触发隐藏入口） -->
   <view class="hero">
-    <image class="app-logo" src="/images/logo.png" mode="aspectFit"></image>
+    <image class="app-logo" src="/images/logo.jpg" mode="aspectFit"></image>
     <view class="app-name" bindtap="onTitleTap">家晤</view>
-    <view class="app-version">Version 1.0.0</view>
+    <view class="app-version" wx:if="{{version}}">v{{version}}</view>
     <!-- 点击进度提示（仅开发调试用，连续点击时出现） -->
     <view class="tap-hint" wx:if="{{tapCount > 0 && tapCount < 5}}">
       <text>再点 {{5 - tapCount}} 次</text>
