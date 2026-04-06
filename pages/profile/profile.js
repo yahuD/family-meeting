@@ -33,14 +33,6 @@ Page({
 
   // 分享给好友
   onShareAppMessage() {
-    const { familyInfo, userInfo } = this.data
-    if (familyInfo) {
-      return {
-        title: `${userInfo?.nickName || '我'} 邀请你加入「${familyInfo.name}」家庭`,
-        path: `/package-family/pages/create-family?tab=join&inviteCode=${familyInfo.inviteCode}`,
-        imageUrl: '/images/logo.jpg'
-      }
-    }
     return {
       title: '家晤成长记录 - 让家庭沟通更有温度',
       path: '/pages/index/index',
@@ -50,14 +42,6 @@ Page({
 
   // 分享到朋友圈
   onShareTimeline() {
-    const { familyInfo, userInfo } = this.data
-    if (familyInfo) {
-      return {
-        title: `${userInfo?.nickName || '我'} 邀请你加入「${familyInfo.name}」家庭`,
-        query: `tab=join&inviteCode=${familyInfo.inviteCode}`,
-        imageUrl: '/images/logo.jpg'
-      }
-    }
     return {
       title: '家晤成长记录 - 让家庭沟通更有温度',
       query: '',
@@ -326,11 +310,6 @@ Page({
 
   // 邀请得福利
   inviteFriend() {
-    const { familyInfo } = this.data
-    if (!familyInfo) {
-      wx.showToast({ title: '请先加入家庭', icon: 'none' })
-      return
-    }
 
     // 显示分享菜单
     wx.showShareMenu({
