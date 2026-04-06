@@ -207,7 +207,13 @@
             <image wx:else src="{{item.avatar}}" mode="aspectFill" />
           </view>
           <view class="member-info">
-            <view class="member-name">{{item.memberName || item.name}}</view>
+            <view class="member-name-row">
+              <view class="member-name">{{item.memberName || item.name}}</view>
+              <!-- 儿童专属页面标识 -->
+              <view class="kid-badge" wx:if="{{item.isChild}}">
+                <text>专属</text>
+              </view>
+            </view>
             <view class="member-role-tag">
               {{item.memberRoleLabel || '家庭成员'}}
             </view>

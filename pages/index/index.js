@@ -203,7 +203,8 @@ Page({
         ...m,
         memberRoleLabel: roleLabelMap[m.memberRole] || m.memberRoleLabel || '',
         activityPoints: activityPointsMap[m._id] || 0,
-        taskPoints:     taskPointsMap[m._id]     || 0
+        taskPoints:     taskPointsMap[m._id]     || 0,
+        isChild: ['child1', 'child2', 'child3'].includes(m.memberRole)
       }))
     } catch (e) {
       console.warn('[index] enrichMembersWithPoints 失败，降级展示', e.message || e)

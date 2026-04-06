@@ -347,11 +347,11 @@
       <view class="log-list" wx:else>
         <view class="log-row" wx:for="{{aiLogs}}" wx:key="_id">
           <view class="log-row-header">
-            <view class="tag tag-sm {{item.success ? 'tag-green' : 'tag-red'}}">
-              {{item.success ? '成功' : '失败'}}
+            <view class="tag tag-sm {{item.type === 'agenda' ? 'tag-purple' : (item.type === 'activity_recommend' ? 'tag-blue' : 'tag-gray')}}">
+              {{item.type === 'agenda' ? '议程生成' : (item.type === 'activity_recommend' ? '活动推荐' : (item.type || 'AI'))}}
             </view>
-            <view class="tag tag-sm {{item.isMock ? 'tag-yellow' : 'tag-blue'}}">
-              {{item.isMock ? 'Mock' : 'AI'}}
+            <view class="tag tag-sm {{item.mock ? 'tag-yellow' : (item.type === 'agenda' ? (item.success ? 'tag-green' : 'tag-red') : 'tag-green')}}">
+              {{item.mock ? '规则引擎' : (item.type === 'agenda' ? (item.success ? '成功' : '失败') : 'AI')}}
             </view>
             <text class="log-time">{{item.createdAtStr || '-'}}</text>
           </view>
@@ -359,13 +359,34 @@
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
             <text>{{item.familyName}}</text>
           </view>
-          <view class="log-prompt" wx:if="{{item.userPrompt}}">
-            <text class="log-prompt-text">{{item.userPrompt}}</text>
+
+          <!-- 议程生成详情 -->
+          <view class="log-detail" wx:if="{{item.type === 'agenda' && item.topic}}">
+            <text class="log-detail-label">主题：</text>
+            <text>{{item.topic}}</text>
           </view>
-          <view class="log-result" wx:if="{{item.agendaCount}}">
+          <view class="log-result" wx:if="{{item.type === 'agenda' && item.agendaCount}}">
             生成 {{item.agendaCount}} 条议程
           </view>
-          <view class="log-error" wx:if="{{!item.success && item.errorMsg}}">{{item.errorMsg}}</view>
+          <view class="log-error" wx:if="{{item.type === 'agenda' && !item.success && item.errorMsg}}">{{item.errorMsg}}</view>
+
+          <!-- 活动推荐详情 -->
+          <view class="log-detail" wx:if="{{item.type === 'activity_recommend' && item.state}}">
+            <text class="log-detail-label">状态：</text>
+            <text>{{item.state}}</text>
+            <text class="log-detail-label" wx:if="{{item.duration}}"> | 时长：</text>
+            <text wx:if="{{item.duration}}">{{item.duration}}</text>
+          </view>
+          <view class="log-detail" wx:if="{{item.type === 'activity_recommend'}}">
+            <text class="log-detail-label">偏好：</text>
+            <!-- 兼容 types 字段不存在或为空的情况 -->
+            <text wx:if="{{item.typesString}}">{{item.typesString}}</text>
+            <text wx:elif="{{item.types && item.types.length > 0}}">{{item.types.join('、')}}</text>
+            <text wx:else>不限</text>
+          </view>
+          <view class="log-result" wx:if="{{item.type === 'activity_recommend' && item.resultCount}}">
+            推荐 {{item.resultCount}} 个活动
+          </view>
         </view>
       </view>
 

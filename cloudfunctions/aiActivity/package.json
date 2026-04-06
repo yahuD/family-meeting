@@ -1,0 +1,9 @@
+{
+  "name": "aiActivity",
+  "version": "1.0.0",
+  "description": "AI 亲子活动推荐云函数",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

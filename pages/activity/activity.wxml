@@ -5,6 +5,20 @@
     <view class="page-subtitle">丰富多彩的活动，增进亲子感情</view>
   </view>
 
+  <!-- AI 推荐入口横幅 -->
+  <view class="ai-banner" bindtap="openAiPanel">
+    <view class="ai-banner-left">
+      <view class="ai-banner-icon">✨</view>
+      <view class="ai-banner-text">
+        <view class="ai-banner-title">AI 帮我选</view>
+        <view class="ai-banner-desc">告诉我孩子的状态，定制专属活动</view>
+      </view>
+    </view>
+    <view class="ai-banner-arrow">
+      <t-icon name="chevron-right" size="36rpx" color="#FF8C42" />
+    </view>
+  </view>
+
   <!-- 分类筛选 -->
   <scroll-view scroll-x class="category-tabs">
     <view 
@@ -82,6 +96,8 @@
 <t-popup
   visible="{{showJoinModal}}"
   placement="bottom"
+  prevent-scroll-through="{{false}}"
+  z-index="{{11050}}"
   bind:visible-change="onPopupVisibleChange"
 >
   <view class="popup-content">
@@ -146,3 +162,138 @@
     </view>
   </view>
 </t-popup>
+
+<!-- AI 亲子活动推荐 Popup -->
+<t-popup
+  visible="{{aiPanelVisible}}"
+  placement="bottom"
+  prevent-scroll-through="{{false}}"
+  z-index="{{11100}}"
+  bind:visible-change="onAiPanelVisibleChange"
+>
+  <view class="popup-content ai-popup-content">
+
+    <!-- Popup 头部 -->
+    <view class="popup-header">
+      <view class="ai-popup-header-left">
+        <text class="ai-popup-icon">✨</text>
+        <text class="popup-title">AI 帮我选活动</text>
+      </view>
+      <view class="popup-close" bindtap="closeAiPanel">
+        <t-icon name="close" size="40rpx" color="#C0C5CE" />
+      </view>
+    </view>
+
+    <!-- Step 1：填写偏好 -->
+    <view class="popup-body" wx:if="{{aiStep === 1}}">
+
+      <!-- 孩子状态 -->
+      <view class="ai-section">
+        <view class="ai-section-title">孩子现在的状态？</view>
+        <view class="ai-options-row">
+          <view
+            class="ai-option-chip {{aiPrefsState === item ? 'selected' : ''}}"
+            wx:for="{{aiStateOptions}}"
+            wx:key="item"
+            bindtap="selectAiState"
+            data-state="{{item}}"
+          >
+            <text wx:if="{{item === '精力充沛'}}">⚡</text>
+            <text wx:if="{{item === '普通'}}">😊</text>
+            <text wx:if="{{item === '有点累'}}">😴</text>
+            <text>{{item}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 可用时间 -->
+      <view class="ai-section">
+        <view class="ai-section-title">今天有多少时间？</view>
+        <view class="ai-options-row">
+          <view
+            class="ai-option-chip {{aiPrefsDuration === item ? 'selected' : ''}}"
+            wx:for="{{aiDurationOptions}}"
+            wx:key="item"
+            bindtap="selectAiDuration"
+            data-duration="{{item}}"
+          >
+            <text wx:if="{{item === '30分钟内'}}">⏱</text>
+            <text wx:if="{{item === '1小时'}}">🕐</text>
+            <text wx:if="{{item === '半天'}}">🌤</text>
+            <text>{{item}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 偏好类型（可选，多选） -->
+      <view class="ai-section">
+        <view class="ai-section-title">偏好哪类活动？<text class="ai-section-hint">（可不选）</text></view>
+        <view class="ai-type-grid">
+          <view
+            class="ai-type-chip {{aiTypesSelectedMap[item] ? 'selected' : ''}}"
+            wx:for="{{aiTypeOptions}}"
+            wx:key="item"
+            bindtap="toggleAiType"
+            data-type="{{item}}"
+          >{{item}}</view>
+        </view>
+      </view>
+
+    </view>
+
+    <!-- Step 2：推荐结果 -->
+    <view class="popup-body" wx:if="{{aiStep === 2 && !aiLoading}}">
+      <view class="ai-result-header">
+        <text class="ai-result-title">为你推荐以下活动</text>
+        <view class="ai-regen-btn" bindtap="aiRegenerate">
+          <t-icon name="refresh" size="28rpx" color="#FF8C42" />
+          <text>换一批</text>
+        </view>
+      </view>
+
+      <view class="ai-result-list">
+        <view class="ai-result-card" wx:for="{{aiResults}}" wx:key="id">
+          <view class="ai-result-card-header">
+            <t-tag theme="primary" size="small" variant="light">{{item.category}}</t-tag>
+            <t-tag theme="warning" size="small" variant="light">+{{item.points}} 积分</t-tag>
+          </view>
+          <view class="ai-result-title-text">{{item.title}}</view>
+          <view class="ai-result-reason">
+            <text class="ai-reason-icon">💡</text>
+            <text>{{item.reason}}</text>
+          </view>
+          <view class="ai-result-meta">
+            <t-icon name="time" size="24rpx" color="#C0C5CE" />
+            <text>{{item.duration}}</text>
+          </view>
+          <t-button
+            block
+            theme="primary"
+            size="small"
+            bindtap="joinActivityFromAi"
+            data-id="{{item.id}}"
+          >去参与 →</t-button>
+        </view>
+      </view>
+    </view>
+
+    <!-- Loading 状态 -->
+    <view class="ai-loading-view" wx:if="{{aiLoading}}">
+      <t-loading theme="circular" size="80rpx" />
+      <text class="ai-loading-text">正在为你家定制方案...</text>
+      <text class="ai-loading-sub">AI 分析孩子状态中</text>
+    </view>
+
+    <!-- 底部操作 -->
+    <view class="popup-footer" wx:if="{{aiStep === 1}}">
+      <t-button block variant="outline" bindtap="closeAiPanel">取消</t-button>
+      <t-button block theme="primary" bindtap="generateAiRecommend" loading="{{aiLoading}}">生成推荐</t-button>
+    </view>
+    <view class="popup-footer" wx:if="{{aiStep === 2 && !aiLoading}}">
+      <t-button block variant="outline" bindtap="aiGoBack">重新选择</t-button>
+      <t-button block theme="primary" bindtap="closeAiPanel">完成</t-button>
+    </view>
+
+  </view>
+</t-popup>
+

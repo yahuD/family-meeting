@@ -495,10 +495,12 @@ Page({
   async loadAiLogs() {
     const db = wx.cloud.database()
     try {
-      const res = await db.collection('ai_logs').orderBy('createdAt', 'desc').limit(50).get()
+      const res = await db.collection('ai_logs').orderBy('createTime', 'desc').limit(50).get()
       const logs = (res.data || []).map(log => ({
         ...log,
-        createdAtStr: this._formatDateTime(log.createdAt)
+        createdAtStr: this._formatDateTime(log.createTime),
+        // 将 types 数组转换为字符串，方便 WXML 显示
+        typesString: (log.types && log.types.length > 0) ? log.types.join('、') : ''
       }))
       this.setData({ aiLogs: logs })
     } catch (err) {

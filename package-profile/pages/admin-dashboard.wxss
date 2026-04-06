@@ -549,6 +549,8 @@
 .tag-yellow { background-color: var(--warning-bg); color: var(--warning-color); }
 .tag-red    { background-color: var(--error-bg);   color: var(--error-color); }
 .tag-blue   { background-color: var(--info-bg);    color: var(--info-color); }
+.tag-purple { background-color: var(--purple-bg);   color: var(--purple-color); }
+.tag-gray   { background-color: var(--bg-gray);     color: var(--text-secondary); }
 
 /* ===== AI 日志列表 ===== */
 .log-list {
@@ -585,6 +587,18 @@
   font-size: 24rpx;
   color: var(--text-secondary);
   margin-bottom: 8rpx;
+}
+
+.log-detail {
+  font-size: 24rpx;
+  color: var(--text-primary);
+  margin-bottom: 6rpx;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.log-detail-label {
+  color: var(--text-secondary);
 }
 
 .log-prompt {

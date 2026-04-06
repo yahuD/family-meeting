@@ -13,7 +13,26 @@ Page({
     showJoinModal: false,
     currentActivity: null,
     familyMembers: [],
-    activityPhotos: []
+    activityPhotos: [],
+
+    // TDesign overlay 遮罩层配置（关闭 preventScrollThrough 防止阻挡点击）
+    joinOverlayProps: { preventScrollThrough: false },
+    aiOverlayProps: { preventScrollThrough: false },
+
+    // ─── AI 亲子活动推荐 ───
+    aiPanelVisible: false,   // AI 推荐 Popup 是否显示
+    aiStep: 1,               // 1=填写偏好 2=展示结果
+    aiLoading: false,        // AI 请求中
+    // 使用独立字段避免嵌套对象导致的数据绑定问题
+    aiPrefsTypes: [],        // 偏好类型（多选），如 ['户外','创意']
+    aiPrefsState: '',        // 孩子状态：精力充沛 / 普通 / 有点累
+    aiPrefsDuration: '',     // 可用时间：30分钟内 / 1小时 / 半天
+    aiResults: [],           // AI 推荐结果：[{id, title, category, points, duration, reason}]
+    aiStateOptions: ['精力充沛', '普通', '有点累'],
+    aiDurationOptions: ['30分钟内', '1小时', '半天'],
+    aiTypeOptions: ['亲子', '户外', '室内', '学习', '运动', '创意'],
+    // 辅助数据：用于 WXML 中快速判断是否选中（避免调用 indexOf）
+    aiTypesSelectedMap: {}    // { '户外': true, '创意': false }
   },
 
   onLoad() {
@@ -380,6 +399,158 @@ Page({
   // 获取当前用户 ID（openid，由 app.js autoLogin 写入 storage）
   _getUserId() {
     return wx.getStorageSync('userId') || null
+  },
+
+  // ─── AI 亲子活动推荐 ───
+
+  // 打开 AI 推荐面板
+  openAiPanel() {
+    this.setData({
+      aiPanelVisible: true,
+      aiStep: 1,
+      aiResults: [],
+      aiPrefsTypes: [],
+      aiPrefsState: '',
+      aiPrefsDuration: '',
+      aiTypesSelectedMap: {},
+      // 防止两个 popup 同时可见（微信 3.14.x 框架 setInterval 计时器 bug）
+      showJoinModal: false
+    })
+  },
+
+  // 关闭 AI 推荐面板
+  closeAiPanel() {
+    this.setData({ aiPanelVisible: false })
+  },
+
+  // TDesign Popup visible-change 回调（AI 面板）
+  onAiPanelVisibleChange(e) {
+    if (!e.detail.visible) {
+      this.closeAiPanel()
+    }
+  },
+
+  // 切换偏好类型（多选）
+  toggleAiType(e) {
+    console.log('[toggleAiType] 点击事件触发', e.currentTarget.dataset.type)
+    const type = e.currentTarget.dataset.type
+    const types = [...this.data.aiPrefsTypes]
+    const idx = types.indexOf(type)
+    if (idx >= 0) {
+      types.splice(idx, 1)
+    } else {
+      types.push(type)
+    }
+    console.log('[toggleAiType] 更新后的 types', types)
+
+    // 生成映射对象，方便 WXML 中快速判断
+    const selectedMap = {}
+    types.forEach(t => selectedMap[t] = true)
+
+    this.setData({
+      aiPrefsTypes: types,
+      aiTypesSelectedMap: selectedMap
+    }, () => {
+      console.log('[toggleAiType] setData 回调执行成功', this.data.aiPrefsTypes)
+    })
+  },
+
+  // 选择孩子状态（单选）
+  selectAiState(e) {
+    const state = e.currentTarget.dataset.state
+    this.setData({ aiPrefsState: state })
+  },
+
+  // 选择可用时间（单选）
+  selectAiDuration(e) {
+    const duration = e.currentTarget.dataset.duration
+    this.setData({ aiPrefsDuration: duration })
+  },
+
+  // 调用 AI 云函数生成推荐
+  async generateAiRecommend() {
+    const { aiPrefsState, aiPrefsDuration, aiPrefsTypes, activities } = this.data
+    if (!aiPrefsState) {
+      wx.showToast({ title: '请选择孩子当前状态', icon: 'none' })
+      return
+    }
+    if (!aiPrefsDuration) {
+      wx.showToast({ title: '请选择今天可用时间', icon: 'none' })
+      return
+    }
+
+    this.setData({ aiLoading: true })
+
+    try {
+      // 只传必要字段给云函数，减少传输量
+      const activityList = activities.map(a => ({
+        id: String(a.id),
+        title: a.title,
+        category: a.category,
+        duration: a.duration || '',
+        description: (a.description || '').slice(0, 50),
+        points: a.points || 0
+      }))
+
+      const res = await wx.cloud.callFunction({
+        name: 'aiActivity',
+        data: {
+          activities: activityList,
+          state: aiPrefsState,
+          duration: aiPrefsDuration,
+          types: aiPrefsTypes
+        }
+      })
+
+      const result = res.result
+      if (!result || !result.success) {
+        wx.showToast({ title: result && result.error ? result.error : '推荐失败，请重试', icon: 'none' })
+        this.setData({ aiLoading: false })
+        return
+      }
+
+      // 用推荐的 id 从本地 activities 找到完整数据，附加 reason
+      const recommendations = result.recommendations || []
+      const aiResults = recommendations.map(rec => {
+        const activity = activities.find(a => String(a.id) === String(rec.id))
+        if (!activity) return null
+        return { ...activity, reason: rec.reason }
+      }).filter(Boolean)
+
+      if (aiResults.length === 0) {
+        wx.showToast({ title: '暂无合适的活动，换个条件试试', icon: 'none' })
+        this.setData({ aiLoading: false })
+        return
+      }
+
+      this.setData({ aiLoading: false, aiStep: 2, aiResults })
+
+    } catch (err) {
+      console.error('[aiActivity] 调用失败：', db.safeStringify(err))
+      wx.showToast({ title: '网络异常，请重试', icon: 'none' })
+      this.setData({ aiLoading: false })
+    }
+  },
+
+  // 返回偏好填写步骤
+  aiGoBack() {
+    this.setData({ aiStep: 1 })
+  },
+
+  // 重新生成推荐
+  aiRegenerate() {
+    this.generateAiRecommend()
+  },
+
+  // 从 AI 推荐结果直接参与活动
+  async joinActivityFromAi(e) {
+    const activityId = e.currentTarget.dataset.id
+    // 先关闭 AI panel，等动画帧结束后再打开参与弹窗
+    // 防止两个 popup 同帧切换触发微信基础库 setInterval 回调中的 null 访问
+    this.setData({ aiPanelVisible: false })
+    setTimeout(async () => {
+      await this.joinActivity({ currentTarget: { dataset: { id: activityId } } })
+    }, 350)
   },
 
   onPullDownRefresh() {

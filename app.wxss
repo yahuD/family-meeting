@@ -66,6 +66,8 @@ page {
   --info-bg: rgba(59, 130, 246, 0.08);
   --warning-color: #F59E0B;
   --warning-bg: rgba(245, 158, 11, 0.08);
+  --purple-color: #8B5CF6;
+  --purple-bg: rgba(139, 92, 246, 0.10);
 
   /* 阴影：更柔和 */
   --shadow-sm: 0 1rpx 6rpx rgba(0, 0, 0, 0.06);

@@ -7,8 +7,14 @@
       { "type": "folder", "value": ".workbuddy" },
       { "type": "folder", "value": ".git" },
       { "type": "folder", "value": "node_modules" },
+      { "type": "folder", "value": "cloudfunctions" },
       { "type": "file", "value": ".gitignore" },
-      { "type": "file", "value": "README.md" }
+      { "type": "file", "value": "README.md" },
+      { "type": "file", "value": "package-lock.json" },
+      { "type": "file", "value": "package.json" },
+      { "type": "file", "value": "cloudbaserc.json" },
+      { "type": "file", "value": "sitemap.json" },
+      { "type": "regexp", "value": "\\.md$" }
     ],
     "include": []
   },
