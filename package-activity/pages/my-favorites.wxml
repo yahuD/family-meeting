@@ -1,13 +1,14 @@
-<!--pages/activity/my-favorites.wxml-->
+<!--package-activity/pages/my-favorites.wxml-->
 <view class="container">
 
   <view class="header">
-    <view class="title">我的收藏</view>
-    <view class="subtitle">收藏的活动，随时开启</view>
+    <view class="page-title">我的收藏</view>
+    <view class="page-subtitle">收藏的活动，随时参与</view>
   </view>
 
   <!-- 加载中 -->
-  <view class="loading" wx:if="{{loading}}">
+  <view class="state-loading" wx:if="{{loading}}">
+    <t-loading theme="circular" size="60rpx" />
     <text>加载中...</text>
   </view>
 
@@ -15,31 +16,39 @@
     <view class="activity-list">
       <view class="activity-card" wx:for="{{favorites}}" wx:key="id">
 
-        <view class="activity-header">
-          <view class="activity-category">{{item.category}}</view>
-          <view class="activity-points">+{{item.points}} 积分</view>
+        <view class="activity-card-header">
+          <t-tag theme="primary" size="small" variant="light">{{item.category}}</t-tag>
+          <t-tag theme="warning" size="small" variant="light">+{{item.points}} 积分</t-tag>
         </view>
 
         <view class="activity-title">{{item.title}}</view>
         <view class="activity-desc">{{item.description}}</view>
 
         <view class="activity-meta">
-          <text class="meta-item">⏱ {{item.duration}}</text>
-          <text class="meta-item">👶 {{item.ageRange}}</text>
+          <view class="meta-item">
+            <t-icon name="time" size="24rpx" color="#C0C5CE" />
+            <text>{{item.duration}}</text>
+          </view>
         </view>
 
         <view class="activity-actions">
-          <button
-            class="btn btn-sm btn-ghost"
+          <t-button
+            size="small"
+            theme="danger"
+            variant="light"
             bindtap="removeFavorite"
             data-id="{{item.id}}"
             data-title="{{item.title}}"
-          >取消收藏</button>
-          <button
-            class="btn btn-sm btn-primary"
-            bindtap="startActivity"
+          >
+            <t-icon slot="prefix-icon" name="heart-filled" size="28rpx" />
+            取消收藏
+          </t-button>
+          <t-button
+            size="small"
+            theme="primary"
+            bindtap="joinActivity"
             data-id="{{item.id}}"
-          >开始活动</button>
+          >参与活动</t-button>
         </view>
 
       </view>
@@ -47,11 +56,82 @@
   </block>
 
   <!-- 空状态 -->
-  <view class="empty" wx:elif="{{!loading}}">
-    <view class="empty-icon">⭐</view>
-    <view class="empty-title">还没有收藏任何活动</view>
-    <view class="empty-desc">去活动广场发现感兴趣的活动吧</view>
-    <button class="btn btn-primary empty-btn" bindtap="goToActivity">去看看</button>
+  <view class="state-empty" wx:elif="{{!loading}}">
+    <t-empty icon="activity" description="还没有收藏任何活动" />
+    <view class="empty-action">
+      <t-button theme="primary" size="medium" bindtap="goToActivity">去活动广场看看</t-button>
+    </view>
   </view>
 
 </view>
+
+<!-- 参与活动 Popup（与 activity.wxml 完全一致） -->
+<t-popup
+  visible="{{showJoinModal}}"
+  placement="bottom"
+  prevent-scroll-through="{{false}}"
+  z-index="{{11050}}"
+  bind:visible-change="onPopupVisibleChange"
+>
+  <view class="popup-content">
+    <view class="popup-header">
+      <text class="popup-title">参与活动</text>
+      <view class="popup-close" bindtap="closeJoinModal">
+        <t-icon name="close" size="40rpx" color="#C0C5CE" />
+      </view>
+    </view>
+    <view class="popup-body">
+      <view class="popup-activity-info">
+        <text class="activity-name">{{currentActivity.title}}</text>
+        <text class="activity-reward">完成可获得 {{currentActivity.points}} 积分</text>
+      </view>
+
+      <t-divider />
+
+      <!-- 家庭成员选择 -->
+      <view class="popup-section-title">选择参与的家庭成员</view>
+      <view class="members-grid">
+        <view
+          class="member-cell {{item.selected ? 'selected' : ''}}"
+          wx:for="{{familyMembers}}"
+          wx:key="_id"
+          bindtap="toggleMember"
+          data-id="{{item._id}}"
+        >
+          <text class="member-emoji">{{item.emoji}}</text>
+          <text class="member-name">{{item.name}}</text>
+          <view class="member-check-mark" wx:if="{{item.selected}}">
+            <t-icon name="check" size="20rpx" color="#fff" />
+          </view>
+        </view>
+      </view>
+
+      <!-- 上传照片 -->
+      <view class="popup-section-title">上传活动照片（可选，最多1张）</view>
+      <view class="photo-section">
+        <block wx:if="{{activityPhotos.length > 0}}">
+          <view class="photo-grid">
+            <view class="photo-item">
+              <image class="photo-image" src="{{activityPhotos[0]}}" mode="aspectFill" bindtap="previewPhoto" data-url="{{activityPhotos[0]}}"></image>
+              <view class="photo-delete" bindtap="deletePhoto">
+                <t-icon name="close-circle-filled" size="40rpx" color="#fff" />
+              </view>
+            </view>
+          </view>
+        </block>
+        <block wx:else>
+          <view class="photo-placeholder" bindtap="choosePhoto">
+            <view class="icon-box icon-box-md icon-box-gray">
+              <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#C0C5CE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            </view>
+            <text class="photo-placeholder-text">点击上传或拍照</text>
+          </view>
+        </block>
+      </view>
+    </view>
+    <view class="popup-footer">
+      <t-button block variant="outline" bindtap="closeJoinModal">取消</t-button>
+      <t-button block theme="primary" bindtap="confirmJoinActivity">确定参与</t-button>
+    </view>
+  </view>
+</t-popup>

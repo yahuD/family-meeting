@@ -54,37 +54,90 @@
         <t-button theme="primary" size="large" block bindtap="goToCreateFamily">加入或创建家庭</t-button>
       </view>
 
-      <!-- AI 介绍卡片 -->
-      <view class="ai-intro-card">
-        <view class="ai-intro-header">
-          <view class="icon-box icon-box-sm icon-box-blue">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          </view>
-          <text class="ai-intro-title">AI 智能助手</text>
-          <t-tag theme="primary" size="small" variant="light">免费</t-tag>
-        </view>
-        <view class="ai-intro-desc">AI 帮你自动生成家庭会议议程</view>
+      <!-- AI 功能区块 -->
+      <view class="guest-section-label">
+        <text class="guest-section-dot"></text>
+        <text class="guest-section-title">AI 智能功能</text>
+        <t-tag theme="primary" size="small" variant="light" style="margin-left:12rpx">免费</t-tag>
       </view>
 
-      <!-- 功能说明 -->
-      <view class="feature-row">
-        <view class="feature-item">
-          <view class="icon-box icon-box-md icon-box-orange">
-            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      <!-- AI 一键生成会议 -->
+      <view class="guest-ai-card guest-ai-orange">
+        <view class="guest-ai-left">
+          <view class="icon-box icon-box-md icon-box-orange icon-box-round">
+            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           </view>
-          <view class="feature-text">会议管理</view>
+          <view class="guest-ai-text">
+            <view class="guest-ai-title">🚀 一键生成会议</view>
+            <view class="guest-ai-hint">AI 帮你规划，让家庭会议更高效</view>
+          </view>
         </view>
-        <view class="feature-item">
-          <view class="icon-box icon-box-md icon-box-green">
-            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-          </view>
-          <view class="feature-text">活动建议</view>
+        <view class="guest-ai-lock">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         </view>
-        <view class="feature-item">
-          <view class="icon-box icon-box-md icon-box-yellow">
-            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </view>
+
+      <!-- AI 智能选活动 -->
+      <view class="guest-ai-card guest-ai-green">
+        <view class="guest-ai-left">
+          <view class="icon-box icon-box-md icon-box-green icon-box-round">
+            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
           </view>
-          <view class="feature-text">积分奖励</view>
+          <view class="guest-ai-text">
+            <view class="guest-ai-title">✨ 智能选活动</view>
+            <view class="guest-ai-hint">根据孩子状态，推荐专属亲子活动</view>
+          </view>
+        </view>
+        <view class="guest-ai-lock">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </view>
+      </view>
+
+      <!-- 功能亮点 -->
+      <view class="guest-section-label" style="margin-top:8rpx">
+        <text class="guest-section-dot"></text>
+        <text class="guest-section-title">为什么选择家晤</text>
+      </view>
+
+      <view class="highlight-list">
+        <view class="highlight-item">
+          <view class="icon-box icon-box-sm icon-box-orange">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </view>
+          <view class="highlight-body">
+            <view class="highlight-title">家庭共同参与</view>
+            <view class="highlight-desc">邀请全家加入，每个人的声音都被听见</view>
+          </view>
+        </view>
+
+        <view class="highlight-item">
+          <view class="icon-box icon-box-sm icon-box-blue">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </view>
+          <view class="highlight-body">
+            <view class="highlight-title">会议记录留存</view>
+            <view class="highlight-desc">每次会议的议程、决定和待办一键归档</view>
+          </view>
+        </view>
+
+        <view class="highlight-item">
+          <view class="icon-box icon-box-sm icon-box-green">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+          </view>
+          <view class="highlight-body">
+            <view class="highlight-title">亲子活动推荐</view>
+            <view class="highlight-desc">根据孩子状态智能推荐，参与即得积分</view>
+          </view>
+        </view>
+
+        <view class="highlight-item">
+          <view class="icon-box icon-box-sm icon-box-yellow">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </view>
+          <view class="highlight-body">
+            <view class="highlight-title">积分激励成长</view>
+            <view class="highlight-desc">完成任务和活动赚取积分，让孩子更有动力</view>
+          </view>
         </view>
       </view>
 
@@ -113,14 +166,28 @@
     </view>
 
     <!-- AI 智能助手入口 -->
-    <view class="ai-entry-card" bindtap="goToAiAgenda">
+    <view class="ai-entry-card ai-agenda-card" bindtap="goToAiAgenda">
       <view class="ai-entry-left">
-        <view class="icon-box icon-box-md icon-box-blue icon-box-round">
-          <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <view class="icon-box icon-box-md icon-box-orange icon-box-round">
+          <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
         </view>
         <view class="ai-entry-text">
-          <view class="ai-entry-title">AI 生成议程</view>
-          <view class="ai-entry-hint">让家庭会议更高效</view>
+          <view class="ai-entry-title">🚀 一键生成会议</view>
+          <view class="ai-entry-hint">AI 帮你规划，让家庭会议更高效</view>
+        </view>
+      </view>
+      <t-icon name="chevron-right" size="40rpx" color="var(--text-light)" />
+    </view>
+
+    <!-- 智能选活动入口 -->
+    <view class="ai-entry-card ai-activity-card" bindtap="goToAiActivity">
+      <view class="ai-entry-left">
+        <view class="icon-box icon-box-md icon-box-green icon-box-round">
+          <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+        </view>
+        <view class="ai-entry-text">
+          <view class="ai-entry-title">✨ 智能选活动</view>
+          <view class="ai-entry-hint">根据孩子状态，推荐专属亲子活动</view>
         </view>
       </view>
       <t-icon name="chevron-right" size="40rpx" color="var(--text-light)" />

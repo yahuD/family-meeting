@@ -1,57 +1,44 @@
-/* pages/activity/my-favorites.wxss */
+/* package-activity/pages/my-favorites.wxss */
 
 .container {
   min-height: 100vh;
-  background-color: var(--bg-color);
+  background-color: var(--bg-page);
   padding: var(--spacing-md);
 }
 
+/* ─── 页头 ─── */
 .header {
   margin-bottom: var(--spacing-md);
 }
 
-.title {
+.page-title {
   font-size: 40rpx;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-primary);
 }
 
-.subtitle {
+.page-subtitle {
   font-size: 26rpx;
   color: var(--text-secondary);
-  margin-top: var(--spacing-xs);
+  margin-top: 6rpx;
 }
 
-/* 活动卡片（复用 activity 页样式） */
+/* ─── 活动卡片（与 activity.wxss 保持一致） ─── */
 .activity-list {}
 
 .activity-card {
   background-color: var(--bg-white);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   padding: var(--spacing-md);
   margin-bottom: var(--spacing-md);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-card);
 }
 
-.activity-header {
+.activity-card-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: var(--spacing-sm);
   margin-bottom: var(--spacing-sm);
-}
-
-.activity-category {
-  padding: 4rpx 16rpx;
-  background-color: rgba(255, 159, 67, 0.15);
-  color: var(--primary-color);
-  border-radius: var(--radius-full);
-  font-size: 22rpx;
-}
-
-.activity-points {
-  font-size: 24rpx;
-  color: var(--warning-color);
-  font-weight: 500;
 }
 
 .activity-title {
@@ -70,11 +57,15 @@
 
 .activity-meta {
   display: flex;
+  align-items: center;
   gap: var(--spacing-md);
   margin-bottom: var(--spacing-sm);
 }
 
 .meta-item {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
   font-size: 24rpx;
   color: var(--text-light);
 }
@@ -84,61 +75,212 @@
   gap: var(--spacing-md);
   padding-top: var(--spacing-sm);
   border-top: 1rpx solid var(--bg-gray);
+  align-items: center;
 }
 
-.activity-actions .btn {
-  flex: 1;
-}
-
-.btn-sm {
-  padding: var(--spacing-xs) var(--spacing-md);
-  font-size: 24rpx;
-  height: 60rpx;
-  line-height: 60rpx;
-}
-
-/* 幽灵按钮（取消收藏） */
-.btn-ghost {
-  background-color: transparent;
-  border: 1rpx solid var(--border-color);
-  color: var(--text-secondary);
-}
-
-/* 加载 */
-.loading {
-  text-align: center;
-  padding: var(--spacing-xl);
-  color: var(--text-secondary);
-}
-
-/* 空状态 */
-.empty {
+/* ─── 加载 & 空状态 ─── */
+.state-loading {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 120rpx var(--spacing-lg) var(--spacing-xl);
+  padding: var(--spacing-xl);
+  gap: var(--spacing-md);
+  color: var(--text-secondary);
+  font-size: 26rpx;
 }
 
-.empty-icon {
-  font-size: 100rpx;
-  margin-bottom: var(--spacing-md);
-  opacity: 0.5;
+.state-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 80rpx var(--spacing-lg) var(--spacing-xl);
 }
 
-.empty-title {
-  font-size: 32rpx;
+.empty-action {
+  margin-top: var(--spacing-lg);
+}
+
+/* ══════════════════════════════════
+   参与活动 Popup（与 activity.wxss 完全一致）
+══════════════════════════════════ */
+.popup-content {
+  width: 100%;
+  max-height: 85vh;
+  background-color: #fff;
+  border-radius: 32rpx 32rpx 0 0;
+  overflow: hidden;
+  padding-bottom: env(safe-area-inset-bottom, 24rpx);
+}
+
+.popup-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28rpx var(--spacing-md);
+  border-bottom: 1rpx solid var(--bg-gray);
+}
+
+.popup-title {
+  font-size: 34rpx;
   font-weight: 600;
   color: var(--text-primary);
-  margin-bottom: var(--spacing-sm);
 }
 
-.empty-desc {
+.popup-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 50%;
+  background-color: var(--bg-gray);
+}
+
+.popup-body {
+  padding: var(--spacing-md);
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.popup-activity-info {
+  background-color: var(--primary-bg);
+  padding: var(--spacing-md);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--spacing-md);
+  border: 1rpx solid var(--primary-border);
+}
+
+.activity-name {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 6rpx;
+}
+
+.activity-reward {
+  display: block;
+  font-size: 24rpx;
+  color: var(--warning-color);
+}
+
+.popup-section-title {
   font-size: 26rpx;
+  font-weight: 600;
   color: var(--text-secondary);
-  margin-bottom: var(--spacing-lg);
-  text-align: center;
+  margin: var(--spacing-lg) 0 var(--spacing-md);
 }
 
-.empty-btn {
-  width: 300rpx;
+.popup-section-title:first-of-type {
+  margin-top: 0;
+}
+
+/* 成员选择网格 */
+.members-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-md);
+}
+
+.member-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--spacing-md);
+  border: 2rpx solid var(--bg-gray-2);
+  border-radius: var(--radius-lg);
+  position: relative;
+  transition: all 0.2s;
+}
+
+.member-cell.selected {
+  background-color: var(--primary-bg);
+  border-color: var(--primary-color);
+}
+
+.member-emoji {
+  font-size: 44rpx;
+  margin-bottom: 8rpx;
+}
+
+.member-name {
+  font-size: 24rpx;
+  color: var(--text-secondary);
+}
+
+.member-check-mark {
+  position: absolute;
+  top: 6rpx;
+  right: 6rpx;
+  width: 34rpx;
+  height: 34rpx;
+  background-color: var(--primary-color);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 照片区域 */
+.photo-section {
+  margin-top: var(--spacing-sm);
+}
+
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-md);
+}
+
+.photo-item {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.photo-image {
+  width: 100%;
+  height: 100%;
+}
+
+.photo-delete {
+  position: absolute;
+  top: 8rpx;
+  right: 8rpx;
+  width: 48rpx;
+  height: 48rpx;
+  background-color: rgba(0, 0, 0, 0.55);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.photo-placeholder {
+  border: 2rpx dashed var(--bg-gray-2);
+  border-radius: var(--radius-lg);
+  padding: 60rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.photo-placeholder-text {
+  font-size: 26rpx;
+  color: var(--text-light);
+}
+
+/* 弹窗底部操作栏 */
+.popup-footer {
+  display: flex;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md);
+  border-top: 1rpx solid var(--bg-gray);
+}
+
+/* icon-box（上传照片占位符图标容器，复用 app.wxss 全局定义） */
+.icon-box-gray {
+  background-color: var(--bg-gray);
 }

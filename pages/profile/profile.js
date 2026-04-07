@@ -8,7 +8,6 @@ Page({
     familyInfo: null,
     memberInfo: null,
     members: [],
-    pointsHistory: [],
     isAdmin: false,
     isCreator: false,   // 是否为家庭创建人（仅创建人可注销家庭）
     pendingCount: 0,
@@ -154,14 +153,10 @@ Page({
         return
       }
       
-      // memberRes / membersRes / pointsRes 三者互不依赖，并行请求节省时间
-      const [memberRes, membersRes, pointsRes] = await Promise.all([
+      // memberRes / membersRes 两者互不依赖，并行请求节省时间
+      const [memberRes, membersRes] = await Promise.all([
         db.getById(db.COLLECTIONS.MEMBERS, memberId),
-        db.getFamilyMembers(familyId),
-        db.query(db.COLLECTIONS.POINTS, { memberId }, {
-          orderBy: { field: 'createTime', order: 'desc' },
-          limit: 10
-        })
+        db.getFamilyMembers(familyId)
       ])
 
       // 若是管理员，查询待审核申请数量
@@ -218,7 +213,6 @@ Page({
         familyInfo,
         memberInfo: memberRes.data,
         members: membersRes.data || [],
-        pointsHistory: pointsRes.data || [],
         isAdmin,
         isCreator,
         pendingCount,
@@ -405,7 +399,6 @@ Page({
           familyInfo: null,
           memberInfo: null,
           members: [],
-          pointsHistory: [],
           isAdmin: false,
           isCreator: false,
           pendingCount: 0,

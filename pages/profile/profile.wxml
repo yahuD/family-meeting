@@ -155,20 +155,8 @@
         </t-cell-group>
       </view>
 
-      <!-- 积分记录 -->
-      <view class="section" wx:if="{{pointsHistory.length > 0}}">
-        <view class="section-label mb-md">
-          <text class="section-label-dot"></text>最近积分
-        </view>
-        <view class="points-list">
-          <view class="points-item" wx:for="{{pointsHistory}}" wx:key="_id">
-            <view class="points-reason">{{item.reason}}</view>
-            <view class="points-amount {{item.type === 'add' ? 'positive' : 'negative'}}">
-              {{item.type === 'add' ? '+' : '-'}}{{item.points}}
-            </view>
-          </view>
-        </view>
-      </view>
+
+
 
       </block>
 

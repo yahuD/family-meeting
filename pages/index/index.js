@@ -316,6 +316,15 @@ Page({
     wx.navigateTo({ url: '/package-meeting/pages/create-meeting?openAi=true' })
   },
 
+  // 智能选活动入口
+  goToAiActivity() {
+    // 跳转到活动页面，自动打开 AI 推荐弹窗
+    wx.switchTab({ url: '/pages/activity/activity' })
+    // 由于 switchTab 不能带参数，需要在 activity 页面通过其他方式触发
+    // 这里使用全局数据或 storage 来标记需要打开 AI 面板
+    wx.setStorageSync('openAiActivityPanel', true)
+  },
+
   goToAiSummary() {
     wx.showToast({ title: '会议纪要功能开发中...', icon: 'none' })
     // 未来实现：跳转到会议纪要列表页

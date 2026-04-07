@@ -44,6 +44,19 @@ Page({
     if (this.data.activities.length > 0) {
       this.loadFavorites()
     }
+
+    // 检查是否需要自动打开 AI 推荐面板（从首页跳转过来）
+    const shouldOpenAiPanel = wx.getStorageSync('openAiActivityPanel')
+    if (shouldOpenAiPanel) {
+      wx.removeStorageSync('openAiActivityPanel')
+      // 确保数据已加载后再打开面板
+      if (this.data.activities.length > 0) {
+        this.openAiPanel()
+      } else {
+        // 数据还未加载，等待加载完成后再打开
+        this._pendingOpenAiPanel = true
+      }
+    }
   },
 
   // 首次加载：并行获取活动列表 + 收藏 ID，合并后一并 setData 避免竞态
@@ -63,9 +76,16 @@ Page({
         favorites: favoriteIds,
         loading: false
       })
+
+      // 如果有待打开的 AI 面板标记，现在打开
+      if (this._pendingOpenAiPanel) {
+        this._pendingOpenAiPanel = false
+        this.openAiPanel()
+      }
     } catch (error) {
       console.error('加载活动失败：', db.safeStringify(error))
       this.setData({ loading: false })
+      this._pendingOpenAiPanel = false
     }
   },
 

@@ -116,46 +116,117 @@
   margin: 0;
 }
 
-/* AI 介绍卡片 */
-.ai-intro-card {
-  background-color: var(--bg-white);
-  border-radius: var(--radius-xl);
-  padding: var(--spacing-md) var(--spacing-lg);
-  margin-bottom: var(--spacing-md);
-  box-shadow: var(--shadow-card);
-  border: 1rpx solid var(--info-bg);
-}
-
-.ai-intro-header {
+/* 未登录区块标题行 */
+.guest-section-label {
   display: flex;
   align-items: center;
-  gap: var(--spacing-sm);
-  margin-bottom: var(--spacing-xs);
+  margin-bottom: var(--spacing-sm);
+  padding: 0 4rpx;
 }
 
-.ai-intro-title {
-  font-size: 28rpx;
+.guest-section-dot {
+  width: 8rpx;
+  height: 28rpx;
+  background-color: var(--primary-color);
+  border-radius: var(--radius-full);
+  margin-right: var(--spacing-sm);
+  display: inline-block;
+}
+
+.guest-section-title {
+  font-size: 26rpx;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--text-secondary);
+}
+
+/* 未登录 AI 预览卡片 */
+.guest-ai-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-md) var(--spacing-lg);
+  margin-bottom: var(--spacing-sm);
+  box-shadow: var(--shadow-card);
+  opacity: 0.85;
+}
+
+.guest-ai-orange {
+  border: 1rpx solid rgba(255, 140, 66, 0.3);
+  background: linear-gradient(135deg, var(--bg-white) 0%, rgba(255, 140, 66, 0.08) 100%);
+}
+
+.guest-ai-green {
+  border: 1rpx solid rgba(16, 185, 129, 0.25);
+  background: linear-gradient(135deg, var(--bg-white) 0%, rgba(16, 185, 129, 0.06) 100%);
+  margin-bottom: var(--spacing-md);
+}
+
+.guest-ai-left {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+.guest-ai-text {
   flex: 1;
 }
 
-.ai-free-badge {
-  background-color: var(--info-bg);
-  color: var(--info-color);
-  font-size: 20rpx;
-  padding: 4rpx 14rpx;
-  border-radius: var(--radius-full);
-  font-weight: 500;
+.guest-ai-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4rpx;
 }
 
-.ai-intro-desc {
+.guest-ai-hint {
+  font-size: 22rpx;
+  color: var(--text-secondary);
+}
+
+.guest-ai-lock {
+  flex-shrink: 0;
+}
+
+/* 功能亮点列表 */
+.highlight-list {
+  background-color: var(--bg-white);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  box-shadow: var(--shadow-card);
+  margin-bottom: var(--spacing-md);
+}
+
+.highlight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) 0;
+  border-bottom: 1rpx solid var(--bg-gray);
+}
+
+.highlight-item:last-child {
+  border-bottom: none;
+}
+
+.highlight-body {
+  flex: 1;
+}
+
+.highlight-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 6rpx;
+}
+
+.highlight-desc {
   font-size: 24rpx;
   color: var(--text-secondary);
-  padding-left: calc(var(--icon-size-sm) + var(--spacing-sm));
+  line-height: 1.5;
 }
 
-/* 功能展示行 */
+/* 功能展示行（保留备用） */
 .feature-row {
   display: flex;
   justify-content: space-around;
@@ -268,6 +339,26 @@
 
 .ai-entry-card:active {
   background-color: var(--bg-gray);
+}
+
+/* AI 生成会议卡片 - 橙色主题 */
+.ai-agenda-card {
+  border: 1rpx solid rgba(255, 140, 66, 0.25);
+  background: linear-gradient(135deg, var(--bg-white) 0%, rgba(255, 140, 66, 0.08) 100%);
+}
+
+.ai-agenda-card:active {
+  background: linear-gradient(135deg, var(--bg-gray) 0%, rgba(255, 140, 66, 0.12) 100%);
+}
+
+/* 智能选活动卡片 - 绿色主题 */
+.ai-activity-card {
+  border: 1rpx solid rgba(16, 185, 129, 0.2);
+  background: linear-gradient(135deg, var(--bg-white) 0%, rgba(16, 185, 129, 0.05) 100%);
+}
+
+.ai-activity-card:active {
+  background: linear-gradient(135deg, var(--bg-gray) 0%, rgba(16, 185, 129, 0.08) 100%);
 }
 
 .ai-entry-left {

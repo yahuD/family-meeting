@@ -10,7 +10,7 @@
     <view class="ai-banner-left">
       <view class="ai-banner-icon">✨</view>
       <view class="ai-banner-text">
-        <view class="ai-banner-title">AI 帮我选</view>
+        <view class="ai-banner-title">智能选活动</view>
         <view class="ai-banner-desc">告诉我孩子的状态，定制专属活动</view>
       </view>
     </view>
@@ -177,7 +177,7 @@
     <view class="popup-header">
       <view class="ai-popup-header-left">
         <text class="ai-popup-icon">✨</text>
-        <text class="popup-title">AI 帮我选活动</text>
+        <text class="popup-title">智能选活动</text>
       </view>
       <view class="popup-close" bindtap="closeAiPanel">
         <t-icon name="close" size="40rpx" color="#C0C5CE" />

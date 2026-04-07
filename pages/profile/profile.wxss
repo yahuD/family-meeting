@@ -339,33 +339,7 @@
   color: var(--text-light);
 }
 
-/* ─── 积分记录 ─── */
-.points-list {}
 
-.points-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--spacing-sm) 0;
-  border-bottom: 1rpx solid var(--bg-gray);
-}
-
-.points-item:last-child {
-  border-bottom: none;
-}
-
-.points-reason {
-  font-size: 26rpx;
-  color: var(--text-secondary);
-}
-
-.points-amount {
-  font-size: 28rpx;
-  font-weight: 600;
-}
-
-.points-amount.positive { color: var(--success-color); }
-.points-amount.negative { color: var(--error-color); }
 
 /* ─── 无家庭 ─── */
 .no-family-section {
