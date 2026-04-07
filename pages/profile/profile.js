@@ -139,8 +139,12 @@ Page({
     }
 
     try {
-      // 先单独获取家庭基本信息（后续逻辑依赖此数据，必须先行）
-      const familyRes = await db.getById(db.COLLECTIONS.FAMILIES, familyId)
+      // 并行加载：家庭信息 + 成员基础信息 + 成员列表
+      const [familyRes, memberRes, membersRes] = await Promise.all([
+        db.getById(db.COLLECTIONS.FAMILIES, familyId),
+        db.getById(db.COLLECTIONS.MEMBERS, memberId),
+        db.getFamilyMembers(familyId)
+      ])
 
       if (!familyRes.data) {
         // 家庭不存在
@@ -152,12 +156,6 @@ Page({
         })
         return
       }
-      
-      // memberRes / membersRes 两者互不依赖，并行请求节省时间
-      const [memberRes, membersRes] = await Promise.all([
-        db.getById(db.COLLECTIONS.MEMBERS, memberId),
-        db.getFamilyMembers(familyId)
-      ])
 
       // 若是管理员，查询待审核申请数量
       let pendingCount = 0

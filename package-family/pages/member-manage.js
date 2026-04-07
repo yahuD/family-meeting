@@ -236,9 +236,17 @@ Page({
 
     this.setData({ editing: true })
     try {
-      await db.update(db.COLLECTIONS.MEMBERS, editingMemberId, {
-        name: editName.trim(),
-        memberRole: selectedRole.key
+      // 通过云函数更新（服务端不受客户端集合权限限制）
+      await wx.cloud.callFunction({
+        name: 'deleteMember',
+        data: {
+          action: 'update',
+          memberId: editingMemberId,
+          updateData: {
+            name: editName.trim(),
+            memberRole: selectedRole.key
+          }
+        }
       })
       wx.showToast({ title: '保存成功', icon: 'success' })
       this.setData({ showEditModal: false, editing: false })
@@ -272,12 +280,10 @@ Page({
 
   async _doDeleteMember(id) {
     try {
-      await db.remove(db.COLLECTIONS.MEMBERS, id)
-      // 更新家庭成员数量
-      await db.update(db.COLLECTIONS.FAMILIES, this.data.familyId, {
-        memberCount: wx.cloud
-          ? wx.cloud.database().command.inc(-1)
-          : (this.data.members.length - 1)
+      // 通过云函数删除（服务端不受客户端集合权限限制）
+      await wx.cloud.callFunction({
+        name: 'deleteMember',
+        data: { memberId: id, familyId: this.data.familyId }
       })
       wx.showToast({ title: '删除成功', icon: 'success' })
       const memberId = wx.getStorageSync('memberId')

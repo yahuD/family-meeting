@@ -174,49 +174,6 @@
   background-color: var(--primary-bg);
 }
 
-/* ─── 积分卡片（白底，橙色数字） ─── */
-.points-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background-color: var(--bg-white);
-  border-radius: var(--radius-xl);
-  padding: var(--spacing-md) var(--spacing-lg);
-  margin-bottom: var(--spacing-md);
-  box-shadow: var(--shadow-card);
-  border: 1rpx solid var(--warning-bg);
-}
-
-.points-card-left {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-md);
-}
-
-.points-card-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4rpx;
-}
-
-.points-card-label {
-  font-size: 26rpx;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.points-card-hint {
-  font-size: 22rpx;
-  color: var(--text-secondary);
-}
-
-.points-card-value {
-  font-size: 56rpx;
-  font-weight: 700;
-  color: var(--primary-color);
-  line-height: 1;
-}
-
 /* ─── 区块通用 ─── */
 .section {
   background-color: var(--bg-white);

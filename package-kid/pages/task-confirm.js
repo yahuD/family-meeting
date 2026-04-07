@@ -78,7 +78,6 @@ Page({
         wx.showLoading({ title: '处理中...' })
         try {
           const db = wx.cloud.database()
-          const _ = db.command
           const memberId = memberid
           const familyId = this.data.familyId
           const confirmedBy = wx.getStorageSync('memberId')
@@ -92,32 +91,27 @@ Page({
             }
           })
 
-          // 2. 给孩子加积分（查 points 集合，有则 increment，无则新建）
-          const pointsRes = await db.collection('points')
-            .where({ memberId, familyId })
-            .limit(1)
-            .get()
+          // 2. 写入积分记录（points 集合）
+          await db.collection('points').add({
+            data: {
+              memberId,
+              familyId,
+              points: points,
+              type: 'add',
+              reason: '任务完成奖励',
+              createTime: db.serverDate()
+            }
+          })
 
-          if (pointsRes.data && pointsRes.data.length > 0) {
-            await db.collection('points').doc(pointsRes.data[0]._id).update({
-              data: {
-                totalPoints: _.increment(points),
-                updateTime: db.serverDate()
-              }
-            })
-          } else {
-            await db.collection('points').add({
-              data: {
-                memberId,
-                familyId,
-                totalPoints: points,
-                updateTime: db.serverDate()
-              }
-            })
-          }
+          // 3. 更新成员积分（members.points += points）
+          await db.collection('members').doc(memberId).update({
+            data: {
+              points: db.command.inc(points)
+            }
+          })
 
           wx.hideLoading()
-          wx.showToast({ title: `已确认，发放 ${points} 积分 🎉`, icon: 'success' })
+          wx.showToast({ title: `已确认，发放 ${points} 积分`, icon: 'success' })
           this.setData({ [`processing.${id}`]: false })
           this.loadTasks()
         } catch (err) {
