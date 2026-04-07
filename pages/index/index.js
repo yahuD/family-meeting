@@ -346,16 +346,35 @@ Page({
   goToRecords()  { wx.switchTab({ url: '/pages/records/records' }) },
   goToActivity() { wx.switchTab({ url: '/pages/activity/activity' }) },
 
-  // 点击家庭成员头像 → 儿童进入专属页面，家长/管理员暂不跳转
+  // 点击家庭成员头像 → 权限判断后进入儿童专属页面
+  // 规则：
+  //   1. 非儿童角色（家长/管理员）：可进入所有儿童专属页面
+  //   2. 儿童角色：只能进入自己的专属页面，不能查看其他小朋友的页面
+  //   3. 点击非儿童成员（爸爸/妈妈等）：不跳转，提示无专属页面
   goToKidHome(e) {
     const { id, name, role } = e.currentTarget.dataset
     const CHILD_ROLES = ['child1', 'child2', 'child3']
 
+    // 点击的是非儿童成员（爸爸/妈妈等）：没有专属页面
     if (!CHILD_ROLES.includes(role)) {
-      // 家长/管理员角色：不进入儿童专属页
-      wx.showToast({ title: '儿童专属页面，暂不支持家长查看', icon: 'none', duration: 2000 })
+      wx.showToast({ title: '该成员暂无专属页面', icon: 'none', duration: 2000 })
       return
     }
+
+    // 获取当前登录者的 memberId，从已加载的成员列表中找到自己的角色
+    const currentMemberId = wx.getStorageSync('memberId')
+    const { members } = this.data
+    const myself = members.find(m => m._id === currentMemberId)
+    const myRole = myself ? myself.memberRole : ''
+
+    // 如果当前登录者也是儿童角色，则只能进自己的页面
+    if (CHILD_ROLES.includes(myRole)) {
+      if (currentMemberId !== id) {
+        wx.showToast({ title: '只能查看自己的专属页面哦', icon: 'none', duration: 2000 })
+        return
+      }
+    }
+    // 家长/管理员可以进入任何儿童专属页面
 
     wx.navigateTo({
       url: `/package-kid/pages/kid-home?memberId=${id}&memberName=${encodeURIComponent(name || '')}`

@@ -140,8 +140,12 @@ Page({
         const existingMember = memberMap.get(role.key)
         if (existingMember) {
           // 有成员数据
-          if (existingMember._openid) {
-            // 已绑定用户：不可选择
+          // 注意：用 userId 判断是否已绑定真实用户，而非 _openid
+          // _openid 是云数据库自动写入的「创建者 openid」，管理员手动添加的离线成员
+          // 其 _openid 会是管理员自己的，不能用于判断该成员是否已绑定用户账号
+          const isBound = existingMember.userId && existingMember.userId.trim()
+          if (isBound) {
+            // 已绑定真实用户：不可选择
             roles.push({
               ...role,
               type: 'occupied',
