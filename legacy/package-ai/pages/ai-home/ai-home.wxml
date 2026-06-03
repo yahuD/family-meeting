@@ -1,0 +1,107 @@
+<!-- package-ai/pages/ai-home/ai-home.wxml -->
+<view class="container">
+  <!-- 头部状态卡 -->
+  <view class="status-card">
+    <view class="status-header">
+      <text class="status-title">AI 亲子沟通助手</text>
+      <text class="status-badge plan-{{userPlan}}">{{userPlan === 'free' ? '免费版' : userPlan === 'standard' ? '标准版' : '家庭版'}}</text>
+    </view>
+    <view class="status-body">
+      <text class="status-text">本月已分析 <text class="highlight">{{topicsUsed}}</text> 个议题</text>
+    </view>
+  </view>
+
+  <!-- 快捷入口 -->
+  <view class="quick-actions">
+    <view class="action-card primary" bindtap="openCreatePanel">
+      <text class="action-icon">✍️</text>
+      <text class="action-title">文字议题</text>
+      <text class="action-desc">用文字描述你的困扰</text>
+    </view>
+    <view class="action-card" bindtap="goToVoiceRecord">
+      <text class="action-icon">🎙️</text>
+      <text class="action-title">语音议题</text>
+      <text class="action-desc">录一段话来说</text>
+    </view>
+  </view>
+
+  <view class="quick-actions">
+    <view class="action-card" bindtap="goToCorrelation">
+      <text class="action-icon">🔗</text>
+      <text class="action-title">关联分析</text>
+      <text class="action-desc">多议题深层洞察</text>
+    </view>
+    <view class="action-card" bindtap="goToHistory">
+      <text class="action-icon">📋</text>
+      <text class="action-title">历史记录</text>
+      <text class="action-desc">查看所有议题</text>
+    </view>
+  </view>
+
+  <!-- 最近议题 -->
+  <view class="section" wx:if="{{recentTopics.length > 0}}">
+    <view class="section-header">
+      <text class="section-title">最近议题</text>
+      <text class="section-more" bindtap="goToHistory">查看全部 →</text>
+    </view>
+    <view class="topic-item"
+          wx:for="{{recentTopics}}"
+          wx:key="id"
+          bindtap="goToDetail"
+          data-id="{{item.id}}">
+      <view class="topic-header">
+        <text class="topic-title">{{item.title}}</text>
+        <text class="topic-status status-{{item.status}}">
+          {{item.status === 'completed' ? '✓' : item.status === 'processing' ? '...' : '✗'}}
+        </text>
+      </view>
+      <text class="topic-summary" wx:if="{{item.analysis && item.analysis.summary}}">
+        {{item.analysis.summary}}
+      </text>
+      <text class="topic-time">{{item.createdAt}}</text>
+    </view>
+  </view>
+
+  <!-- 创建面板（弹窗） -->
+  <view class="overlay" wx:if="{{showCreatePanel}}" bindtap="closeCreatePanel">
+    <view class="create-panel" catchtap="">
+      <view class="panel-header">
+        <text class="panel-title">描述你的困扰</text>
+        <text class="panel-close" bindtap="closeCreatePanel">✕</text>
+      </view>
+
+      <textarea class="topic-input"
+                placeholder="例如：孩子最近一回家就玩手机，我说一句他顶一句，完全不知道该怎么沟通..."
+                value="{{inputText}}"
+                bindinput="onInputChange"
+                maxlength="500"
+                auto-height />
+      <text class="input-count">{{inputText.length}}/500</text>
+
+      <view class="age-picker">
+        <text class="age-label">孩子年龄（可选）</text>
+        <picker mode="selector"
+                range="{{ageOptions}}"
+                value="{{ageIndex}}"
+                bindchange="onAgeChange">
+          <view class="age-value">
+            {{childAge ? childAge + '岁' : '选择年龄'}}
+          </view>
+        </picker>
+      </view>
+
+      <button class="submit-btn" bindtap="submitTopic" loading="{{submitting}}" disabled="{{submitting}}">
+        {{submitting ? 'AI 分析中...' : '开始分析'}}
+      </button>
+      <text class="panel-hint">AI 将为你生成结构化的沟通建议，包含具体话术</text>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty" wx:if="{{!loading && recentTopics.length === 0}}">
+    <text class="empty-icon">💬</text>
+    <text class="empty-title">还没有分析过议题</text>
+    <text class="empty-desc">点击上方按钮，描述一个亲子沟通困扰</text>
+    <text class="empty-desc">AI 会给你专业的建议和可直接使用的话术</text>
+  </view>
+</view>

@@ -1,0 +1,69 @@
+<!-- package-ai/pages/topic-create/topic-create.wxml -->
+<view class="container">
+  <!-- 模式切换 -->
+  <view class="mode-tabs">
+    <view class="mode-tab {{mode === 'voice' ? 'active' : ''}}" data-mode="voice" bindtap="switchMode">
+      🎙️ 语音输入
+    </view>
+    <view class="mode-tab {{mode === 'text' ? 'active' : ''}}" data-mode="text" bindtap="switchMode">
+      ✍️ 文字输入
+    </view>
+  </view>
+
+  <!-- 语音模式 -->
+  <view class="voice-section" wx:if="{{mode === 'voice'}}">
+    <!-- 录音按钮 -->
+    <view class="record-area">
+      <view class="record-btn {{recording ? 'recording' : ''}}" bindtap="{{recording ? 'stopRecord' : 'startRecord'}}">
+        <text class="record-icon">{{recording ? '⏹' : '🎤'}}</text>
+      </view>
+      <text class="record-hint" wx:if="{{!recording && !voicePath}}">点击开始录音</text>
+      <text class="record-time" wx:if="{{recording}}">{{formatTime(recordTime)}}</text>
+    </view>
+
+    <!-- 已录制 -->
+    <view class="voice-preview" wx:if="{{voicePath && !recording}}">
+      <text class="voice-duration">录制完成 · {{voiceDuration}}秒</text>
+      <view class="voice-actions">
+        <button class="voice-btn replay" bindtap="startRecord">重新录制</button>
+        <button class="voice-btn delete" bindtap="deleteVoice">删除</button>
+      </view>
+    </view>
+
+    <!-- 孩子年龄 -->
+    <view class="age-picker">
+      <text class="age-label">孩子年龄（可选）</text>
+      <picker mode="selector" range="{{ageOptions}}" value="{{ageIndex}}" bindchange="onAgeChange">
+        <view class="age-value">{{childAge ? childAge + '岁' : '选择年龄'}}</view>
+      </picker>
+    </view>
+
+    <button class="submit-btn" bindtap="submitVoice" loading="{{submitting}}" disabled="{{!voicePath}}">
+      上传并分析
+    </button>
+  </view>
+
+  <!-- 文字模式 -->
+  <view class="text-section" wx:if="{{mode === 'text'}}">
+    <textarea class="text-input"
+              placeholder="描述你的亲子沟通困扰..."
+              value="{{inputText}}"
+              bindinput="onInputChange"
+              maxlength="500"
+              auto-height />
+    <text class="input-count">{{inputText.length}}/500</text>
+
+    <view class="age-picker">
+      <text class="age-label">孩子年龄（可选）</text>
+      <picker mode="selector" range="{{ageOptions}}" value="{{ageIndex}}" bindchange="onAgeChange">
+        <view class="age-value">{{childAge ? childAge + '岁' : '选择年龄'}}</view>
+      </picker>
+    </view>
+
+    <button class="submit-btn" bindtap="submitText" loading="{{submitting}}" disabled="{{!inputText.trim()}}">
+      开始分析
+    </button>
+  </view>
+
+  <text class="privacy-hint">录音文件仅用于生成建议，7天后自动删除，不会分享给第三方</text>
+</view>

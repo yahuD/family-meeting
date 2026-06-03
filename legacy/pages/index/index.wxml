@@ -1,0 +1,392 @@
+<!--pages/index/index.wxml-->
+<view class="container">
+
+  <!-- 加载中 -->
+  <block wx:if="{{loading}}">
+    <view class="loading-full">
+      <t-loading theme="circular" size="80rpx" />
+      <text class="loading-text">加载中...</text>
+    </view>
+  </block>
+
+  <block wx:else>
+
+    <!-- ══════════════ 无家庭状态 ══════════════ -->
+    <block wx:if="{{!hasFamily}}">
+    <view class="no-family">
+
+      <!-- 品牌欢迎区 -->
+      <view class="welcome-card">
+        <image class="welcome-logo" src="/images/logo.jpg" mode="aspectFit"></image>
+        <view class="welcome-title">欢迎来到家晤</view>
+        <view class="welcome-desc">时常家晤，让爱清晰</view>
+      </view>
+
+      <!-- 申请状态卡片（已申请时显示，替换主入口） -->
+      <block wx:if="{{applyStatus === 'pending' || applyStatus === 'rejected'}}">
+        <block wx:if="{{applyStatus === 'pending'}}">
+          <view class="apply-status-card apply-pending">
+            <view class="icon-box icon-box-md icon-box-yellow apply-status-icon-box">
+              <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </view>
+            <view class="apply-status-body">
+              <view class="apply-status-title">申请审核中</view>
+              <view class="apply-status-desc">
+                您申请加入「{{applyFamilyName || '家庭'}}」的请求正在等待管理员审核，请耐心等待
+              </view>
+            </view>
+          </view>
+        </block>
+        <block wx:elif="{{applyStatus === 'rejected'}}">
+          <view class="apply-status-card apply-rejected">
+            <view class="icon-box icon-box-md icon-box-red apply-status-icon-box">
+              <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </view>
+            <view class="apply-status-body">
+              <view class="apply-status-title">申请未通过</view>
+              <view class="apply-status-desc">您的加入申请被拒绝，可以重新申请其他家庭或创建自己的家庭</view>
+            </view>
+          </view>
+        </block>
+        <!-- 申请中也保留创建计划入口 -->
+        <view class="create-plan-row" bindtap="goToCreateMeeting">
+          <view class="create-plan-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          </view>
+          <view class="create-plan-text">
+            <view class="create-plan-title">先创建一个计划</view>
+            <view class="create-plan-hint">等待审核的同时，可以先记录你的计划</view>
+          </view>
+          <t-icon name="chevron-right" size="40rpx" color="#FF8C42" />
+        </view>
+      </block>
+
+      <!-- 全新用户主入口（未申请状态） -->
+      <block wx:elif="{{!applyStatus}}">
+
+        <!-- 主行动按钮：立即开始 -->
+        <view class="solo-start-card" bindtap="goToCreateMeeting">
+          <view class="solo-start-top">
+            <view class="solo-start-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </view>
+            <view class="solo-start-text">
+              <view class="solo-start-title">立即创建我的计划</view>
+              <view class="solo-start-hint">30 秒上手，不需要先建家庭</view>
+            </view>
+          </view>
+        </view>
+
+        <!-- 次级入口：加入/创建家庭 -->
+        <view class="family-entry-row">
+          <view class="family-entry-item" bindtap="goToCreateFamily">
+            <view class="family-entry-icon family-entry-icon-create">
+              <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </view>
+            <view class="family-entry-text">
+              <view class="family-entry-label">创建家庭</view>
+              <view class="family-entry-sub">邀请家人一起</view>
+            </view>
+          </view>
+          <view class="family-entry-divider"></view>
+          <view class="family-entry-item" bindtap="goToJoinFamily">
+            <view class="family-entry-icon family-entry-icon-join">
+              <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            </view>
+            <view class="family-entry-text">
+              <view class="family-entry-label">加入家庭</view>
+              <view class="family-entry-sub">输入邀请码</view>
+            </view>
+          </view>
+        </view>
+
+      </block>
+
+      <!-- AI 功能区块 -->
+      <view class="guest-section-label">
+        <text class="guest-section-dot"></text>
+        <text class="guest-section-title">AI 智能功能</text>
+        <t-tag theme="primary" size="small" variant="light" style="margin-left:12rpx">免费</t-tag>
+      </view>
+
+      <!-- AI 一键生成计划 -->
+      <view class="guest-ai-card guest-ai-orange">
+        <view class="guest-ai-left">
+          <view class="icon-box icon-box-md icon-box-orange icon-box-round">
+            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </view>
+          <view class="guest-ai-text">
+            <view class="guest-ai-title">🚀 一键生成计划</view>
+            <view class="guest-ai-hint">AI 帮你规划议程，30秒搞定</view>
+          </view>
+        </view>
+        <view class="guest-ai-lock">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </view>
+      </view>
+
+      <!-- AI 智能选活动 -->
+      <view class="guest-ai-card guest-ai-green">
+        <view class="guest-ai-left">
+          <view class="icon-box icon-box-md icon-box-green icon-box-round">
+            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+          </view>
+          <view class="guest-ai-text">
+            <view class="guest-ai-title">✨ 智能选活动</view>
+            <view class="guest-ai-hint">根据孩子状态，推荐专属亲子活动</view>
+          </view>
+        </view>
+        <view class="guest-ai-lock">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </view>
+      </view>
+
+      <!-- AI 沟通助手（新增） -->
+      <view class="guest-ai-card guest-ai-purple">
+        <view class="guest-ai-left" bindtap="goToAiCommunication">
+          <view class="icon-box icon-box-md icon-box-purple icon-box-round">
+            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </view>
+          <view class="guest-ai-text">
+            <view class="guest-ai-title">💬 AI 沟通助手</view>
+            <view class="guest-ai-hint">描述亲子困扰，获取专业沟通建议</view>
+          </view>
+        </view>
+        <view class="guest-ai-lock">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </view>
+      </view>
+
+      <!-- 功能亮点 -->
+      <view class="guest-section-label" style="margin-top:8rpx">
+        <text class="guest-section-dot"></text>
+        <text class="guest-section-title">为什么选择家晤</text>
+      </view>
+
+      <view class="highlight-list">
+        <view class="highlight-item">
+          <view class="icon-box icon-box-sm icon-box-orange">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </view>
+          <view class="highlight-body">
+            <view class="highlight-title">家庭共同参与</view>
+            <view class="highlight-desc">邀请全家加入，每个人的声音都被听见</view>
+          </view>
+        </view>
+
+        <view class="highlight-item">
+          <view class="icon-box icon-box-sm icon-box-blue">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </view>
+          <view class="highlight-body">
+            <view class="highlight-title">计划记录留存</view>
+            <view class="highlight-desc">每次计划的议程、决定和待办一键归档</view>
+          </view>
+        </view>
+
+        <view class="highlight-item">
+          <view class="icon-box icon-box-sm icon-box-green">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+          </view>
+          <view class="highlight-body">
+            <view class="highlight-title">亲子活动推荐</view>
+            <view class="highlight-desc">根据孩子状态智能推荐，参与即得积分</view>
+          </view>
+        </view>
+
+        <view class="highlight-item">
+          <view class="icon-box icon-box-sm icon-box-yellow">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </view>
+          <view class="highlight-body">
+            <view class="highlight-title">积分激励成长</view>
+            <view class="highlight-desc">完成任务和活动赚取积分，让孩子更有动力</view>
+          </view>
+        </view>
+      </view>
+
+    </view>
+    </block>
+
+    <!-- ══════════════ 有家庭状态 ══════════════ -->
+    <block wx:if="{{hasFamily}}">
+
+    <!-- 家庭信息卡片 -->
+    <view class="family-card">
+      <view class="family-card-left">
+        <t-avatar size="large" shape="circle" image="{{familyInfo.avatar}}" wx:if="{{familyInfo.avatar}}" />
+        <view class="family-avatar" wx:else>
+          <image src="/images/logo.jpg" mode="aspectFit" class="family-avatar-img"></image>
+        </view>
+        <view class="family-info">
+          <view class="family-name">{{familyInfo.name}}</view>
+          <view class="family-meta">{{familyInfo.memberCount}} 位成员</view>
+          <view class="invite-code-row">
+            <view class="invite-code-tag">邀请码</view>
+            <text class="invite-code-val">{{familyInfo.inviteCode}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- AI 智能助手入口 -->
+    <view class="ai-entry-card ai-agenda-card" bindtap="goToAiAgenda">
+      <view class="ai-entry-left">
+        <view class="icon-box icon-box-md icon-box-orange icon-box-round">
+          <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </view>
+        <view class="ai-entry-text">
+          <view class="ai-entry-title">🚀 一键生成计划</view>
+          <view class="ai-entry-hint">AI 帮你规划，让家庭计划更高效</view>
+        </view>
+      </view>
+      <t-icon name="chevron-right" size="40rpx" color="var(--text-light)" />
+    </view>
+
+    <!-- AI 沟通助手入口（新增） -->
+    <view class="ai-entry-card ai-communication-card" bindtap="goToAiCommunication">
+      <view class="ai-entry-left">
+        <view class="icon-box icon-box-md icon-box-purple icon-box-round">
+          <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </view>
+        <view class="ai-entry-text">
+          <view class="ai-entry-title">💬 AI 沟通助手</view>
+          <view class="ai-entry-hint">亲子困扰即时分析，获取专业沟通话术</view>
+        </view>
+      </view>
+      <t-icon name="chevron-right" size="40rpx" color="var(--text-light)" />
+    </view>
+
+    <!-- 智能选活动入口 -->
+    <view class="ai-entry-card ai-activity-card" bindtap="goToAiActivity">
+      <view class="ai-entry-left">
+        <view class="icon-box icon-box-md icon-box-green icon-box-round">
+          <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+        </view>
+        <view class="ai-entry-text">
+          <view class="ai-entry-title">✨ 智能选活动</view>
+          <view class="ai-entry-hint">根据孩子状态，推荐专属亲子活动</view>
+        </view>
+      </view>
+      <t-icon name="chevron-right" size="40rpx" color="var(--text-light)" />
+    </view>
+
+    <!-- 下次计划 -->
+    <view class="section">
+      <view class="section-header-row">
+        <view class="section-label">
+          <text class="section-label-dot"></text>下次计划
+        </view>
+        <view class="section-action-text" bindtap="goToCreateMeeting">+ 创建</view>
+      </view>
+      
+      <block wx:if="{{nextMeeting}}">
+        <view class="meeting-next-card" bindtap="goToMeetingDetail" data-id="{{nextMeeting._id}}">
+          <view class="meeting-next-status-row">
+            <t-tag theme="warning" size="small" variant="light">即将开始</t-tag>
+          </view>
+          <view class="meeting-next-title">{{nextMeeting.title}}</view>
+          <view class="meeting-next-desc" wx:if="{{nextMeeting.description}}">{{nextMeeting.description}}</view>
+          <view class="meeting-next-time">
+            <t-icon name="calendar" size="28rpx" color="var(--text-light)" />
+            <text>{{nextMeeting.scheduledTimeStr || '时间待定'}}</text>
+          </view>
+          <view class="meeting-next-arrow">
+            <t-icon name="chevron-right" size="40rpx" color="var(--text-light)" />
+          </view>
+        </view>
+      </block>
+      
+      <block wx:else>
+        <view class="empty-create-card" bindtap="goToCreateMeeting">
+          <view class="icon-box icon-box-lg icon-box-orange">
+            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          </view>
+          <view class="empty-create-text">暂无计划安排</view>
+          <view class="empty-create-hint">点击创建第一次家庭计划</view>
+        </view>
+      </block>
+    </view>
+    
+    <!-- 快捷功能 -->
+    <view class="section">
+      <view class="section-label mb-md">
+        <text class="section-label-dot"></text>快捷功能
+      </view>
+      <view class="quick-actions">
+        <view class="action-item" bindtap="goToCreateMeeting">
+          <view class="icon-box icon-box-lg icon-box-orange">
+            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          </view>
+          <view class="action-text">创建计划</view>
+        </view>
+        <view class="action-item" bindtap="goToRecords">
+          <view class="icon-box icon-box-lg icon-box-blue">
+            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          </view>
+          <view class="action-text">计划记录</view>
+        </view>
+        <view class="action-item" bindtap="goToActivity">
+          <view class="icon-box icon-box-lg icon-box-green">
+            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+          </view>
+          <view class="action-text">亲子活动</view>
+        </view>
+      </view>
+    </view>
+    
+    <!-- 家庭成员 -->
+    <view class="section">
+      <view class="section-header-row">
+        <view class="section-label">
+          <text class="section-label-dot"></text>家庭成员
+        </view>
+        <view class="section-action-text">共 {{members.length}} 人 ›</view>
+      </view>
+      
+      <view class="members-list">
+        <view class="member-item" wx:for="{{members}}" wx:key="_id"
+          bindtap="goToKidHome" data-id="{{item._id}}" data-name="{{item.memberName || item.name}}" data-role="{{item.memberRole}}">
+          <view class="member-avatar">
+            <text wx:if="{{!item.avatar}}">{{item.name[0]}}</text>
+            <image wx:else src="{{item.avatar}}" mode="aspectFill" />
+          </view>
+          <view class="member-info">
+            <view class="member-name-row">
+              <view class="member-name">{{item.memberName || item.name}}</view>
+              <!-- 儿童专属页面标识 -->
+              <view class="kid-badge" wx:if="{{item.isChild}}">
+                <text>专属</text>
+              </view>
+            </view>
+            <view class="member-role-tag">
+              {{item.memberRoleLabel || '家庭成员'}}
+            </view>
+          </view>
+          <!-- 积分分类展示 -->
+          <view class="member-points-wrap">
+            <view class="member-points-row">
+              <view class="member-points-item">
+                <text class="member-points-dot dot-activity"></text>
+                <text class="member-points-num">{{item.activityPoints || 0}}</text>
+                <text class="member-points-type">活动</text>
+              </view>
+              <view class="member-points-divider"></view>
+              <view class="member-points-item">
+                <text class="member-points-dot dot-task"></text>
+                <text class="member-points-num">{{item.taskPoints || 0}}</text>
+                <text class="member-points-type">任务</text>
+              </view>
+            </view>
+            <view class="member-points-total">共 {{(item.activityPoints || 0) + (item.taskPoints || 0)}} 分</view>
+          </view>
+          <t-icon name="chevron-right" size="32rpx" color="#D1D5DB" />
+        </view>
+      </view>
+    </view>
+
+    </block>
+
+  </block><!-- /wx:else -->
+
+</view>

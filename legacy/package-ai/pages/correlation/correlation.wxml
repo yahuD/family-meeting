@@ -1,0 +1,59 @@
+<!-- package-ai/pages/correlation/correlation.wxml -->
+<view class="container">
+  <!-- 加载中 -->
+  <view class="loading" wx:if="{{loading}}">
+    <text class="loading-icon">🔍</text>
+    <text class="loading-text">AI 正在分析议题关联...</text>
+    <text class="loading-hint">这可能需要 15-30 秒</text>
+  </view>
+
+  <!-- 结果 -->
+  <view class="result" wx:if="{{!loading && result}}">
+    <!-- 核心问题 -->
+    <view class="card highlight-card" wx:if="{{result.core_issue}}">
+      <text class="card-label">🎯 核心共性问题</text>
+      <text class="core-text">{{result.core_issue}}</text>
+    </view>
+
+    <!-- 模式分析 -->
+    <view class="card" wx:if="{{result.pattern_analysis}}">
+      <text class="card-label">📊 模式分析</text>
+      <text class="pattern-text">{{result.pattern_analysis}}</text>
+    </view>
+
+    <!-- 系统建议 -->
+    <view class="card" wx:if="{{result.systemic_advice}}">
+      <text class="card-label">💡 系统性改善建议</text>
+      <view class="advice-list">
+        <view class="advice-item" wx:for="{{result.systemic_advice}}" wx:key="*this" wx:if="{{item}}">
+          <text class="advice-num">{{index + 1}}</text>
+          <text>{{item}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 推荐方法 -->
+    <view class="card" wx:if="{{result.recommended_approach}}">
+      <text class="card-label">🛤️ 推荐的长期策略</text>
+      <text class="approach-text">{{result.recommended_approach}}</text>
+    </view>
+
+    <!-- 预警 -->
+    <view class="card warning-card" wx:if="{{result.warning}}">
+      <text class="card-label">⚠️ 需要关注</text>
+      <text class="warning-text">{{result.warning}}</text>
+    </view>
+
+    <!-- 紧急性 -->
+    <view class="urgency-badge urgency-{{result.urgency || 'low'}}" wx:if="{{result.urgency}}">
+      整体紧急性：{{result.urgency === 'high' ? '🔴 高' : result.urgency === 'medium' ? '🟡 中' : '🟢 低'}}
+    </view>
+  </view>
+
+  <!-- 错误 -->
+  <view class="error" wx:if="{{!loading && error}}">
+    <text class="error-icon">😔</text>
+    <text class="error-text">{{error}}</text>
+    <button class="retry-btn" bindtap="retry">重新分析</button>
+  </view>
+</view>

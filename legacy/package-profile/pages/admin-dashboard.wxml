@@ -1,0 +1,558 @@
+<!--pages/profile/admin-dashboard.wxml-->
+<view class="container">
+
+  <!-- 顶部标题 -->
+  <view class="dashboard-header">
+    <view class="header-left">
+      <view class="icon-box icon-box-md icon-box-blue">
+        <!-- Shield SVG -->
+        <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </view>
+      <view class="header-text">
+        <view class="header-title">管理后台</view>
+        <view class="header-subtitle">平台数据总览与管理</view>
+      </view>
+    </view>
+    <view class="refresh-btn-inline" bindtap="loadAll">
+      <!-- RefreshCw SVG -->
+      <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+    </view>
+  </view>
+
+  <!-- Tab 导航 -->
+  <view class="tab-nav">
+    <view class="tab-item {{activeTab === 'stats' ? 'tab-active' : ''}}" bindtap="switchTab" data-tab="stats">概览</view>
+    <view class="tab-item {{activeTab === 'families' ? 'tab-active' : ''}}" bindtap="switchTab" data-tab="families">家庭</view>
+    <view class="tab-item {{activeTab === 'activities' ? 'tab-active' : ''}}" bindtap="switchTab" data-tab="activities">活动库</view>
+    <view class="tab-item {{activeTab === 'cards' ? 'tab-active' : ''}}" bindtap="switchTab" data-tab="cards">卡片库</view>
+    <view class="tab-item {{activeTab === 'ailogs' ? 'tab-active' : ''}}" bindtap="switchTab" data-tab="ailogs">AI 日志</view>
+  </view>
+
+  <!-- 加载中 -->
+  <view class="loading-full" wx:if="{{loading}}">
+    <view class="loading-spinner"></view>
+    <text>加载中...</text>
+  </view>
+
+  <block wx:else>
+
+    <!-- ══════ TAB: 数据概览 ══════ -->
+    <block wx:if="{{activeTab === 'stats'}}">
+
+      <!-- 核心数据卡片 -->
+      <view class="stats-grid">
+        <view class="stat-card stat-blue">
+          <view class="icon-box icon-box-sm icon-box-blue">
+            <!-- Users SVG -->
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </view>
+          <view class="stat-num">{{stats.userCount}}</view>
+          <view class="stat-label">注册用户</view>
+        </view>
+        <view class="stat-card stat-orange">
+          <view class="icon-box icon-box-sm icon-box-orange">
+            <!-- Home SVG -->
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </view>
+          <view class="stat-num">{{stats.familyCount}}</view>
+          <view class="stat-label">家庭数</view>
+        </view>
+        <view class="stat-card stat-green">
+          <view class="icon-box icon-box-sm icon-box-green">
+            <!-- Calendar SVG -->
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </view>
+          <view class="stat-num">{{stats.meetingCount}}</view>
+          <view class="stat-label">计划总数</view>
+        </view>
+        <view class="stat-card stat-purple">
+          <view class="icon-box icon-box-sm icon-box-yellow">
+            <!-- Zap SVG -->
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </view>
+          <view class="stat-num">{{stats.aiCallCount}}</view>
+          <view class="stat-label">AI 调用</view>
+        </view>
+        <view class="stat-card stat-teal">
+          <view class="icon-box icon-box-sm icon-box-green">
+            <!-- UserCheck SVG -->
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+          </view>
+          <view class="stat-num">{{stats.memberCount}}</view>
+          <view class="stat-label">家庭成员</view>
+        </view>
+        <view class="stat-card stat-indigo">
+          <view class="icon-box icon-box-sm icon-box-blue">
+            <!-- Activity SVG -->
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </view>
+          <view class="stat-num">{{stats.activityCount}}</view>
+          <view class="stat-label">活动总数</view>
+        </view>
+        <view class="stat-card stat-cyan">
+          <view class="icon-box icon-box-sm icon-box-green">
+            <!-- CheckCircle SVG -->
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </view>
+          <view class="stat-num">{{stats.completedTodoCount}}</view>
+          <view class="stat-label">待办完成</view>
+        </view>
+      </view>
+
+      <!-- 计划状态分布 -->
+      <view class="card">
+        <view class="card-title">计划状态分布</view>
+        <view class="distribution-list">
+          <view class="dist-item">
+            <view class="dist-left">
+              <text class="dist-dot dot-pending"></text>
+              <text class="dist-label">待开始</text>
+            </view>
+            <view class="dist-right">
+              <text class="dist-num">{{stats.meetingPending}}</text>
+              <view class="dist-bar-wrap">
+                <view class="dist-bar bar-pending" style="width:{{stats.meetingPendingPct}}%"></view>
+              </view>
+            </view>
+          </view>
+          <view class="dist-item">
+            <view class="dist-left">
+              <text class="dist-dot dot-ongoing"></text>
+              <text class="dist-label">进行中</text>
+            </view>
+            <view class="dist-right">
+              <text class="dist-num">{{stats.meetingOngoing}}</text>
+              <view class="dist-bar-wrap">
+                <view class="dist-bar bar-ongoing" style="width:{{stats.meetingOngoingPct}}%"></view>
+              </view>
+            </view>
+          </view>
+          <view class="dist-item">
+            <view class="dist-left">
+              <text class="dist-dot dot-completed"></text>
+              <text class="dist-label">已完成</text>
+            </view>
+            <view class="dist-right">
+              <text class="dist-num">{{stats.meetingCompleted}}</text>
+              <view class="dist-bar-wrap">
+                <view class="dist-bar bar-completed" style="width:{{stats.meetingCompletedPct}}%"></view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 待办完成率 -->
+      <view class="card">
+        <view class="card-title">待办完成率</view>
+        <view class="ratio-wrap">
+          <view class="ratio-bar-bg">
+            <view class="ratio-bar-fill" style="width:{{stats.todoCompletionRate}}%"></view>
+          </view>
+          <view class="ratio-label">{{stats.todoCompletionRate}}%（{{stats.completedTodoCount}} / {{stats.totalTodoCount}}）</view>
+        </view>
+      </view>
+
+      <!-- 刷新时间 -->
+      <view class="refresh-row">
+        <text class="refresh-time">数据更新于 {{stats.refreshTime}}</text>
+      </view>
+
+      <!-- 危险区域 -->
+      <view class="danger-section">
+        <view class="danger-header">
+          <view class="icon-box icon-box-sm icon-box-red">
+            <!-- AlertTriangle SVG -->
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </view>
+          <text class="danger-title">危险区域</text>
+        </view>
+        <view class="danger-desc">以下操作不可恢复，请谨慎操作</view>
+        <button class="danger-btn" bindtap="confirmClearAllData" loading="{{clearing}}">
+          清空所有数据库数据
+        </button>
+      </view>
+
+    </block>
+
+    <!-- ══════ TAB: 家庭列表 ══════ -->
+    <block wx:elif="{{activeTab === 'families'}}">
+
+      <!-- 搜索栏 -->
+      <view class="search-bar">
+        <view class="icon-box icon-box-sm icon-box-gray search-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </view>
+        <input
+          class="search-input"
+          placeholder="搜索家庭名称..."
+          value="{{familyKeyword}}"
+          bindinput="onFamilySearch"
+          confirm-type="search"
+        />
+        <text class="search-clear" wx:if="{{familyKeyword}}" bindtap="clearFamilySearch">×</text>
+      </view>
+
+      <!-- 家庭列表 -->
+      <view class="list-count">共 {{filteredFamilies.length}} 个家庭</view>
+
+      <view wx:if="{{filteredFamilies.length === 0}}" class="empty-state">
+        <view class="icon-box icon-box-lg icon-box-gray" style="margin: 0 auto 24rpx;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </view>
+        <text class="empty-text">暂无家庭数据</text>
+      </view>
+
+      <view class="family-list" wx:else>
+        <view class="family-row" wx:for="{{filteredFamilies}}" wx:key="_id">
+          <view class="family-row-left">
+            <view class="family-row-avatar">
+              <image wx:if="{{item.avatar}}" src="{{item.avatar}}" mode="aspectFill" class="family-row-img" />
+              <text wx:else class="family-row-initial">{{item.name[0]}}</text>
+            </view>
+            <view class="family-row-info">
+              <view class="family-row-name">{{item.name}}</view>
+              <view class="family-row-meta">
+                <text>{{item.memberCount || 0}} 位成员</text>
+                <text class="meta-sep">·</text>
+                <text>邀请码 {{item.inviteCode || '-'}}</text>
+              </view>
+              <view class="family-row-meta">
+                <text>创建于 {{item.createdAtStr || '-'}}</text>
+              </view>
+            </view>
+          </view>
+          <view class="family-row-actions">
+            <view class="action-tag action-tag-red" bindtap="dissolveFamily" data-id="{{item._id}}" data-name="{{item.name}}">解散</view>
+          </view>
+        </view>
+      </view>
+
+    </block>
+
+    <!-- ══════ TAB: 活动库管理 ══════ -->
+    <block wx:elif="{{activeTab === 'activities'}}">
+
+      <view class="action-bar">
+        <view class="list-count">共 {{activities.length}} 条活动</view>
+        <view class="add-btn-sm" bindtap="openAddActivity">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <text>添加活动</text>
+        </view>
+      </view>
+
+      <view wx:if="{{activities.length === 0}}" class="empty-state">
+        <view class="icon-box icon-box-lg icon-box-gray" style="margin: 0 auto 24rpx;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+        </view>
+        <text class="empty-text">暂无活动数据</text>
+      </view>
+
+      <view class="activity-list" wx:else>
+        <view class="activity-row" wx:for="{{activities}}" wx:key="_id">
+          <view class="activity-row-body">
+            <view class="activity-row-title">{{item.title}}</view>
+            <view class="activity-row-meta">
+              <view class="tag tag-sm tag-gray">{{item.category || '未分类'}}</view>
+              <text class="activity-row-time">{{item.estimatedTime || '-'}}</text>
+            </view>
+            <view class="activity-row-desc" wx:if="{{item.description}}">{{item.description}}</view>
+          </view>
+          <view class="activity-row-actions">
+            <view class="action-tag action-tag-blue" bindtap="editActivity" data-item="{{item}}">编辑</view>
+            <view class="action-tag action-tag-red" bindtap="deleteActivity" data-id="{{item._id}}" data-title="{{item.title}}">删除</view>
+          </view>
+        </view>
+      </view>
+
+    </block>
+
+    <!-- ══════ TAB: 卡片库管理 ══════ -->
+    <block wx:elif="{{activeTab === 'cards'}}">
+
+      <!-- 操作栏 -->
+      <view class="action-bar">
+        <view class="list-count">共 {{cards.length}} 张卡片</view>
+        <view style="display:flex;gap:16rpx;">
+          <view class="add-btn-sm add-btn-sm-ghost" bindtap="initDefaultCards">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2.5" stroke-linecap="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
+            <text>初始化默认</text>
+          </view>
+          <view class="add-btn-sm" bindtap="openAddCard">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF8C42" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <text>添加卡片</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 稀有度筛选 -->
+      <view class="rarity-filter-row">
+        <view class="rarity-filter-item {{cardFilterRarity === 'all' ? 'rarity-filter-active' : ''}}" bindtap="filterCardRarity" data-val="all">全部</view>
+        <view class="rarity-filter-item {{cardFilterRarity === 'common' ? 'rarity-filter-active' : ''}}" bindtap="filterCardRarity" data-val="common">⭐ 普通</view>
+        <view class="rarity-filter-item {{cardFilterRarity === 'rare' ? 'rarity-filter-active' : ''}}" bindtap="filterCardRarity" data-val="rare">⭐⭐ 稀有</view>
+        <view class="rarity-filter-item {{cardFilterRarity === 'epic' ? 'rarity-filter-active' : ''}}" bindtap="filterCardRarity" data-val="epic">⭐⭐⭐ 史诗</view>
+        <view class="rarity-filter-item {{cardFilterRarity === 'legend' ? 'rarity-filter-active' : ''}}" bindtap="filterCardRarity" data-val="legend">⭐⭐⭐⭐ 传说</view>
+      </view>
+
+      <!-- 空状态 -->
+      <view wx:if="{{cards.length === 0}}" class="empty-state">
+        <view class="icon-box icon-box-lg icon-box-purple" style="margin: 0 auto 24rpx;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        </view>
+        <text class="empty-text">卡片库为空，点击「初始化默认」写入默认卡片</text>
+      </view>
+
+      <!-- 卡片列表 -->
+      <view class="card-admin-list" wx:else>
+        <block wx:for="{{cards}}" wx:key="_id">
+          <view
+            class="card-admin-row card-rarity-{{item.rarity}}"
+            wx:if="{{cardFilterRarity === 'all' || cardFilterRarity === item.rarity}}"
+          >
+            <view class="card-admin-icon">{{item.icon || '🎁'}}</view>
+            <view class="card-admin-body">
+              <view class="card-admin-name">
+                <text>{{item.name}}</text>
+                <view class="card-rarity-tag card-rarity-tag-{{item.rarity}}">{{item.rarityLabel}}</view>
+                <view class="card-category-tag">{{item.categoryLabel}}</view>
+                <view wx:if="{{!item.isActive}}" class="card-inactive-tag">已下架</view>
+              </view>
+              <view class="card-admin-desc">{{item.description}}</view>
+              <view class="card-admin-prize" wx:if="{{item.rarity === 'legend' && item.legendPrize}}">
+                🏆 大奖：{{item.legendPrize}}
+              </view>
+            </view>
+            <view class="activity-row-actions">
+              <view class="action-tag action-tag-blue" bindtap="editCard" data-item="{{item}}">编辑</view>
+              <view class="action-tag action-tag-red" bindtap="deleteCard" data-id="{{item._id}}" data-name="{{item.name}}">删除</view>
+            </view>
+          </view>
+        </block>
+      </view>
+
+    </block>
+
+    <!-- ══════ TAB: AI 日志 ══════ -->
+    <block wx:elif="{{activeTab === 'ailogs'}}">
+
+      <view class="list-count">最近 {{aiLogs.length}} 条调用记录</view>
+
+      <view wx:if="{{aiLogs.length === 0}}" class="empty-state">
+        <view class="icon-box icon-box-lg icon-box-gray" style="margin: 0 auto 24rpx;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#D1D5DB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </view>
+        <text class="empty-text">暂无 AI 调用记录</text>
+      </view>
+
+      <view class="log-list" wx:else>
+        <view class="log-row" wx:for="{{aiLogs}}" wx:key="_id">
+          <view class="log-row-header">
+            <view class="tag tag-sm {{item.type === 'agenda' ? 'tag-purple' : (item.type === 'activity_recommend' ? 'tag-blue' : 'tag-gray')}}">
+              {{item.type === 'agenda' ? '议程生成' : (item.type === 'activity_recommend' ? '活动推荐' : (item.type || 'AI'))}}
+            </view>
+            <view class="tag tag-sm {{item.mock ? 'tag-yellow' : (item.type === 'agenda' ? (item.success ? 'tag-green' : 'tag-red') : 'tag-green')}}">
+              {{item.mock ? '规则引擎' : (item.type === 'agenda' ? (item.success ? '成功' : '失败') : 'AI')}}
+            </view>
+            <text class="log-time">{{item.createdAtStr || '-'}}</text>
+          </view>
+          <view class="log-family" wx:if="{{item.familyName}}">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            <text>{{item.familyName}}</text>
+          </view>
+
+          <!-- 议程生成详情 -->
+          <view class="log-detail" wx:if="{{item.type === 'agenda' && item.topic}}">
+            <text class="log-detail-label">主题：</text>
+            <text>{{item.topic}}</text>
+          </view>
+          <view class="log-result" wx:if="{{item.type === 'agenda' && item.agendaCount}}">
+            生成 {{item.agendaCount}} 条议程
+          </view>
+          <view class="log-error" wx:if="{{item.type === 'agenda' && !item.success && item.errorMsg}}">{{item.errorMsg}}</view>
+
+          <!-- 活动推荐详情 -->
+          <view class="log-detail" wx:if="{{item.type === 'activity_recommend' && item.state}}">
+            <text class="log-detail-label">状态：</text>
+            <text>{{item.state}}</text>
+            <text class="log-detail-label" wx:if="{{item.duration}}"> | 时长：</text>
+            <text wx:if="{{item.duration}}">{{item.duration}}</text>
+          </view>
+          <view class="log-detail" wx:if="{{item.type === 'activity_recommend'}}">
+            <text class="log-detail-label">偏好：</text>
+            <!-- 兼容 types 字段不存在或为空的情况 -->
+            <text wx:if="{{item.typesString}}">{{item.typesString}}</text>
+            <text wx:elif="{{item.types && item.types.length > 0}}">{{item.types.join('、')}}</text>
+            <text wx:else>不限</text>
+          </view>
+          <view class="log-result" wx:if="{{item.type === 'activity_recommend' && item.resultCount}}">
+            推荐 {{item.resultCount}} 个活动
+          </view>
+        </view>
+      </view>
+
+    </block>
+
+  </block>
+
+  <!-- 清空确认弹窗：遮罩层 -->
+  <view class="clear-modal-mask" wx:if="{{showClearModal}}" bindtap="cancelClear"></view>
+
+  <!-- 清空确认弹窗：底部抽屉 -->
+  <view class="clear-modal-sheet {{showClearModal ? 'show' : ''}}">
+    <view class="clear-modal-handle"></view>
+    <view class="clear-modal-title">危险操作确认</view>
+    <view class="clear-modal-body">
+      <view class="clear-modal-warning">此操作将永久删除所有云数据库数据，包括：</view>
+      <view class="clear-modal-list">
+        <text class="clear-modal-item">• 所有用户、家庭、成员</text>
+        <text class="clear-modal-item">• 所有计划、议程</text>
+        <text class="clear-modal-item">• 所有活动、互动、积分</text>
+        <text class="clear-modal-item">• 所有待办、AI日志等</text>
+      </view>
+      <view class="clear-modal-confirm-text">删除后<text class="clear-modal-red">无法恢复</text>，请输入 <text class="clear-modal-code">DELETE</text> 确认：</view>
+      <input
+        class="clear-modal-input"
+        placeholder="请输入 DELETE"
+        value="{{confirmInput}}"
+        bindinput="onConfirmInput"
+        maxlength="10"
+        confirm-type="done"
+        cursor-spacing="16"
+      />
+    </view>
+    <view class="clear-modal-footer">
+      <button class="clear-modal-btn-cancel" bindtap="cancelClear">取消</button>
+      <button
+        class="clear-modal-btn-danger"
+        bindtap="executeClearAllData"
+        disabled="{{confirmInput !== 'DELETE' || clearing}}"
+        loading="{{clearing}}"
+      >确认清空</button>
+    </view>
+  </view>
+
+  <!-- 活动编辑/新增弹窗：遮罩 -->
+  <view class="clear-modal-mask" wx:if="{{showActivityModal}}" bindtap="closeActivityModal"></view>
+
+  <!-- 活动编辑/新增弹窗：底部抽屉 -->
+  <view class="clear-modal-sheet activity-sheet {{showActivityModal ? 'show' : ''}}">
+    <view class="clear-modal-handle"></view>
+    <view class="clear-modal-title">{{editingActivity._id ? '编辑活动' : '添加活动'}}</view>
+    <scroll-view scroll-y class="activity-form-scroll">
+      <view class="form-item">
+        <view class="form-label">活动名称 <text class="form-required">*</text></view>
+        <input class="form-input" placeholder="请输入活动名称" value="{{editingActivity.title}}" bindinput="onActivityInput" data-field="title" maxlength="30" />
+      </view>
+      <view class="form-item">
+        <view class="form-label">分类</view>
+        <view class="tag-picker-row">
+          <view
+            wx:for="{{activityCategories}}"
+            wx:key="*this"
+            class="tag-picker-item {{editingActivity.category === item ? 'tag-picker-active' : ''}}"
+            bindtap="selectActivityCategory"
+            data-val="{{item}}"
+          >{{item}}</view>
+        </view>
+      </view>
+      <view class="form-item">
+        <view class="form-label">预计时长</view>
+        <input class="form-input" placeholder="如：30分钟、1小时" value="{{editingActivity.estimatedTime}}" bindinput="onActivityInput" data-field="estimatedTime" maxlength="10" />
+      </view>
+      <view class="form-item">
+        <view class="form-label">积分奖励</view>
+        <input class="form-input" type="number" placeholder="如：10" value="{{editingActivity.points}}" bindinput="onActivityInput" data-field="points" maxlength="5" />
+      </view>
+      <view class="form-item">
+        <view class="form-label">活动描述</view>
+        <textarea class="form-textarea" placeholder="请输入活动描述（可选）" value="{{editingActivity.description}}" bindinput="onActivityInput" data-field="description" maxlength="200" />
+      </view>
+    </scroll-view>
+    <view class="clear-modal-footer">
+      <button class="clear-modal-btn-cancel" bindtap="closeActivityModal">取消</button>
+      <button class="clear-modal-btn-primary" bindtap="saveActivity" loading="{{savingActivity}}">
+        {{savingActivity ? '保存中...' : '保存'}}
+      </button>
+    </view>
+  </view>
+
+  <!-- 卡片编辑/新增弹窗：遮罩 -->
+  <view class="clear-modal-mask" wx:if="{{showCardModal}}" bindtap="closeCardModal"></view>
+
+  <!-- 卡片编辑/新增弹窗：底部抽屉 -->
+  <view class="clear-modal-sheet activity-sheet {{showCardModal ? 'show' : ''}}">
+    <view class="clear-modal-handle"></view>
+    <view class="clear-modal-title">{{editingCard._id ? '编辑卡片' : '添加卡片'}}</view>
+    <scroll-view scroll-y class="activity-form-scroll">
+
+      <!-- 卡片名称 -->
+      <view class="form-item">
+        <view class="form-label">卡片名称 <text class="form-required">*</text></view>
+        <input class="form-input" placeholder="如：夜枭特权" value="{{editingCard.name}}" bindinput="onCardInput" data-field="name" maxlength="15" />
+      </view>
+
+      <!-- 图标 Emoji -->
+      <view class="form-item">
+        <view class="form-label">图标（Emoji）</view>
+        <input class="form-input" placeholder="输入一个 Emoji，如：🦉" value="{{editingCard.icon}}" bindinput="onCardInput" data-field="icon" maxlength="4" />
+      </view>
+
+      <!-- 权益描述 -->
+      <view class="form-item">
+        <view class="form-label">权益描述 <text class="form-required">*</text></view>
+        <textarea class="form-textarea" placeholder="孩子兑换后可获得什么权益" value="{{editingCard.description}}" bindinput="onCardInput" data-field="description" maxlength="60" />
+      </view>
+
+      <!-- 分类 -->
+      <view class="form-item">
+        <view class="form-label">卡片分类</view>
+        <view class="tag-picker-row">
+          <view
+            wx:for="{{cardCategories}}"
+            wx:key="value"
+            class="tag-picker-item {{editingCard.category === item.value ? 'tag-picker-active' : ''}}"
+            bindtap="selectCardCategory"
+            data-val="{{item.value}}"
+          >{{item.label}}</view>
+        </view>
+      </view>
+
+      <!-- 稀有度 -->
+      <view class="form-item">
+        <view class="form-label">稀有度</view>
+        <view class="tag-picker-row">
+          <view
+            wx:for="{{cardRarities}}"
+            wx:key="value"
+            class="tag-picker-item {{editingCard.rarity === item.value ? 'tag-picker-active' : ''}}"
+            bindtap="selectCardRarity"
+            data-val="{{item.value}}"
+          >{{item.label}}</view>
+        </view>
+      </view>
+
+      <!-- 传说卡大奖（仅 legend 时显示） -->
+      <view class="form-item" wx:if="{{editingCard.rarity === 'legend'}}">
+        <view class="form-label">🏆 大奖内容（传说卡专用）</view>
+        <input class="form-input legend-prize-input" placeholder="如：买一个你想要的玩具" value="{{editingCard.legendPrize}}" bindinput="onCardInput" data-field="legendPrize" maxlength="30" />
+        <view class="form-hint">孩子抽到传说卡后将看到此大奖内容</view>
+      </view>
+
+      <!-- 是否在抽卡池中 -->
+      <view class="form-item form-item-row">
+        <view class="form-label">是否上架抽卡池</view>
+        <view class="toggle-btn {{editingCard.isActive ? 'toggle-on' : 'toggle-off'}}" bindtap="toggleCardActive">
+          <view class="toggle-dot"></view>
+        </view>
+      </view>
+
+    </scroll-view>
+    <view class="clear-modal-footer">
+      <button class="clear-modal-btn-cancel" bindtap="closeCardModal">取消</button>
+      <button class="clear-modal-btn-primary" bindtap="saveCard" loading="{{savingCard}}">
+        {{savingCard ? '保存中...' : '保存'}}
+      </button>
+    </view>
+  </view>
+
+</view>

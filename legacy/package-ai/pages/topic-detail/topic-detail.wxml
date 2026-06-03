@@ -1,0 +1,139 @@
+<!-- package-ai/pages/topic-detail/topic-detail.wxml -->
+<view class="container" wx:if="{{!loading && topic}}">
+
+  <!-- 状态横幅 -->
+  <view class="status-banner status-{{topic.status}}">
+    <text wx:if="{{topic.status === 'completed'}}">✓ 分析完成</text>
+    <text wx:elif="{{topic.status === 'processing'}}">⏳ 分析中...</text>
+    <text wx:elif="{{topic.status === 'pending'}}">⏳ 等待转写...</text>
+    <text wx:else>✗ 分析失败</text>
+  </view>
+
+  <block wx:if="{{topic.status === 'completed' && topic.analysis}}">
+
+    <!-- 共情锚点 -->
+    <view class="card empathy-card">
+      <text class="card-label">💛 给你的话</text>
+      <text class="empathy-text">{{topic.analysis.empathy || '你的感受是可以理解的'}}</text>
+    </view>
+
+    <!-- 摘要 -->
+    <view class="card">
+      <text class="card-label">📝 议题摘要</text>
+      <text class="summary-text">{{topic.analysis.summary}}</text>
+    </view>
+
+    <!-- 情绪分析 -->
+    <view class="card">
+      <view class="card-header" data-key="showEmotion" bindtap="toggleSection">
+        <text class="card-label">🔍 情绪分析</text>
+        <text class="toggle-arrow">{{showEmotion ? '▾' : '▸'}}</text>
+      </view>
+      <view class="emotion-content" wx:if="{{showEmotion}}">
+        <view class="emotion-row">
+          <text class="emotion-item">
+            <text class="emotion-tag child">孩子</text>
+            {{topic.analysis.emotionalAnalysis.child_emotion || '--'}}
+          </text>
+        </view>
+        <view class="emotion-row">
+          <text class="emotion-item">
+            <text class="emotion-tag parent">家长</text>
+            {{topic.analysis.emotionalAnalysis.parent_emotion || '--'}}
+          </text>
+        </view>
+        <view class="risk-bar" wx:if="{{topic.analysis.emotionalAnalysis.risk_level}}">
+          <text class="risk-label">风险等级</text>
+          <view class="risk-levels">
+            <view class="risk-dot {{topic.analysis.emotionalAnalysis.risk_level === 'low' ? 'active low' : ''}}">低</view>
+            <view class="risk-dot {{topic.analysis.emotionalAnalysis.risk_level === 'medium' ? 'active medium' : ''}}">中</view>
+            <view class="risk-dot {{topic.analysis.emotionalAnalysis.risk_level === 'high' ? 'active high' : ''}}">高</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 孩子视角 -->
+    <view class="card" wx:if="{{topic.analysis.childPerspective}}">
+      <text class="card-label">👶 孩子的视角</text>
+      <text class="perspective-text">{{topic.analysis.childPerspective}}</text>
+    </view>
+
+    <!-- 沟通脚本 -->
+    <view class="card">
+      <view class="card-header" data-key="showScript" bindtap="toggleSection">
+        <text class="card-label">🗣️ 沟通脚本</text>
+        <text class="methodology-tag" wx:if="{{topic.analysis.methodology}}">{{topic.analysis.methodology}}</text>
+        <text class="toggle-arrow">{{showScript ? '▾' : '▸'}}</text>
+      </view>
+      <view wx:if="{{showScript}}">
+        <view class="script-steps" wx:if="{{topic.analysis.parentingAdvice && topic.analysis.parentingAdvice.communication_script}}">
+          <view class="script-step" wx:for="{{topic.analysis.parentingAdvice.communication_script}}" wx:key="step">
+            <view class="step-number">Step {{item.step}}</view>
+            <text class="step-goal">{{item.goal}}</text>
+            <view class="step-script-box">
+              <text class="step-script">{{item.script}}</text>
+              <text class="copy-btn" bindtap="copyScript" data-text="{{item.script}}">复制</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 核心原则 -->
+        <view class="principle-box" wx:if="{{topic.analysis.parentingAdvice && topic.analysis.parentingAdvice.core_principle}}">
+          <text class="principle-label">核心原则</text>
+          <text class="principle-text">{{topic.analysis.parentingAdvice.core_principle}}</text>
+        </view>
+
+        <!-- 推荐话术 -->
+        <view class="key-phrases" wx:if="{{topic.analysis.parentingAdvice && topic.analysis.parentingAdvice.key_phrases}}">
+          <text class="phrases-label">推荐用语</text>
+          <view class="phrase-item" wx:for="{{topic.analysis.parentingAdvice.key_phrases}}" wx:key="*this">
+            <text>"{{item}}"</text>
+            <text class="copy-btn" bindtap="copyScript" data-text="{{item}}">复制</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 雷区 -->
+    <view class="card pitfalls-card" wx:if="{{topic.analysis.pitfalls && topic.analysis.pitfalls.length > 0}}">
+      <view class="card-header" data-key="showPitfalls" bindtap="toggleSection">
+        <text class="card-label">⚠️ 雷区清单</text>
+        <text class="toggle-arrow">{{showPitfalls ? '▾' : '▸'}}</text>
+      </view>
+      <view wx:if="{{showPitfalls}}">
+        <view class="pitfall-item" wx:for="{{topic.analysis.pitfalls}}" wx:key="*this">
+          <text class="pitfall-num">{{index + 1}}</text>
+          <text>{{item}}</text>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 等待中 -->
+  <view class="waiting" wx:if="{{topic.status === 'pending' || topic.status === 'processing'}}">
+    <text class="waiting-icon">⏳</text>
+    <text class="waiting-text">{{topic.status === 'pending' ? '语音正在转写中...' : 'AI 正在分析中...'}}</text>
+    <text class="waiting-hint">请稍后下拉刷新查看结果</text>
+    <button class="retry-btn" bindtap="loadDetail">刷新</button>
+  </view>
+
+  <!-- 失败 -->
+  <view class="waiting" wx:if="{{topic.status === 'failed'}}">
+    <text class="waiting-icon">😔</text>
+    <text class="waiting-text">分析失败</text>
+    <text class="waiting-hint">请稍后重试或联系客服</text>
+    <button class="retry-btn" bindtap="loadDetail">重试</button>
+  </view>
+
+  <!-- 操作栏 -->
+  <view class="actions-bar" wx:if="{{topic.status === 'completed'}}">
+    <button class="action-btn delete" bindtap="deleteTopic">删除</button>
+    <button class="action-btn new" bindtap="goHome">新议题</button>
+  </view>
+</view>
+
+<!-- 加载中 -->
+<view class="loading" wx:if="{{loading}}">
+  <text>加载中...</text>
+</view>

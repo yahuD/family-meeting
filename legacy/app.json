@@ -1,0 +1,119 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/records/records",
+    "pages/activity/activity",
+    "pages/profile/profile"
+  ],
+  "subPackages": [
+    {
+      "root": "package-family",
+      "pages": [
+        "pages/create-family",
+        "pages/join-family",
+        "pages/review-requests",
+        "pages/member-manage"
+      ]
+    },
+    {
+      "root": "package-meeting",
+      "pages": [
+        "pages/create-meeting",
+        "pages/meeting-detail"
+      ]
+    },
+    {
+      "root": "package-profile",
+      "pages": [
+        "pages/settings",
+        "pages/about",
+        "pages/admin-dashboard"
+      ]
+    },
+    {
+      "root": "package-activity",
+      "pages": [
+        "pages/my-favorites"
+      ]
+    },
+    {
+      "root": "package-kid",
+      "pages": [
+        "pages/kid-home",
+        "pages/card-confirm",
+        "pages/task-confirm"
+      ]
+    },
+    {
+      "root": "package-system",
+      "pages": [
+        "pages/index/init-db"
+      ]
+    },
+    {
+      "root": "package-ai",
+      "pages": [
+        "pages/ai-home/ai-home",
+        "pages/topic-create/topic-create",
+        "pages/topic-detail/topic-detail",
+        "pages/topic-history/topic-history",
+        "pages/correlation/correlation"
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/index/index": {
+      "network": "all",
+      "packages": ["package-family"]
+    },
+    "pages/activity/activity": {
+      "network": "all",
+      "packages": ["package-activity"]
+    },
+    "pages/profile/profile": {
+      "network": "all",
+      "packages": ["package-profile"]
+    }
+  },
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "navigationBarTitleText": "家晤",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#F7F8FA"
+  },
+  "tabBar": {
+    "color": "#9CA3AF",
+    "selectedColor": "#FF8C42",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "images/tabbar/home.png",
+        "selectedIconPath": "images/tabbar/home-active.png"
+      },
+      {
+        "pagePath": "pages/records/records",
+        "text": "记录",
+        "iconPath": "images/tabbar/records.png",
+        "selectedIconPath": "images/tabbar/records-active.png"
+      },
+      {
+        "pagePath": "pages/activity/activity",
+        "text": "活动",
+        "iconPath": "images/tabbar/activity.png",
+        "selectedIconPath": "images/tabbar/activity-active.png"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的",
+        "iconPath": "images/tabbar/profile.png",
+        "selectedIconPath": "images/tabbar/profile-active.png"
+      }
+    ]
+  },
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}
