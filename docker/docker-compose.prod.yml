@@ -1,0 +1,106 @@
+services:
+  # ============================================================
+  # MySQL 8.0
+  # ============================================================
+  mysql:
+    image: mysql:8.0
+    container_name: family-meeting-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME:-family_meeting}
+      MYSQL_CHARSET: utf8mb4
+      MYSQL_COLLATION: utf8mb4_unicode_ci
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - family-meeting-net
+
+  # ============================================================
+  # Redis 7 (缓存 + Session)
+  # ============================================================
+  redis:
+    image: redis:7-alpine
+    container_name: family-meeting-redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD}
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - family-meeting-net
+
+  # ============================================================
+  # Spring Boot 后端服务
+  # ============================================================
+  server:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: family-meeting-server
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-family_meeting}
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      AI_API_KEY: ${AI_API_KEY}
+      AI_MODEL: ${AI_MODEL:-deepseek-chat}
+      JWT_SECRET: ${JWT_SECRET}
+      WX_APPID: ${WX_APPID}
+      WX_SECRET: ${WX_SECRET}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - family-meeting-net
+
+  # ============================================================
+  # Nginx (管理后台静态文件 + API 反向代理)
+  # ============================================================
+  nginx:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.nginx
+    container_name: family-meeting-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    environment:
+      SERVER_HOST: server
+      SERVER_PORT: 8080
+    depends_on:
+      - server
+    networks:
+      - family-meeting-net
+
+volumes:
+  mysql_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  family-meeting-net:
+    driver: bridge
