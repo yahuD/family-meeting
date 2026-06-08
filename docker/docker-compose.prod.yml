@@ -1,0 +1,80 @@
+# ============================================================
+# 家晤 (Family Meeting) — 生产环境
+# 启动: docker-compose -f docker-compose.prod.yml up -d
+# 注意: MySQL 和 Redis 需外部提供（腾讯云 CDB / Redis）
+# ============================================================
+
+version: "3.8"
+
+services:
+  # ─── Spring Boot 后端 ───
+  server:
+    image: family-meeting:${IMAGE_TAG:-latest}
+    container_name: familymeeting-server
+    restart: always
+    environment:
+      # 数据库（外部腾讯云 CDB）
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${DB_NAME:-family_meeting}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      # Redis（外部腾讯云 Redis）
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      # AI
+      AI_API_KEY: ${AI_API_KEY}
+      AI_MODEL: ${AI_MODEL:-deepseek-chat}
+      # JWT
+      JWT_SECRET: ${JWT_SECRET}
+      # 微信
+      WX_APPID: ${WX_APPID:-wx55340aa5e9d3729c}
+      WX_SECRET: ${WX_SECRET}
+      # Spring
+      SPRING_PROFILES_ACTIVE: prod
+    ports:
+      - "8080:8080"
+    networks:
+      - fm-network
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+        reservations:
+          memory: 256M
+          cpus: "0.5"
+
+  # ─── Nginx (管理后台 + API 反代) ───
+  nginx:
+    image: family-meeting-nginx:${IMAGE_TAG:-latest}
+    container_name: familymeeting-nginx
+    restart: always
+    depends_on:
+      - server
+    ports:
+      - "80:80"
+      - "443:443"
+    networks:
+      - fm-network
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.25"
+
+networks:
+  fm-network:
+    driver: bridge

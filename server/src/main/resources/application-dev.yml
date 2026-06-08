@@ -1,0 +1,18 @@
+# 开发环境配置
+spring:
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: update  # 开发时自动建表
+
+  flyway:
+    enabled: false  # 开发时关闭 flyway，用 JPA 自动建表
+
+logging:
+  level:
+    com.familymeeting: DEBUG
+    org.springframework.security: DEBUG
+
+# 开发环境 JWT（注意：仅本地开发用，生产务必替换）
+jwt:
+  secret: dev-secret-do-not-use-in-production-2024
