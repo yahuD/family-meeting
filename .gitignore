@@ -25,7 +25,7 @@ admin/dist/
 admin/.env.local
 
 # ==================== Server (Spring Boot) ====================
-server/target/
+server/**/target/
 server/.mvn/
 server/*.jar
 server/*.war

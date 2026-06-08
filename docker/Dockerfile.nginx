@@ -1,37 +1,28 @@
 # ============================================================
-# 家晤 (Family Meeting) — Nginx 静态服务镜像
-# 包含管理后台静态文件 + API 反向代理
+# 家晤 (Family Meeting) Nginx Dockerfile
+# 管理后台静态资源 + API 反向代理
 # ============================================================
+FROM nginx:alpine
 
-# ── 阶段一：构建管理后台 ──
-FROM node:18-alpine AS admin-builder
+# 安装 envsubst 依赖（用于环境变量替换 Nginx 配置）
+RUN apk add --no-cache bash tzdata \
+    && cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
+    && echo "Asia/Shanghai" > /etc/timezone
 
-WORKDIR /build
+# 复制 Nginx 配置模板
+COPY docker/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 
-# 先复制依赖描述文件，利用缓存
-COPY admin/package.json admin/package-lock.json* ./
-RUN npm ci --silent 2>/dev/null || npm install --silent
+# 复制管理后台静态文件
+COPY admin/dist /usr/share/nginx/html/admin
 
-# 复制源码并构建
-COPY admin/ ./
-RUN npm run build
-
-# ── 阶段二：Nginx 运行时 ──
-FROM nginx:1.25-alpine
-
-# 删除默认配置
-RUN rm -f /etc/nginx/conf.d/default.conf
-
-# 复制 Nginx 配置
-COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
-
-# 复制管理后台构建产物
-COPY --from=admin-builder /build/dist /usr/share/nginx/html/admin
-
-# 健康检查
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://localhost:80/health || exit 1
+# 复制启动脚本
+COPY docker/nginx-entrypoint.sh /docker-entrypoint.sh
+RUN chmod +x /docker-entrypoint.sh
 
 EXPOSE 80
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD curl -f http://localhost/ || exit 1
+
+ENTRYPOINT ["/docker-entrypoint.sh"]
 CMD ["nginx", "-g", "daemon off;"]

@@ -1,0 +1,116 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 项目概述
+
+**家晤 (Family Meeting)** — 聚焦家庭亲子关系成长的智能平台。当前处于架构升级阶段，从微信原生小程序（`legacy/`）迁移到混合架构：Uni-app 跨端小程序 + Vue3 管理后台 + Spring Boot 后端。
+
+## 常用命令
+
+### 小程序 (miniapp/)
+```bash
+cd miniapp && npm install && npm run dev:mp-weixin   # 启动微信小程序开发
+npm run dev:mp-alipay                                 # 启动支付宝小程序开发
+npm run build:mp-weixin                               # 构建微信小程序
+```
+
+### 管理后台 (admin/)
+```bash
+cd admin && npm install && npm run dev                # 启动开发服务器
+npm run build                                         # 构建
+```
+
+### 后端 (server/)
+```bash
+cd server
+./mvnw spring-boot:run -Dspring-boot.run.profiles=druid   # 启动（druid profile）
+./mvnw test                                               # 运行测试
+./mvnw clean package -DskipTests                          # 构建所有模块
+./mvnw clean package -pl admin -DskipTests                # 仅构建 admin 模块
+```
+
+### Docker
+```bash
+cd server && ./mvnw clean package -DskipTests && cd ..    # 先构建 JAR
+cd docker && docker-compose up -d                         # 启动全部服务
+docker-compose -f docker-compose.prod.yml up -d           # 生产环境
+docker-compose down                                       # 停止
+```
+
+## 架构
+
+### 项目结构
+
+```
+family-meeting/
+├── miniapp/     # Uni-app (Vue3) 跨端小程序 → 客户端层
+├── admin/       # Vue3 + Vite + TDesign Vue → 管理后台
+├── server/      # Spring Boot 若依多模块 → REST API + AI 引擎
+├── legacy/      # 旧版微信原生小程序 → 迁移参考（勿直接修改）
+├── docker/      # Dockerfile + Nginx 配置
+├── docs/        # project.md（核心文档）、memo.md（需求备忘录）
+└── scripts/     # 数据迁移/部署脚本
+```
+
+### 数据流
+
+```
+Uni-app 小程序 ──► Nginx ──► Spring Boot API ──► MySQL 8.0
+Vue3 管理后台 ──►          │                    ├──► Redis 7.x
+                            └──► 外部 AI API (DeepSeek/Claude)
+```
+
+### 后端多模块 (server/)
+
+基于若依 (RuoYi) 框架，采用 Maven 多模块结构：
+
+| 模块 | artifactId | 职责 |
+|------|-----------|------|
+| `admin/` | family-meeting-admin | 启动入口、Controller、YML 配置 |
+| `common/` | family-meeting-common | 通用工具、注解、异常、BaseEntity、Redis |
+| `framework/` | family-meeting-framework | Security/JWT、Filter、AOP、数据源 |
+| `system/` | family-meeting-system | 系统业务：用户/角色/菜单/部门 |
+| `quartz/` | family-meeting-quartz | 定时任务管理 |
+
+**技术栈**: Spring Boot 4.x + MyBatis + Druid + Spring Security + JWT + SpringDoc
+
+**核心配置前缀**: `family-meeting:` (application.yml，对应 `FamilyMeetingConfig` 类)
+**数据库初始化脚本**: `server/sql/` (ry_20260417.sql + quartz.sql)
+
+### API 模块规划
+
+| 路径前缀 | 说明 |
+|----------|------|
+| `/api/v1/users` | 用户认证、资料 |
+| `/api/v1/families` | 家庭创建/加入/管理 |
+| `/api/v1/meetings` | 计划/会议 CRUD |
+| `/api/v1/activities` | 活动库、参与记录 |
+| `/api/v1/points` | 积分记录 |
+| `/api/v1/ai` | AI 教育咨询、推荐、沟通分析 |
+| `/system/*` | 系统管理（用户/角色/菜单，复用若依） |
+| `/monitor/*` | 监控（在线用户/日志，复用若依） |
+
+### AI 教育引擎
+
+核心设计理念：以专业教育专家身份（20年儿童教育心理学家 Prompt），结合知识库（皮亚杰发展心理学、PET 父母效能训练、正面管教、非暴力沟通等），提供议程生成、活动推荐、亲子沟通分析、成长评估、即时育儿咨询。
+
+## 项目当前状态
+
+项目处于**阶段一（基础设施）进行中**。`server/` 已集成若依 Spring Boot 框架，具备用户/角色/菜单/权限管理等基础能力。`admin/` 和 `miniapp/` 仍为骨架。下一步需要实现项目特有的业务模块（家庭管理、活动、积分、AI引擎）。
+
+### 关键环境信息
+
+- CloudBase 环境 ID: `family-meeting-1gqrg61m913ef94c` (ap-guangzhou)
+- 微信小程序 AppID: `wx55340aa5e9d3729c`
+- 代码仓库: https://gitee.com/yahuD/family-meeting.git
+- 环境变量：`DB_HOST/PORT/NAME/USER/PASSWORD`、`REDIS_HOST/PORT/PASSWORD`、`AI_API_KEY`、`AI_MODEL`、`JWT_SECRET`、`WX_APPID`、`WX_SECRET`
+- 默认管理员: `admin` / `admin123`
+- Druid 控制台: `http://localhost:8080/druid/` (admin/admin123)
+- Swagger: `http://localhost:8080/swagger-ui.html`
+
+### 迁移策略
+
+旧版云函数（12个，在 `legacy/cloudfunctions/`）的功能将逐一迁移到 Spring Boot Service 层。旧版文档数据库（CloudBase，16个集合）将迁移到 MySQL，关键映射：`_openid` → `openid`，ServerDate → DATETIME，数组字段 → JSON 类型或拆表。
+
+详细架构和迁移计划见 `docs/project.md`。
