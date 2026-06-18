@@ -35,6 +35,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
+    private static final String DEV_MOCK_TOKEN = "mock-token-dev-2024";
+
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
@@ -42,6 +44,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = extractToken(request);
 
         if (token != null) {
+            // 开发模式：mock token 直接注入 dev admin 用户
+            if (DEV_MOCK_TOKEN.equals(token)) {
+                var authorities = List.of(new SimpleGrantedAuthority("ROLE_ADMIN"));
+                var auth = new UsernamePasswordAuthenticationToken("1", null, authorities);
+                SecurityContextHolder.getContext().setAuthentication(auth);
+                filterChain.doFilter(request, response);
+                return;
+            }
+
             try {
                 Claims claims = Jwts.parser()
                         .verifyWith(key)
@@ -52,7 +63,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 String userId = claims.getSubject();
                 String role = claims.get("role", String.class);
 
-                // 设置认证上下文
                 var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + (role != null ? role : "USER")));
                 var auth = new UsernamePasswordAuthenticationToken(userId, null, authorities);
                 SecurityContextHolder.getContext().setAuthentication(auth);

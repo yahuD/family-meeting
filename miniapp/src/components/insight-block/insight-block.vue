@@ -8,7 +8,7 @@
           v-for="(em, i) in insights.emotions"
           :key="i"
           class="emotion-tag"
-          :style="{ background: em.color || '#FFF0E5', color: em.textColor || '#E6732A' }"
+          :style="{ background: em.color || '#FFF5F3', color: em.textColor || '#E55A4A' }"
         >
           {{ em.label }}
         </view>
@@ -117,42 +117,45 @@ function copyScript(text) {
 .insight-container {
   display: flex;
   flex-direction: column;
-  gap: 20rpx;
+  gap: 16rpx;
 }
 
 .insight-block {
-  margin-top: 20rpx;
-  background: var(--primary-light);
-  border-radius: 20rpx;
+  margin-top: 16rpx;
+  background: linear-gradient(135deg, #FFFBF9, var(--color-primary-50));
+  border-radius: var(--radius-md);
   padding: 24rpx;
-  border-left: 6rpx solid var(--primary);
+  border-left: 6rpx solid var(--color-primary);
+  box-shadow: var(--shadow-xs);
 }
 
 .insight-label {
-  font-size: 24rpx;
+  font-size: var(--font-xs);
   font-weight: 700;
-  color: var(--primary-dark);
+  color: var(--color-primary-dark);
   margin-bottom: 12rpx;
+  text-transform: uppercase;
+  letter-spacing: 1rpx;
 }
 
 .insight-text {
-  font-size: 26rpx;
-  color: var(--text);
-  line-height: 1.6;
+  font-size: var(--font-sm);
+  color: var(--text-primary);
+  line-height: 1.7;
 }
 
 /* Emotion tags */
 .emotion-tags {
   display: flex;
-  gap: 16rpx;
+  gap: 12rpx;
   flex-wrap: wrap;
 }
 
 .emotion-tag {
-  padding: 8rpx 24rpx;
-  border-radius: 40rpx;
-  font-size: 24rpx;
-  font-weight: 500;
+  padding: 8rpx 20rpx;
+  border-radius: var(--radius-full);
+  font-size: var(--font-xs);
+  font-weight: 600;
 }
 
 /* Script steps */
@@ -164,65 +167,71 @@ function copyScript(text) {
 }
 
 .script-num {
-  width: 44rpx;
-  height: 44rpx;
+  width: 40rpx;
+  height: 40rpx;
   border-radius: 50%;
-  background: var(--primary);
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
   color: #FFFFFF;
-  font-size: 24rpx;
+  font-size: 22rpx;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  box-shadow: var(--shadow-glow);
 }
 
-.script-body {
-  flex: 1;
-}
+.script-body { flex: 1; }
 
 .script-goal {
-  font-size: 22rpx;
-  color: var(--text-muted);
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
   margin-bottom: 4rpx;
 }
 
 .script-line {
-  font-size: 26rpx;
-  color: var(--text);
+  font-size: var(--font-sm);
+  color: var(--text-primary);
   font-style: italic;
-  background: rgba(255, 140, 66, 0.08);
-  padding: 16rpx 20rpx;
+  background: var(--color-primary-50);
+  padding: 14rpx 18rpx;
   border-radius: 12rpx;
+  border: 1rpx solid var(--color-primary-100);
 }
 
 .script-actions {
   display: flex;
-  gap: 12rpx;
+  gap: 10rpx;
   justify-content: flex-end;
   margin-top: 12rpx;
 }
 
 .script-btn {
   border: none;
-  border-radius: 8rpx;
-  padding: 8rpx 20rpx;
-  font-size: 22rpx;
+  border-radius: 20rpx;
+  padding: 8rpx 18rpx;
+  font-size: 20rpx;
   display: flex;
   align-items: center;
-  gap: 6rpx;
+  gap: 4rpx;
   line-height: 1;
+  font-weight: 600;
+  transition: all 0.15s;
+}
+
+.script-btn:active {
+  transform: scale(0.95);
 }
 
 .script-btn.copy {
-  background: var(--primary);
+  background: var(--color-primary);
   color: #FFFFFF;
 }
 
 .script-btn.favorite {
-  background: #FFF7E6;
+  background: #FFF9F0;
   color: #D48806;
-  border: 1px solid #FFD591;
+  border: 1rpx solid #FFE0B0;
 }
 
 .script-btn.favorited {
@@ -232,28 +241,26 @@ function copyScript(text) {
 
 /* Pitfalls */
 .pitfall-item {
-  font-size: 26rpx;
-  color: var(--text);
+  font-size: var(--font-sm);
+  color: var(--text-primary);
   padding: 8rpx 0;
   display: flex;
-  gap: 12rpx;
+  gap: 10rpx;
   align-items: flex-start;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
 .pitfall-item::before {
   content: '\26A0\FE0F';
-  font-size: 28rpx;
+  font-size: 26rpx;
   flex-shrink: 0;
 }
 
 /* Principle */
 .principle-block {
-  background: #FFF9F0;
+  background: linear-gradient(135deg, #FFFBF5, #FFF9E6);
   border-left-color: var(--warning);
 }
 
-.principle-text {
-  font-weight: 500;
-}
+.principle-text { font-weight: 500; }
 </style>

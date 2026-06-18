@@ -3,6 +3,8 @@ package com.familymeeting.web.mapper;
 import com.familymeeting.web.domain.FmUser;
 import org.apache.ibatis.annotations.*;
 
+import java.util.List;
+
 /**
  * 小程序用户Mapper (fm_users)
  *
@@ -36,4 +38,12 @@ public interface FmUserMapper {
 
     @Update("UPDATE fm_users SET unionid = #{unionid} WHERE openid = #{openid} AND unionid IS NULL")
     int updateUnionid(@Param("openid") String openid, @Param("unionid") String unionid);
+
+    @Select("SELECT id, openid, unionid, nickname, avatar_url, created_at, updated_at FROM fm_users ORDER BY created_at DESC")
+    @Results({
+        @Result(column = "avatar_url", property = "avatarUrl"),
+        @Result(column = "created_at", property = "createdAt"),
+        @Result(column = "updated_at", property = "updatedAt")
+    })
+    List<FmUser> findAll();
 }

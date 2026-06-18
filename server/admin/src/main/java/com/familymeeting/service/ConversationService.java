@@ -81,4 +81,22 @@ public class ConversationService {
         }
         return conversationMapper.updateTitle(conversationId, title) > 0;
     }
+
+    // ── 管理端方法 ──
+
+    /**
+     * 获取所有对话列表（管理端）
+     */
+    public PageInfo<FmConversation> listAllConversations(int page, int pageSize) {
+        PageHelper.startPage(page, pageSize);
+        List<FmConversation> list = conversationMapper.findAll();
+        return new PageInfo<>(list);
+    }
+
+    /**
+     * 获取对话消息列表（管理端，不校验用户归属）
+     */
+    public List<FmMessage> getConversationMessages(Long conversationId) {
+        return messageMapper.findByConversationId(conversationId);
+    }
 }

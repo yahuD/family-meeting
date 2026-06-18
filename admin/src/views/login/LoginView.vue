@@ -2,7 +2,9 @@
   <div class="login-page">
     <div class="login-card">
       <div class="login-header">
-        <span class="login-logo">🧸</span>
+        <div class="login-logo">
+          <t-icon name="home" size="32px" style="color: #fff;" />
+        </div>
         <h1 class="login-title">家晤管理后台</h1>
         <p class="login-desc">AI 亲子沟通教练</p>
       </div>
@@ -176,16 +178,53 @@ async function handleLogin() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #FF8C42 0%, #FFA86E 50%, #FFB88C 100%);
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(255, 140, 66, 0.12) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(255, 168, 110, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 80%, rgba(255, 107, 91, 0.05) 0%, transparent 50%),
+    linear-gradient(135deg, #FFF5F3 0%, #FFE8E4 30%, #F8F7F4 60%, #EDF4FC 100%);
   padding: 24px;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -120px;
+    right: -120px;
+    width: 400px;
+    height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 140, 66, 0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: -80px;
+    left: -80px;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(74, 144, 217, 0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
 }
 
 .login-card {
   width: 420px;
-  background: #fff;
-  border-radius: $radius-large;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: $radius-2xl;
   padding: 48px 40px 36px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  box-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.06),
+    0 16px 48px rgba(255, 140, 66, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  position: relative;
+  z-index: 1;
 }
 
 .login-header {
@@ -194,9 +233,20 @@ async function handleLogin() {
 }
 
 .login-logo {
-  font-size: 48px;
-  display: block;
-  margin-bottom: 12px;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, $brand-primary, $brand-primary-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+  box-shadow: 0 4px 16px rgba(255, 140, 66, 0.3);
+
+  .logo-icon-svg {
+    width: 36px;
+    height: 36px;
+  }
 }
 
 .login-title {
@@ -204,11 +254,13 @@ async function handleLogin() {
   font-weight: 700;
   color: var(--color-text-primary);
   margin-bottom: 6px;
+  letter-spacing: 0.5px;
 }
 
 .login-desc {
   font-size: 14px;
   color: var(--color-text-secondary);
+  font-weight: 400;
 }
 
 .login-error {
@@ -217,8 +269,17 @@ async function handleLogin() {
 
 .login-btn {
   margin-top: 8px;
-  height: 44px;
+  height: 46px;
   font-size: 16px;
+  font-weight: 600;
+  border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(255, 140, 66, 0.3);
+  transition: all 0.2s ease;
+
+  &:hover {
+    box-shadow: 0 6px 20px rgba(255, 140, 66, 0.4);
+    transform: translateY(-1px);
+  }
 }
 
 .captcha-row {
@@ -230,16 +291,24 @@ async function handleLogin() {
 .captcha-img {
   height: 44px;
   width: 120px;
-  border-radius: 6px;
+  border-radius: 8px;
   cursor: pointer;
-  border: 1px solid var(--td-component-stroke, #dcdcdc);
+  border: 1px solid $color-border;
   flex-shrink: 0;
+  transition: all 0.2s ease;
+
+  &:hover {
+    border-color: $brand-primary-light;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  }
 }
 
 .login-footer {
   text-align: center;
-  margin-top: 24px;
+  margin-top: 28px;
   font-size: 12px;
-  color: var(--color-text-placeholder);
+  color: var(--color-text-tertiary);
+  padding-top: 20px;
+  border-top: 1px solid $color-border-light;
 }
 </style>

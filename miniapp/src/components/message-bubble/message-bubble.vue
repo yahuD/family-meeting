@@ -52,9 +52,15 @@ function onCopy(text) {
 
 <style scoped>
 .msg {
-  margin-bottom: 32rpx;
+  margin-bottom: 28rpx;
   display: flex;
   flex-direction: column;
+  animation: fadeInUp 0.3s ease-out;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(16rpx); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .msg.user {
@@ -67,37 +73,40 @@ function onCopy(text) {
 
 .msg-bubble {
   max-width: 85%;
-  padding: 24rpx 28rpx;
-  border-radius: 32rpx;
-  font-size: 28rpx;
-  line-height: 1.6;
+  padding: 22rpx 26rpx;
+  border-radius: 28rpx;
+  font-size: var(--font-base);
+  line-height: 1.65;
   word-break: break-word;
   position: relative;
 }
 
 .msg.user .msg-bubble {
-  background: var(--primary);
+  background: var(--gradient-warm);
   color: #FFFFFF;
   border-bottom-right-radius: 8rpx;
+  box-shadow: var(--shadow-glow);
 }
 
 .msg.ai .msg-bubble {
   background: #FFFFFF;
-  color: var(--text);
+  color: var(--text-primary);
   border-bottom-left-radius: 8rpx;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-card);
+  border: 1rpx solid var(--border-light);
 }
 
 .msg-time {
-  font-size: 22rpx;
-  color: var(--text-muted);
-  margin: 8rpx 8rpx 0;
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
+  margin: 6rpx 8rpx 0;
+  opacity: 0.8;
 }
 
 .streaming-cursor::after {
   content: '\25AE';
   animation: blink 1s step-end infinite;
-  color: var(--primary);
+  color: var(--color-primary);
 }
 
 @keyframes blink {

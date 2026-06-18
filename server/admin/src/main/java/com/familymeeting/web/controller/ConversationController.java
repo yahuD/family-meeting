@@ -3,10 +3,14 @@ package com.familymeeting.web.controller;
 import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.service.ConversationService;
+import com.familymeeting.web.domain.FmConversation;
+import com.familymeeting.web.domain.FmMessage;
 import com.familymeeting.web.model.ConversationListResponse;
+import com.github.pagehelper.PageInfo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -68,5 +72,27 @@ public class ConversationController extends BaseController {
         }
         boolean result = conversationService.updateTitle(id, userId, title.trim());
         return result ? success("更新成功") : error("更新失败，对话不存在");
+    }
+
+    // ── 管理端接口 ──
+
+    /**
+     * 获取所有对话列表（管理端）
+     */
+    @GetMapping("/admin/list")
+    public AjaxResult adminList(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int pageSize) {
+        PageInfo<FmConversation> pageInfo = conversationService.listAllConversations(page, pageSize);
+        return success(pageInfo);
+    }
+
+    /**
+     * 获取对话消息（管理端）
+     */
+    @GetMapping("/admin/{id}/messages")
+    public AjaxResult adminMessages(@PathVariable Long id) {
+        List<FmMessage> messages = conversationService.getConversationMessages(id);
+        return success(messages);
     }
 }

@@ -46,22 +46,25 @@
       :scroll-with-animation="true"
     >
       <!-- Cold Start State -->
-      <view v-if="!chatStore.isInChat" class="cold-start fade-in">
-        <text class="welcome-icon">🧸</text>
-        <text class="welcome-title">你好，我是你的 AI 亲子沟通教练</text>
-        <text class="welcome-sub">
-          有什么我可以帮你的吗？\n选择一个常见场景快速开始，或在下方直接输入 ↓
-        </text>
+      <view v-if="!chatStore.isInChat" class="cold-start">
+        <!-- Welcome -->
+        <view class="welcome-section fade-in">
+          <view class="welcome-icon">
+            <text>🧸</text>
+          </view>
+          <text class="welcome-title">你好，我是你的 AI 亲子沟通教练</text>
+          <text class="welcome-sub">有什么我可以帮你的吗？轻触下方卡片或直接输入 ↓</text>
+        </view>
 
         <!-- Child context picker (cold start) -->
-        <view class="cold-child-wrapper">
+        <view class="cold-child-wrapper fade-in">
           <view class="child-picker-trigger cold-trigger" @click="toggleColdChildPicker">
-            🎯 参考
-            <text v-if="coldSelectedChild" style="font-weight:600;">
+            <text class="cold-trigger-label">🎯 参考</text>
+            <text v-if="coldSelectedChild" class="cold-trigger-name">
               {{ coldSelectedChild.name }}（{{ coldSelectedChild.age }}岁）
             </text>
-            <text v-else>通用模式</text>
-            · 切换 ▾
+            <text v-else class="cold-trigger-name">通用模式</text>
+            <text class="cold-trigger-arrow">▾</text>
           </view>
           <view v-if="showColdChildPicker" class="child-picker-dropdown cold-dropdown">
             <view
@@ -80,12 +83,80 @@
           </view>
         </view>
 
-        <!-- Scenario Cards -->
-        <scenario-cards :cards="scenarioCards" @select="onScenarioSelect" />
+        <!-- Book Flip Card Area -->
+        <view class="book-section fade-in">
+          <!-- Left arrow → next card -->
+          <view
+            class="book-arrow book-arrow-left"
+            :class="{ disabled: currentCardIndex >= scenarioCards.length - 1 }"
+            @tap="flipTo(1)"
+          >
+            <text>‹</text>
+          </view>
+
+          <!-- Book Stage -->
+          <view
+            class="book-stage"
+            @touchstart="onTouchStart"
+            @touchend="onTouchEnd"
+          >
+            <!-- Page shadow that changes during flip -->
+            <view class="book-page-shadow" :class="{ flipping: isFlipping }" />
+
+            <!-- The card page -->
+            <view
+              class="book-page"
+              :class="{ folded: isFolded, forward: flipForward, backward: !flipForward }"
+              @tap="selectCurrentCard"
+            >
+              <!-- Page curl effect (top-right corner) -->
+              <view class="page-curl" />
+
+              <view class="bp-inner">
+                <text class="bp-emoji">{{ currentCard.emoji }}</text>
+                <text class="bp-title">{{ currentCard.title }}</text>
+                <text class="bp-desc">{{ currentCard.desc }}</text>
+              </view>
+
+              <!-- Bottom tap hint -->
+              <view class="bp-hint">
+                <text>轻触开始对话</text>
+                <text class="bp-hint-arrow">→</text>
+              </view>
+            </view>
+
+            <!-- Page edge gradient (right side, simulates stacked pages) -->
+            <view class="book-edge" />
+          </view>
+
+          <!-- Right arrow → previous card -->
+          <view
+            class="book-arrow book-arrow-right"
+            :class="{ disabled: currentCardIndex === 0 }"
+            @tap="flipTo(-1)"
+          >
+            <text>›</text>
+          </view>
+        </view>
+
+        <!-- Page Dots -->
+        <view class="book-dots fade-in">
+          <view
+            v-for="(card, i) in scenarioCards"
+            :key="i"
+            class="book-dot"
+            :class="{ active: i === currentCardIndex, seen: i < currentCardIndex }"
+            @tap="jumpToCard(i)"
+          />
+        </view>
+
+        <!-- Page counter -->
+        <text class="book-counter fade-in">{{ currentCardIndex + 1 }} / {{ scenarioCards.length }}</text>
 
         <!-- Free chat entry -->
-        <view class="free-chat-entry" @click="onFreeChat">
-          💬 直接说说我的困扰 →
+        <view class="free-chat-entry fade-in" @click="onFreeChat">
+          <text>💬 直接说说我的困扰</text>
+          <text class="free-chat-arrow">→</text>
         </view>
       </view>
 
@@ -144,11 +215,10 @@
 </template>
 
 <script setup>
-import { ref, watch, nextTick, onMounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import { onHide } from '@dcloudio/uni-app'
 import { useChatStore } from '@/store/chat'
 import { useUserStore } from '@/store/user'
-import ScenarioCards from '@/components/scenario-cards/scenario-cards.vue'
 import MessageBubble from '@/components/message-bubble/message-bubble.vue'
 import VoiceRecorder from '@/components/voice-recorder/voice-recorder.vue'
 
@@ -164,6 +234,14 @@ const coldSelectedChild = ref(null)
 const showVoiceRecorder = ref(false)
 const statusBarHeight = ref(0)
 
+// ── Book Flip State ──
+const currentCardIndex = ref(0)
+const isFlipping = ref(false)
+const isFolded = ref(false)
+const flipForward = ref(true)
+const touchStartX = ref(0)
+const touchStartY = ref(0)
+
 // ── Scenario Cards Data ──
 const scenarioCards = ref([
   { id: 1, emoji: '😤', title: '孩子不听话', desc: '说了很多遍还是不改' },
@@ -176,6 +254,65 @@ const scenarioCards = ref([
   { id: 8, emoji: '🤥', title: '撒谎问题', desc: '孩子开始撒谎' }
 ])
 
+const currentCard = computed(() => scenarioCards.value[currentCardIndex.value])
+
+// ── Touch handlers for swipe ──
+function onTouchStart(e) {
+  touchStartX.value = e.touches[0].clientX
+  touchStartY.value = e.touches[0].clientY
+}
+
+function onTouchEnd(e) {
+  if (isFlipping.value) return
+  const dx = e.changedTouches[0].clientX - touchStartX.value
+  const dy = e.changedTouches[0].clientY - touchStartY.value
+
+  if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40) {
+    flipTo(dx < 0 ? 1 : -1)
+  }
+}
+
+// ── Book Flip Animation ──
+function flipTo(direction) {
+  if (isFlipping.value) return
+  const newIndex = currentCardIndex.value + direction
+  if (newIndex < 0 || newIndex >= scenarioCards.value.length) return
+
+  flipForward.value = direction > 0
+  isFlipping.value = true
+  isFolded.value = true
+
+  setTimeout(() => {
+    currentCardIndex.value = newIndex
+    isFolded.value = false
+
+    setTimeout(() => {
+      isFlipping.value = false
+    }, 280)
+  }, 240)
+}
+
+function jumpToCard(index) {
+  if (isFlipping.value || index === currentCardIndex.value) return
+  const direction = index > currentCardIndex.value ? 1 : -1
+  flipTo(direction)
+
+  // If jumping more than one page, queue additional flips
+  if (Math.abs(index - currentCardIndex.value) > 1) {
+    const remaining = index - (currentCardIndex.value + direction)
+    if (remaining !== 0) {
+      setTimeout(() => {
+        jumpToCard(index)
+      }, 550)
+    }
+  }
+}
+
+function selectCurrentCard() {
+  if (isFlipping.value) return
+  onScenarioSelect(currentCard.value)
+}
+
 // ── Init ──
 onMounted(() => {
   if (!userStore.isInitialized) {
@@ -186,7 +323,6 @@ onMounted(() => {
   statusBarHeight.value = sysInfo.statusBarHeight || 20
 })
 
-// 离开聊天页时重置到冷启动状态（返回首页效果）
 onHide(() => {
   if (chatStore.isInChat) {
     chatStore.clearMessages()
@@ -194,7 +330,6 @@ onHide(() => {
   }
 })
 
-// 进入对话 → 隐藏 tab 栏；退出对话 → 显示 tab 栏
 watch(
   () => chatStore.isInChat,
   (inChat) => {
@@ -208,7 +343,6 @@ watch(
   }
 )
 
-// Watch messages to auto-scroll
 watch(
   () => chatStore.messages.length,
   () => {
@@ -221,7 +355,6 @@ watch(
   }
 )
 
-// Watch for streaming content changes
 watch(
   () => {
     const msgs = chatStore.messages
@@ -241,8 +374,7 @@ watch(
   }
 )
 
-// ── Methods ──
-
+// ── Chat Methods ──
 function onScenarioSelect(card) {
   const promptTexts = {
     '孩子不听话': '我的孩子最近总是我说什么都不听，怎么办？',
@@ -260,8 +392,6 @@ function onScenarioSelect(card) {
   chatStore.startNewChat(card.title, message, coldSelectedChild.value)
   showVoiceRecorder.value = false
   inputText.value = ''
-
-  // 收起子级选择器
   showColdChildPicker.value = false
 }
 
@@ -270,7 +400,6 @@ function onFreeChat() {
   chatStore.startFreeChat()
   showVoiceRecorder.value = false
   inputText.value = ''
-
   if (coldSelectedChild.value) {
     chatStore.setChildContext(coldSelectedChild.value)
   }
@@ -279,7 +408,6 @@ function onFreeChat() {
 function onSend() {
   const text = inputText.value.trim()
   if (!text || chatStore.isLoading) return
-
   chatStore.sendMessage(text)
   inputText.value = ''
 }
@@ -294,7 +422,6 @@ function goHome() {
 
 function handleNewChat() {
   chatStore.clearMessages()
-  // 立即进入自由对话模式
   chatStore.startFreeChat()
   if (coldSelectedChild.value) {
     chatStore.setChildContext(coldSelectedChild.value)
@@ -334,7 +461,6 @@ function onVoiceTranscribed(text) {
 }
 
 function onFavoriteInsight(insight) {
-  // Save insight to favorites via API
   uni.showToast({ title: '已收藏到我的收藏', icon: 'success', duration: 1500 })
 }
 
@@ -356,11 +482,13 @@ function onCopyScript(text) {
   background: var(--bg);
 }
 
-/* Header */
+/* ── Header ── */
 .chat-header {
   flex-shrink: 0;
-  background: #FFFFFF;
-  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-bottom: 2rpx solid var(--border-card);
 }
 
 .chat-header-bar {
@@ -373,9 +501,10 @@ function onCopyScript(text) {
 }
 
 .header-title {
-  font-size: 34rpx;
+  font-size: var(--font-xl);
   font-weight: 700;
-  color: var(--text);
+  color: var(--text-primary);
+  letter-spacing: 0.5rpx;
 }
 
 .header-actions {
@@ -388,16 +517,22 @@ function onCopyScript(text) {
 
 .header-btn {
   font-size: 26rpx;
-  color: var(--primary);
+  color: var(--color-primary);
   background: none;
   border: none;
-  padding: 4rpx 8rpx;
+  padding: 8rpx 12rpx;
   white-space: nowrap;
   line-height: 1.5;
+  border-radius: var(--radius-sm);
+  transition: background 0.15s;
+}
+
+.header-btn:active {
+  background: var(--color-primary-50);
 }
 
 .header-btn.new-chat {
-  color: var(--text-muted);
+  color: var(--text-tertiary);
 }
 
 .child-context-wrapper {
@@ -405,30 +540,31 @@ function onCopyScript(text) {
   align-items: center;
   gap: 6rpx;
   font-size: 22rpx;
-  color: var(--text-muted);
+  color: var(--text-tertiary);
   position: relative;
 }
 
-.context-label {
-  white-space: nowrap;
-}
+.context-label { white-space: nowrap; }
 
 .child-picker-trigger {
-  background: var(--primary-light);
-  color: var(--primary-dark);
-  padding: 6rpx 16rpx;
-  border-radius: 20rpx;
-  font-weight: 500;
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  padding: 8rpx 20rpx;
+  border-radius: var(--radius-full);
+  font-weight: 600;
   font-size: 22rpx;
   white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 4rpx;
+  transition: all 0.15s;
 }
 
-.arrow-down {
-  font-size: 18rpx;
+.child-picker-trigger:active {
+  background: var(--color-primary-100);
 }
+
+.arrow-down { font-size: 18rpx; }
 
 .child-picker-dropdown {
   position: absolute;
@@ -436,166 +572,482 @@ function onCopyScript(text) {
   left: 50%;
   transform: translateX(-50%);
   background: #FFFFFF;
-  border-radius: 16rpx;
-  box-shadow: 0 8rpx 40rpx rgba(0, 0, 0, 0.15);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xl);
   z-index: 30;
   min-width: 280rpx;
   overflow: hidden;
   margin-top: 8rpx;
+  animation: fadeInScale 0.2s ease-out;
 }
 
 .child-picker-item {
-  padding: 20rpx 28rpx;
+  padding: 22rpx 28rpx;
   font-size: 26rpx;
   cursor: pointer;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1rpx solid var(--border-light);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  transition: background 0.15s;
+}
+
+.child-picker-item:active {
+  background: var(--color-primary-50);
 }
 
 .child-picker-item:last-child {
   border-bottom: none;
-  color: var(--text-muted);
+  color: var(--text-tertiary);
 }
 
 .check-mark {
-  color: var(--primary);
+  color: var(--color-primary);
   font-size: 22rpx;
+  font-weight: 700;
 }
 
-/* Content Area */
+@keyframes fadeInScale {
+  from { opacity: 0; transform: translateX(-50%) scale(0.95); }
+  to { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+
+/* ── Content ── */
 .chat-content {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
 }
 
-/* Cold Start */
+/* ── Cold Start ── */
 .cold-start {
-  padding: 48rpx 32rpx;
+  padding: 48rpx 32rpx 64rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ── Welcome Section ── */
+.welcome-section {
   text-align: center;
+  margin-bottom: 32rpx;
 }
 
 .welcome-icon {
-  font-size: 112rpx;
-  display: block;
-  margin-bottom: 24rpx;
+  width: 128rpx;
+  height: 128rpx;
+  border-radius: 32rpx;
+  background: linear-gradient(135deg, var(--color-primary-50), var(--color-primary-100));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 24rpx;
+  font-size: 64rpx;
+  box-shadow: 0 4px 20px rgba(255, 107, 91, 0.15);
 }
 
 .welcome-title {
-  font-size: 40rpx;
+  font-size: var(--font-xl);
   font-weight: 700;
-  color: var(--text);
+  color: var(--text-primary);
   display: block;
-  margin-bottom: 16rpx;
+  margin-bottom: 10rpx;
+  line-height: 1.4;
 }
 
 .welcome-sub {
-  font-size: 28rpx;
-  color: var(--text-secondary);
+  font-size: var(--font-sm);
+  color: var(--text-tertiary);
   display: block;
-  margin-bottom: 48rpx;
   line-height: 1.6;
-  white-space: pre-line;
 }
 
+/* ── Cold Child Picker ── */
 .cold-child-wrapper {
-  text-align: center;
-  margin-bottom: 32rpx;
   position: relative;
   display: flex;
   justify-content: center;
+  margin-bottom: 44rpx;
 }
 
 .cold-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 8rpx;
-  background: var(--primary-light);
-  color: var(--primary-dark);
-  padding: 12rpx 28rpx;
-  border-radius: 40rpx;
+  gap: 10rpx;
+  background: linear-gradient(135deg, var(--color-primary-50), #FFF7F0);
+  color: var(--color-primary-dark);
+  padding: 16rpx 32rpx;
+  border-radius: var(--radius-full);
   font-size: 26rpx;
+  font-weight: 600;
+  border: 2rpx solid var(--color-primary-100);
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 8px rgba(255, 107, 91, 0.08);
+}
+
+.cold-trigger:active {
+  background: var(--color-primary-100);
+  transform: scale(0.97);
+}
+
+.cold-trigger-label {
+  font-size: 24rpx;
+}
+
+.cold-trigger-name {
+  font-weight: 700;
+}
+
+.cold-trigger-arrow {
+  font-size: 20rpx;
+  opacity: 0.7;
 }
 
 .cold-dropdown {
   top: 110%;
 }
 
-.free-chat-entry {
-  margin-top: 32rpx;
+/* ── Book Flip Section ── */
+.book-section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  margin-bottom: 24rpx;
+  width: 100%;
+}
+
+/* Left/Right arrows */
+.book-arrow {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: var(--shadow-sm);
+  border: 2rpx solid var(--border-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.book-arrow text {
+  font-size: 44rpx;
+  color: var(--text-primary);
+  font-weight: 300;
+  line-height: 1;
+  margin-top: -4rpx;
+}
+
+.book-arrow:active:not(.disabled) {
+  background: var(--color-primary-50);
+  border-color: var(--color-primary-200);
+  transform: scale(0.92);
+}
+
+.book-arrow.disabled {
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+/* Book Stage */
+.book-stage {
+  flex: 1;
+  position: relative;
+  perspective: 1000px;
+  height: 340rpx;
+  max-width: 560rpx;
+}
+
+/* The card page */
+.book-page {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(155deg, #FFFCF8 0%, #FFFFFF 20%, #FFFBF7 100%);
+  border-radius: var(--radius-lg);
+  padding: 36rpx 32rpx 28rpx;
+  box-shadow:
+    0 8px 32px rgba(28, 25, 23, 0.10),
+    0 2px 8px rgba(28, 25, 23, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  border: 2rpx solid var(--border-card);
+  display: flex;
+  flex-direction: column;
+  transform-origin: left center;
+  transition: transform 0.24s cubic-bezier(0.22, 0.61, 0.36, 1),
+              opacity 0.20s ease;
+  z-index: 2;
+  overflow: hidden;
+}
+
+.book-page.forward.folded {
+  transform: rotateY(-82deg) scale(0.96);
+  opacity: 0.3;
+}
+
+.book-page.backward.folded {
+  transform: rotateY(82deg) scale(0.96);
+  opacity: 0.3;
+  transform-origin: right center;
+}
+
+/* Page curl decoration (top-right) */
+.page-curl {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 48rpx;
+  height: 48rpx;
+  background: linear-gradient(135deg, transparent 50%, rgba(28, 25, 23, 0.04) 50%, rgba(28, 25, 23, 0.06) 100%);
+  border-radius: 0 var(--radius-lg) 0 0;
+}
+
+.bp-inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  color: var(--primary);
-  font-size: 28rpx;
-  padding: 16rpx 32rpx;
+  position: relative;
+  z-index: 1;
+}
+
+.bp-emoji {
+  font-size: 72rpx;
+  display: block;
+  margin-bottom: 16rpx;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.08));
+}
+
+.bp-title {
+  font-size: var(--font-xl);
+  font-weight: 700;
+  color: var(--text-primary);
+  display: block;
+  margin-bottom: 8rpx;
+}
+
+.bp-desc {
+  font-size: var(--font-sm);
+  color: var(--text-tertiary);
+  line-height: 1.5;
+}
+
+.bp-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  font-size: var(--font-xs);
+  color: var(--color-primary);
+  font-weight: 600;
+  padding-top: 12rpx;
+  border-top: 1rpx solid var(--color-primary-50);
+  position: relative;
+  z-index: 1;
+}
+
+.bp-hint-arrow {
+  transition: transform 0.2s;
+}
+
+.book-page:active .bp-hint-arrow {
+  transform: translateX(4rpx);
+}
+
+/* Page shadow — simulates the shadow cast by the page being turned */
+.book-page-shadow {
+  position: absolute;
+  top: 8rpx;
+  left: 8rpx;
+  right: 8rpx;
+  bottom: 8rpx;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  transition: box-shadow 0.24s ease;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.book-page-shadow.flipping {
+  box-shadow:
+    12px 0 28px rgba(28, 25, 23, 0.08),
+    4px 0 12px rgba(28, 25, 23, 0.04);
+}
+
+/* Book edge — simulates stacked pages on the right */
+.book-edge {
+  position: absolute;
+  right: -3rpx;
+  top: 12rpx;
+  bottom: 12rpx;
+  width: 8rpx;
+  border-radius: 0 4rpx 4rpx 0;
+  background: linear-gradient(to left,
+    rgba(28, 25, 23, 0.05) 0%,
+    rgba(28, 25, 23, 0.02) 50%,
+    transparent 100%
+  );
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ── Page Dots ── */
+.book-dots {
+  display: flex;
+  gap: 14rpx;
+  justify-content: center;
+  margin-bottom: 4rpx;
+}
+
+.book-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: var(--border);
+  transition: all 0.3s ease;
+}
+
+.book-dot.active {
+  background: var(--color-primary);
+  box-shadow: 0 0 0 4rpx rgba(255, 107, 91, 0.18);
+  transform: scale(1.15);
+}
+
+.book-dot.seen {
+  background: var(--color-primary-200);
+}
+
+/* ── Page Counter ── */
+.book-counter {
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
+  margin-bottom: 36rpx;
+  font-weight: 500;
+}
+
+/* ── Free Chat Entry ── */
+.free-chat-entry {
   display: inline-flex;
   align-items: center;
   gap: 8rpx;
+  color: var(--color-primary);
+  font-size: var(--font-md);
+  padding: 24rpx 44rpx;
+  background: linear-gradient(135deg, #FFFFFF, #FFFBF7);
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  border: 2rpx solid var(--color-primary-100);
+  box-shadow: 0 2px 16px rgba(255, 107, 91, 0.08);
+  transition: all 0.15s ease;
 }
 
-/* Chat Area */
+.free-chat-entry:active {
+  background: var(--color-primary-50);
+  transform: scale(0.97);
+}
+
+.free-chat-arrow {
+  transition: transform 0.2s;
+}
+
+.free-chat-entry:active .free-chat-arrow {
+  transform: translateX(4rpx);
+}
+
+/* ── Chat Area ── */
 .chat-area {
   padding: 32rpx;
 }
 
-/* Input Bar */
+/* ── Input Bar ── */
 .chat-input-wrapper {
   flex-shrink: 0;
-  background: #FFFFFF;
-  border-top: 1px solid var(--border);
-  display: none;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-top: 2rpx solid transparent;
+  height: 0;
+  overflow: hidden;
+  transition: border-color 0.2s;
 }
 
 .chat-input-wrapper.visible {
-  display: block;
+  height: auto;
+  border-top-color: var(--border-card);
 }
 
 .chat-input-bar {
   display: flex;
   align-items: center;
-  gap: 20rpx;
-  padding: 20rpx 32rpx;
-  background: #FFFFFF;
+  gap: 16rpx;
+  padding: 16rpx 24rpx;
+  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
 }
 
 .chat-input {
   flex: 1;
-  height: 80rpx;
-  border: 1px solid var(--border);
-  border-radius: 40rpx;
-  padding: 0 32rpx;
-  font-size: 28rpx;
+  height: 76rpx;
+  border: 2rpx solid var(--border-card);
+  border-radius: var(--radius-full);
+  padding: 0 28rpx;
+  font-size: var(--font-base);
   background: var(--bg);
   outline: none;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.chat-input:focus {
+  border-color: var(--color-primary-light);
+  background: #FFFFFF;
+  box-shadow: 0 0 0 6rpx rgba(255, 107, 91, 0.06);
 }
 
 .voice-trigger-btn {
-  width: 80rpx;
-  height: 80rpx;
+  width: 76rpx;
+  height: 76rpx;
   border-radius: 50%;
-  border: none;
+  border: 2rpx solid var(--border-card);
   background: var(--bg);
-  font-size: 40rpx;
+  font-size: 36rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.voice-trigger-btn:active {
+  background: var(--color-primary-50);
+  border-color: var(--color-primary-200);
+  transform: scale(0.93);
 }
 
 .send-btn {
   padding: 16rpx 32rpx;
-  border-radius: 40rpx;
+  border-radius: var(--radius-full);
   border: none;
-  background: #CCC;
+  background: #DDD9D2;
   color: #FFFFFF;
-  font-size: 28rpx;
-  font-weight: 600;
+  font-size: var(--font-base);
+  font-weight: 700;
   flex-shrink: 0;
+  transition: all 0.2s ease;
 }
 
 .send-btn.active {
-  background: var(--primary);
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+  box-shadow: 0 4px 20px rgba(255, 107, 91, 0.30);
+}
+
+.send-btn.active:active {
+  opacity: 0.85;
+  transform: scale(0.96);
 }
 </style>

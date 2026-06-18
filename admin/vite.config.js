@@ -28,6 +28,22 @@ export default defineConfig({
       '/captchaImage': {
         target: 'http://localhost:8080',
         changeOrigin: true
+      },
+      '/system': {
+        target: 'http://localhost:8080',
+        changeOrigin: true
+      },
+      '/monitor': {
+        target: 'http://localhost:8080',
+        changeOrigin: true
+      },
+      '/common': {
+        target: 'http://localhost:8080',
+        changeOrigin: true
+      },
+      '/druid': {
+        target: 'http://localhost:8080',
+        changeOrigin: true
       }
     }
   }

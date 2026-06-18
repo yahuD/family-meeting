@@ -5,9 +5,10 @@ import com.familymeeting.web.domain.FmUser;
 import com.familymeeting.web.mapper.FmChildProfileMapper;
 import com.familymeeting.web.mapper.FmUserMapper;
 import com.familymeeting.web.model.ChildProfileRequest;
+import com.github.pagehelper.PageHelper;
+import com.github.pagehelper.PageInfo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.List;
@@ -95,5 +96,23 @@ public class ProfileService {
             return false;
         }
         return childProfileMapper.delete(childId) > 0;
+    }
+
+    // ── 管理端方法 ──
+
+    /**
+     * 获取所有小程序用户列表（管理端）
+     */
+    public PageInfo<FmUser> listAllUsers(int page, int pageSize) {
+        PageHelper.startPage(page, pageSize);
+        List<FmUser> list = userMapper.findAll();
+        return new PageInfo<>(list);
+    }
+
+    /**
+     * 获取用户的孩子列表（管理端）
+     */
+    public List<FmChildProfile> getUserChildren(Long userId) {
+        return childProfileMapper.findByUserId(userId);
     }
 }

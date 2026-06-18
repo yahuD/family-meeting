@@ -10,8 +10,8 @@
       <div class="stat-card">
         <t-card :bordered="false" class="stat-card-inner">
           <div class="stat-item">
-            <div class="stat-icon" style="background: #E8F4FF;">
-              <t-icon name="user" size="28px" style="color: #0052D9;" />
+            <div class="stat-icon" style="background: linear-gradient(135deg, #E8F4FF, #D6EBFF);">
+              <t-icon name="user" size="26px" style="color: #4A90D9;" />
             </div>
             <div class="stat-info">
               <div class="stat-value">{{ stats.totalUsers.toLocaleString() }}</div>
@@ -24,8 +24,8 @@
       <div class="stat-card">
         <t-card :bordered="false" class="stat-card-inner">
           <div class="stat-item">
-            <div class="stat-icon" style="background: #F0FFF4;">
-              <t-icon name="chat" size="28px" style="color: #2BA471;" />
+            <div class="stat-icon" style="background: linear-gradient(135deg, #E8F8F2, #D1F2E2);">
+              <t-icon name="chat" size="26px" style="color: #2BA471;" />
             </div>
             <div class="stat-info">
               <div class="stat-value">{{ stats.todayChats.toLocaleString() }}</div>
@@ -38,8 +38,8 @@
       <div class="stat-card">
         <t-card :bordered="false" class="stat-card-inner">
           <div class="stat-item">
-            <div class="stat-icon" style="background: #FFF3E8;">
-              <t-icon name="chart-bar" size="28px" style="color: #E37318;" />
+            <div class="stat-icon" style="background: linear-gradient(135deg, #FFF5F3, #FFE8E4);">
+              <t-icon name="chart-bar" size="26px" style="color: #E55A4A;" />
             </div>
             <div class="stat-info">
               <div class="stat-value">{{ stats.weeklyChallenges.toLocaleString() }}</div>
@@ -52,8 +52,8 @@
       <div class="stat-card">
         <t-card :bordered="false" class="stat-card-inner">
           <div class="stat-item">
-            <div class="stat-icon" style="background: #FFE8EC;">
-              <t-icon name="task" size="28px" style="color: #D54941;" />
+            <div class="stat-icon" style="background: linear-gradient(135deg, #FDECEE, #F9D7DA);">
+              <t-icon name="task" size="26px" style="color: #D54941;" />
             </div>
             <div class="stat-info">
               <div class="stat-value">{{ stats.totalTemplates.toLocaleString() }}</div>
@@ -187,11 +187,11 @@ function initLineChart() {
         type: 'line',
         smooth: true,
         data: [45, 52, 38, 67, 59, 73, 89],
-        itemStyle: { color: '#FF8C42' },
+        itemStyle: { color: '#FF6B5B' },
         areaStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: 'rgba(255, 140, 66, 0.3)' },
-            { offset: 1, color: 'rgba(255, 140, 66, 0.02)' }
+            { offset: 0, color: 'rgba(255, 107, 91, 0.3)' },
+            { offset: 1, color: 'rgba(255, 107, 91, 0.02)' }
           ])
         }
       },
@@ -234,10 +234,10 @@ function initDoughnutChart() {
           label: { show: true, fontSize: 14, fontWeight: 'bold' }
         },
         data: [
-          { value: 128, name: '沟通类', itemStyle: { color: '#FF8C42' } },
-          { value: 96, name: '情绪类', itemStyle: { color: '#0052D9' } },
-          { value: 72, name: '习惯类', itemStyle: { color: '#2BA471' } },
-          { value: 46, name: '联结类', itemStyle: { color: '#E37318' } }
+          { value: 128, name: '沟通类', itemStyle: { color: '#FF6B5B' } },
+          { value: 96, name: '情绪类', itemStyle: { color: '#7C3AED' } },
+          { value: 72, name: '习惯类', itemStyle: { color: '#5B9A8B' } },
+          { value: 46, name: '联结类', itemStyle: { color: '#F59E4B' } }
         ]
       }
     ]
@@ -275,8 +275,8 @@ function initBarChart() {
         data: [58, 65, 72, 63, 70, 55, 42],
         itemStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: '#FFA86E' },
-            { offset: 1, color: '#FF8C42' }
+            { offset: 0, color: '#FF8E7A' },
+            { offset: 1, color: '#FF6B5B' }
           ]),
           borderRadius: [4, 4, 0, 0]
         }
@@ -324,23 +324,33 @@ onBeforeUnmount(() => {
 <style lang="scss" scoped>
 @use '@/styles/variables.scss' as *;
 
+/* ── Stats Row ── */
 .stats-row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 20px;
   margin-bottom: 24px;
 
-  @media (max-width: 1200px) {
-    grid-template-columns: repeat(2, 1fr);
-  }
+  @media (max-width: 1200px) { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 768px) { grid-template-columns: 1fr; }
+}
 
-  @media (max-width: 768px) {
-    grid-template-columns: 1fr;
+.stat-card {
+  transition: all 0.25s ease;
+
+  &:hover {
+    transform: translateY(-2px);
   }
 }
 
 .stat-card-inner {
-  border-radius: $radius-medium;
+  border-radius: $radius-lg;
+  border: 1px solid $color-border-light;
+  transition: box-shadow 0.25s ease;
+
+  &:hover {
+    box-shadow: $shadow-md;
+  }
 
   :deep(.t-card__body) {
     padding: 20px 24px;
@@ -356,11 +366,16 @@ onBeforeUnmount(() => {
 .stat-icon {
   width: 56px;
   height: 56px;
-  border-radius: $radius-medium;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transition: transform 0.2s ease;
+
+  .stat-card:hover & {
+    transform: scale(1.05);
+  }
 }
 
 .stat-info {
@@ -372,37 +387,56 @@ onBeforeUnmount(() => {
   font-weight: 700;
   color: var(--color-text-primary);
   line-height: 1.2;
+  letter-spacing: -0.3px;
 }
 
 .stat-label {
   font-size: 13px;
-  color: var(--color-text-secondary);
-  margin-top: 4px;
+  color: var(--color-text-tertiary);
+  margin-top: 2px;
+  font-weight: 500;
 }
 
+/* ── Charts ── */
 .charts-row {
   display: grid;
   grid-template-columns: 2fr 1fr;
   gap: 20px;
   margin-bottom: 24px;
 
-  @media (max-width: 1024px) {
-    grid-template-columns: 1fr;
-  }
+  @media (max-width: 1024px) { grid-template-columns: 1fr; }
 }
 
-.chart-card--bar {
-  :deep(.charts-row:has(&)) {
-    grid-template-columns: 1fr;
-  }
-}
-
-// Override for the second row which only has one chart
 .charts-row:last-of-type {
   grid-template-columns: 1fr;
 }
 
+.chart-card {
+  :deep(.t-card) {
+    border-radius: $radius-lg;
+    border: 1px solid $color-border-light;
+  }
+
+  :deep(.t-card__title) {
+    font-weight: 600;
+    font-size: 15px;
+  }
+}
+
 .chart-box {
   height: 320px;
+}
+
+/* ── Recent Conversations Table ── */
+.mt-24 {
+  :deep(.t-card) {
+    border-radius: $radius-lg;
+    border: 1px solid $color-border-light;
+  }
+
+  :deep(.t-card__title) {
+    font-weight: 600;
+    font-size: 15px;
+  }
 }
 </style>

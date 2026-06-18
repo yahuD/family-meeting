@@ -94,24 +94,36 @@ const dashOffset = computed(() => {
 
 <style scoped>
 .week-card {
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-  border-radius: 32rpx;
-  padding: 40rpx;
+  background: var(--gradient-sunset);
+  border-radius: var(--radius-lg);
+  padding: 36rpx;
   color: #FFFFFF;
   margin-bottom: 32rpx;
   position: relative;
   overflow: hidden;
+  box-shadow: var(--shadow-glow);
+}
+
+.week-card::before {
+  content: '';
+  position: absolute;
+  top: -40%;
+  right: -20%;
+  width: 320rpx;
+  height: 320rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, transparent 70%);
 }
 
 .week-card::after {
   content: '';
   position: absolute;
-  top: -60rpx;
-  right: -60rpx;
-  width: 240rpx;
-  height: 240rpx;
-  background: rgba(255, 255, 255, 0.1);
+  bottom: -30%;
+  left: -10%;
+  width: 200rpx;
+  height: 200rpx;
   border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.06) 0%, transparent 70%);
 }
 
 .wc-header {
@@ -120,31 +132,32 @@ const dashOffset = computed(() => {
 }
 
 .wc-week {
-  font-size: 26rpx;
+  font-size: 24rpx;
   opacity: 0.85;
   display: block;
-  margin-bottom: 12rpx;
+  margin-bottom: 10rpx;
+  letter-spacing: 1rpx;
 }
 
 .wc-title-row {
   display: flex;
   align-items: center;
   gap: 16rpx;
-  margin-bottom: 8rpx;
+  margin-bottom: 6rpx;
 }
 
 .wc-title {
-  font-size: 40rpx;
+  font-size: var(--font-2xl);
   font-weight: 700;
   position: relative;
   z-index: 1;
 }
 
 .wc-template {
-  font-size: 24rpx;
+  font-size: var(--font-sm);
   opacity: 0.75;
   display: block;
-  margin-bottom: 24rpx;
+  margin-bottom: 20rpx;
   position: relative;
   z-index: 1;
 }
@@ -152,15 +165,15 @@ const dashOffset = computed(() => {
 .progress-row {
   display: flex;
   align-items: center;
-  gap: 28rpx;
+  gap: 24rpx;
   position: relative;
   z-index: 1;
-  margin-top: 28rpx;
+  margin-top: 24rpx;
 }
 
 .progress-ring {
-  width: 128rpx;
-  height: 128rpx;
+  width: 120rpx;
+  height: 120rpx;
   position: relative;
   flex-shrink: 0;
 }
@@ -170,7 +183,7 @@ const dashOffset = computed(() => {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  font-size: 36rpx;
+  font-size: var(--font-xl);
   font-weight: 700;
 }
 
@@ -180,45 +193,48 @@ const dashOffset = computed(() => {
 }
 
 .pr-label {
-  font-size: 28rpx;
+  font-size: var(--font-base);
   font-weight: 600;
   display: block;
 }
 
 .pr-sub {
-  font-size: 24rpx;
+  font-size: var(--font-sm);
   opacity: 0.8;
 }
 
 .week-dots {
   display: flex;
-  gap: 16rpx;
-  margin-top: 32rpx;
+  gap: 14rpx;
+  margin-top: 28rpx;
   position: relative;
   z-index: 1;
 }
 
 .week-dot {
-  width: 64rpx;
-  height: 64rpx;
+  width: 60rpx;
+  height: 60rpx;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.2);
   color: #FFFFFF;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24rpx;
+  font-size: 22rpx;
   font-weight: 600;
+  transition: all 0.3s ease;
 }
 
 .week-dot.checked {
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--primary);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--color-primary);
+  font-weight: 700;
 }
 
 .week-dot.today {
   background: #FFFFFF;
-  color: var(--primary);
-  box-shadow: 0 0 0 6rpx rgba(255, 255, 255, 0.3);
+  color: var(--color-primary);
+  box-shadow: 0 0 0 6rpx rgba(255, 255, 255, 0.35);
+  font-weight: 700;
 }
 </style>

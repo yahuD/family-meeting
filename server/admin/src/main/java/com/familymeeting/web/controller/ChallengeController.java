@@ -3,6 +3,7 @@ package com.familymeeting.web.controller;
 import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.service.ChallengeService;
+import com.familymeeting.web.domain.FmChallengeCheckin;
 import com.familymeeting.web.domain.FmChallengeTemplate;
 import com.familymeeting.web.domain.FmUserChallenge;
 import com.familymeeting.web.model.*;
@@ -104,5 +105,88 @@ public class ChallengeController extends BaseController {
         } catch (RuntimeException e) {
             return error(e.getMessage());
         }
+    }
+
+    // ── 管理端接口 ──
+
+    /**
+     * 获取所有模板（管理端，含禁用）
+     */
+    @GetMapping("/admin/templates")
+    public AjaxResult getAllTemplates() {
+        List<FmChallengeTemplate> templates = challengeService.getAllTemplates();
+        return success(templates);
+    }
+
+    /**
+     * 创建模板
+     */
+    @PostMapping("/admin/templates")
+    public AjaxResult createTemplate(@RequestBody FmChallengeTemplate template) {
+        try {
+            FmChallengeTemplate created = challengeService.createTemplate(template);
+            return success(created);
+        } catch (RuntimeException e) {
+            return error(e.getMessage());
+        }
+    }
+
+    /**
+     * 更新模板
+     */
+    @PutMapping("/admin/templates/{id}")
+    public AjaxResult updateTemplate(@PathVariable Long id, @RequestBody FmChallengeTemplate template) {
+        try {
+            FmChallengeTemplate updated = challengeService.updateTemplate(id, template);
+            return success(updated);
+        } catch (RuntimeException e) {
+            return error(e.getMessage());
+        }
+    }
+
+    /**
+     * 删除模板
+     */
+    @DeleteMapping("/admin/templates/{id}")
+    public AjaxResult deleteTemplate(@PathVariable Long id) {
+        try {
+            challengeService.deleteTemplate(id);
+            return success("删除成功");
+        } catch (RuntimeException e) {
+            return error(e.getMessage());
+        }
+    }
+
+    /**
+     * 切换模板启用/禁用
+     */
+    @PutMapping("/admin/templates/{id}/toggle")
+    public AjaxResult toggleTemplateStatus(@PathVariable Long id) {
+        try {
+            challengeService.toggleTemplateStatus(id);
+            return success("状态已切换");
+        } catch (RuntimeException e) {
+            return error(e.getMessage());
+        }
+    }
+
+    /**
+     * 获取所有挑战记录（管理端）
+     */
+    @GetMapping("/admin/records")
+    public AjaxResult getAllRecords(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int pageSize) {
+        PageInfo<FmUserChallenge> pageInfo = challengeService.getAllRecords(page, pageSize);
+        return success(pageInfo);
+    }
+
+    /**
+     * 获取打卡详情（管理端）
+     */
+    @GetMapping("/admin/records/{id}/checkins")
+    public AjaxResult getRecordCheckins(@PathVariable Long id) {
+        List<FmChallengeCheckin> checkins = challengeService.getRecordCheckins(id);
+        return success(checkins);
     }
 }

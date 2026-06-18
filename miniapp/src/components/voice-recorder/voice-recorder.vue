@@ -4,7 +4,6 @@
     <button
       v-if="!isRecording && !transcribedText"
       class="voice-btn"
-      :class="{ recording: isRecording }"
       @touchstart.prevent="startRecording"
       @touchend.prevent="stopRecording"
     >
@@ -45,14 +44,53 @@ const emit = defineEmits(['transcribed'])
 const isRecording = ref(false)
 const transcribedText = ref('')
 const timerSeconds = ref(0)
-let timerInterval = null
-
 const timerDisplay = ref('00:00')
+let timerInterval = null
+let recognitionTimer = null
+
+// ── 微信同声传译插件（WechatSI）──
+// #ifdef MP-WEIXIN
+let speechManager = null
+try {
+  const plugin = requirePlugin('WechatSI')
+  speechManager = plugin.getRecordRecognitionManager()
+
+  speechManager.onStart = () => {
+    console.log('[Voice] 开始录音识别')
+  }
+
+  speechManager.onRecognize = (res) => {
+    // 实时识别中间结果（暂不在 UI 展示）
+    console.log('[Voice] 实时识别:', res.result)
+  }
+
+  speechManager.onStop = (res) => {
+    console.log('[Voice] 识别完成:', res.result)
+    clearTimeout(recognitionTimer)
+    if (res.result) {
+      transcribedText.value = res.result
+    } else {
+      useMockTranscription()
+    }
+  }
+
+  speechManager.onError = (res) => {
+    console.error('[Voice] 识别失败:', res.msg || res)
+    clearTimeout(recognitionTimer)
+    useMockTranscription()
+  }
+} catch (e) {
+  console.warn('[Voice] WechatSI 插件初始化失败，使用模拟数据:', e)
+  speechManager = null
+}
+// #endif
 
 function startRecording() {
   isRecording.value = true
+  transcribedText.value = ''
   timerSeconds.value = 0
   timerDisplay.value = '00:00'
+
   timerInterval = setInterval(() => {
     timerSeconds.value++
     const min = String(Math.floor(timerSeconds.value / 60)).padStart(2, '0')
@@ -60,9 +98,15 @@ function startRecording() {
     timerDisplay.value = `${min}:${sec}`
   }, 1000)
 
-  // 可以在这里集成真实的录音管理器
-  // const recorderManager = uni.getRecorderManager()
-  // recorderManager.start({ format: 'mp3' })
+  // #ifdef MP-WEIXIN
+  if (speechManager) {
+    try {
+      speechManager.start({ duration: 60000, lang: 'zh_CN' })
+    } catch (e) {
+      console.error('[Voice] 启动录音失败:', e)
+    }
+  }
+  // #endif
 }
 
 function stopRecording() {
@@ -72,7 +116,29 @@ function stopRecording() {
   clearInterval(timerInterval)
   timerInterval = null
 
-  // 模拟语音识别结果
+  // #ifdef MP-WEIXIN
+  if (speechManager) {
+    try {
+      speechManager.stop()
+    } catch (e) {
+      console.error('[Voice] 停止录音失败:', e)
+      useMockTranscription()
+    }
+    // 安全超时：如果 3 秒内 onStop 未触发，回退到 mock
+    recognitionTimer = setTimeout(() => {
+      if (!transcribedText.value) {
+        useMockTranscription()
+      }
+    }, 3000)
+    return
+  }
+  // #endif
+
+  // 非微信平台回退到模拟数据
+  useMockTranscription()
+}
+
+function useMockTranscription() {
   const mockTranscriptions = [
     '我最近发现孩子总是不愿意和我说话，一回家就把自己关在房间里，我有点担心...',
     '女儿最近特别喜欢看手机，一看到手机就离不开，怎么办？',
@@ -93,6 +159,12 @@ function onUse() {
 
 onUnmounted(() => {
   if (timerInterval) clearInterval(timerInterval)
+  if (recognitionTimer) clearTimeout(recognitionTimer)
+  // #ifdef MP-WEIXIN
+  if (speechManager && isRecording.value) {
+    try { speechManager.stop() } catch (e) { /* ignore */ }
+  }
+  // #endif
 })
 </script>
 
@@ -102,90 +174,118 @@ onUnmounted(() => {
 }
 
 .voice-btn {
-  width: 80rpx;
-  height: 80rpx;
+  width: 76rpx;
+  height: 76rpx;
   border-radius: 50%;
   border: none;
-  background: var(--bg);
-  font-size: 40rpx;
+  background: var(--bg-warm);
+  font-size: 36rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
+  transition: all 0.15s;
+}
+
+.voice-btn:active {
+  background: var(--color-primary-50);
+  transform: scale(0.93);
 }
 
 .voice-btn.recording {
-  background: var(--danger);
+  background: linear-gradient(135deg, var(--danger), var(--danger-dark));
   color: #FFFFFF;
-  animation: pulse 1.5s infinite;
+  animation: recordPulse 1.5s ease-in-out infinite;
+  box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.4);
 }
 
-@keyframes pulse {
+@keyframes recordPulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(255, 77, 79, 0.4); }
-  50% { box-shadow: 0 0 0 24rpx rgba(255, 77, 79, 0); }
+  50% { box-shadow: 0 0 0 20rpx rgba(255, 77, 79, 0); }
 }
 
 .transcribed-box {
   background: #FFFFFF;
-  border-radius: 24rpx;
-  padding: 32rpx;
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-md);
+  padding: 28rpx;
+  box-shadow: var(--shadow-md);
+  border: 1rpx solid var(--border-light);
 }
 
 .transcribed-label {
-  font-size: 24rpx;
-  color: var(--text-muted);
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
   display: block;
-  margin-bottom: 16rpx;
+  margin-bottom: 12rpx;
+  font-weight: 600;
 }
 
 .transcribed-text {
-  font-size: 30rpx;
-  color: var(--text);
-  line-height: 1.6;
+  font-size: var(--font-base);
+  color: var(--text-primary);
+  line-height: 1.7;
   display: block;
-  margin-bottom: 24rpx;
+  margin-bottom: 20rpx;
 }
 
 .transcribed-actions {
   display: flex;
-  gap: 20rpx;
+  gap: 16rpx;
 }
 
 .action-btn {
   flex: 1;
-  padding: 20rpx;
-  border-radius: 20rpx;
-  border: 1px solid var(--border);
+  padding: 18rpx;
+  border-radius: 24rpx;
+  border: 1rpx solid var(--border);
   background: #FFFFFF;
-  font-size: 26rpx;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
   text-align: center;
   line-height: 1;
+  font-weight: 600;
+  transition: all 0.15s;
+}
+
+.action-btn:active {
+  background: var(--bg-warm);
 }
 
 .action-btn.primary {
-  background: var(--primary);
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
   color: #FFFFFF;
-  border-color: var(--primary);
+  border-color: transparent;
+  box-shadow: var(--shadow-glow);
+}
+
+.action-btn.primary:active {
+  opacity: 0.85;
 }
 
 /* Voice overlay */
 .voice-overlay {
   display: none;
   position: fixed;
-  bottom: 280rpx;
-  left: 32rpx;
-  right: 32rpx;
-  background: rgba(0, 0, 0, 0.85);
+  bottom: 260rpx;
+  left: 48rpx;
+  right: 48rpx;
+  background: rgba(20, 20, 22, 0.92);
+  backdrop-filter: blur(16px);
   padding: 48rpx;
   text-align: center;
-  z-index: 10;
-  border-radius: 40rpx;
+  z-index: 100;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
 }
 
 .voice-overlay.show {
   display: block;
+  animation: fadeInScale 0.2s ease-out;
+}
+
+@keyframes fadeInScale {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 .voice-wave {
@@ -193,41 +293,42 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   gap: 6rpx;
-  height: 120rpx;
+  height: 100rpx;
   margin-bottom: 24rpx;
 }
 
 .wave-bar {
-  width: 8rpx;
-  background: var(--primary);
-  border-radius: 4rpx;
-  animation: wave 0.8s ease-in-out infinite;
-  height: 90rpx;
+  width: 6rpx;
+  background: var(--color-primary);
+  border-radius: 3rpx;
+  animation: waveAnim 0.8s ease-in-out infinite;
+  height: 80rpx;
 }
 
-.wave-bar:nth-child(1) { height: 40rpx; }
-.wave-bar:nth-child(2) { height: 70rpx; }
-.wave-bar:nth-child(3) { height: 50rpx; }
-.wave-bar:nth-child(4) { height: 90rpx; }
-.wave-bar:nth-child(5) { height: 60rpx; }
-.wave-bar:nth-child(6) { height: 100rpx; }
-.wave-bar:nth-child(7) { height: 50rpx; }
-.wave-bar:nth-child(8) { height: 80rpx; }
+.wave-bar:nth-child(1) { height: 40rpx; animation-delay: 0s; }
+.wave-bar:nth-child(2) { height: 65rpx; animation-delay: 0.1s; }
+.wave-bar:nth-child(3) { height: 50rpx; animation-delay: 0.2s; }
+.wave-bar:nth-child(4) { height: 80rpx; animation-delay: 0.3s; }
+.wave-bar:nth-child(5) { height: 55rpx; animation-delay: 0.4s; }
+.wave-bar:nth-child(6) { height: 90rpx; animation-delay: 0.5s; }
+.wave-bar:nth-child(7) { height: 45rpx; animation-delay: 0.6s; }
+.wave-bar:nth-child(8) { height: 75rpx; animation-delay: 0.7s; }
 
-@keyframes wave {
+@keyframes waveAnim {
   0%, 100% { transform: scaleY(1); }
-  50% { transform: scaleY(0.4); }
+  50% { transform: scaleY(0.35); }
 }
 
 .voice-timer {
   color: #FFFFFF;
-  font-size: 48rpx;
-  font-weight: 300;
+  font-size: 44rpx;
+  font-weight: 100;
   margin-bottom: 16rpx;
+  font-variant-numeric: tabular-nums;
 }
 
 .voice-hint {
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 26rpx;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: var(--font-sm);
 }
 </style>

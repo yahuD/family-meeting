@@ -1,22 +1,16 @@
 /**
  * 语音识别 API
+ * 主路径：客户端 WechatSI 插件（voice-recorder 组件内）
+ * 备用路径：上传音频到后端转写
  */
 import { upload } from './request'
 
 /**
- * 语音转文字
+ * 语音转文字（后端路径，用于兜底）
  * 上传录音文件，返回识别结果
  */
-export function transcribe(filePath) {
-  return upload('/api/v1/voice/transcribe', filePath).catch(() => {
-    // 后端不可用时的模拟返回
-    return {
-      code: 200,
-      data: {
-        text: '我最近发现孩子总是不愿意和我说话，一回家就把自己关在房间里，我很担心他是不是在学校遇到了什么问题......'
-      }
-    }
-  })
+export function transcribe(filePath, duration = 0) {
+  return upload('/api/v1/voice/transcribe', filePath, { duration })
 }
 
 export default { transcribe }

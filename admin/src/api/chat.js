@@ -1,17 +1,13 @@
 import { get } from './request'
 
 export function getConversations(params) {
-  return get('/v1/chats/conversations', params)
+  return get('/v1/conversations/admin/list', params)
 }
 
 export function getConversationDetail(id) {
-  return get(`/v1/chats/conversations/${id}`)
+  return get(`/v1/conversations/admin/${id}`)
 }
 
-export function getChatMessages(conversationId) {
-  return get(`/v1/chats/conversations/${conversationId}/messages`)
-}
-
-export function getChatStats() {
-  return get('/v1/chats/stats')
+export function getConversationMessages(conversationId) {
+  return get(`/v1/conversations/admin/${conversationId}/messages`)
 }

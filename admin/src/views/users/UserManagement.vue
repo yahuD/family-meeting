@@ -11,13 +11,19 @@
         <t-form-item>
           <t-input
             v-model="searchKeyword"
-            placeholder="搜索昵称或 OpenID..."
+            placeholder="搜索昵称或手机号..."
             clearable
             style="width: 260px"
             @change="handleSearch"
           >
             <template #prefix-icon><t-icon name="search" /></template>
           </t-input>
+        </t-form-item>
+        <t-form-item>
+          <t-button theme="default" @click="fetchUsers">
+            <template #icon><t-icon name="refresh" /></template>
+            刷新
+          </t-button>
         </t-form-item>
       </t-form>
     </t-card>
@@ -27,19 +33,19 @@
       <t-table
         :data="filteredUsers"
         :columns="columns"
-        row-key="id"
+        row-key="userId"
         hover
         :loading="loading"
         :empty="'暂无用户数据'"
       >
         <template #avatar="{ row }">
           <t-avatar :image="row.avatar" size="medium">
-            {{ row.nickname.charAt(0) }}
+            {{ (row.nickName || row.userName || '').charAt(0) }}
           </t-avatar>
         </template>
-        <template #childCount="{ row }">
-          <t-tag theme="primary" variant="light" size="small">
-            {{ row.childCount }} 个孩子
+        <template #status="{ row }">
+          <t-tag :theme="row.status === '0' ? 'success' : 'danger'" variant="light" size="small">
+            {{ row.status === '0' ? '正常' : '停用' }}
           </t-tag>
         </template>
         <template #createTime="{ row }">
@@ -69,37 +75,35 @@
       :footer="false"
     >
       <div v-if="currentUser" class="user-detail">
-        <!-- Basic Info -->
         <t-card title="基本信息" :bordered="true" size="small" class="detail-section">
           <div class="info-grid">
             <div class="info-item">
               <span class="info-label">头像</span>
-              <t-avatar :image="currentUser.avatar" size="50px">{{ currentUser.nickname.charAt(0) }}</t-avatar>
+              <t-avatar :image="currentUser.avatar" size="50px">{{ (currentUser.nickName || currentUser.userName || '').charAt(0) }}</t-avatar>
             </div>
             <div class="info-item">
               <span class="info-label">昵称</span>
-              <span class="info-value">{{ currentUser.nickname }}</span>
+              <span class="info-value">{{ currentUser.nickName || currentUser.userName || '-' }}</span>
             </div>
             <div class="info-item">
-              <span class="info-label">OpenID</span>
-              <span class="info-value mono">{{ currentUser.openid }}</span>
+              <span class="info-label">手机号</span>
+              <span class="info-value">{{ currentUser.phonenumber || '-' }}</span>
             </div>
             <div class="info-item">
-              <span class="info-label">孩子数量</span>
-              <span class="info-value">{{ currentUser.childCount }}</span>
+              <span class="info-label">邮箱</span>
+              <span class="info-value">{{ currentUser.email || '-' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">性别</span>
+              <span class="info-value">{{ currentUser.sex === '0' ? '男' : currentUser.sex === '1' ? '女' : '未知' }}</span>
             </div>
             <div class="info-item">
               <span class="info-label">注册时间</span>
               <span class="info-value">{{ formatTime(currentUser.createTime) }}</span>
             </div>
-            <div class="info-item">
-              <span class="info-label">最后活跃</span>
-              <span class="info-value">{{ formatTime(currentUser.lastActive) }}</span>
-            </div>
           </div>
         </t-card>
 
-        <!-- Children List -->
         <t-card title="孩子信息" :bordered="true" size="small" class="detail-section">
           <t-table
             :data="currentChildren"
@@ -115,7 +119,6 @@
           </t-table>
         </t-card>
 
-        <!-- Recent Conversations -->
         <t-card title="最近对话" :bordered="true" size="small" class="detail-section">
           <t-table
             :data="currentConversations"
@@ -130,7 +133,6 @@
           </t-table>
         </t-card>
 
-        <!-- Challenge History -->
         <t-card title="挑战历史" :bordered="true" size="small" class="detail-section">
           <t-table
             :data="currentChallenges"
@@ -158,56 +160,82 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import dayjs from 'dayjs'
+import { getWechatUsers, getWechatUserChildren } from '@/api/user'
 
-// Mock data
-const mockUsers = ref([
-  { id: 1, nickname: '张妈妈', avatar: '', openid: 'oABC123def456ghi789', childCount: 2, createTime: new Date('2026-04-15'), lastActive: new Date(Date.now() - 12 * 60000) },
-  { id: 2, nickname: '李爸爸', avatar: '', openid: 'oDEF234ghi567jkl890', childCount: 1, createTime: new Date('2026-04-18'), lastActive: new Date(Date.now() - 35 * 60000) },
-  { id: 3, nickname: '王妈妈', avatar: '', openid: 'oGHI345jkl678mno901', childCount: 3, createTime: new Date('2026-04-20'), lastActive: new Date(Date.now() - 60 * 60000) },
-  { id: 4, nickname: '赵爸爸', avatar: '', openid: 'oJKL456mno789pqr012', childCount: 1, createTime: new Date('2026-04-22'), lastActive: new Date(Date.now() - 120 * 60000) },
-  { id: 5, nickname: '刘妈妈', avatar: '', openid: 'oMNO567pqr890stu123', childCount: 2, createTime: new Date('2026-04-25'), lastActive: new Date(Date.now() - 240 * 60000) },
-  { id: 6, nickname: '陈爸爸', avatar: '', openid: 'oPQR678stu901vwx234', childCount: 1, createTime: new Date('2026-05-01'), lastActive: new Date(Date.now() - 380 * 60000) },
-  { id: 7, nickname: '周妈妈', avatar: '', openid: 'oSTU789vwx012yz3456', childCount: 2, createTime: new Date('2026-05-03'), lastActive: new Date(Date.now() - 500 * 60000) },
-  { id: 8, nickname: '吴爸爸', avatar: '', openid: 'oVWX890yz1234ab5678', childCount: 1, createTime: new Date('2026-05-05'), lastActive: new Date(Date.now() - 720 * 60000) },
-  { id: 9, nickname: '郑妈妈', avatar: '', openid: 'oYZA901bc2345cd6789', childCount: 2, createTime: new Date('2026-05-08'), lastActive: new Date(Date.now() - 1440 * 60000) },
-  { id: 10, nickname: '孙爸爸', avatar: '', openid: 'oBCD012cd3456ef7890', childCount: 1, createTime: new Date('2026-05-10'), lastActive: new Date(Date.now() - 2880 * 60000) },
-  { id: 11, nickname: '钱妈妈', avatar: '', openid: 'oCDE123ef4567gh8901', childCount: 3, createTime: new Date('2026-05-12'), lastActive: new Date(Date.now() - 4320 * 60000) },
-  { id: 12, nickname: '杨爸爸', avatar: '', openid: 'oDEF234gh5678ij9012', childCount: 1, createTime: new Date('2026-05-15'), lastActive: new Date(Date.now() - 5760 * 60000) }
-])
-
-// Filters
-const searchKeyword = ref('')
+const users = ref([])
 const loading = ref(false)
-
-// Pagination
+const searchKeyword = ref('')
 const currentPage = ref(1)
 const pageSize = ref(10)
-const totalCount = computed(() => filteredUsers.value.length)
+const totalCount = ref(0)
 
-// Table columns
 const columns = [
   { colKey: 'avatar', title: '头像', width: 70, cell: 'avatar' },
-  { colKey: 'nickname', title: '昵称', width: 120 },
-  { colKey: 'openid', title: 'OpenID', width: 220, ellipsis: true },
-  { colKey: 'childCount', title: '孩子数量', width: 100, align: 'center', cell: 'childCount' },
+  { colKey: 'nickName', title: '昵称', width: 120 },
+  { colKey: 'userName', title: '用户名', width: 120 },
+  { colKey: 'phonenumber', title: '手机号', width: 140 },
+  { colKey: 'status', title: '状态', width: 80, align: 'center', cell: 'status' },
   { colKey: 'createTime', title: '注册时间', width: 170, cell: 'createTime' },
   { colKey: 'operation', title: '操作', width: 80, align: 'center', cell: 'operation' }
 ]
 
-// Computed filtered data
 const filteredUsers = computed(() => {
-  if (!searchKeyword.value) return mockUsers.value
+  if (!searchKeyword.value) return users.value
   const kw = searchKeyword.value.toLowerCase()
-  return mockUsers.value.filter(u =>
-    u.nickname.toLowerCase().includes(kw) ||
-    u.openid.toLowerCase().includes(kw)
+  return users.value.filter(u =>
+    (u.nickName || '').toLowerCase().includes(kw) ||
+    (u.userName || '').toLowerCase().includes(kw) ||
+    (u.phonenumber || '').includes(kw)
   )
 })
 
-function handleSearch() {}
-function handlePageChange() {}
+async function fetchUsers() {
+  loading.value = true
+  try {
+    const res = await getWechatUsers({ page: currentPage.value, pageSize: pageSize.value })
+    let list = []
+    let total = 0
+    if (res.data && res.data.list) {
+      list = res.data.list
+      total = res.data.total || 0
+    } else if (res.data && res.data.rows) {
+      list = res.data.rows
+      total = res.data.total || 0
+    } else if (Array.isArray(res.data)) {
+      list = res.data
+      total = res.total || list.length
+    }
+    users.value = list.map(u => ({
+      userId: u.id,
+      nickName: u.nickname || '',
+      userName: u.openid || '',
+      avatar: u.avatarUrl || '',
+      phonenumber: '',
+      email: '',
+      sex: '2',
+      status: '0',
+      createTime: u.createdAt || u.createTime,
+      openid: u.openid
+    }))
+    totalCount.value = total
+  } catch (e) {
+    console.error('获取用户列表失败:', e)
+  } finally {
+    loading.value = false
+  }
+}
+
+function handleSearch() {
+  currentPage.value = 1
+  fetchUsers()
+}
+
+function handlePageChange(page) {
+  currentPage.value = page
+  fetchUsers()
+}
 
 // Detail dialog
 const detailVisible = ref(false)
@@ -234,49 +262,22 @@ const challengeHistoryColumns = [
   { colKey: 'completion', title: '完成情况', width: 150, cell: 'completion' }
 ]
 
-// Mock children data by user id
-const childrenData = {
-  1: [{ id: 1, name: '小明', age: 5, gender: 'male' }, { id: 2, name: '小芳', age: 2, gender: 'female' }],
-  2: [{ id: 3, name: '乐乐', age: 7, gender: 'male' }],
-  3: [{ id: 4, name: '豆豆', age: 8, gender: 'male' }, { id: 5, name: '果果', age: 5, gender: 'female' }, { id: 6, name: '芽芽', age: 1, gender: 'female' }],
-  4: [{ id: 7, name: '天天', age: 10, gender: 'male' }],
-  5: [{ id: 8, name: '糖糖', age: 4, gender: 'female' }, { id: 9, name: '果冻', age: 6, gender: 'male' }],
-  6: [{ id: 10, name: '星星', age: 3, gender: 'female' }],
-  7: [{ id: 11, name: '大宝', age: 9, gender: 'male' }, { id: 12, name: '二宝', age: 4, gender: 'female' }],
-  8: [{ id: 13, name: '小宇', age: 6, gender: 'male' }],
-  9: [{ id: 14, name: '妞妞', age: 5, gender: 'female' }, { id: 15, name: '球球', age: 3, gender: 'male' }],
-  10: [{ id: 16, name: '阳阳', age: 8, gender: 'male' }],
-  11: [{ id: 17, name: '朵朵', age: 6, gender: 'female' }, { id: 18, name: '仔仔', age: 4, gender: 'male' }, { id: 19, name: '咪咪', age: 1, gender: 'female' }],
-  12: [{ id: 20, name: '浩浩', age: 7, gender: 'male' }]
-}
-
 function openDetail(row) {
   currentUser.value = row
-  currentChildren.value = childrenData[row.id] || []
+  currentChildren.value = []
   currentConversations.value = []
   currentChallenges.value = []
   detailVisible.value = true
-
-  // Simulate loading detail data
-  setTimeout(() => {
-    currentConversations.value = [
-      { id: 1, title: '孩子总是不听话怎么办', messageCount: 12, time: new Date(Date.now() - 12 * 60000) },
-      { id: 2, title: '如何培养孩子的阅读习惯', messageCount: 8, time: new Date(Date.now() - 2 * 86400000) },
-      { id: 3, title: '分离焦虑的处理方法', messageCount: 15, time: new Date(Date.now() - 5 * 86400000) }
-    ]
-
-    currentChallenges.value = [
-      { id: 1, title: '每日具体表扬', weekRange: '2026年6月10日 - 6月16日', completed: 6, total: 7 },
-      { id: 2, title: '专注陪伴', weekRange: '2026年6月3日 - 6月9日', completed: 5, total: 7 },
-      { id: 3, title: '睡前感恩', weekRange: '2026年5月27日 - 6月2日', completed: 7, total: 7 }
-    ]
-  }, 400)
 }
 
 function formatTime(date) {
   if (!date) return '-'
   return dayjs(date).format('YYYY-MM-DD HH:mm')
 }
+
+onMounted(() => {
+  fetchUsers()
+})
 </script>
 
 <style lang="scss" scoped>
@@ -288,14 +289,30 @@ function formatTime(date) {
   margin-top: 16px;
 }
 
+.mb-16 {
+  :deep(.t-card) {
+    border-radius: $radius-lg;
+    border: 1px solid $color-border-light;
+  }
+}
+
+:deep(.t-table) {
+  border-radius: $radius-lg;
+}
+
 .user-detail {
   .detail-section {
     margin-bottom: 16px;
+    border-radius: $radius-md;
+    border: 1px solid $color-border-light;
 
     :deep(.t-card__header) {
-      padding: 12px 16px;
+      padding: 14px 16px;
       font-size: 14px;
       font-weight: 600;
+      color: var(--color-text-primary);
+      background: $brand-primary-50;
+      border-bottom: 1px solid $color-border-light;
     }
 
     :deep(.t-card__body) {
@@ -317,7 +334,8 @@ function formatTime(date) {
 
   .info-label {
     font-size: 12px;
-    color: var(--color-text-placeholder);
+    color: var(--color-text-tertiary);
+    font-weight: 500;
   }
 
   .info-value {
@@ -325,7 +343,7 @@ function formatTime(date) {
     color: var(--color-text-primary);
 
     &.mono {
-      font-family: 'Courier New', monospace;
+      font-family: 'SF Mono', 'Courier New', monospace;
       font-size: 12px;
       color: var(--color-text-secondary);
       word-break: break-all;

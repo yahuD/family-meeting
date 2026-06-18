@@ -44,10 +44,82 @@ public class ChallengeService {
     private FmChallengeCheckinMapper checkinMapper;
 
     /**
-     * 获取所有激活的挑战模板
+     * 获取所有激活的挑战模板（用户端）
      */
     public List<FmChallengeTemplate> getTemplates() {
         return templateMapper.findActive();
+    }
+
+    /**
+     * 获取所有挑战模板（管理端）
+     */
+    public List<FmChallengeTemplate> getAllTemplates() {
+        return templateMapper.findAll();
+    }
+
+    /**
+     * 创建挑战模板
+     */
+    public FmChallengeTemplate createTemplate(FmChallengeTemplate template) {
+        template.setStatus(template.getStatus() != null ? template.getStatus() : "active");
+        templateMapper.insert(template);
+        log.info("创建挑战模板: {}", template.getTitle());
+        return templateMapper.findById(template.getId());
+    }
+
+    /**
+     * 更新挑战模板
+     */
+    public FmChallengeTemplate updateTemplate(Long id, FmChallengeTemplate template) {
+        FmChallengeTemplate existing = templateMapper.findById(id);
+        if (existing == null) {
+            throw new RuntimeException("挑战模板不存在");
+        }
+        template.setId(id);
+        templateMapper.update(template);
+        log.info("更新挑战模板: id={}", id);
+        return templateMapper.findById(id);
+    }
+
+    /**
+     * 删除挑战模板
+     */
+    public void deleteTemplate(Long id) {
+        FmChallengeTemplate existing = templateMapper.findById(id);
+        if (existing == null) {
+            throw new RuntimeException("挑战模板不存在");
+        }
+        templateMapper.delete(id);
+        log.info("删除挑战模板: id={}", id);
+    }
+
+    /**
+     * 切换模板状态
+     */
+    public void toggleTemplateStatus(Long id) {
+        FmChallengeTemplate template = templateMapper.findById(id);
+        if (template == null) {
+            throw new RuntimeException("挑战模板不存在");
+        }
+        template.setStatus("active".equals(template.getStatus()) ? "inactive" : "active");
+        templateMapper.update(template);
+        log.info("切换模板状态: id={}, status={}", id, template.getStatus());
+    }
+
+    /**
+     * 获取所有挑战记录（管理端）
+     */
+    public PageInfo<FmUserChallenge> getAllRecords(int page, int pageSize) {
+        PageHelper.startPage(page, pageSize);
+        List<FmUserChallenge> list = userChallengeMapper.findAll();
+        return new PageInfo<>(list);
+    }
+
+    /**
+     * 获取某条挑战记录的打卡详情（管理端）
+     */
+    public List<FmChallengeCheckin> getRecordCheckins(Long userChallengeId) {
+        return checkinMapper.findByUserChallengeId(userChallengeId);
     }
 
     /**

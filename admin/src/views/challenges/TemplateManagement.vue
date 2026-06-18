@@ -53,6 +53,12 @@
             <template #prefix-icon><t-icon name="search" /></template>
           </t-input>
         </t-form-item>
+        <t-form-item>
+          <t-button theme="default" @click="fetchTemplates">
+            <template #icon><t-icon name="refresh" /></template>
+            刷新
+          </t-button>
+        </t-form-item>
       </t-form>
     </t-card>
 
@@ -67,17 +73,17 @@
         :empty="'暂无挑战模板数据'"
       >
         <template #category="{ row }">
-          <t-tag :theme="categoryTheme[row.category]" variant="light">
+          <t-tag :theme="categoryTheme[row.category] || 'default'" variant="light">
             {{ row.category }}
           </t-tag>
         </template>
         <template #difficulty="{ row }">
           <t-tag :theme="difficultyTheme[row.difficulty]" variant="outline">
-            {{ difficultyLabel[row.difficulty] }}
+            {{ difficultyLabel[row.difficulty] || row.difficulty }}
           </t-tag>
         </template>
         <template #ageRange="{ row }">
-          {{ row.ageMin }} - {{ row.ageMax }} 岁
+          {{ row.ageRangeMin || 0 }} - {{ row.ageRangeMax || 18 }} 岁
         </template>
         <template #status="{ row }">
           <t-switch
@@ -154,14 +160,14 @@
 
         <t-row :gutter="16">
           <t-col :span="4">
-            <t-form-item label="最小年龄" name="ageMin">
-              <t-input-number v-model="formData.ageMin" :min="0" :max="18" placeholder="0" />
+            <t-form-item label="最小年龄" name="ageRangeMin">
+              <t-input-number v-model="formData.ageRangeMin" :min="0" :max="18" placeholder="0" />
             </t-form-item>
           </t-col>
 
           <t-col :span="4">
-            <t-form-item label="最大年龄" name="ageMax">
-              <t-input-number v-model="formData.ageMax" :min="0" :max="18" placeholder="18" />
+            <t-form-item label="最大年龄" name="ageRangeMax">
+              <t-input-number v-model="formData.ageRangeMax" :min="0" :max="18" placeholder="18" />
             </t-form-item>
           </t-col>
 
@@ -183,30 +189,16 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, nextTick } from 'vue'
 import { MessagePlugin } from 'tdesign-vue-next'
+import { getTemplates, createTemplate, updateTemplate, deleteTemplate, toggleTemplateStatus } from '@/api/challenge'
 
-// Mock data
-const mockTemplates = ref([
-  { id: 1, title: '每日具体表扬', description: '每天找一件孩子的具体行为进行真诚表扬，而非笼统的"你真棒"', category: '沟通', difficulty: 'easy', ageMin: 3, ageMax: 12, sortOrder: 1, status: 'active' },
-  { id: 2, title: '不吼不叫', description: '当孩子引发愤怒时，先暂停10秒深呼吸，再用温和坚定的语气沟通', category: '情绪', difficulty: 'medium', ageMin: 3, ageMax: 18, sortOrder: 2, status: 'active' },
-  { id: 3, title: '专注陪伴', description: '每天有15分钟完全放下手机，全身心陪伴孩子做TA想做的事', category: '习惯', difficulty: 'easy', ageMin: 2, ageMax: 18, sortOrder: 3, status: 'active' },
-  { id: 4, title: '每日倾听', description: '每天留出10分钟，认真倾听孩子说话，不打断不评判', category: '沟通', difficulty: 'easy', ageMin: 3, ageMax: 18, sortOrder: 4, status: 'active' },
-  { id: 5, title: '情绪命名', description: '帮助孩子识别并命名自己的情绪，如"你现在感到很生气对吗"', category: '情绪', difficulty: 'medium', ageMin: 2, ageMax: 10, sortOrder: 5, status: 'active' },
-  { id: 6, title: '发现闪光点', description: '每天发现并记录孩子的一个闪光点或进步', category: '习惯', difficulty: 'easy', ageMin: 3, ageMax: 18, sortOrder: 6, status: 'active' },
-  { id: 7, title: '共情练习', description: '当孩子情绪低落时，先说"我理解你的感受"再进行引导', category: '沟通', difficulty: 'medium', ageMin: 3, ageMax: 18, sortOrder: 7, status: 'active' },
-  { id: 8, title: '睡前感恩', description: '睡前和孩子一起说出今天感恩的3件事', category: '联结', difficulty: 'easy', ageMin: 3, ageMax: 12, sortOrder: 8, status: 'active' }
-])
-
-let nextId = 9
-
-// Filters
+const templates = ref([])
+const loading = ref(false)
 const filterCategory = ref('')
 const filterStatus = ref('all')
 const searchKeyword = ref('')
-const loading = ref(false)
 
-// Table columns
 const columns = [
   { colKey: 'title', title: '标题', ellipsis: true, width: 180 },
   { colKey: 'category', title: '分类', width: 80, align: 'center', cell: 'category' },
@@ -221,9 +213,8 @@ const categoryTheme = { '沟通': 'primary', '情绪': 'warning', '习惯': 'suc
 const difficultyTheme = { easy: 'success', medium: 'warning', hard: 'danger' }
 const difficultyLabel = { easy: '简单', medium: '中等', hard: '困难' }
 
-// Computed filtered data
 const filteredTemplates = computed(() => {
-  let data = mockTemplates.value
+  let data = templates.value
   if (filterCategory.value) {
     data = data.filter(item => item.category === filterCategory.value)
   }
@@ -232,13 +223,31 @@ const filteredTemplates = computed(() => {
   }
   if (searchKeyword.value) {
     const kw = searchKeyword.value.toLowerCase()
-    data = data.filter(item => item.title.toLowerCase().includes(kw) || item.description.toLowerCase().includes(kw))
+    data = data.filter(item =>
+      (item.title || '').toLowerCase().includes(kw) ||
+      (item.description || '').toLowerCase().includes(kw)
+    )
   }
   return data
 })
 
-function handleFilter() {
-  // Computed property handles this reactively
+function handleFilter() {}
+
+async function fetchTemplates() {
+  loading.value = true
+  try {
+    const res = await getTemplates()
+    if (Array.isArray(res.data)) {
+      templates.value = res.data
+    } else if (Array.isArray(res)) {
+      templates.value = res
+    }
+  } catch (e) {
+    console.error('获取模板列表失败:', e)
+    MessagePlugin.error('获取模板列表失败')
+  } finally {
+    loading.value = false
+  }
 }
 
 // Dialog
@@ -253,8 +262,8 @@ const formData = reactive({
   description: '',
   category: '',
   difficulty: '',
-  ageMin: 3,
-  ageMax: 12,
+  ageRangeMin: 3,
+  ageRangeMax: 12,
   sortOrder: 0,
   statusBoolean: true
 })
@@ -276,26 +285,28 @@ function openAddDialog() {
 function openEditDialog(row) {
   isEditing.value = true
   editingId.value = row.id
-  formData.title = row.title
-  formData.description = row.description
-  formData.category = row.category
-  formData.difficulty = row.difficulty
-  formData.ageMin = row.ageMin
-  formData.ageMax = row.ageMax
-  formData.sortOrder = row.sortOrder
+  formData.title = row.title || ''
+  formData.description = row.description || ''
+  formData.category = row.category || ''
+  formData.difficulty = row.difficulty || ''
+  formData.ageRangeMin = row.ageRangeMin || 3
+  formData.ageRangeMax = row.ageRangeMax || 12
+  formData.sortOrder = row.sortOrder || 0
   formData.statusBoolean = row.status === 'active'
   dialogVisible.value = true
 }
 
 function resetForm() {
-  formData.title = ''
-  formData.description = ''
-  formData.category = ''
-  formData.difficulty = ''
-  formData.ageMin = 3
-  formData.ageMax = 12
-  formData.sortOrder = 0
-  formData.statusBoolean = true
+  Object.assign(formData, {
+    title: '',
+    description: '',
+    category: '',
+    difficulty: '',
+    ageRangeMin: 3,
+    ageRangeMax: 12,
+    sortOrder: 0,
+    statusBoolean: true
+  })
   formRef.value?.reset()
 }
 
@@ -304,56 +315,71 @@ async function handleSave() {
   if (!valid) return
 
   saving.value = true
+  const payload = {
+    title: formData.title,
+    description: formData.description,
+    category: formData.category,
+    difficulty: formData.difficulty,
+    ageRangeMin: formData.ageRangeMin,
+    ageRangeMax: formData.ageRangeMax,
+    sortOrder: formData.sortOrder,
+    status: formData.statusBoolean ? 'active' : 'inactive'
+  }
 
   try {
-    const templateData = {
-      title: formData.title,
-      description: formData.description,
-      category: formData.category,
-      difficulty: formData.difficulty,
-      ageMin: formData.ageMin,
-      ageMax: formData.ageMax,
-      sortOrder: formData.sortOrder,
-      status: formData.statusBoolean ? 'active' : 'inactive'
-    }
-
     if (isEditing.value) {
-      const idx = mockTemplates.value.findIndex(t => t.id === editingId.value)
-      if (idx !== -1) {
-        mockTemplates.value[idx] = { ...mockTemplates.value[idx], ...templateData }
-      }
+      await updateTemplate(editingId.value, payload)
       MessagePlugin.success('更新成功')
     } else {
-      mockTemplates.value.push({ id: nextId++, ...templateData })
+      await createTemplate(payload)
       MessagePlugin.success('添加成功')
     }
-
     dialogVisible.value = false
     resetForm()
+    fetchTemplates()
   } catch (e) {
-    MessagePlugin.error('保存失败')
+    MessagePlugin.error(e.message || '保存失败')
   } finally {
     saving.value = false
   }
 }
 
-function handleStatusChange(row, value) {
-  const idx = mockTemplates.value.findIndex(t => t.id === row.id)
-  if (idx !== -1) {
-    mockTemplates.value[idx].status = value ? 'active' : 'inactive'
-    MessagePlugin.success(value ? '已启用' : '已禁用')
+async function handleStatusChange(row) {
+  try {
+    await toggleTemplateStatus(row.id)
+    MessagePlugin.success(row.status === 'active' ? '已禁用' : '已启用')
+    fetchTemplates()
+  } catch (e) {
+    MessagePlugin.error(e.message || '操作失败')
   }
 }
 
-function handleDelete(row) {
-  const idx = mockTemplates.value.findIndex(t => t.id === row.id)
-  if (idx !== -1) {
-    mockTemplates.value.splice(idx, 1)
+async function handleDelete(row) {
+  try {
+    await deleteTemplate(row.id)
     MessagePlugin.success('删除成功')
+    fetchTemplates()
+  } catch (e) {
+    MessagePlugin.error(e.message || '删除失败')
   }
 }
+
+onMounted(() => {
+  fetchTemplates()
+})
 </script>
 
 <style lang="scss" scoped>
 @use '@/styles/variables.scss' as *;
+
+.mb-16 {
+  :deep(.t-card) {
+    border-radius: $radius-lg;
+    border: 1px solid $color-border-light;
+  }
+}
+
+:deep(.t-table) {
+  border-radius: $radius-lg;
+}
 </style>

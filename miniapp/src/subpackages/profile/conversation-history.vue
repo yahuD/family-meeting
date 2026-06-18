@@ -153,29 +153,31 @@ function openDetail(conv) {
   position: relative;
   display: flex;
   align-items: center;
-  background: #FFFFFF;
-  border-radius: 40rpx;
-  padding: 0 32rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: var(--radius-full);
+  padding: 0 28rpx;
+  box-shadow: var(--shadow-card);
+  border: 1rpx solid var(--border-light);
 }
 
 .search-icon {
-  font-size: 32rpx;
-  margin-right: 16rpx;
+  font-size: 28rpx;
+  margin-right: 12rpx;
+  opacity: 0.5;
 }
 
 .search-input {
   flex: 1;
-  height: 80rpx;
-  font-size: 28rpx;
+  height: 76rpx;
+  font-size: var(--font-base);
   border: none;
   outline: none;
   background: transparent;
 }
 
 .clear-btn {
-  font-size: 32rpx;
-  color: var(--text-muted);
+  font-size: 28rpx;
+  color: var(--text-tertiary);
   padding: 8rpx;
 }
 
@@ -187,25 +189,32 @@ function openDetail(conv) {
 
 .conv-item {
   background: #FFFFFF;
-  border-radius: 24rpx;
-  padding: 32rpx;
-  box-shadow: var(--shadow);
-  margin-bottom: 20rpx;
+  border-radius: var(--radius-md);
+  padding: 28rpx;
+  box-shadow: var(--shadow-card);
+  border: 1rpx solid var(--border-light);
+  margin-bottom: 16rpx;
+  transition: all 0.15s;
+}
+
+.conv-item:active {
+  background: var(--bg-warm);
+  transform: scale(0.98);
 }
 
 .ci-title {
-  font-size: 30rpx;
-  font-weight: 600;
-  color: var(--text);
+  font-size: var(--font-md);
+  font-weight: 700;
+  color: var(--text-primary);
   display: block;
-  margin-bottom: 12rpx;
+  margin-bottom: 10rpx;
 }
 
 .ci-preview {
-  font-size: 26rpx;
-  color: var(--text-muted);
+  font-size: var(--font-sm);
+  color: var(--text-tertiary);
   display: block;
-  margin-bottom: 12rpx;
+  margin-bottom: 10rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -217,13 +226,13 @@ function openDetail(conv) {
 }
 
 .ci-time {
-  font-size: 24rpx;
-  color: var(--text-muted);
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
 }
 
 .ci-count {
-  font-size: 24rpx;
-  color: var(--text-muted);
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
 }
 
 .list-footer {
@@ -232,7 +241,7 @@ function openDetail(conv) {
 }
 
 .footer-hint {
-  font-size: 24rpx;
-  color: var(--text-muted);
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
 }
 </style>

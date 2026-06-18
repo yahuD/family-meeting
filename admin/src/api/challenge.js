@@ -1,36 +1,39 @@
 import { get, post, put, del } from './request'
 
-// 挑战模板
+// ── 挑战模板管理（管理端）──
 export function getTemplates(params) {
-  return get('/v1/challenges/templates', params)
+  return get('/v1/challenges/admin/templates', params)
 }
 
 export function getTemplateDetail(id) {
-  return get(`/v1/challenges/templates/${id}`)
+  return get(`/v1/challenges/admin/templates/${id}`)
 }
 
 export function createTemplate(data) {
-  return post('/v1/challenges/templates', data)
+  return post('/v1/challenges/admin/templates', data)
 }
 
 export function updateTemplate(id, data) {
-  return put(`/v1/challenges/templates/${id}`, data)
+  return put(`/v1/challenges/admin/templates/${id}`, data)
 }
 
 export function deleteTemplate(id) {
-  return del(`/v1/challenges/templates/${id}`)
+  return del(`/v1/challenges/admin/templates/${id}`)
 }
 
-// 挑战记录
+export function toggleTemplateStatus(id) {
+  return put(`/v1/challenges/admin/templates/${id}/toggle`)
+}
+
+// ── 挑战记录管理（管理端）──
 export function getRecords(params) {
-  return get('/v1/challenges/records', params)
+  return get('/v1/challenges/admin/records', params)
 }
 
 export function getRecordDetail(id) {
-  return get(`/v1/challenges/records/${id}`)
+  return get(`/v1/challenges/admin/records/${id}`)
 }
 
-// 打卡记录
 export function getCheckins(recordId) {
-  return get(`/v1/challenges/records/${recordId}/checkins`)
+  return get(`/v1/challenges/admin/records/${recordId}/checkins`)
 }

@@ -59,20 +59,20 @@ service.interceptors.response.use(
   }
 )
 
-export function get(url, params) {
-  return service.get(url, { params })
+export function get(url, params, config) {
+  return service.get(url, { ...config, params })
 }
 
-export function post(url, data) {
-  return service.post(url, data)
+export function post(url, data, config) {
+  return service.post(url, data, config)
 }
 
-export function put(url, data) {
-  return service.put(url, data)
+export function put(url, data, config) {
+  return service.put(url, data, config)
 }
 
-export function del(url, params) {
-  return service.delete(url, { params })
+export function del(url, params, config) {
+  return service.delete(url, { ...config, params })
 }
 
 export default service

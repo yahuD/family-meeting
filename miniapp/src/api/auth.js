@@ -1,19 +1,39 @@
 /**
- * 认证 API — 微信登录、token 管理
+ * 认证 API — 微信登录、开发登录、token 管理
  */
 import { post } from './request'
 
 /**
+ * 开发模式登录 — 不依赖微信 code，后端创建真实用户并返回 JWT
+ */
+function devLogin(nickname) {
+  return post('/api/v1/auth/dev-login', { nickname }).then((res) => {
+    const data = res.data || res
+    return {
+      token: data.token,
+      userInfo: data.userInfo || {
+        id: data.userId,
+        nickname: data.nickname,
+        avatar: data.avatarUrl || '',
+        openid: data.openid
+      }
+    }
+  })
+}
+
+/**
  * 微信一键登录
  * 调用 wx.login() 获取 code，发送到后端换取 token
+ * 失败时自动降级到开发模式登录
  */
 export function wechatLogin() {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     uni.login({
       provider: 'weixin',
       success: (loginRes) => {
         if (!loginRes.code) {
-          reject(new Error('获取微信 code 失败'))
+          console.warn('[Auth] wx.login 无 code，使用开发登录')
+          devLogin('小程序用户').then(resolve)
           return
         }
 
@@ -26,31 +46,13 @@ export function wechatLogin() {
             })
           })
           .catch((err) => {
-            // 后端不可用时返回 mock 数据以便开发
-            console.warn('[Auth] 后端不可用，使用 mock 数据')
-            resolve({
-              token: 'mock-token-dev-2024',
-              userInfo: {
-                id: '10001',
-                nickname: '演示用户',
-                avatar: '',
-                openid: 'mock-openid'
-              }
-            })
+            console.warn('[Auth] 后端登录失败，降级开发登录:', err.message)
+            devLogin('小程序用户').then(resolve)
           })
       },
       fail: (err) => {
-        // 开发环境模拟登录
-        console.warn('[Auth] wx.login 失败，使用 mock 数据')
-        resolve({
-          token: 'mock-token-dev-2024',
-          userInfo: {
-            id: '10001',
-            nickname: '演示用户',
-            avatar: '',
-            openid: 'mock-openid'
-          }
-        })
+        console.warn('[Auth] wx.login 失败，使用开发登录:', JSON.stringify(err))
+        devLogin('小程序用户').then(resolve)
       }
     })
   })
@@ -70,4 +72,4 @@ export function logout() {
   return post('/api/v1/auth/logout')
 }
 
-export default { wechatLogin, refreshToken, logout }
+export default { wechatLogin, refreshToken, logout, devLogin }

@@ -2,12 +2,61 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import challengeApi from '@/api/challenge'
 
+// 分类图标映射（使用 static/images 下的图片）
+const categoryIcons = {
+  '沟通': '/static/images/challenge.png',
+  '情绪': '/static/images/challenge.png',
+  '陪伴': '/static/images/challenge.png',
+  '仪式': '/static/images/challenge.png',
+  '亲密': '/static/images/challenge.png',
+  '习惯': '/static/images/challenge.png',
+  '联结': '/static/images/challenge.png'
+}
+
+// 难度映射
+const difficultyMap = {
+  'easy': '简单',
+  'medium': '中等',
+  'hard': '挑战'
+}
+
+// 映射后端模板数据为前端格式
+function mapTemplate(t) {
+  return {
+    id: t.id,
+    title: t.title,
+    category: t.category,
+    categoryIcon: categoryIcons[t.category] || '/static/images/challenge.png',
+    desc: t.description || t.desc,
+    difficulty: difficultyMap[t.difficulty] || t.difficulty || '中等',
+    duration: '7天'
+  }
+}
+
+// 将打卡记录列表转为周一到周日的 [0/1] 数组
+function checkinsToArray(checkins, weekStart) {
+  const arr = [0, 0, 0, 0, 0, 0, 0]
+  if (!checkins || !Array.isArray(checkins)) return arr
+  const start = weekStart ? new Date(weekStart) : null
+  checkins.forEach(c => {
+    if (!c) return
+    const date = c.checkinDate || c.checkin_date
+    if (!date) return
+    const d = new Date(date)
+    if (start && d >= start) {
+      const diff = Math.floor((d - start) / 86400000)
+      if (diff >= 0 && diff < 7) arr[diff] = c.completed === 1 || c.completed === true ? 1 : 0
+    }
+  })
+  return arr
+}
+
 export const useChallengeStore = defineStore('challenge', () => {
   // ── State ──
   const currentChallenge = ref(null)
   const templates = ref([])
   const history = ref([])
-  const todayCheckin = ref(null) // null=未打卡, 'done'=做到了, 'miss'=没做到
+  const todayCheckin = ref(null)
   const todayNote = ref('')
   const showEnrollModal = ref(false)
   const selectedTemplate = ref(null)
@@ -31,12 +80,11 @@ export const useChallengeStore = defineStore('challenge', () => {
 
   const dayLabels = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
 
-  // 获取当前是周几的打卡状态
   function getDayStatus(dayIndex) {
     if (!currentChallenge.value) return { checked: false, isToday: false }
     const checkins = currentChallenge.value.checkins || []
     const now = new Date()
-    const todayDay = now.getDay() === 0 ? 6 : now.getDay() - 1 // 周一=0, 周日=6
+    const todayDay = now.getDay() === 0 ? 6 : now.getDay() - 1
     return {
       checked: checkins[dayIndex] === 1,
       isToday: dayIndex === todayDay
@@ -45,20 +93,35 @@ export const useChallengeStore = defineStore('challenge', () => {
 
   // ── Actions ──
 
-  /**
-   * 获取当前挑战
-   */
   async function fetchCurrent() {
     try {
       const res = await challengeApi.getCurrent()
       const data = res.data || res
-      if (data && data.id) {
-        currentChallenge.value = data
+      if (data && data.challenge) {
+        const c = data.challenge
+        const weekStart = c.weekStart || c.week_start
+        const weekEnd = c.weekEnd || c.week_end
+        const weekStartDate = weekStart ? new Date(weekStart) : new Date()
+        const weekNumber = Math.ceil((weekStartDate.getTime() - new Date(weekStartDate.getFullYear(), 0, 1).getTime()) / (7 * 86400000))
+        const checkinsArr = checkinsToArray(data.checkins || [], weekStart)
+
+        currentChallenge.value = {
+          id: c.id,
+          templateId: c.templateId || c.template_id,
+          title: c.title,
+          category: c.category || '',
+          week: c.week || weekNumber,
+          year: c.year || weekStartDate.getFullYear(),
+          startDate: weekStart || '',
+          endDate: weekEnd || '',
+          streak: c.streak || 1,
+          checkins: checkinsArr
+        }
+
         // 自动判断今天是否已打卡
         const now = new Date()
         const todayDay = now.getDay() === 0 ? 6 : now.getDay() - 1
-        const checkins = data.checkins || []
-        if (checkins[todayDay] === 1) {
+        if (checkinsArr[todayDay] === 1) {
           todayCheckin.value = 'done'
         }
       }
@@ -67,47 +130,60 @@ export const useChallengeStore = defineStore('challenge', () => {
     }
   }
 
-  /**
-   * 获取挑战模板
-   */
   async function fetchTemplates() {
     try {
       const res = await challengeApi.getTemplates()
-      templates.value = res.data || res
+      const list = res.data || res
+      if (Array.isArray(list)) {
+        templates.value = list.map(mapTemplate)
+      }
     } catch (e) {
       console.error('[ChallengeStore] 获取模板失败:', e)
     }
   }
 
-  /**
-   * 获取历史记录
-   */
   async function fetchHistory() {
     try {
       const res = await challengeApi.getHistory()
-      history.value = res.data || res
+      const data = res.data || res
+      const list = data.rows || data.list || (Array.isArray(data) ? data : [])
+      if (Array.isArray(list)) {
+        history.value = list.map((h, index) => ({
+          id: h.id,
+          week: h.week || (currentChallenge.value?.week || 0) - index - 1,
+          year: h.year || new Date(h.weekStart || h.week_start).getFullYear(),
+          title: h.title,
+          category: h.category || '',
+          completionRate: h.checkedDays || h.checked_days || 0,
+          review: h.aiReview || h.ai_review || '',
+          highlights: h.highlights || '',
+          trend: h.trend || ''
+        }))
+      }
     } catch (e) {
       console.error('[ChallengeStore] 获取历史失败:', e)
     }
   }
 
-  /**
-   * 报名/切换挑战
-   */
   async function enroll() {
     if (!selectedTemplate.value) return false
     try {
-      await challengeApi.enroll(selectedTemplate.value.id)
-      // 创建新的当前挑战
+      const res = await challengeApi.enroll(selectedTemplate.value.id)
+      const c = (res.data || res) || {}
+      const weekStart = c.weekStart || c.week_start || new Date().toISOString().split('T')[0]
+      const weekEnd = c.weekEnd || c.week_end || new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0]
+      const weekStartDate = new Date(weekStart)
+      const weekNumber = Math.ceil((weekStartDate.getTime() - new Date(weekStartDate.getFullYear(), 0, 1).getTime()) / (7 * 86400000))
+
       currentChallenge.value = {
-        id: `active-${Date.now()}`,
+        id: c.id || `active-${Date.now()}`,
         templateId: selectedTemplate.value.id,
-        title: selectedTemplate.value.title,
-        category: selectedTemplate.value.category,
-        week: (currentChallenge.value?.week || 23) + 1,
-        year: 2026,
-        startDate: new Date().toISOString().split('T')[0],
-        endDate: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+        title: c.title || selectedTemplate.value.title,
+        category: c.category || selectedTemplate.value.category,
+        week: weekNumber,
+        year: weekStartDate.getFullYear(),
+        startDate: weekStart,
+        endDate: weekEnd,
         streak: 1,
         checkins: [0, 0, 0, 0, 0, 0, 0]
       }
@@ -117,43 +193,26 @@ export const useChallengeStore = defineStore('challenge', () => {
       selectedTemplate.value = null
       return true
     } catch (e) {
-      // Mock enrollment
-      currentChallenge.value = {
-        id: `active-${Date.now()}`,
-        templateId: selectedTemplate.value.id,
-        title: selectedTemplate.value.title,
-        category: selectedTemplate.value.category,
-        week: (currentChallenge.value?.week || 23) + 1,
-        year: 2026,
-        startDate: new Date().toISOString().split('T')[0],
-        endDate: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
-        streak: (currentChallenge.value?.streak || 0) + 1,
-        checkins: [0, 0, 0, 0, 0, 0, 0]
-      }
-      todayCheckin.value = null
-      todayNote.value = ''
-      showEnrollModal.value = false
-      selectedTemplate.value = null
-      return true
+      console.error('[ChallengeStore] 报名挑战失败:', e)
+      uni.showToast({ title: e.message || '报名失败，请稍后重试', icon: 'none' })
+      return false
     }
   }
 
-  /**
-   * 每日打卡
-   */
   async function checkin(status, note) {
     const now = new Date()
     const todayDay = now.getDay() === 0 ? 6 : now.getDay() - 1
 
     try {
       await challengeApi.checkin({
-        challengeId: currentChallenge.value?.id,
-        day: todayDay,
-        status,
-        note
+        userChallengeId: currentChallenge.value?.id,
+        completed: status === 'done',
+        note: note || ''
       })
     } catch (e) {
-      // Mock: 本地更新打卡状态
+      console.error('[ChallengeStore] 打卡失败:', e)
+      uni.showToast({ title: e.message || '打卡失败，请稍后重试', icon: 'none' })
+      return
     }
 
     todayCheckin.value = status
@@ -166,31 +225,21 @@ export const useChallengeStore = defineStore('challenge', () => {
     }
   }
 
-  /**
-   * 打开选挑战弹窗
-   */
   function openEnrollModal() {
     showEnrollModal.value = true
     selectedTemplate.value = null
   }
 
-  /**
-   * 关闭选挑战弹窗
-   */
   function closeEnrollModal() {
     showEnrollModal.value = false
     selectedTemplate.value = null
   }
 
-  /**
-   * 选择模板
-   */
   function selectTemplate(template) {
     selectedTemplate.value = template
   }
 
   return {
-    // State
     currentChallenge,
     templates,
     history,
@@ -198,12 +247,10 @@ export const useChallengeStore = defineStore('challenge', () => {
     todayNote,
     showEnrollModal,
     selectedTemplate,
-    // Getters
     currentProgress,
     weekLabel,
     dayLabels,
     getDayStatus,
-    // Actions
     fetchCurrent,
     fetchTemplates,
     fetchHistory,

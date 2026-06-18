@@ -8,11 +8,31 @@
     <scroll-view class="profile-content" scroll-y>
       <!-- User Profile Card -->
       <view class="profile-header-card">
-        <view class="profile-avatar">
-          <text class="avatar-text">{{ avatarEmoji }}</text>
+        <button class="profile-avatar-btn" open-type="chooseAvatar" @chooseavatar="onChooseAvatar">
+          <image v-if="userStore.userInfo.avatarUrl" class="avatar-image" :src="userStore.userInfo.avatarUrl" mode="aspectFill" />
+          <text v-else class="avatar-text">{{ avatarEmoji }}</text>
+        </button>
+        <text class="profile-name" @click="showNicknamePopup = true">{{ userStore.userInfo.nickname || '家晤用户' }}</text>
+        <text class="profile-id">每日家晤，让爱清晰</text>
+      </view>
+
+      <!-- Nickname Popup -->
+      <view class="popup-mask" v-if="showNicknamePopup" @click="showNicknamePopup = false">
+        <view class="popup-box" @click.stop>
+          <text class="popup-title">设置昵称</text>
+          <input
+            class="nickname-input"
+            :value="userStore.userInfo.nickname"
+            @blur="onNicknameBlur"
+            @confirm="onNicknameConfirm"
+            placeholder="请输入微信昵称"
+            focus
+          />
+          <view class="popup-actions">
+            <view class="popup-btn cancel-btn" @click="showNicknamePopup = false">取消</view>
+            <view class="popup-btn confirm-btn" @click="showNicknamePopup = false">完成</view>
+          </view>
         </view>
-        <text class="profile-name">{{ userStore.userInfo.nickname || '家晤用户' }}</text>
-        <text class="profile-id">家晤用户</text>
       </view>
 
       <!-- Menu Section -->
@@ -97,15 +117,17 @@
 import { ref, computed, onMounted } from 'vue'
 import { useUserStore } from '@/store/user'
 import insightApi from '@/api/insight'
+import profileApi from '@/api/profile'
 
 const userStore = useUserStore()
 
 const favoriteCount = ref(0)
 const cacheSize = ref('')
+const showNicknamePopup = ref(false)
 
 // ── Computed ──
 const avatarEmoji = computed(() => {
-  return userStore.userInfo.avatar || '👨‍👩‍👧'
+  return userStore.userInfo.avatarUrl || '👨‍👩‍👧'
 })
 
 const childTags = computed(() => {
@@ -146,6 +168,43 @@ onMounted(async () => {
 })
 
 // ── Methods ──
+async function onChooseAvatar(e) {
+  const tempPath = e.detail?.avatarUrl
+  if (!tempPath) return
+
+  uni.showLoading({ title: '上传中...' })
+  try {
+    const uploadRes = await profileApi.uploadAvatar(tempPath)
+    const permanentUrl = uploadRes.data?.url || uploadRes.url
+    if (permanentUrl) {
+      const ok = await userStore.updateProfile({ avatarUrl: permanentUrl })
+      if (ok) uni.showToast({ title: '头像已更新', icon: 'success' })
+    }
+  } catch (err) {
+    uni.showToast({ title: '上传失败，请重试', icon: 'none' })
+  } finally {
+    uni.hideLoading()
+  }
+}
+
+function onNicknameBlur(e) {
+  const nickname = e.detail?.value
+  if (nickname) {
+    userStore.updateProfile({ nickname })
+  }
+}
+
+async function onNicknameConfirm(e) {
+  const nickname = e.detail?.value
+  if (nickname) {
+    const ok = await userStore.updateProfile({ nickname })
+    if (ok) {
+      showNicknamePopup.value = false
+      uni.showToast({ title: '昵称已更新', icon: 'success' })
+    }
+  }
+}
+
 function goToPage(url) {
   uni.navigateTo({ url })
 }
@@ -192,11 +251,13 @@ function handleLogout() {
   background: var(--bg);
 }
 
-/* Header */
+/* ── Header ── */
 .profile-header-bar {
   flex-shrink: 0;
-  background: #FFFFFF;
-  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1rpx solid var(--border-light);
   height: 88rpx;
   display: flex;
   align-items: center;
@@ -204,73 +265,108 @@ function handleLogout() {
 }
 
 .header-title {
-  font-size: 34rpx;
+  font-size: var(--font-xl);
   font-weight: 700;
-  color: var(--text);
+  color: var(--text-primary);
 }
 
-/* Content */
+/* ── Content ── */
 .profile-content {
   flex: 1;
   overflow-y: auto;
-  padding: 32rpx;
+  padding: var(--space-md);
 }
 
-/* Profile header card */
+/* ── Profile Card ── */
 .profile-header-card {
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-  border-radius: 32rpx;
+  background: var(--gradient-sunset);
+  border-radius: var(--radius-lg);
   padding: 48rpx;
   text-align: center;
   color: #FFFFFF;
-  margin-bottom: 32rpx;
+  margin-bottom: var(--space-lg);
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-glow);
 }
 
-.profile-avatar {
-  width: 144rpx;
-  height: 144rpx;
+.profile-header-card::after {
+  content: '';
+  position: absolute;
+  top: -80rpx;
+  right: -60rpx;
+  width: 240rpx;
+  height: 240rpx;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.3);
-  margin: 0 auto 24rpx;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.profile-avatar-btn {
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(4px);
+  margin: 0 auto 20rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 6rpx solid rgba(255, 255, 255, 0.5);
+  border: 4rpx solid rgba(255, 255, 255, 0.35);
+  position: relative;
+  z-index: 1;
+  padding: 0;
+  line-height: 1;
+}
+
+.profile-avatar-btn::after {
+  border: none;
 }
 
 .avatar-text {
-  font-size: 64rpx;
+  font-size: 60rpx;
+}
+
+.avatar-image {
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: 50%;
 }
 
 .profile-name {
-  font-size: 36rpx;
+  font-size: var(--font-xl);
   font-weight: 700;
   display: block;
-  margin-bottom: 8rpx;
+  margin-bottom: 6rpx;
+  position: relative;
+  z-index: 1;
 }
 
 .profile-id {
-  font-size: 24rpx;
-  opacity: 0.7;
+  font-size: var(--font-sm);
+  opacity: 0.75;
+  position: relative;
+  z-index: 1;
 }
 
-/* Menu section */
+/* ── Menu Section ── */
 .menu-section {
   background: #FFFFFF;
-  border-radius: 32rpx;
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  border: 1rpx solid var(--border-light);
   overflow: hidden;
-  margin-bottom: 32rpx;
+  margin-bottom: var(--space-lg);
 }
 
 .menu-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 32rpx 40rpx;
-  border-bottom: 1px solid var(--border);
-  font-size: 30rpx;
-  color: var(--text);
+  padding: 28rpx 36rpx;
+  border-bottom: 1rpx solid var(--border-light);
+  font-size: var(--font-md);
+  color: var(--text-primary);
+  transition: background 0.15s;
 }
 
 .menu-item:last-child {
@@ -278,27 +374,33 @@ function handleLogout() {
 }
 
 .menu-item:active {
-  background: var(--bg);
+  background: var(--bg-warm);
 }
 
 .mi-left {
   display: flex;
   align-items: center;
-  gap: 24rpx;
+  gap: 20rpx;
 }
 
 .mi-icon {
-  font-size: 40rpx;
-  width: 56rpx;
-  text-align: center;
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 14rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28rpx;
+  background: var(--bg-warm);
 }
 
 .mi-label {
-  font-size: 30rpx;
+  font-size: var(--font-md);
+  font-weight: 500;
 }
 
 .mi-arrow {
-  color: var(--text-muted);
+  color: var(--text-tertiary);
   font-size: 28rpx;
 }
 
@@ -310,23 +412,26 @@ function handleLogout() {
 }
 
 .mi-right-text {
-  font-size: 24rpx;
-  color: var(--text-muted);
+  font-size: var(--font-sm);
+  color: var(--text-tertiary);
 }
 
 .mi-badge {
   background: var(--danger);
   color: #FFFFFF;
-  font-size: 22rpx;
-  padding: 4rpx 16rpx;
-  border-radius: 20rpx;
+  font-size: 20rpx;
+  padding: 4rpx 14rpx;
+  border-radius: var(--radius-full);
+  font-weight: 600;
+  min-width: 36rpx;
+  text-align: center;
 }
 
 /* Stacked menu item */
 .menu-item-stacked {
   flex-direction: column;
   align-items: stretch;
-  gap: 8rpx;
+  gap: 6rpx;
 }
 
 .mi-main-row {
@@ -336,33 +441,106 @@ function handleLogout() {
 }
 
 .mi-sub {
-  font-size: 24rpx;
-  color: var(--text-muted);
-  padding-left: 80rpx;
-  line-height: 1.4;
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
+  padding-left: 72rpx;
+  line-height: 1.5;
 }
 
 .mi-child-tag {
-  font-size: 24rpx;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
   white-space: nowrap;
+  background: var(--bg-warm);
+  padding: 4rpx 12rpx;
+  border-radius: var(--radius-xs);
 }
 
-/* Logout */
+/* ── Logout ── */
 .logout-btn {
   width: 100%;
   padding: 28rpx;
   background: #FFFFFF;
   color: var(--danger);
-  font-size: 30rpx;
+  font-size: var(--font-md);
   font-weight: 600;
   text-align: center;
-  border-radius: 24rpx;
-  box-shadow: var(--shadow);
-  margin-top: 16rpx;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  border: 1rpx solid var(--border-light);
+  transition: all 0.15s;
 }
 
 .logout-btn:active {
-  opacity: 0.8;
+  background: var(--danger-light);
+  transform: scale(0.98);
+}
+
+/* ── Nickname Popup ── */
+.popup-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.popup-box {
+  width: 560rpx;
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  padding: 40rpx 36rpx 28rpx;
+}
+
+.popup-title {
+  font-size: var(--font-lg);
+  font-weight: 700;
+  color: var(--text-primary);
+  text-align: center;
+  display: block;
+  margin-bottom: 28rpx;
+}
+
+.nickname-input {
+  width: 100%;
+  height: 88rpx;
+  border: 2rpx solid var(--border-light);
+  border-radius: 16rpx;
+  padding: 0 24rpx;
+  font-size: var(--font-md);
+  color: var(--text-primary);
+  box-sizing: border-box;
+}
+
+.popup-actions {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 32rpx;
+}
+
+.popup-btn {
+  flex: 1;
+  height: 80rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 40rpx;
+  font-size: var(--font-md);
+  font-weight: 600;
+}
+
+.cancel-btn {
+  background: var(--bg-warm);
+  color: var(--text-secondary);
+}
+
+.confirm-btn {
+  background: var(--gradient-sunset);
+  color: #FFFFFF;
 }
 </style>

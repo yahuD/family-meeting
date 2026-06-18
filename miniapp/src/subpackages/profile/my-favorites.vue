@@ -121,70 +121,83 @@ async function removeFav(fav) {
 
 .info-tip {
   margin-bottom: 24rpx;
+  padding: 20rpx 24rpx;
+  background: linear-gradient(135deg, var(--color-primary-50), #FFF7F0);
+  border-radius: var(--radius-md);
+  border: 1rpx solid var(--color-primary-100);
   line-height: 1.6;
 }
 
 .tip-text {
-  font-size: 26rpx;
-  color: var(--text-muted);
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
 }
 
 .highlight {
-  color: var(--primary-dark);
-  font-weight: 600;
+  color: var(--color-primary-dark);
+  font-weight: 700;
 }
 
 .fav-item {
   background: #FFFFFF;
-  border-radius: 24rpx;
-  padding: 32rpx;
-  box-shadow: var(--shadow);
-  margin-bottom: 20rpx;
+  border-radius: var(--radius-md);
+  padding: 28rpx;
+  box-shadow: var(--shadow-card);
+  border: 1rpx solid var(--border-light);
+  margin-bottom: 16rpx;
 }
 
 .fav-content-text {
-  font-size: 28rpx;
-  color: var(--text);
+  font-size: var(--font-base);
+  color: var(--text-primary);
   line-height: 1.7;
   display: block;
-  margin-bottom: 20rpx;
+  margin-bottom: 18rpx;
 }
 
 .fav-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding-top: 16rpx;
+  border-top: 1rpx solid var(--border-light);
 }
 
 .fav-source {
-  font-size: 22rpx;
-  color: var(--text-muted);
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
   flex: 1;
 }
 
 .fav-actions {
   display: flex;
-  gap: 12rpx;
+  gap: 10rpx;
   flex-shrink: 0;
 }
 
 .fav-btn {
   padding: 8rpx 20rpx;
-  border-radius: 8rpx;
-  font-size: 22rpx;
+  border-radius: 20rpx;
+  font-size: 20rpx;
   border: none;
   display: flex;
   align-items: center;
   gap: 4rpx;
+  font-weight: 600;
+  transition: all 0.15s;
+}
+
+.fav-btn:active {
+  transform: scale(0.95);
 }
 
 .fav-btn.copy {
-  background: var(--primary);
+  background: var(--color-primary);
   color: #FFFFFF;
 }
 
 .fav-btn.unfav {
-  background: #FFF0E5;
-  color: var(--primary-dark);
+  background: var(--color-primary-50);
+  color: var(--color-primary-dark);
 }
 </style>

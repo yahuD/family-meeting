@@ -47,4 +47,15 @@ public interface FmConversationMapper {
 
     @Update("UPDATE fm_conversations SET title = #{title} WHERE id = #{id}")
     int updateTitle(@Param("id") Long id, @Param("title") String title);
+
+    @Select("SELECT id, user_id, title, last_message, message_count, is_deleted, created_at, updated_at FROM fm_conversations WHERE is_deleted = 0 ORDER BY updated_at DESC")
+    @Results({
+        @Result(column = "user_id", property = "userId"),
+        @Result(column = "last_message", property = "lastMessage"),
+        @Result(column = "message_count", property = "messageCount"),
+        @Result(column = "is_deleted", property = "isDeleted"),
+        @Result(column = "created_at", property = "createdAt"),
+        @Result(column = "updated_at", property = "updatedAt")
+    })
+    List<FmConversation> findAll();
 }

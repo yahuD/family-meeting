@@ -198,10 +198,22 @@ onBeforeUnmount(() => {
 }
 
 .settings-card {
-  border-radius: $radius-medium;
+  border-radius: $radius-lg;
+  border: 1px solid $color-border-light;
+  transition: box-shadow $transition-base;
+
+  &:hover {
+    box-shadow: $shadow-sm;
+  }
 
   :deep(.t-card__header) {
     font-weight: 600;
+    font-size: 15px;
+    color: var(--color-text-primary);
+  }
+
+  :deep(.t-form__item) {
+    margin-bottom: 20px;
   }
 }
 
@@ -215,25 +227,29 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 8px 0;
 
   .si-label {
     font-size: 14px;
     color: var(--color-text-secondary);
     min-width: 80px;
+    font-weight: 500;
   }
 
   .si-value {
     font-size: 14px;
     color: var(--color-text-primary);
-    font-family: 'Courier New', monospace;
+    font-family: 'SF Mono', 'Courier New', monospace;
   }
 }
 
 .danger-card {
-  border: 1px solid var(--color-danger);
+  border: 1px solid #FDD4D6 !important;
+  background: linear-gradient(135deg, #FFFBFC, #FFF5F5);
 
   :deep(.t-card__header) {
     color: var(--color-danger);
+    font-weight: 600;
   }
 }
 
@@ -241,6 +257,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 24px;
 
   h4 {
     font-size: 14px;
@@ -252,6 +269,7 @@ onBeforeUnmount(() => {
   p {
     font-size: 13px;
     color: var(--color-text-secondary);
+    line-height: 1.5;
   }
 }
 </style>

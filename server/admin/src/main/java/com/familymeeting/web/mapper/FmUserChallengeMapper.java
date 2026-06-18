@@ -59,4 +59,17 @@ public interface FmUserChallengeMapper {
 
     @Update("UPDATE fm_user_challenges SET checked_days = #{checkedDays}, status = #{status}, ai_review = #{aiReview} WHERE id = #{id}")
     int update(FmUserChallenge challenge);
+
+    @Select("SELECT uc.id, uc.user_id, uc.template_id, uc.title, uc.week_start, uc.week_end, uc.total_days, uc.checked_days, uc.status, uc.ai_review, uc.created_at FROM fm_user_challenges uc ORDER BY uc.week_start DESC")
+    @Results({
+        @Result(column = "user_id", property = "userId"),
+        @Result(column = "template_id", property = "templateId"),
+        @Result(column = "week_start", property = "weekStart"),
+        @Result(column = "week_end", property = "weekEnd"),
+        @Result(column = "total_days", property = "totalDays"),
+        @Result(column = "checked_days", property = "checkedDays"),
+        @Result(column = "ai_review", property = "aiReview"),
+        @Result(column = "created_at", property = "createdAt")
+    })
+    List<FmUserChallenge> findAll();
 }

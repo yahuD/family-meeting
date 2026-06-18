@@ -1,6 +1,9 @@
 @use './variables.scss' as *;
 
-// Reset
+// ═══════════════════════════════════════
+// 家晤管理后台 — Global Styles
+// ═══════════════════════════════════════
+
 *,
 *::before,
 *::after {
@@ -11,10 +14,8 @@
 
 html, body {
   height: 100%;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
-    'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial,
-    sans-serif;
-  font-size: 14px;
+  font-family: $font-family;
+  font-size: $font-size-base;
   color: var(--color-text-primary);
   background-color: var(--color-bg);
   -webkit-font-smoothing: antialiased;
@@ -22,20 +23,23 @@ html, body {
 }
 
 a {
-  color: var(--brand-primary);
+  color: $brand-primary;
   text-decoration: none;
+  transition: color $transition-fast;
+
+  &:hover {
+    color: $brand-primary-light;
+  }
 }
 
-ul, ol {
-  list-style: none;
-}
+ul, ol { list-style: none; }
 
 img {
   max-width: 100%;
   vertical-align: middle;
 }
 
-// Scrollbar
+// ── Scrollbar ──
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -46,15 +50,13 @@ img {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #C0C0C0;
+  background: #C8CAD0;
   border-radius: 3px;
 
-  &:hover {
-    background: #A0A0A0;
-  }
+  &:hover { background: #A8AAB0; }
 }
 
-// Utils
+// ── Utility Classes ──
 .text-center { text-align: center; }
 .text-left { text-align: left; }
 .text-right { text-align: right; }
@@ -62,65 +64,155 @@ img {
 .flex { display: flex; }
 .flex-center { display: flex; align-items: center; justify-content: center; }
 .flex-between { display: flex; align-items: center; justify-content: space-between; }
+.flex-col { display: flex; flex-direction: column; }
 
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+
+.gap-8 { gap: 8px; }
+.gap-12 { gap: 12px; }
+.gap-16 { gap: 16px; }
+.gap-20 { gap: 20px; }
+.gap-24 { gap: 24px; }
+
+.mt-8 { margin-top: 8px; }
+.mt-12 { margin-top: 12px; }
 .mt-16 { margin-top: 16px; }
+.mt-20 { margin-top: 20px; }
 .mt-24 { margin-top: 24px; }
+.mt-32 { margin-top: 32px; }
+.mb-8 { margin-bottom: 8px; }
+.mb-12 { margin-bottom: 12px; }
 .mb-16 { margin-bottom: 16px; }
+.mb-20 { margin-bottom: 20px; }
 .mb-24 { margin-bottom: 24px; }
+.mb-32 { margin-bottom: 32px; }
 
-// Page wrapper
+// ── Page Container ──
 .page-container {
-  padding: 24px;
+  padding: $spacing-xl;
   min-height: calc(100vh - var(--header-height) - 48px);
+  max-width: 1400px;
 }
 
+// ── Page Header ──
 .page-header {
-  margin-bottom: 24px;
+  margin-bottom: $spacing-xl;
 
   &__title {
-    font-size: 20px;
-    font-weight: 600;
+    font-size: $font-size-xl;
+    font-weight: 700;
     color: var(--color-text-primary);
+    letter-spacing: -0.3px;
   }
 
   &__description {
-    font-size: 14px;
+    font-size: $font-size-base;
     color: var(--color-text-secondary);
     margin-top: 4px;
   }
-}
 
-// Card overrides
-.stat-card {
-  border-radius: var(--radius-medium);
-  transition: box-shadow 0.3s ease;
-
-  &:hover {
-    box-shadow: var(--shadow-card);
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: $spacing-md;
   }
 }
 
-// Table page
+// ── Stat Cards ──
+.stat-card {
+  transition: box-shadow $transition-base, transform $transition-base;
+  border-radius: $radius-lg !important;
+
+  &:hover {
+    box-shadow: $shadow-md;
+    transform: translateY(-1px);
+  }
+}
+
+// ── Table Page ──
 .table-page {
   .t-table {
-    border-radius: var(--radius-medium);
+    border-radius: $radius-lg;
     overflow: hidden;
   }
 }
 
-// Brand button styling
+// ── Brand Button Override ──
 .brand-btn {
   --td-brand-color: #{$brand-primary};
   --td-brand-color-hover: #{$brand-primary-light};
   --td-brand-color-active: #{$brand-primary-dark};
+  --td-brand-color-disabled: #{$brand-primary-200};
+  font-weight: 600;
 }
 
-// Page fade transition
+// ── Page Transitions ──
 .page-enter-active,
 .page-leave-active {
   transition: opacity 0.2s ease;
 }
+
 .page-enter-from,
 .page-leave-to {
   opacity: 0;
+}
+
+// ── Skeleton Loading ──
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-bg) 25%,
+    var(--color-bg-secondary) 50%,
+    var(--color-bg) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: $radius-md;
+}
+
+// ── Glass Effect ──
+.glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+// ── Gradient Text ──
+.gradient-text {
+  background: linear-gradient(135deg, $brand-primary, $brand-primary-dark);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+// ── Empty State ──
+.empty-state-card {
+  text-align: center;
+  padding: 80px 24px;
+  color: $color-text-tertiary;
+
+  .empty-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.5;
+  }
+
+  .empty-title {
+    font-size: $font-size-md;
+    font-weight: 600;
+    color: $color-text-secondary;
+    margin-bottom: 8px;
+  }
+
+  .empty-desc {
+    font-size: $font-size-base;
+    color: $color-text-tertiary;
+  }
 }

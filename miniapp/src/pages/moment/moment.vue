@@ -19,90 +19,112 @@
 
       <!-- Empty state when no challenge -->
       <view v-else class="no-challenge-card fade-in">
-        <text class="no-challenge-icon">🎯</text>
+        <view class="no-challenge-glow" />
+        <view class="no-challenge-icon">
+          <text>🎯</text>
+        </view>
         <text class="no-challenge-title">还未开始挑战</text>
         <text class="no-challenge-desc">选择一个亲子成长挑战，\n每天一点点，坚持带来改变</text>
         <view class="start-challenge-btn" @click="challengeStore.openEnrollModal()">
-          开始第一个挑战
+          <text class="sc-btn-text">开始第一个挑战</text>
+          <text class="sc-btn-arrow">→</text>
         </view>
       </view>
 
       <!-- Today Check-in -->
-      <view v-if="challengeStore.currentChallenge" class="checkin-card fade-in">
-        <view class="cc-header">
-          <text class="cc-title">今日打卡</text>
-          <text class="cc-date">{{ todayDateStr }} · {{ challengeDayLabel }}</text>
-        </view>
+      <view v-if="challengeStore.currentChallenge" class="checkin-section fade-in">
+        <view class="section-accent" />
+        <view class="checkin-card">
+          <view class="cc-header">
+            <text class="cc-title">今日打卡</text>
+            <text class="cc-date">{{ todayDateStr }} · {{ challengeDayLabel }}</text>
+          </view>
 
-        <!-- Toggle buttons -->
-        <view class="checkin-toggle">
-          <button
-            class="toggle-btn done"
-            :class="{ active: challengeStore.todayCheckin === 'done' }"
-            @click="doCheckin('done')"
-            hover-class="none"
-          >
-            ✅ 我做到了
-          </button>
-          <button
-            class="toggle-btn miss"
-            :class="{ active: challengeStore.todayCheckin === 'miss' }"
-            @click="doCheckin('miss')"
-            hover-class="none"
-          >
-            💪 今天没做到
-          </button>
-        </view>
+          <!-- Toggle buttons -->
+          <view class="checkin-toggle">
+            <button
+              class="toggle-btn done"
+              :class="{ active: challengeStore.todayCheckin === 'done' }"
+              @click="doCheckin('done')"
+              hover-class="none"
+            >
+              <text class="toggle-icon">✓</text>
+              <text>我做到了</text>
+            </button>
+            <button
+              class="toggle-btn miss"
+              :class="{ active: challengeStore.todayCheckin === 'miss' }"
+              @click="doCheckin('miss')"
+              hover-class="none"
+            >
+              <text class="toggle-icon">—</text>
+              <text>今天没做到</text>
+            </button>
+          </view>
 
-        <!-- Note input -->
-        <textarea
-          v-if="challengeStore.todayCheckin"
-          class="checkin-note"
-          v-model="checkinNote"
-          placeholder="记录今天的心得（可选）...\n比如：今天孩子主动收拾了书包，我说'你今天自己收拾了书包，很有条理，妈妈很开心'"
-          :maxlength="500"
-        />
-
-        <!-- Voice record button -->
-        <view
-          v-if="challengeStore.todayCheckin"
-          class="checkin-voice-row"
-        >
-          <voice-recorder
-            v-if="showCheckinVoiceRecorder"
-            @transcribed="onCheckinVoiceTranscribed"
+          <!-- Note input -->
+          <textarea
+            v-if="challengeStore.todayCheckin"
+            class="checkin-note"
+            v-model="checkinNote"
+            placeholder="记录今天的心得（可选）..."
+            :maxlength="500"
           />
-          <button v-else class="checkin-voice-btn" @click="showCheckinVoiceRecorder = true" hover-class="none">
-            🎤 语音记录
-          </button>
-        </view>
 
-        <!-- AI encouragement -->
-        <view
-          v-if="challengeStore.todayCheckin && showEncouragement"
-          class="ai-encourage animated"
-        >
-          💬 "{{ encouragementText }}"
+          <!-- Voice record button -->
+          <view
+            v-if="challengeStore.todayCheckin"
+            class="checkin-voice-row"
+          >
+            <voice-recorder
+              v-if="showCheckinVoiceRecorder"
+              @transcribed="onCheckinVoiceTranscribed"
+            />
+            <button v-else class="checkin-voice-btn" @click="showCheckinVoiceRecorder = true" hover-class="none">
+              <text class="voice-icon">🎤</text>
+              <text>语音记录</text>
+            </button>
+          </view>
+
+          <!-- AI encouragement -->
+          <view
+            v-if="challengeStore.todayCheckin && showEncouragement"
+            class="ai-encourage animated"
+          >
+            <text>💬 "{{ encouragementText }}"</text>
+          </view>
         </view>
       </view>
 
       <!-- History Timeline -->
       <view v-if="challengeStore.history.length > 0" class="history-section">
-        <text class="timeline-title">📅 历史挑战</text>
+        <view class="history-title-row">
+          <text class="history-dot" />
+          <text class="timeline-title">历史挑战</text>
+        </view>
 
-        <view
-          v-for="item in challengeStore.history"
-          :key="item.id"
-          class="timeline-item"
-          @click="openChallengeDetail(item)"
-        >
-          <text class="ti-week">第{{ item.week }}周 · {{ item.year }}年</text>
-          <text class="ti-title">{{ item.title }}</text>
-          <view class="ti-meta">
-            <text class="ti-rate">完成率 {{ item.completionRate * 10 }}%</text>
-            <text>{{ item.completionRate }}/7 天</text>
+        <view class="timeline-track">
+          <view
+            v-for="(item, idx) in challengeStore.history"
+            :key="item.id"
+            class="timeline-item"
+            :class="{ 'timeline-first': idx === 0, 'timeline-last': idx === challengeStore.history.length - 1 }"
+            @click="openChallengeDetail(item)"
+          >
+            <view class="ti-node">
+              <view class="ti-node-inner" />
+            </view>
+            <view class="ti-card">
+              <view class="ti-card-top">
+                <text class="ti-week">第{{ item.week }}周 · {{ item.year }}年</text>
+                <view class="ti-badge" :class="rateBadgeClass(item.completionRate)">
+                  {{ item.completionRate }}/7
+                </view>
+              </view>
+              <text class="ti-title">{{ item.title }}</text>
+              <text class="ti-review">{{ item.review }}</text>
+            </view>
           </view>
-          <text class="ti-review">{{ item.review }}</text>
         </view>
       </view>
 
@@ -112,7 +134,7 @@
         class="new-challenge-btn"
         @click="challengeStore.openEnrollModal()"
       >
-        🎯 开始新挑战
+        <text>🎯 开始新挑战</text>
       </view>
     </scroll-view>
 
@@ -126,6 +148,7 @@
         class="challenge-modal-content"
         @click.stop
       >
+        <view class="modal-handle" />
         <text class="cm-title">选择本周挑战</text>
         <text class="cm-sub">AI 根据你的情况为你推荐以下挑战</text>
 
@@ -136,10 +159,20 @@
           :class="{ selected: challengeStore.selectedTemplate?.id === tmpl.id }"
           @click="challengeStore.selectTemplate(tmpl)"
         >
-          <text class="cmt-cat">{{ tmpl.categoryIcon }} {{ tmpl.category }}</text>
-          <text class="cmt-title">{{ tmpl.title }}</text>
-          <text class="cmt-desc">{{ tmpl.desc }}</text>
-          <text class="cmt-meta">{{ tmpl.difficulty }} · {{ tmpl.duration }}</text>
+          <view class="cmt-left">
+            <image class="cmt-icon-img" :src="tmpl.categoryIcon" mode="aspectFit" />
+          </view>
+          <view class="cmt-body">
+            <view class="cmt-top-row">
+              <text class="cmt-title">{{ tmpl.title }}</text>
+              <text class="cmt-cat">{{ tmpl.category }}</text>
+            </view>
+            <text class="cmt-desc">{{ tmpl.desc }}</text>
+            <text class="cmt-meta">{{ difficultyLabel(tmpl.difficulty) }} · {{ tmpl.duration }}</text>
+          </view>
+          <view v-if="challengeStore.selectedTemplate?.id === tmpl.id" class="cmt-check">
+            <text>✓</text>
+          </view>
         </view>
 
         <button
@@ -207,7 +240,6 @@ onMounted(async () => {
 // ── Methods ──
 function doCheckin(status) {
   if (challengeStore.todayCheckin === status) {
-    // Un-toggle
     challengeStore.todayCheckin = null
     showEncouragement.value = false
     return
@@ -216,7 +248,6 @@ function doCheckin(status) {
   challengeStore.checkin(status, checkinNote.value)
   showCheckinVoiceRecorder.value = false
 
-  // Show AI encouragement when done
   if (status === 'done') {
     encouragementText.value = getRandomEncouragement()
     showEncouragement.value = true
@@ -234,6 +265,17 @@ function getRandomEncouragement() {
     '你不仅是孩子的父母，更是他成长路上的教练。今天的行动让你离理想的亲子关系又近了一步。'
   ]
   return encouragements[Math.floor(Math.random() * encouragements.length)]
+}
+
+function difficultyLabel(d) {
+  const map = { easy: '简单', medium: '中等', hard: '挑战', '简单': '简单', '中等': '中等', '挑战': '挑战' }
+  return map[d] || d || '中等'
+}
+
+function rateBadgeClass(rate) {
+  if (rate >= 6) return 'badge-high'
+  if (rate >= 4) return 'badge-mid'
+  return 'badge-low'
 }
 
 function onCheckinVoiceTranscribed(text) {
@@ -265,11 +307,13 @@ function openChallengeDetail(item) {
   background: var(--bg);
 }
 
-/* Header */
+/* ── Header ── */
 .moment-header {
   flex-shrink: 0;
-  background: #FFFFFF;
-  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-bottom: 2rpx solid var(--border-card);
   height: 88rpx;
   display: flex;
   align-items: center;
@@ -277,72 +321,134 @@ function openChallengeDetail(item) {
 }
 
 .header-title {
-  font-size: 34rpx;
+  font-size: var(--font-xl);
   font-weight: 700;
-  color: var(--text);
+  color: var(--text-primary);
+  letter-spacing: 1rpx;
 }
 
-/* Content */
+/* ── Content ── */
 .moment-content {
   flex: 1;
   overflow-y: auto;
-  padding: 32rpx;
+  padding: var(--space-md);
+  padding-bottom: var(--space-3xl);
 }
 
-/* No challenge state */
+/* ── No Challenge State ── */
 .no-challenge-card {
   text-align: center;
-  padding: 96rpx 48rpx;
-  background: #FFFFFF;
-  border-radius: 32rpx;
-  box-shadow: var(--shadow);
-  margin-bottom: 32rpx;
+  padding: 80rpx 48rpx 64rpx;
+  background: linear-gradient(160deg, #FFFFFF 0%, #FFFBF7 100%);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+  border: 2rpx solid var(--border-card);
+  margin-bottom: var(--space-lg);
+  position: relative;
+  overflow: hidden;
+}
+
+.no-challenge-glow {
+  position: absolute;
+  top: -80rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 300rpx;
+  height: 300rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 107, 91, 0.08) 0%, transparent 70%);
 }
 
 .no-challenge-icon {
-  font-size: 112rpx;
-  display: block;
-  margin-bottom: 24rpx;
+  width: 136rpx;
+  height: 136rpx;
+  border-radius: 34rpx;
+  background: linear-gradient(135deg, var(--color-primary-50), var(--color-primary-100));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 28rpx;
+  font-size: 60rpx;
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 4px 20px rgba(255, 107, 91, 0.12);
 }
 
 .no-challenge-title {
-  font-size: 36rpx;
+  font-size: var(--font-xl);
   font-weight: 700;
-  color: var(--text);
+  color: var(--text-primary);
   display: block;
-  margin-bottom: 16rpx;
+  margin-bottom: 12rpx;
+  position: relative;
+  z-index: 1;
 }
 
 .no-challenge-desc {
-  font-size: 28rpx;
-  color: var(--text-muted);
+  font-size: var(--font-base);
+  color: var(--text-tertiary);
   display: block;
   white-space: pre-line;
-  margin-bottom: 40rpx;
-  line-height: 1.6;
+  margin-bottom: 44rpx;
+  line-height: 1.7;
+  position: relative;
+  z-index: 1;
 }
 
 .start-challenge-btn {
-  display: inline-block;
-  padding: 28rpx 64rpx;
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  display: inline-flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 28rpx 56rpx;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
   color: #FFFFFF;
-  border-radius: 40rpx;
-  font-size: 32rpx;
-  font-weight: 600;
+  border-radius: var(--radius-full);
+  font-size: var(--font-lg);
+  font-weight: 700;
+  box-shadow: 0 4px 24px rgba(255, 107, 91, 0.32);
+  position: relative;
+  z-index: 1;
+  transition: all 0.2s ease;
 }
 
 .start-challenge-btn:active {
-  opacity: 0.85;
+  opacity: 0.88;
+  transform: scale(0.96);
+  box-shadow: 0 2px 12px rgba(255, 107, 91, 0.2);
 }
 
-/* Checkin card */
+.sc-btn-arrow {
+  font-size: var(--font-lg);
+  transition: transform 0.2s;
+}
+
+.start-challenge-btn:active .sc-btn-arrow {
+  transform: translateX(4rpx);
+}
+
+/* ── Check-in Section ── */
+.checkin-section {
+  position: relative;
+  margin-bottom: var(--space-lg);
+}
+
+.section-accent {
+  position: absolute;
+  top: 20rpx;
+  left: var(--space-md);
+  width: 4rpx;
+  height: 56rpx;
+  border-radius: 2rpx;
+  background: var(--gradient-warm);
+  z-index: 2;
+}
+
 .checkin-card {
-  background: #FFFFFF;
-  border-radius: 32rpx;
-  padding: 40rpx;
-  box-shadow: var(--shadow);
-  margin-bottom: 32rpx;
+  background: linear-gradient(155deg, #FFFFFF 0%, #FFFCF8 100%);
+  border-radius: var(--radius-lg);
+  padding: 36rpx;
+  box-shadow: var(--shadow-md);
+  border: 2rpx solid var(--border-card);
 }
 
 .cc-header {
@@ -350,65 +456,90 @@ function openChallengeDetail(item) {
 }
 
 .cc-title {
-  font-size: 32rpx;
+  font-size: var(--font-lg);
   font-weight: 700;
-  color: var(--text);
+  color: var(--text-primary);
   display: block;
-  margin-bottom: 8rpx;
+  margin-bottom: 6rpx;
 }
 
 .cc-date {
-  font-size: 26rpx;
-  color: var(--text-muted);
+  font-size: var(--font-sm);
+  color: var(--text-tertiary);
+  font-weight: 500;
 }
 
 .checkin-toggle {
   display: flex;
-  gap: 24rpx;
-  margin-bottom: 28rpx;
+  gap: 16rpx;
+  margin-bottom: 24rpx;
 }
 
 .toggle-btn {
   flex: 1;
-  padding: 28rpx;
-  border-radius: 24rpx;
-  border: 4rpx solid var(--border);
-  background: #FFFFFF;
-  font-size: 30rpx;
+  padding: 24rpx 16rpx;
+  border-radius: var(--radius-md);
+  border: 2rpx solid var(--border-card);
+  background: var(--bg-warm);
+  font-size: var(--font-base);
   font-weight: 600;
-  transition: all 0.2s;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  color: var(--text-secondary);
+}
+
+.toggle-icon {
+  font-size: var(--font-md);
+  font-weight: 700;
 }
 
 .toggle-btn.done {
   border-color: var(--success);
-  color: var(--success);
+  color: var(--success-dark);
+  background: linear-gradient(135deg, var(--success-light), #E8F5EE);
 }
 
 .toggle-btn.done.active {
-  background: var(--success);
+  background: linear-gradient(135deg, var(--success), var(--success-dark));
   color: #FFFFFF;
+  border-color: transparent;
+  box-shadow: 0 4px 16px rgba(76, 175, 124, 0.30);
 }
 
 .toggle-btn.miss {
-  border-color: var(--text-muted);
-  color: var(--text-muted);
+  border-color: var(--border-card);
+  color: var(--text-secondary);
+  background: linear-gradient(135deg, var(--bg-warm), #F5F2EC);
 }
 
 .toggle-btn.miss.active {
-  background: var(--text-muted);
-  color: #FFFFFF;
+  background: var(--bg-warm);
+  color: var(--text-primary);
+  border-color: var(--text-tertiary);
+  box-shadow: 0 2px 8px rgba(28, 25, 23, 0.08);
 }
 
 .checkin-note {
   width: 100%;
   min-height: 120rpx;
-  border: 1px solid var(--border);
-  border-radius: 20rpx;
+  border: 2rpx solid var(--border-card);
+  border-radius: var(--radius-md);
   padding: 20rpx 24rpx;
-  font-size: 26rpx;
+  font-size: var(--font-sm);
   background: var(--bg);
   margin-bottom: 16rpx;
   box-sizing: border-box;
+  transition: border-color 0.2s, background 0.2s;
+  line-height: 1.6;
+}
+
+.checkin-note:focus {
+  border-color: var(--color-primary-light);
+  background: #FFFFFF;
+  box-shadow: 0 0 0 4rpx rgba(255, 107, 91, 0.06);
 }
 
 .checkin-voice-row {
@@ -418,122 +549,226 @@ function openChallengeDetail(item) {
 }
 
 .checkin-voice-btn {
-  padding: 16rpx 32rpx;
-  border-radius: 40rpx;
-  border: 1px solid var(--border);
-  background: #FFFFFF;
-  font-size: 26rpx;
+  padding: 16rpx 28rpx;
+  border-radius: var(--radius-full);
+  border: 2rpx solid var(--border-card);
+  background: var(--bg);
+  font-size: var(--font-sm);
   color: var(--text-secondary);
   display: flex;
   align-items: center;
   gap: 8rpx;
+  transition: all 0.15s ease;
+  font-weight: 500;
+}
+
+.voice-icon {
+  font-size: var(--font-md);
+}
+
+.checkin-voice-btn:active {
+  background: var(--color-primary-50);
+  border-color: var(--color-primary-200);
+  color: var(--color-primary-dark);
 }
 
 .ai-encourage {
-  background: var(--primary-light);
-  border-radius: 20rpx;
+  background: linear-gradient(135deg, var(--color-primary-50), #FFF7F0);
+  border-radius: var(--radius-md);
   padding: 24rpx;
-  font-size: 26rpx;
-  color: var(--primary-dark);
-  line-height: 1.6;
+  font-size: var(--font-sm);
+  color: var(--color-primary-dark);
+  line-height: 1.7;
+  border: 2rpx solid var(--color-primary-100);
   display: none;
 }
 
 .ai-encourage.animated {
   display: block;
-  animation: fadeInUp 0.3s ease-out;
+  animation: fadeInUp 0.35s ease-out;
 }
 
 @keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(16px); }
+  from { opacity: 0; transform: translateY(16rpx); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* History */
+/* ── History Section ── */
 .history-section {
-  margin-top: 8rpx;
+  margin-top: 12rpx;
 }
 
-.timeline-title {
-  font-size: 32rpx;
-  font-weight: 700;
-  color: var(--text);
-  display: block;
+.history-title-row {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
   margin-bottom: 24rpx;
 }
 
-.timeline-item {
-  background: #FFFFFF;
-  border-radius: 24rpx;
-  padding: 32rpx;
-  box-shadow: var(--shadow);
-  margin-bottom: 20rpx;
+.history-dot {
+  width: 6rpx;
+  height: 26rpx;
+  border-radius: 3rpx;
+  background: var(--gradient-warm);
 }
 
-.ti-week {
-  font-size: 24rpx;
-  color: var(--text-muted);
-  display: block;
+.timeline-title {
+  font-size: var(--font-lg);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.timeline-track {
+  position: relative;
+  padding-left: 32rpx;
+}
+
+.timeline-track::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 9rpx;
+  width: 2rpx;
+  background: linear-gradient(180deg, var(--border-card) 0%, var(--border-card) 85%, transparent 100%);
+}
+
+.timeline-item {
+  position: relative;
+  margin-bottom: 20rpx;
+  display: flex;
+  gap: 24rpx;
+  align-items: flex-start;
+}
+
+.ti-node {
+  position: absolute;
+  left: -23rpx;
+  top: 24rpx;
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: var(--border-card);
+  border: 3rpx solid var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+}
+
+.ti-node-inner {
+  width: 6rpx;
+  height: 6rpx;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.timeline-first .ti-node {
+  background: var(--color-primary-100);
+  border-color: var(--color-primary-50);
+}
+
+.ti-card {
+  flex: 1;
+  background: linear-gradient(155deg, #FFFFFF 0%, #FFFCF8 100%);
+  border-radius: var(--radius-md);
+  padding: 28rpx 32rpx;
+  box-shadow: var(--shadow-sm);
+  border: 2rpx solid var(--border-card);
+  transition: all 0.15s ease;
+}
+
+.ti-card:active {
+  background: var(--bg-warm);
+  transform: scale(0.985);
+  box-shadow: var(--shadow-xs);
+}
+
+.ti-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 8rpx;
 }
 
+.ti-week {
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
+  font-weight: 500;
+}
+
+.ti-badge {
+  font-size: 20rpx;
+  font-weight: 700;
+  padding: 4rpx 14rpx;
+  border-radius: var(--radius-full);
+}
+
+.ti-badge.badge-high {
+  background: var(--success-light);
+  color: var(--success-dark);
+}
+
+.ti-badge.badge-mid {
+  background: var(--warning-light);
+  color: var(--warning-dark);
+}
+
+.ti-badge.badge-low {
+  background: var(--danger-light);
+  color: var(--danger-dark);
+}
+
 .ti-title {
-  font-size: 30rpx;
-  font-weight: 600;
-  color: var(--text);
+  font-size: var(--font-md);
+  font-weight: 700;
+  color: var(--text-primary);
   display: block;
-  margin-bottom: 12rpx;
-}
-
-.ti-meta {
-  display: flex;
-  gap: 32rpx;
-  font-size: 24rpx;
-  color: var(--text-secondary);
-  align-items: center;
-}
-
-.ti-rate {
-  color: var(--primary);
-  font-weight: 600;
+  margin-bottom: 10rpx;
+  line-height: 1.4;
 }
 
 .ti-review {
-  font-size: 26rpx;
+  font-size: var(--font-sm);
   color: var(--text-secondary);
-  margin-top: 16rpx;
-  line-height: 1.5;
+  line-height: 1.6;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-/* New challenge button */
+/* ── New Challenge Button ── */
 .new-challenge-btn {
   width: 100%;
-  padding: 28rpx;
-  background: var(--primary);
+  padding: 32rpx;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
   color: #FFFFFF;
-  border-radius: 24rpx;
-  font-size: 30rpx;
-  font-weight: 600;
+  border-radius: var(--radius-lg);
+  font-size: var(--font-md);
+  font-weight: 700;
   text-align: center;
-  margin-top: 32rpx;
+  margin-top: var(--space-lg);
+  box-shadow: 0 4px 24px rgba(255, 107, 91, 0.28);
+  transition: all 0.2s ease;
 }
 
 .new-challenge-btn:active {
-  opacity: 0.85;
+  opacity: 0.88;
+  transform: scale(0.98);
+  box-shadow: 0 2px 12px rgba(255, 107, 91, 0.18);
 }
 
-/* Modal overlay */
+/* ── Modal ── */
 .challenge-modal-overlay {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.50);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   z-index: 100;
   display: none;
   align-items: flex-end;
@@ -542,88 +777,165 @@ function openChallengeDetail(item) {
 
 .challenge-modal-overlay.show {
   display: flex;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .challenge-modal-content {
   background: #FFFFFF;
-  border-radius: 40rpx 40rpx 0 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   width: 100%;
-  max-height: 70%;
+  max-height: 72%;
   overflow-y: auto;
-  padding: 48rpx 40rpx 80rpx;
+  padding: 28rpx 36rpx 80rpx;
+}
+
+.modal-handle {
+  width: 60rpx;
+  height: 6rpx;
+  border-radius: 3rpx;
+  background: #DDD8D0;
+  margin: 0 auto 32rpx;
 }
 
 .cm-title {
-  font-size: 36rpx;
+  font-size: var(--font-xl);
   font-weight: 700;
-  color: var(--text);
+  color: var(--text-primary);
   text-align: center;
   display: block;
-  margin-bottom: 12rpx;
+  margin-bottom: 8rpx;
 }
 
 .cm-sub {
-  font-size: 26rpx;
-  color: var(--text-muted);
+  font-size: var(--font-sm);
+  color: var(--text-tertiary);
   text-align: center;
   display: block;
-  margin-bottom: 40rpx;
+  margin-bottom: 36rpx;
 }
 
 .cm-template {
-  padding: 32rpx;
-  border: 4rpx solid var(--border);
-  border-radius: 24rpx;
-  margin-bottom: 20rpx;
-  transition: border-color 0.2s;
+  padding: 28rpx;
+  border: 2rpx solid var(--border-card);
+  border-radius: var(--radius-md);
+  margin-bottom: 16rpx;
+  transition: all 0.2s ease;
+  display: flex;
+  gap: 20rpx;
+  align-items: flex-start;
+  background: linear-gradient(155deg, #FFFFFF 0%, #FFFCF8 100%);
+}
+
+.cm-template:active {
+  background: var(--bg-warm);
+  transform: scale(0.985);
 }
 
 .cm-template.selected {
-  border-color: var(--primary);
-  background: var(--primary-light);
+  border-color: var(--color-primary);
+  background: linear-gradient(135deg, var(--color-primary-50), #FFF7F0);
+  box-shadow: 0 2px 16px rgba(255, 107, 91, 0.10);
 }
 
-.cmt-cat {
-  font-size: 22rpx;
-  color: var(--primary);
-  display: block;
-  margin-bottom: 8rpx;
+.cmt-left {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 18rpx;
+  background: linear-gradient(135deg, var(--color-primary-50), var(--color-primary-100));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cmt-icon-img {
+  width: 48rpx;
+  height: 48rpx;
+}
+
+.cmt-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.cmt-top-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 6rpx;
 }
 
 .cmt-title {
-  font-size: 30rpx;
+  font-size: var(--font-md);
+  font-weight: 700;
+  color: var(--text-primary);
+  flex: 1;
+}
+
+.cmt-cat {
+  font-size: var(--font-xs);
+  color: var(--color-primary);
   font-weight: 600;
-  color: var(--text);
-  display: block;
-  margin-bottom: 8rpx;
+  background: var(--color-primary-50);
+  padding: 4rpx 12rpx;
+  border-radius: var(--radius-full);
 }
 
 .cmt-desc {
-  font-size: 26rpx;
+  font-size: var(--font-sm);
   color: var(--text-secondary);
   display: block;
-  margin-bottom: 12rpx;
+  margin-bottom: 8rpx;
   line-height: 1.5;
 }
 
 .cmt-meta {
-  font-size: 22rpx;
-  color: var(--text-muted);
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
+}
+
+.cmt-check {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  font-weight: 700;
+  flex-shrink: 0;
+  align-self: center;
 }
 
 .cm-start-btn {
   width: 100%;
   padding: 32rpx;
-  background: var(--primary);
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
   color: #FFFFFF;
   border: none;
-  border-radius: 24rpx;
-  font-size: 32rpx;
+  border-radius: var(--radius-md);
+  font-size: var(--font-lg);
   font-weight: 700;
   margin-top: 24rpx;
+  box-shadow: 0 4px 24px rgba(255, 107, 91, 0.28);
+  transition: all 0.2s ease;
+}
+
+.cm-start-btn:active {
+  opacity: 0.9;
+  transform: scale(0.98);
 }
 
 .cm-start-btn:disabled {
-  background: #CCC;
+  background: #DDD9D2;
+  color: #B0A9A2;
+  box-shadow: none;
 }
 </style>

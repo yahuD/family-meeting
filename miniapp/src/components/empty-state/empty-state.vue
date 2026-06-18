@@ -30,22 +30,30 @@ defineProps({
 }
 
 .es-icon {
-  font-size: 112rpx;
-  display: block;
-  margin-bottom: 24rpx;
+  width: 128rpx;
+  height: 128rpx;
+  border-radius: 32rpx;
+  background: linear-gradient(135deg, var(--color-primary-50), var(--color-primary-100));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 24rpx;
+  font-size: 56rpx;
 }
 
 .es-title {
-  font-size: 32rpx;
-  font-weight: 600;
-  color: var(--text);
+  font-size: var(--font-md);
+  font-weight: 700;
+  color: var(--text-primary);
   display: block;
-  margin-bottom: 12rpx;
+  margin-bottom: 10rpx;
 }
 
 .es-desc {
-  font-size: 26rpx;
-  color: var(--text-muted);
+  font-size: var(--font-sm);
+  color: var(--text-tertiary);
   line-height: 1.6;
+  max-width: 400rpx;
+  margin: 0 auto;
 }
 </style>

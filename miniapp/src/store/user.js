@@ -54,14 +54,17 @@ export const useUserStore = defineStore('user', () => {
     try {
       const res = await profileApi.getProfile()
       const data = res.data || res
+      // 后端返回 { user: {...}, children: [...] }，数据在 user 下
+      const profile = data.user || data
       userInfo.value = {
-        id: data.id || userInfo.value.id,
-        nickname: data.nickname || userInfo.value.nickname || '演示用户',
-        avatar: data.avatar || userInfo.value.avatar || '',
-        phone: data.phone || ''
+        id: profile.id || userInfo.value.id,
+        nickname: profile.nickname || userInfo.value.nickname,
+        avatarUrl: profile.avatarUrl || userInfo.value.avatarUrl || '',
+        phone: profile.phone || ''
       }
-      if (data.children) {
-        children.value = data.children.map(c => ({
+      const childList = data.children || profile.children
+      if (childList) {
+        children.value = childList.map(c => ({
           id: c.id,
           name: c.name,
           age: c.age,
@@ -72,11 +75,10 @@ export const useUserStore = defineStore('user', () => {
       isInitialized.value = true
     } catch (e) {
       console.error('[UserStore] 获取资料失败:', e)
-      // Mock 数据
-      children.value = [
-        { id: 'c1', name: '小明', age: 7, gender: 'boy', avatar: '👦' },
-        { id: 'c2', name: '小红', age: 4, gender: 'girl', avatar: '👧' }
-      ]
+      if (!userInfo.value.id) {
+        userInfo.value = {}
+      }
+      children.value = []
       isInitialized.value = true
     }
   }
@@ -90,10 +92,11 @@ export const useUserStore = defineStore('user', () => {
       Object.assign(userInfo.value, data)
       persistToStorage()
     } catch (e) {
-      // Mock 更新
-      Object.assign(userInfo.value, data)
-      persistToStorage()
+      console.error('[UserStore] 更新资料失败:', e)
+      uni.showToast({ title: '保存失败，请重试', icon: 'none' })
+      return false
     }
+    return true
   }
 
   /**
@@ -107,10 +110,9 @@ export const useUserStore = defineStore('user', () => {
       persistToStorage()
       return newChild
     } catch (e) {
-      const newChild = { ...data, id: Date.now().toString() }
-      children.value.push(newChild)
-      persistToStorage()
-      return newChild
+      console.error('[UserStore] 添加孩子失败:', e)
+      uni.showToast({ title: '添加失败，请重试', icon: 'none' })
+      return null
     }
   }
 
@@ -125,12 +127,11 @@ export const useUserStore = defineStore('user', () => {
         children.value[index] = { ...children.value[index], ...data }
       }
       persistToStorage()
+      return true
     } catch (e) {
-      const index = children.value.findIndex(c => c.id === id)
-      if (index !== -1) {
-        children.value[index] = { ...children.value[index], ...data }
-      }
-      persistToStorage()
+      console.error('[UserStore] 更新孩子失败:', e)
+      uni.showToast({ title: '保存失败，请重试', icon: 'none' })
+      return false
     }
   }
 
@@ -142,9 +143,11 @@ export const useUserStore = defineStore('user', () => {
       await profileApi.deleteChild(id)
       children.value = children.value.filter(c => c.id !== id)
       persistToStorage()
+      return true
     } catch (e) {
-      children.value = children.value.filter(c => c.id !== id)
-      persistToStorage()
+      console.error('[UserStore] 删除孩子失败:', e)
+      uni.showToast({ title: '删除失败，请重试', icon: 'none' })
+      return false
     }
   }
 

@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Collections;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -33,6 +34,40 @@ public class AuthController extends BaseController {
 
     @Autowired
     private TokenService tokenService;
+
+    /**
+     * 开发模式登录 — 不依赖微信 code 直接返回真实用户 token
+     */
+    @PostMapping("/dev-login")
+    @Anonymous
+    public AjaxResult devLogin(@RequestBody(required = false) Map<String, String> body) {
+        String nickname = body != null ? body.getOrDefault("nickname", "开发用户") : "开发用户";
+        String devOpenid = "dev_openid_fixed";
+
+        // 查找或创建开发用户
+        FmUser user = userMapper.findByOpenid(devOpenid);
+        if (user == null) {
+            user = new FmUser();
+            user.setOpenid(devOpenid);
+            user.setUnionid("dev_unionid");
+            user.setNickname(nickname);
+            user.setAvatarUrl("");
+            userMapper.insert(user);
+            logger.info("开发用户注册: openid={}, userId={}", devOpenid, user.getId());
+        }
+
+        LoginUser loginUser = buildLoginUser(user);
+        String token = tokenService.createToken(loginUser);
+
+        WechatLoginResponse response = new WechatLoginResponse();
+        response.setToken(token);
+        response.setUserId(user.getId());
+        response.setNickname(user.getNickname());
+        response.setAvatarUrl(user.getAvatarUrl());
+        response.setOpenid(user.getOpenid());
+
+        return success(response);
+    }
 
     @PostMapping("/wechat-login")
     @Anonymous

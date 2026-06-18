@@ -48,21 +48,27 @@
   ],
   "tabBar": {
     "color": "#999999",
-    "selectedColor": "#FF8C42",
+    "selectedColor": "#FF6B5B",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "black",
     "list": [
       {
         "pagePath": "pages/chat/chat",
-        "text": "AI对话"
+        "text": "AI对话",
+        "iconPath": "static/tabbar/chat.png",
+        "selectedIconPath": "static/tabbar/chat-active.png"
       },
       {
         "pagePath": "pages/moment/moment",
-        "text": "一刻"
+        "text": "一刻",
+        "iconPath": "static/tabbar/moment.png",
+        "selectedIconPath": "static/tabbar/moment-active.png"
       },
       {
         "pagePath": "pages/profile/profile",
-        "text": "我的"
+        "text": "我的",
+        "iconPath": "static/tabbar/profile.png",
+        "selectedIconPath": "static/tabbar/profile-active.png"
       }
     ]
   },
