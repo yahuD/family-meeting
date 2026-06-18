@@ -1,0 +1,39 @@
+package com.familymeeting.web.mapper;
+
+import com.familymeeting.web.domain.FmUser;
+import org.apache.ibatis.annotations.*;
+
+/**
+ * 小程序用户Mapper (fm_users)
+ *
+ * @author familymeeting
+ */
+@Mapper
+public interface FmUserMapper {
+
+    @Select("SELECT id, openid, unionid, nickname, avatar_url, created_at, updated_at FROM fm_users WHERE openid = #{openid}")
+    @Results({
+        @Result(column = "avatar_url", property = "avatarUrl"),
+        @Result(column = "created_at", property = "createdAt"),
+        @Result(column = "updated_at", property = "updatedAt")
+    })
+    FmUser findByOpenid(@Param("openid") String openid);
+
+    @Select("SELECT id, openid, unionid, nickname, avatar_url, created_at, updated_at FROM fm_users WHERE id = #{id}")
+    @Results({
+        @Result(column = "avatar_url", property = "avatarUrl"),
+        @Result(column = "created_at", property = "createdAt"),
+        @Result(column = "updated_at", property = "updatedAt")
+    })
+    FmUser findById(@Param("id") Long id);
+
+    @Insert("INSERT INTO fm_users (openid, unionid, nickname, avatar_url) VALUES (#{openid}, #{unionid}, #{nickname}, #{avatarUrl})")
+    @Options(useGeneratedKeys = true, keyProperty = "id")
+    int insert(FmUser user);
+
+    @Update("UPDATE fm_users SET nickname = #{nickname}, avatar_url = #{avatarUrl} WHERE id = #{id}")
+    int update(FmUser user);
+
+    @Update("UPDATE fm_users SET unionid = #{unionid} WHERE openid = #{openid} AND unionid IS NULL")
+    int updateUnionid(@Param("openid") String openid, @Param("unionid") String unionid);
+}

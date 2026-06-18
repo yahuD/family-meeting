@@ -4,7 +4,7 @@
 FROM eclipse-temurin:17-jre-alpine
 
 # 安装常用工具（用于健康检查和调试）
-RUN apk add --no-cache curl bash tzdata \
+RUN apk add --no-cache curl bash tzdata coreutils \
     && cp /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
     && echo "Asia/Shanghai" > /etc/timezone
 

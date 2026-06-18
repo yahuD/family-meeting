@@ -1,0 +1,62 @@
+package com.familymeeting.web.mapper;
+
+import com.familymeeting.web.domain.FmUserChallenge;
+import org.apache.ibatis.annotations.*;
+
+import java.time.LocalDate;
+import java.util.List;
+
+/**
+ * 用户挑战Mapper (fm_user_challenges)
+ *
+ * @author familymeeting
+ */
+@Mapper
+public interface FmUserChallengeMapper {
+
+    @Select("SELECT id, user_id, template_id, title, week_start, week_end, total_days, checked_days, status, ai_review, created_at FROM fm_user_challenges WHERE id = #{id}")
+    @Results({
+        @Result(column = "user_id", property = "userId"),
+        @Result(column = "template_id", property = "templateId"),
+        @Result(column = "week_start", property = "weekStart"),
+        @Result(column = "week_end", property = "weekEnd"),
+        @Result(column = "total_days", property = "totalDays"),
+        @Result(column = "checked_days", property = "checkedDays"),
+        @Result(column = "ai_review", property = "aiReview"),
+        @Result(column = "created_at", property = "createdAt")
+    })
+    FmUserChallenge findById(@Param("id") Long id);
+
+    @Select("SELECT id, user_id, template_id, title, week_start, week_end, total_days, checked_days, status, ai_review, created_at FROM fm_user_challenges WHERE user_id = #{userId} AND status = 'active' AND week_start <= #{today} AND week_end >= #{today} LIMIT 1")
+    @Results({
+        @Result(column = "user_id", property = "userId"),
+        @Result(column = "template_id", property = "templateId"),
+        @Result(column = "week_start", property = "weekStart"),
+        @Result(column = "week_end", property = "weekEnd"),
+        @Result(column = "total_days", property = "totalDays"),
+        @Result(column = "checked_days", property = "checkedDays"),
+        @Result(column = "ai_review", property = "aiReview"),
+        @Result(column = "created_at", property = "createdAt")
+    })
+    FmUserChallenge findCurrentByUserId(@Param("userId") Long userId, @Param("today") LocalDate today);
+
+    @Select("SELECT id, user_id, template_id, title, week_start, week_end, total_days, checked_days, status, ai_review, created_at FROM fm_user_challenges WHERE user_id = #{userId} ORDER BY week_start DESC")
+    @Results({
+        @Result(column = "user_id", property = "userId"),
+        @Result(column = "template_id", property = "templateId"),
+        @Result(column = "week_start", property = "weekStart"),
+        @Result(column = "week_end", property = "weekEnd"),
+        @Result(column = "total_days", property = "totalDays"),
+        @Result(column = "checked_days", property = "checkedDays"),
+        @Result(column = "ai_review", property = "aiReview"),
+        @Result(column = "created_at", property = "createdAt")
+    })
+    List<FmUserChallenge> findByUserId(@Param("userId") Long userId);
+
+    @Insert("INSERT INTO fm_user_challenges (user_id, template_id, title, week_start, week_end, total_days, checked_days, status) VALUES (#{userId}, #{templateId}, #{title}, #{weekStart}, #{weekEnd}, #{totalDays}, #{checkedDays}, #{status})")
+    @Options(useGeneratedKeys = true, keyProperty = "id")
+    int insert(FmUserChallenge challenge);
+
+    @Update("UPDATE fm_user_challenges SET checked_days = #{checkedDays}, status = #{status}, ai_review = #{aiReview} WHERE id = #{id}")
+    int update(FmUserChallenge challenge);
+}

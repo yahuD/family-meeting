@@ -1,0 +1,73 @@
+# ============================================================
+# Docker 环境配置
+# 通过环境变量注入数据库/Redis/AI 配置
+# ============================================================
+spring:
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    driverClassName: com.mysql.cj.jdbc.Driver
+    druid:
+      master:
+        url: jdbc:mysql://${DB_HOST:mysql}:${DB_PORT:3306}/${DB_NAME:family_meeting}?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=GMT%2B8&allowPublicKeyRetrieval=true
+        username: ${DB_USER:root}
+        password: ${DB_PASSWORD:root}
+      slave:
+        enabled: false
+      initialSize: 5
+      minIdle: 10
+      maxActive: 20
+      maxWait: 60000
+      connectTimeout: 30000
+      socketTimeout: 60000
+      timeBetweenEvictionRunsMillis: 60000
+      minEvictableIdleTimeMillis: 300000
+      maxEvictableIdleTimeMillis: 900000
+      validationQuery: SELECT 1 FROM DUAL
+      testWhileIdle: true
+      testOnBorrow: false
+      testOnReturn: false
+      webStatFilter:
+        enabled: false
+      statViewServlet:
+        enabled: false
+      filter:
+        stat:
+          enabled: false
+        wall:
+          enabled: false
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      database: 0
+      password: ${REDIS_PASSWORD:redis123}
+      timeout: 10s
+      lettuce:
+        pool:
+          min-idle: 0
+          max-idle: 8
+          max-active: 8
+          max-wait: -1ms
+
+# JWT 密钥（Docker 环境必须通过环境变量覆盖默认值）
+token:
+  secret: ${JWT_SECRET:change-me-in-production}
+  expireTime: 30
+
+# AI 配置
+family-meeting:
+  ai:
+    model: ${AI_MODEL:deepseek-v4-flash}
+    api-key: ${AI_API_KEY:sk-36fbad02928449b39ceb0e781f9ac612}
+    max-context-messages: 20
+
+# 微信小程序
+wx:
+  appid: ${WX_APPID:}
+  secret: ${WX_SECRET:}
+
+# 日志
+logging:
+  level:
+    com.familymeeting: info
+    org.springframework: warn

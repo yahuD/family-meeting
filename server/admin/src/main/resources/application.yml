@@ -8,6 +8,11 @@ family-meeting:
   copyrightYear: 2026
   # 文件路径 示例（ Windows配置D:/family-meeting/uploadPath，Linux配置 /home/family-meeting/uploadPath）
   profile: D:/family-meeting/uploadPath
+  # AI配置
+  ai:
+    model: deepseek-v4-flash
+    api-key: ${AI_API_KEY:sk-36fbad02928449b39ceb0e781f9ac612}
+    max-context-messages: 20
   # 获取ip地址开关
   addressEnabled: false
   # 验证码类型 math 数字计算 char 字符验证

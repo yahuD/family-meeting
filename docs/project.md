@@ -1,6 +1,6 @@
 # 家晤 (Family Meeting) — 项目文档
 
-> 最后更新：2026-06-03
+> 最后更新：2026-06-17
 
 ---
 
@@ -11,9 +11,9 @@
 3. [目标架构（进行中 🚧）](#3-目标架构进行中-)
 4. [功能清单](#4-功能清单)
 5. [数据库设计](#5-数据库设计)
-6. [云函数清单](#6-云函数清单)
-7. [AI 能力](#7-ai-能力)
-8. [小程序页面路由](#8-小程序页面路由)
+6. [AI 能力](#6-ai-能力)
+7. [小程序页面路由](#7-小程序页面路由)
+8. [API 设计](#8-api-设计)
 9. [迁移计划](#9-迁移计划)
 10. [部署方案](#10-部署方案)
 11. [环境信息](#11-环境信息)
@@ -22,16 +22,28 @@
 
 ## 1. 项目概述
 
-**家晤**（Family Meeting）是一款聚焦于**家庭亲子关系成长**的微信小程序。核心理念是"时常家晤，让爱清晰"——通过家庭计划、亲子活动、AI 教育建议等功能，帮助家庭成员增进沟通、共同成长。
+**家晤** — 你的 AI 亲子沟通教练。以专业教育心理学家身份，为父母提供即时、结构化、可执行的亲子沟通建议。
+
+核心理念：**打开即聊**，无需创建家庭、无需邀请成员、无需填写表单。用户以自然语言倾诉育儿困扰，AI 以对话方式回应，在回复中嵌入情绪分析、沟通脚本和避坑指南。
 
 - **小程序名称**：家晤
 - **AppID**：`wx55340aa5e9d3729c`
 - **云开发环境**：`family-meeting-1gqrg61m913ef94c`
 - **代码仓库**：https://gitee.com/yahuD/family-meeting.git
 
-### 核心定位
+### 核心定位（2026-06-17 重定位）
 
-> 小程序聚焦于家庭亲子关系的成长，所有功能围绕"家庭成员共同参与、AI 教育专家指导、亲子活动激励成长"展开。
+> 单人 AI 对话教练工具。用户打开即用，以对话方式获得专业亲子沟通指导。所有功能围绕"降低使用门槛、即时获得洞察"展开。
+
+### 相比旧版的根本变化
+
+| 旧版 | 新版 |
+|------|------|
+| 需要创建/加入家庭才能完整体验 | 单人开箱即用 |
+| 议题录入表单（textarea + 年龄选择） | 对话式聊天，自然语言输入 |
+| 4 个 Tab（首页/记录/活动/我的） | 3 个 Tab（AI对话/一刻/我的） |
+| 多个功能模块松散关联 | 聚焦 AI 对话一个核心 |
+| AI 非流式返回、等待时间长 | SSE 流式回复、实时感 |
 
 ---
 
@@ -89,9 +101,12 @@
 1. **无独立后端服务**：所有逻辑在云函数中，难以做复杂业务编排和事务管理
 2. **数据库局限性**：文档型数据库不支持关联查询、事务能力弱
 3. **AI 能力薄弱**：仅调用 DeepSeek 做简单推荐，无专业教育领域知识注入
-4. **无管理后台**：家庭管理、数据统计等需求无法满足
+4. **无管理后台**：数据统计、用户管理等需求无法满足
 5. **小程序绑定微信**：无法扩展到其他平台（支付宝、抖音等）
 6. **无缓存层**：热点数据每次查询数据库，性能受限
+7. **议题录入门槛高**：用户需要离开聊天语境、组织语言、填写表单后才能获得 AI 建议，认知负担过重
+8. **功能臃肿**：家庭管理、计划议程、亲子活动、积分奖励等功能使用频率低，增加用户学习成本
+9. **身份混淆**：儿童专属页面导致使用者在家长/儿童身份间切换，操作体验混乱
 
 ---
 
@@ -102,66 +117,63 @@
 | 层面 | 技术选型 | 说明 |
 |------|----------|------|
 | **小程序** | Uni-app (Vue3) | 跨端能力，一套代码多端运行 |
-| **管理后台前端** | Vue3 + TDesign Vue | 数据统计、用户管理、内容管理 |
-| **后端服务** | Java Spring Boot 3.x | RESTful API，业务逻辑集中管理 |
+| **后端服务** | Java Spring Boot 3.x（若依框架） | RESTful API + SSE 流式响应 |
 | **数据库** | MySQL 8.0 | 关系型数据库，支持事务和关联查询 |
-| **缓存** | Redis 7.x | 热点数据缓存、Session管理 |
-| **AI 服务** | Spring Boot 集成 AI SDK | 教育专家身份 Prompt 工程 |
+| **缓存** | Redis 7.x | Token 管理、频率限制、AI 上下文缓存 |
+| **AI 服务** | Spring Boot 集成 AI SDK | 教育专家身份 Prompt 工程 + SSE 流式 |
 | **容器化** | Docker + Docker Compose | 标准化部署 |
 | **云平台** | 腾讯云 CloudBase | 混合架构部署 |
+
+> 管理后台（Vue3 + TDesign Vue）延后实施。若依框架内置的用户/角色/菜单管理已满足初期后台需求。
 
 ### 3.2 目标架构图
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                        客户端层                               │
-│  ┌──────────────────┐          ┌──────────────────────────┐ │
-│  │ Uni-app 小程序     │          │ Vue3 管理后台              │ │
-│  │ (微信/支付宝/抖音)   │          │ (TDesign Vue)             │ │
-│  └────────┬─────────┘          └───────────┬──────────────┘ │
-└───────────┼────────────────────────────────┼────────────────┘
-            │                                │
-            ▼                                ▼
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │  Uni-app 小程序 (3 Tab: AI对话 / 一刻 / 我的)           │   │
+│  └────────────────────────┬─────────────────────────────┘   │
+└───────────────────────────┼─────────────────────────────────┘
+                            │
+                            ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                    Nginx (反向代理 + HTTPS)                     │
 └─────────────────────────┬───────────────────────────────────┘
                           │
                           ▼
 ┌─────────────────────────────────────────────────────────────┐
-│              Spring Boot 3.x (RESTful API)                    │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌───────────────┐  │
-│  │ 用户模块  │ │ 家庭模块  │ │ 计划模块  │ │ AI 教育引擎    │  │
-│  │ User     │ │ Family   │ │ Meeting  │ │ AI Engine     │  │
-│  ├──────────┤ ├──────────┤ ├──────────┤ ├───────────────┤  │
-│  │ 活动模块  │ │ 积分模块  │ │ 任务模块  │ │ 统计分析       │  │
-│  │ Activity │ │ Points   │ │ Task     │ │ Analytics     │  │
-│  └──────────┘ └──────────┘ └──────────┘ └───────────────┘  │
-│                                                              │
-│  ┌──────────────────────────────────────────────────────┐   │
-│  │              AI 教育专家 Prompt 层                      │   │
-│  │  - 专业教育心理学知识库                                 │   │
-│  │  - 分年龄段沟通策略                                     │   │
-│  │  - 家庭关系评估模型                                     │   │
-│  │  - 个性化成长建议生成                                   │   │
-│  └──────────────────────────────────────────────────────┘   │
+│              Spring Boot 3.x (RESTful API + SSE)              │
+│  ┌──────────┐ ┌──────────────┐ ┌──────────┐ ┌───────────┐ ┌──────────┐  │
+│  │ 认证模块  │ │ AI 聊天引擎   │ │ 对话管理  │ │ 用户资料   │ │ 育儿挑战   │  │
+│  │ Auth     │ │ AiChatService│ │ Conv CRUD│ │ Profile   │ │ Challenge│  │
+│  └──────────┘ └──────┬───────┘ └──────────┘ └───────────┘ └──────────┘  │
+│                      │                                       │           │
+│  ┌───────────────────┼───────────────────────────────────┐   │           │
+│  │            AI 教育专家 Prompt 层                        │   │           │
+│  │  - 系统提示词：20年儿童教育心理学家                        │   │           │
+│  │  - 上下文管理：保留最近 N 条对话                          │   │           │
+│  │  - 结构化回复：共情→情绪分析→沟通脚本→避坑指南              │   │           │
+│  │  - 子代年龄注入：根据孩子发展阶段给出适配建议               │   │           │
+│  │  - 快捷场景卡片：预设 8-12 个常见育儿场景                  │   │           │
+│  │  - 挑战回顾生成：周打卡数据 → AI 趋势分析 + 下周建议        │   │           │
+│  └─────────────────────────────────────────────────────┘   │
 └──────────┬────────────────────────────┬─────────────────────┘
            │                            │
            ▼                            ▼
 ┌──────────────────┐        ┌──────────────────┐
 │   MySQL 8.0      │        │   Redis 7.x       │
-│   (主数据库)      │        │   (缓存/Session)   │
-│   - 用户表        │        │   - 热点数据       │
-│   - 家庭表        │        │   - Token 管理     │
-│   - 计划表        │        │   - 频率限制       │
-│   - 活动表        │        │   - AI 结果缓存    │
-│   - 积分表        │        │                    │
-│   - 任务表        │        │                    │
+│   - 用户表        │        │   - Token 管理     │
+│   - 对话表        │        │   - 频率限制       │
+│   - 消息表        │        │   - AI 上下文缓存   │
+│   - 孩子资料表    │        │   - AI 结果缓存    │
+│   - 收藏洞察表    │        │                    │
 └──────────────────┘        └──────────────────┘
            │
            ▼
 ┌──────────────────┐
 │   外部 AI API     │
-│   (DeepSeek/其他) │
+│   (DeepSeek/Claude)│
 └──────────────────┘
 ```
 
@@ -187,105 +199,77 @@
 
 ## 4. 功能清单
 
-### 4.1 现有功能
+### 4.1 核心功能（新版）
 
-#### 用户与家庭
+#### AI 对话（Tab 1：AI对话）
+
 | 功能 | 描述 | 状态 |
 |------|------|------|
-| 微信自动登录 | wx.login → 云函数获取 OpenID | ✅ 已实现 |
-| 创建家庭 | 输入家庭名称，生成邀请码 | ✅ 已实现 |
-| 加入家庭 | 输入邀请码，提交审核申请 | ✅ 已实现 |
-| 审核申请 | 管理员通过/拒绝加入请求 | ✅ 已实现 |
-| 成员管理 | 查看/删除家庭成员 | ✅ 已实现 |
-| 注销家庭 | 创建人可解散家庭及所有数据 | ✅ 已实现 |
-| 绑定成员 | 将离线成员绑定到微信用户 | ✅ 已实现 (bind) |
-| 头像/昵称 | 修改个人信息 | ✅ 已实现 |
+| 对话式聊天 | 自然语言输入育儿困扰，AI 以教育心理学家身份对话回应 | 🚧 待实现 |
+| SSE 流式回复 | AI 回复逐字流式展示，降低等待感 | 🚧 待实现 |
+| 快捷场景卡片 | 预设 8-12 个常见场景（不听话/情绪/手机/学习…），点击即发起对话 | 🚧 待实现 |
+| 语音输入 | 录音 → 上传 → 转写 → 进入聊天管道 | 🚧 待实现 |
+| 结构化洞察 | AI 回复中内嵌：共情确认、情绪分析、分步沟通脚本（含话术）、避坑指南 | 🚧 待实现 |
+| 对话上下文 | 保留最近 20 条消息作为上下文，支持多轮深入讨论 | 🚧 待实现 |
 
-#### 计划与议程
+#### 一刻（Tab 2：一刻）—— 用户留存钩子
+
+育儿挑战打卡是本应用的**核心留存机制**。通过"每周一个小目标 → 每日打卡 → AI 即时鼓励 → 每周回顾"的闭环，让用户有持续回访的动力。
+
 | 功能 | 描述 | 状态 |
 |------|------|------|
-| 创建计划 | 标题、描述、时间、议程列表 | ✅ 已实现 |
-| AI 生成议程 | DeepSeek 自动生成议程建议 | ✅ 已实现 (含规则兜底) |
-| 查看计划详情 | 查看计划各议程的状态 | ✅ 已实现 |
-| 待办事项 | 为议程添加待办，标记完成 | ✅ 已实现 |
-| 单人模式 | 无家庭也能创建个人计划 | ✅ 已实现 |
+| 每周挑战 | AI 根据聊天历史 + 孩子年龄推荐 3 个挑战，用户选一个或自定义 | 🚧 待实现 |
+| 每日打卡 | 完成/未完成切换 + 可选文字/语音记录当日心得 | 🚧 待实现 |
+| AI 即时鼓励 | 打卡后 AI 给一句简短温暖的回应（非长篇分析） | 🚧 待实现 |
+| 每周回顾 | AI 生成周挑战总结：完成率、趋势观察、与往周对比、下周建议 | 🚧 待实现 |
+| 连续周数 | 轻量 streak 展示，不惩罚断签但激励持续参与 | 🚧 待实现 |
+| 历史时间线 | 按时间浏览过往所有挑战和回顾 | 🚧 待实现 |
 
-#### 亲子活动
+**预设挑战模板**（8 个，可通过管理后台扩展）：
+
+| 挑战名 | 分类 | 描述 |
+|--------|------|------|
+| 每日具体表扬 | 沟通 | 每天给孩子一个具体的行为表扬（不是"你真棒"而是描述具体行为） |
+| 不吼不叫 | 情绪 | 本周每次想发火时，先深呼吸三次再说话 |
+| 专注陪伴 | 习惯 | 每天放下手机，专注陪伴孩子至少 15 分钟 |
+| 每日倾听 | 沟通 | 每天问孩子一个开放性问题，认真听 ta 的回答 |
+| 情绪命名 | 情绪 | 当孩子有情绪时，帮 ta 说出情绪的名字（你看起来很生气/难过…） |
+| 发现闪光点 | 习惯 | 每天记录孩子做得好的三件事 |
+| 共情练习 | 沟通 | 每次纠正孩子前，先说一句共情的话再表达期望 |
+| 睡前感恩 | 联结 | 睡前和孩子一起说一件今天感恩的事 |
+
+#### 个人（Tab 3：我的）
+
 | 功能 | 描述 | 状态 |
 |------|------|------|
-| 活动浏览 | 按分类浏览 21+ 预设活动 | ✅ 已实现 |
-| 参与活动 | 选择家庭成员、上传照片 | ✅ 已实现 |
-| 活动收藏 | 收藏/取消收藏活动 | ✅ 已实现 |
-| AI 活动推荐 | 根据孩子状态智能推荐 | ✅ 已实现 (含规则兜底) |
-| 活动记录 | 查看历史参与记录 | ✅ 已实现 |
+| 微信自动登录 | wx.login → 后端获取 JWT Token | 🚧 待实现 |
+| 头像/昵称 | 修改个人信息 | 🚧 待实现 |
+| 孩子资料 | 添加/编辑孩子年龄和性别，用于 AI 个性化建议 | 🚧 待实现 |
+| 对话历史 | 按时间浏览过往 AI 对话，搜索、删除 | 🚧 待实现 |
+| 收藏洞察 | 查看已保存的 AI 回复洞察片段 | 🚧 待实现 |
+| 系统设置 | 清理缓存、隐私政策、关于 | 🚧 待实现 |
 
-#### 积分与激励
-| 功能 | 描述 | 状态 |
-|------|------|------|
-| 活动积分 | 参与活动自动获取积分 | ✅ 已实现 |
-| 任务积分 | 完成任务获取积分 | ✅ 已实现 |
-| 积分展示 | 首页成员列表分类展示积分 | ✅ 已实现 |
-| 卡片兑换 | 积分兑换奖励卡片 | ✅ 已实现 |
-| 任务确认 | 家长确认儿童任务完成 | ✅ 已实现 |
+### 4.2 明确移除的功能
 
-#### AI 沟通助手 (package-ai)
-| 功能 | 描述 | 状态 |
-|------|------|------|
-| 议题录入 | 文字/语音输入亲子困扰 | ⚠️ UI 完成，依赖后端 |
-| AI 分析 | 情绪洞察、沟通话术、避坑指南 | ⚠️ UI 完成，依赖后端 |
-| 历史记录 | 查看历史议题分析 | ⚠️ UI 完成，依赖后端 |
-| 关联分析 | 多议题关联分析 | ⚠️ UI 完成，依赖后端 |
-| 录音转文字 | 语音输入转文字分析 | ⚠️ UI 完成，依赖后端 |
+以下功能在新版中**不再保留**：
 
-#### 儿童专属页面 (package-kid)
-| 功能 | 描述 | 状态 |
-|------|------|------|
-| 儿童首页 | 专属任务和活动视图 | ✅ 已实现 |
-| 卡片确认 | 家长确认兑换请求 | ✅ 已实现 |
-| 任务确认 | 家长确认任务完成 | ✅ 已实现 |
-
-### 4.2 待迁移/重构功能（按新架构）
-
-> 根据 memo.md 要求，必要情况下可推翻小程序现有功能，重新编排需求和计划。
-
-#### 核心保留功能
-1. **家庭管理**：创建家庭、邀请码加入、成员管理
-2. **计划管理**：创建计划、议程管理、待办追踪
-3. **亲子活动**：活动浏览、AI 推荐、参与记录、积分激励
-4. **AI 沟通助手**：**核心升级**——专业教育专家身份
-
-#### 计划新增功能
-1. **AI 教育专家对话**：以专业教育心理学家身份提供育儿咨询
-2. **成长记录**：儿童成长里程碑记录与回顾
-3. **家庭教育报告**：基于数据的家庭教育质量评估
-4. **管理后台**：用户管理、数据统计、内容审核
-5. **消息推送**：亲子活动提醒、成长建议推送
+- ❌ 家庭创建/加入/成员管理（初期推广门槛过高）
+- ❌ 计划与议程管理（使用频率极低）
+- ❌ 亲子活动浏览/推荐/参与记录（功能薄弱）
+- ❌ 积分/奖励/卡片兑换（非核心需求）
+- ❌ 儿童专属页面（kid-home/card-confirm/task-confirm，造成身份混淆）
+- ❌ AI 议程生成 / AI 活动推荐（旧版 AI 云函数）
+- ❌ 关联分析（跨议题，不再是对话模型的一部分）
 
 ---
 
 ## 5. 数据库设计
 
-### 5.1 现有集合（CloudBase 文档数据库）
+### 5.1 现有集合（CloudBase 文档数据库 — 仅历史参考，不再迁移）
 
-| 集合名 | 用途 | 关键字段 |
-|--------|------|----------|
-| `families` | 家庭信息 | name, inviteCode, memberCount, createMemberId, createUserId |
-| `members` | 家庭成员 | familyId, userId, name, avatar, role, memberRole, points |
-| `meetings` | 会议/计划 | familyId, title, description, status, agendaItems, scheduledTime |
-| `agendas` | 议程详情 | meetingId, content, status, assigneeId |
-| `todos` | 待办事项 | familyId, meetingId, content, assigneeId, done |
-| `activities` | 自定义活动 | category, title, description, points, status |
-| `activity_participations` | 活动参与记录 | familyId, activityId, memberIds, photoUrls |
-| `activity_favorites` | 活动收藏 | activityId |
-| `points` | 积分记录 | memberId, points, type, reason |
-| `users` | 用户信息 | _openid, createTime, lastLoginTime |
-| `join_requests` | 加入申请 | familyId, userId, status (pending/approved/rejected) |
-| `interactions` | 互动记录 | - |
-| `tasks` | 任务 | familyId, assignedTo, rewardPoints, status |
-| `user_cards` | 用户卡片 | familyId, userId, status |
-| `ai_logs` | AI 调用日志 | type, topic, success, mock |
+旧版有 16 个集合（families, members, meetings, agendas, todos, activities, activity_participations, activity_favorites, points, users, join_requests, interactions, tasks, user_cards, ai_logs）。新版不再迁移这些数据，全新开始。
 
-### 5.2 目标 MySQL 表结构（规划）
+### 5.2 MySQL 表结构（新版）
 
 ```sql
 -- 用户表
@@ -299,275 +283,351 @@ CREATE TABLE users (
     updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
--- 家庭表
-CREATE TABLE families (
-    id              BIGINT PRIMARY KEY AUTO_INCREMENT,
-    name            VARCHAR(64) NOT NULL,
-    invite_code     VARCHAR(8) NOT NULL UNIQUE,
-    member_count    INT DEFAULT 1,
-    creator_id      BIGINT NOT NULL,
-    created_at      DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at      DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (creator_id) REFERENCES users(id)
-);
-
--- 家庭成员表
-CREATE TABLE family_members (
+-- 孩子资料（用于 AI 个性化建议的年龄上下文）
+CREATE TABLE user_child_profiles (
     id          BIGINT PRIMARY KEY AUTO_INCREMENT,
-    family_id   BIGINT NOT NULL,
     user_id     BIGINT NOT NULL,
-    role        ENUM('admin', 'member') DEFAULT 'member',
-    member_role VARCHAR(32) DEFAULT 'other',  -- dad/mom/child1/child2/child3/other
     name        VARCHAR(32),
-    avatar_url  VARCHAR(512),
-    points      INT DEFAULT 0,
-    joined_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (family_id) REFERENCES families(id),
-    FOREIGN KEY (user_id)   REFERENCES users(id)
-);
-
--- 计划表
-CREATE TABLE meetings (
-    id              BIGINT PRIMARY KEY AUTO_INCREMENT,
-    family_id       BIGINT,
-    title           VARCHAR(128) NOT NULL,
-    description     TEXT,
-    status          ENUM('pending', 'in_progress', 'completed') DEFAULT 'pending',
-    scheduled_time  DATETIME,
-    start_time      DATETIME,
-    end_time        DATETIME,
-    creator_id      BIGINT NOT NULL,
-    created_at      DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at      DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (family_id) REFERENCES families(id)
-);
-
--- 议程表
-CREATE TABLE agenda_items (
-    id          BIGINT PRIMARY KEY AUTO_INCREMENT,
-    meeting_id  BIGINT NOT NULL,
-    title       VARCHAR(256) NOT NULL,
-    sort_order  INT DEFAULT 0,
-    status      ENUM('pending', 'discussing', 'completed') DEFAULT 'pending',
-    FOREIGN KEY (meeting_id) REFERENCES meetings(id)
-);
-
--- 待办事项表
-CREATE TABLE todos (
-    id            BIGINT PRIMARY KEY AUTO_INCREMENT,
-    meeting_id    BIGINT NOT NULL,
-    family_id     BIGINT,
-    agenda_id     BIGINT,
-    content       VARCHAR(512) NOT NULL,
-    assignee_id   BIGINT,
-    done          BOOLEAN DEFAULT FALSE,
-    created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (meeting_id)  REFERENCES meetings(id),
-    FOREIGN KEY (assignee_id) REFERENCES family_members(id)
-);
-
--- 活动表
-CREATE TABLE activities (
-    id          BIGINT PRIMARY KEY AUTO_INCREMENT,
-    category    VARCHAR(32),
-    title       VARCHAR(128) NOT NULL,
-    description TEXT,
-    points      INT DEFAULT 10,
-    duration    VARCHAR(32),
-    age_range   VARCHAR(32),
-    family_count INT DEFAULT 0,
-    status      ENUM('active', 'inactive') DEFAULT 'active',
-    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-
--- 活动参与记录
-CREATE TABLE activity_participations (
-    id            BIGINT PRIMARY KEY AUTO_INCREMENT,
-    family_id     BIGINT NOT NULL,
-    activity_id   BIGINT NOT NULL,
-    member_ids    JSON,                -- 参与的成员ID数组
-    member_names  VARCHAR(256),
-    photo_urls    JSON,
-    points_earned INT DEFAULT 0,
-    created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (family_id)   REFERENCES families(id),
-    FOREIGN KEY (activity_id) REFERENCES activities(id)
-);
-
--- 积分记录
-CREATE TABLE points_records (
-    id          BIGINT PRIMARY KEY AUTO_INCREMENT,
-    member_id   BIGINT NOT NULL,
-    points      INT NOT NULL,
-    type        ENUM('add', 'deduct') DEFAULT 'add',
-    reason      VARCHAR(256),
+    age         INT,
+    gender      ENUM('male', 'female') DEFAULT NULL,
     created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (member_id) REFERENCES family_members(id)
-);
-
--- AI 议题分析记录
-CREATE TABLE ai_topics (
-    id            BIGINT PRIMARY KEY AUTO_INCREMENT,
-    user_id       BIGINT NOT NULL,
-    content       TEXT NOT NULL,
-    child_age     INT,
-    analysis      JSON,       -- AI 分析结果 (情绪/话术/建议)
-    input_type    ENUM('text', 'voice') DEFAULT 'text',
-    voice_url     VARCHAR(512),
-    created_at    DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
--- 加入申请
-CREATE TABLE join_requests (
+-- 对话会话
+CREATE TABLE conversations (
     id              BIGINT PRIMARY KEY AUTO_INCREMENT,
-    family_id       BIGINT NOT NULL,
     user_id         BIGINT NOT NULL,
-    status          ENUM('pending', 'approved', 'rejected') DEFAULT 'pending',
-    request_type    VARCHAR(16) DEFAULT 'create',  -- create/bind
-    target_member_id BIGINT,
-    member_role     VARCHAR(32) DEFAULT 'other',
-    reviewed_at     DATETIME,
+    title           VARCHAR(128),
+    last_message    TEXT,
+    message_count   INT DEFAULT 0,
     created_at      DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (family_id) REFERENCES families(id),
-    FOREIGN KEY (user_id)   REFERENCES users(id)
+    updated_at      DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+-- 消息（对话中的每条消息）
+CREATE TABLE messages (
+    id                BIGINT PRIMARY KEY AUTO_INCREMENT,
+    conversation_id   BIGINT NOT NULL,
+    role              ENUM('user', 'assistant') NOT NULL,
+    content           TEXT NOT NULL,
+    content_type      ENUM('text', 'voice') DEFAULT 'text',
+    voice_url         VARCHAR(512),
+    voice_duration    INT,
+    tokens_used       INT DEFAULT 0,
+    created_at        DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (conversation_id) REFERENCES conversations(id)
+);
+
+-- 收藏洞察（用户保存的 AI 回复片段）
+CREATE TABLE saved_insights (
+    id          BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id     BIGINT NOT NULL,
+    message_id  BIGINT,
+    content     TEXT NOT NULL,
+    tags        JSON,
+    created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id)   REFERENCES users(id),
+    FOREIGN KEY (message_id) REFERENCES messages(id)
+);
+
+-- 挑战模板（预置数据，管理后台可扩展）
+CREATE TABLE challenge_templates (
+    id              BIGINT PRIMARY KEY AUTO_INCREMENT,
+    title           VARCHAR(64) NOT NULL,
+    description     VARCHAR(256),
+    category        VARCHAR(32),              -- communication/emotion/habit/connection
+    difficulty      ENUM('easy', 'medium', 'hard') DEFAULT 'medium',
+    age_range_min   INT DEFAULT 3,
+    age_range_max   INT DEFAULT 18,
+    sort_order      INT DEFAULT 0,
+    status          ENUM('active', 'inactive') DEFAULT 'active'
+);
+
+-- 用户挑战（每个用户每周一条）
+CREATE TABLE user_challenges (
+    id              BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id         BIGINT NOT NULL,
+    template_id     BIGINT,
+    title           VARCHAR(64) NOT NULL,
+    week_start      DATE NOT NULL,
+    week_end        DATE NOT NULL,
+    total_days      INT DEFAULT 7,
+    checked_days    INT DEFAULT 0,
+    status          ENUM('active', 'completed') DEFAULT 'active',
+    ai_review       TEXT,                     -- AI 每周回顾（周结束时生成）
+    created_at      DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id)     REFERENCES users(id),
+    FOREIGN KEY (template_id) REFERENCES challenge_templates(id)
+);
+
+-- 每日打卡记录
+CREATE TABLE challenge_checkins (
+    id                  BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_challenge_id   BIGINT NOT NULL,
+    user_id             BIGINT NOT NULL,
+    checkin_date        DATE NOT NULL,
+    completed           BOOLEAN DEFAULT TRUE,
+    note                TEXT,                 -- 可选日记/心得
+    note_type           ENUM('text', 'voice') DEFAULT 'text',
+    voice_url           VARCHAR(512),
+    ai_encouragement    TEXT,                 -- AI 当日鼓励语
+    created_at          DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_challenge_id) REFERENCES user_challenges(id),
+    FOREIGN KEY (user_id)           REFERENCES users(id),
+    UNIQUE KEY uk_challenge_date (user_challenge_id, checkin_date)
 );
 ```
 
----
-
-## 6. 云函数清单
-
-### 6.1 现有云函数
-
-| 云函数 | 文件位置 | 功能 | 状态 |
-|--------|----------|------|------|
-| `login` | `cloudfunctions/login/` | 获取微信 OpenID，记录用户 | 保留/迁移 |
-| `aiActivity` | `cloudfunctions/aiActivity/` | AI 亲子活动推荐（DeepSeek + 规则兜底） | 迁移到 Spring Boot |
-| `aiAgenda` | `cloudfunctions/aiAgenda/` | AI 议程生成（DeepSeek + 模拟兜底） | 迁移到 Spring Boot |
-| `dissolveFamily` | `cloudfunctions/dissolveFamily/` | 服务端删除家庭所有数据 | 迁移到 Spring Boot |
-| `deleteMember` | `cloudfunctions/deleteMember/` | 删除家庭成员 | 迁移到 Spring Boot |
-| `clearAllData` | `cloudfunctions/clearAllData/` | 清除所有数据 | 迁移到 Spring Boot |
-| `reviewRequest` | `cloudfunctions/reviewRequest/` | 审核加入申请 | 迁移到 Spring Boot |
-| `drawCard` | `cloudfunctions/drawCard/` | 抽取奖励卡片 | 迁移到 Spring Boot |
-| `initCards` | `cloudfunctions/initCards/` | 初始化卡片 | 一次性脚本 |
-| `init-db` | `cloudfunctions/init-db/` | 初始化数据库集合 | 一次性脚本 |
-| `generateKidQrcode` | `cloudfunctions/generateKidQrcode/` | 生成儿童专属二维码 | 迁移到 Spring Boot |
-| `bindFamilyToRecords` | `cloudfunctions/bindFamilyToRecords/` | 绑定家庭到历史记录 | 数据迁移脚本 |
-
-### 6.2 迁移后服务端模块
-
-所有云函数逻辑将迁移到 Spring Boot 的对应 Service 层：
-
-```
-com.familymeeting
-├── controller/
-│   ├── UserController.java
-│   ├── FamilyController.java
-│   ├── MeetingController.java
-│   ├── ActivityController.java
-│   ├── PointsController.java
-│   └── AiController.java
-├── service/
-│   ├── UserService.java
-│   ├── FamilyService.java
-│   ├── MeetingService.java
-│   ├── ActivityService.java
-│   ├── PointsService.java
-│   ├── AiEducationService.java    (AI 教育引擎核心)
-│   └── NotificationService.java
-├── repository/
-│   └── (JPA Repositories)
-├── config/
-│   ├── RedisConfig.java
-│   ├── AiConfig.java
-│   └── SecurityConfig.java
-└── model/
-    └── (Entity Classes)
-```
+**设计说明**：
+- `conversations` + `messages` 构成 AI 对话核心数据模型。每次对话是一个 conversation，包含有序的 user/assistant 消息。
+- `user_child_profiles` 是唯一的用户上下文字段。孩子年龄在每次 AI 调用时注入到系统提示词中。
+- `saved_insights` 替代旧的 `ai_topics` 表。区别在于洞察是从对话流中提取收藏的，而非独立表单提交。
+- `user_challenges` + `challenge_checkins` 构成本应用的**留存钩子数据层**。每周一条 user_challenge，每日一条 checkin。`ai_review` 在周结束时由 AI 生成并缓存。
 
 ---
 
-## 7. AI 能力
+## 6. AI 能力
 
-### 7.1 现有 AI 能力
+### 6.1 旧版 AI（已归档）
 
-| 能力 | 实现方式 | 模型 |
-|------|----------|------|
-| AI 议程生成 | 云函数调用 DeepSeek API | deepseek-chat |
-| AI 活动推荐 | 云函数调用 DeepSeek API + 规则引擎兜底 | deepseek-chat |
-| AI 沟通分析 | ⚠️ 前端 UI 已完成，后端未实现 | 待实现 |
+旧版提供三个 AI 功能：议程生成（aiAgenda 云函数）、活动推荐（aiActivity 云函数）、沟通分析（package-ai，依赖独立 Java 后端）。其中沟通分析的议题录入流程繁琐，用户需要离开聊天语境、组织语言填写表单，心智负担过重。
 
-### 7.2 目标 AI 架构
+### 6.2 新版 AI 架构
 
-核心升级方向：**以专业教育专家身份，为用户提供专业的教育建议和日常沟通指导。**
+核心引擎 `AiChatService`，包含以下层次：
 
 ```
-┌─────────────────────────────────────────────────────┐
-│                 AI 教育引擎 (AiEducationService)      │
-│                                                      │
-│  ┌───────────────────────────────────────────────┐  │
-│  │           System Prompt 层                      │  │
-│  │  "你是一位拥有20年经验的儿童教育心理学家，        │  │
-│  │   专注于亲子关系、儿童发展和家庭沟通。             │  │
-│  │   请基于以下知识框架提供专业建议..."              │  │
-│  └───────────────────────────────────────────────┘  │
-│                         │                            │
-│  ┌───────────────────────────────────────────────┐  │
-│  │           知识库 / RAG 层                       │  │
-│  │   - 皮亚杰/维果茨基 发展心理学理论                │  │
-│  │   - PET 父母效能训练                             │  │
-│  │   - 正面管教 (Positive Discipline)               │  │
-│  │   - 非暴力沟通 (NVC)                             │  │
-│  │   - 蒙特梭利/瑞吉欧 教育理念                      │  │
-│  └───────────────────────────────────────────────┘  │
-│                         │                            │
-│  ┌───────────────────────────────────────────────┐  │
-│  │            能力模块                             │  │
-│  │                                                │  │
-│  │  ├─ 议程生成：根据家庭状况生成会议议程             │  │
-│  │  ├─ 活动推荐：基于儿童发展阶段推荐活动             │  │
-│  │  ├─ 沟通分析：亲子对话情绪分析 + 话术建议          │  │
-│  │  ├─ 成长评估：定期生成家庭成长报告                 │  │
-│  │  └─ 即时咨询：育儿问题实时解答                     │  │
-│  └───────────────────────────────────────────────┘  │
-└─────────────────────────────────────────────────────┘
+AiChatService
+  │
+  ├── System Prompt 层
+  │     "你是一位拥有20年经验的儿童教育心理学家，
+  │      专注于亲子关系、儿童发展和家庭沟通。
+  │      你以温暖、专业、非评判的方式与家长对话。"
+  │     + 孩子年龄上下文注入
+  │     + 结构化回复格式指引
+  │
+  ├── 上下文管理器 (Context Manager)
+  │     + 维护最近 N 条消息（默认 20）
+  │     + Token 计数与截断策略
+  │     + 跨对话上下文隔离
+  │
+  ├── 快捷场景模板 (Prompt Templates)
+  │     + 8-12 个常见育儿场景卡片
+  │     + 每个模板：标题 + 描述 + 示例提示词
+  │
+  ├── 语音管道 (Voice Pipeline)
+  │     + 接收音频文件 (mp3, 16kHz, mono)
+  │     + 调用语音转文字 API
+  │     + 将转写文本送入聊天管道
+  │
+  └── 流式响应生成器 (SSE via SseEmitter)
+        + 逐 token 推送，降低用户等待感
+        + 结构化输出：共情→情绪分析→沟通脚本→避坑指南
 ```
 
-### 7.3 AI 能力 API 设计
+### 6.3 系统提示词设计
 
-```
-POST   /api/v1/ai/agendas/generate      # 生成议程
-POST   /api/v1/ai/activities/recommend   # 推荐活动
-POST   /api/v1/ai/communication/analyze  # 沟通分析
-POST   /api/v1/ai/consult                # 即时咨询
-GET    /api/v1/ai/growth-report          # 成长报告
-```
+提示词分层结构：
+
+1. **身份层**："你是一位拥有20年经验的儿童教育心理学家，专注于亲子关系、儿童发展和家庭沟通。你以温暖、专业、非评判的方式与家长对话。"
+2. **约束层**："请不要给出医疗建议。如果问题涉及严重心理健康问题，请建议寻求专业帮助。保持回答在 300 字以内，除非用户要求更详细的分析。"
+3. **上下文注入**（动态）：若用户设置了孩子年龄："这位家长的孩子年龄为 {age} 岁。请根据该年龄段的发展特点给出建议。"
+4. **回复格式指引**："请在回复中结构化地包含以下内容（如适用）：1) 共情确认 — 先接纳家长的感受 2) 情绪分析 — 分析家长和孩子双方可能的情绪 3) 分步骤的沟通脚本 — 包含可直接使用的话术 4) 需要避免的常见误区。"
+
+### 6.4 快捷场景卡片
+
+预置 8-12 个高频育儿场景，降低冷启动门槛：
+
+| 卡片标题 | 描述 | 示例提示词 |
+|----------|------|-----------|
+| 孩子不听话 | 说了很多遍还是不改 | "我的孩子最近总是我说什么都不听，怎么办？" |
+| 情绪爆发 | 动不动就大哭大闹 | "孩子最近情绪很不稳定，稍微不顺心就大哭大闹…" |
+| 手机/游戏沉迷 | 回家就抱着手机不放 | "孩子一回家就抱着手机，怎么沟通比较好？" |
+| 学习动力不足 | 不愿写作业、拖延 | "孩子对学习完全提不起兴趣，每天作业都拖到很晚…" |
+| 兄弟姐妹冲突 | 天天吵架争抢 | "家里两个孩子总是因为小事争吵，我该怎么处理？" |
+| 睡眠问题 | 晚上不肯睡、入睡困难 | "孩子每天晚上都要折腾很久才肯睡觉…" |
+| 社交困难 | 不敢交朋友、内向 | "孩子在幼儿园/学校不太敢和其他小朋友玩…" |
+| 撒谎问题 | 孩子开始撒谎 | "发现孩子最近总是撒谎，我不知道该怎么处理…" |
+
+### 6.5 语音转写管道
+
+1. 小程序端通过 `wx.getRecorderManager` 录制（16kHz, mp3, mono，最长 5 分钟）
+2. `wx.uploadFile` 上传至 `/api/v1/voice/transcribe`
+3. 服务端暂存音频文件
+4. 调用语音转文字 API 获取转写文本
+5. 返回转写文本给小程序
+6. 小程序将文本送入聊天管道（同文字输入流程）
+7. 服务端 7 天后清理暂存音频
 
 ---
 
-## 8. 小程序页面路由
+## 7. 小程序页面路由
 
-### 8.1 主包页面 (TabBar)
+### 7.1 TabBar（3 个 Tab）
 
 | 路径 | 页面 | 说明 |
 |------|------|------|
-| `pages/index/index` | 首页 | 家庭信息、AI入口、成员列表 |
-| `pages/records/records` | 记录 | 计划记录、待办、活动记录 |
-| `pages/activity/activity` | 活动 | 活动浏览、AI推荐、参与活动 |
-| `pages/profile/profile` | 我的 | 个人中心、家庭管理、设置 |
+| `pages/chat/chat` | AI对话 | 主聊天界面，流式 AI 回复、快捷卡片、语音输入 |
+| `pages/moment/moment` | 一刻 | 今日打卡 + 本周挑战进度 + 历史挑战时间线 + 每周 AI 回顾 |
+| `pages/profile/profile` | 我的 | 个人资料 + 孩子年龄 + 对话历史 + 收藏洞察 + 设置 |
 
-### 8.2 子包页面
+### 7.2 子包页面
 
 | 子包 | 页面 | 说明 |
 |------|------|------|
-| `package-family/` | `create-family`, `join-family`, `review-requests`, `member-manage` | 家庭管理 |
-| `package-meeting/` | `create-meeting`, `meeting-detail` | 计划管理 |
-| `package-profile/` | `settings`, `about`, `admin-dashboard` | 设置与后台 |
-| `package-activity/` | `my-favorites` | 活动收藏 |
-| `package-kid/` | `kid-home`, `card-confirm`, `task-confirm` | 儿童专区 |
-| `package-system/` | `init-db` | 系统初始化 |
-| `package-ai/` | `ai-home`, `topic-create`, `topic-detail`, `topic-history`, `correlation` | AI助手 |
+| `subpackages/chat/` | `conversation-detail` | 从"我的→对话历史"深链进入特定对话 |
+| `subpackages/moment/` | `challenge-detail` | 查看某周挑战详情 + AI 每周回顾 |
+| `subpackages/profile/` | `settings` | 通知设置、清理缓存、隐私政策 |
+| `subpackages/profile/` | `child-profile` | 添加/编辑孩子年龄和性别 |
+| `subpackages/profile/` | `about` | 版本信息、法律声明 |
+| `subpackages/profile/` | `conversation-history` | 对话历史列表（原"记录"Tab 内容） |
+
+### 7.3 页面 UI 要点
+
+**AI对话页 (pages/chat/chat)**：
+- 冷启动状态：欢迎语 "你好，我是你的 AI 亲子沟通教练，有什么我可以帮你的吗？" + 快捷场景卡片网格
+- 对话状态：消息气泡列表（用户右对齐，AI 左对齐），最新 AI 消息流式展示
+- 底部栏：文字输入框 + 语音切换按钮
+- 语音模式：按住录音按钮（替换输入框），波形动画 + 计时器
+- AI 回复内部：可展开卡片（情绪分析 / 沟通脚本 / 避坑指南），脚本行带复制按钮
+
+**一刻页 (pages/moment/moment)**：
+- 顶部：本周挑战进度卡（挑战标题 + 环形进度环 + 连续周数 badge）
+- 今日打卡区：完成/未完成切换 + 可选心得输入（文字/语音）+ AI 鼓励语
+- 下方：历史挑战时间线（按周排列），每项显示周标题 + 完成率 + AI 回顾摘要
+- 点击历史项进入 challenge-detail 子页面，查看完整 AI 回顾
+- 每周末自动触发 AI 回顾生成，首次进入时展示
+
+**我的页 (pages/profile/profile)**：
+- 头像和昵称
+- "我的孩子"区域（年龄/性别设置）
+- 功能入口列表：对话历史、收藏洞察、清理缓存、隐私政策、关于
+- 退出登录
+
+---
+
+## 8. API 设计
+
+### 8.1 认证
+
+```
+POST   /api/v1/auth/wechat-login
+  Body:   { code: "wx_login_code" }
+  Response: { token: "jwt...", user: { id, nickname, avatarUrl } }
+```
+
+流程：`wx.login()` 获取 code → 发送到后端 → 后端调用微信 API 换取 openid → 签发 JWT Token。
+
+### 8.2 AI 聊天
+
+```
+POST   /api/v1/chat/stream
+  Headers: Authorization: Bearer <token>
+  Body:   {
+    conversationId: number | null,
+    message: string,
+    childAge: number | null
+  }
+  Response: text/event-stream (SSE)
+    data: {"type":"token","content":"你"}     // 逐 token 流式
+    data: {"type":"token","content":"的"}
+    ...
+    data: {"type":"done","conversationId":42,"messageId":87}
+
+GET    /api/v1/chat/prompts
+  Response: { cards: [{ id, title, description, promptText, icon }] }
+```
+
+### 8.3 对话管理
+
+```
+GET    /api/v1/conversations          # 列表（分页）
+  Query:  ?page=1&pageSize=20
+  Response: { list: [...], total, hasMore }
+
+GET    /api/v1/conversations/{id}     # 详情（含消息列表）
+
+DELETE /api/v1/conversations/{id}     # 软删除
+
+PATCH  /api/v1/conversations/{id}     # 更新标题
+  Body:   { title: "关于孩子不听话的讨论" }
+```
+
+### 8.4 语音转写
+
+```
+POST   /api/v1/voice/transcribe
+  Content-Type: multipart/form-data
+  Fields:  file (audio/mp3), duration (int)
+  Response: { transcript: "识别出的文字..." }
+```
+
+### 8.5 用户资料
+
+```
+GET    /api/v1/profile                     # 获取用户信息 + 孩子列表
+PUT    /api/v1/profile                     # 更新昵称/头像
+  Body:   { nickname, avatarUrl }
+
+POST   /api/v1/child-profiles              # 添加孩子
+  Body:   { name, age, gender }
+
+PUT    /api/v1/child-profiles/{id}          # 更新孩子资料
+
+DELETE /api/v1/child-profiles/{id}          # 删除孩子资料
+```
+
+### 8.6 收藏洞察
+
+```
+POST   /api/v1/insights                     # 保存洞察
+  Body:   { messageId, content }
+
+GET    /api/v1/insights                      # 列表（分页）
+  Query:  ?page=1&pageSize=20
+
+DELETE /api/v1/insights/{id}                 # 取消收藏
+```
+
+### 8.7 育儿挑战
+
+```
+GET    /api/v1/challenges/templates          # 获取挑战模板列表
+  Response: { templates: [{ id, title, description, category, difficulty }] }
+
+GET    /api/v1/challenges/current            # 获取当前进行中的挑战 + 本周打卡记录
+  Response: {
+    challenge: { id, title, weekStart, weekEnd, totalDays, checkedDays, status },
+    checkins: [{ date, completed, note, aiEncouragement }],
+    progress: { checked: 3, total: 7 }
+  }
+
+POST   /api/v1/challenges/enroll            # 开始一个新挑战（如已有本周挑战则返回冲突）
+  Body:   { templateId: number, customTitle?: string }
+  Response: { challenge: { id, title, weekStart, weekEnd } }
+
+POST   /api/v1/challenges/checkin            # 每日打卡
+  Body:   { userChallengeId: number, completed: boolean, note?: string, noteType?: "text"|"voice", voiceUrl?: string }
+  Response: { encouragement: "..." }         # AI 即时鼓励（短句）
+
+GET    /api/v1/challenges/history            # 历史挑战列表（分页）
+  Query:  ?page=1&pageSize=10
+  Response: {
+    list: [{ challenge: {...}, checkins: [...], aiReview: "..." }],
+    total: number,
+    streakWeeks: number                      # 连续挑战周数
+  }
+
+POST   /api/v1/challenges/{id}/review       # 触发 AI 生成每周回顾（周结束时调用或手动触发）
+  Response: {
+    review: "...",                           # 完整回顾文本
+    highlights: ["亮点1", "亮点2"],          # 关键发现
+    suggestion: "..."                        # 下周建议
+  }
+```
 
 ---
 
@@ -575,62 +635,56 @@ GET    /api/v1/ai/growth-report          # 成长报告
 
 ### 9.1 迁移策略
 
+新版功能聚焦，迁移路径大幅简化：
+
 ```
 阶段〇：项目重组（✅ 已完成）
-├── ✅ 0.1 设计 Monorepo 目录结构
-├── ✅ 0.2 旧代码移入 legacy/（git mv 保留历史）
-├── ✅ 0.3 创建 miniapp/ admin/ server/ docker/ 目录骨架
-├── ✅ 0.4 更新 .gitignore
-└── ✅ 0.5 各模块 README 文档
+├── ✅ 0.1 旧代码移入 legacy/（git mv 保留历史）
+├── ✅ 0.2 创建 miniapp/ admin/ server/ docker/ 目录骨架
+└── ✅ 0.3 产品重定位、project.md 更新
 
-阶段一：基础设施搭建（1-2周）
-├── ⬜ 1.1 搭建 Spring Boot 项目骨架
-├── ⬜ 1.2 设计 MySQL 数据库并建表
-├── ⬜ 1.3 配置 Redis 缓存
-├── ⬜ 1.4 编写 Dockerfile 和 docker-compose.yml
-└── ⬜ 1.5 搭建 Vue3 管理后台项目骨架
+阶段一：后端基础设施（1 周）
+├── 1.1 设计并创建 MySQL 新表（V2__app_tables.sql）
+├── 1.2 添加 SSE/AI SDK Maven 依赖
+├── 1.3 实现微信登录 → JWT Token 签发
+├── 1.4 实现语音文件上传接口（multipart）
+└── 1.5 配置 Redis 缓存策略
 
-阶段二：核心业务迁移（2-3周）
-├── 2.1 用户认证模块（微信登录 → JWT Token）
-├── 2.2 家庭管理模块（CRUD）
-├── 2.3 计划/会议模块（CRUD + 状态流转）
-├── 2.4 活动模块（活动库 + 参与记录）
-├── 2.5 积分模块（积分记录 + 排行榜）
-└── 2.6 数据迁移脚本（CloudBase → MySQL）
+阶段二：AI 核心引擎（1.5 周）
+├── 2.1 设计并实现系统提示词（含孩子年龄注入）
+├── 2.2 实现 SSE 流式聊天端点（SseEmitter）
+├── 2.3 实现对话上下文管理（最近 N 条消息 + Token 截断）
+├── 2.4 实现快捷场景卡片接口
+├── 2.5 实现语音转写管道（STT API 集成）
+└── 2.6 AI 结果 Redis 缓存
 
-阶段三：AI 能力升级（1-2周）
-├── 3.1 AI 教育引擎核心（System Prompt + 知识库）
-├── 3.2 沟通分析能力（情绪洞察 + 话术生成）
-├── 3.3 议程生成能力（增强版）
-├── 3.4 活动推荐能力（增强版）
-└── 3.5 AI 结果缓存（Redis）
+阶段三：小程序开发（2.5 周）
+├── 3.1 搭建 Uni-app 项目（pages.json 配置 3 Tab）
+├── 3.2 AI对话页：消息气泡、流式文本、输入栏
+├── 3.3 语音录制：wx.getRecorderManager 集成
+├── 3.4 快捷场景卡片 UI
+├── 3.5 一刻页：挑战进度卡、每日打卡、AI 鼓励、历史时间线
+├── 3.6 我的页：用户资料、孩子年龄、对话历史、收藏洞察
+├── 3.7 挑战详情子页面 + 对话历史子页面
+├── 3.8 API 请求层 + JWT 拦截器
 
-阶段四：小程序重构（2-3周）
-├── 4.1 基于 Uni-app 重新搭建小程序框架
-├── 4.2 迁移所有页面到 Uni-app
-├── 4.3 对接新版 RESTful API
-├── 4.4 UI/UX 优化
-└── 4.5 多端适配（微信、支付宝）
-
-阶段五：管理后台开发（1-2周）
-├── 5.1 用户管理页面
-├── 5.2 数据统计看板
-├── 5.3 活动/内容管理
-└── 5.4 管理员权限系统
-
-阶段六：测试部署（1周）
-├── 6.1 单元测试 + 集成测试
-├── 6.2 Docker 镜像构建
-├── 6.3 CloudBase 部署
-└── 6.4 灰度发布 + 全量上线
+阶段四：部署上线（1 周）
+├── 4.1 端到端测试（聊天流、语音、历史记录）
+├── 4.2 Docker 镜像构建
+├── 4.3 CloudBase 部署
+└── 4.4 微信小程序审核提交
 ```
 
-### 9.2 数据迁移注意事项
+### 9.2 与旧计划的差异
 
-1. **OpenID 映射**：CloudBase 的 `_openid` 需映射为 MySQL 的 `openid` 字段
-2. **时间戳转换**：CloudBase ServerDate 对象需转为 MySQL DATETIME
-3. **JSON 字段**：`agendaItems` 等数组字段在 MySQL 中使用 JSON 类型或拆表
-4. **文件迁移**：云存储文件可保留在 CloudBase，仅迁移元数据到 MySQL
+| | 旧计划 | 新计划 |
+|---|--------|--------|
+| 迁移模块 | 用户/家庭/计划/活动/积分 5 个 | 认证 + AI 聊天 + 育儿挑战 |
+| AI 功能 | 4 个（议程/活动/沟通/报告） | 2 个（对话 + 挑战回顾） |
+| 小程序页面 | 迁移全部旧页面 | 新建 3 个 Tab 页面 + 子页面 |
+| 管理后台 | 独立 Vue3 项目 | 延后（若依内置够用） |
+| 数据迁移 | CloudBase → MySQL | 无需迁移（全新开始） |
+| 预估周期 | 7-9 周 | 约 6 周 |
 
 ---
 
@@ -651,7 +705,7 @@ ENTRYPOINT ["/entrypoint.sh"]
 ### 10.2 CloudBase 部署配置
 
 ```yaml
-# cloudbaserc.json (扩展)
+# cloudbaserc.json
 {
   "envId": "family-meeting-1gqrg61m913ef94c",
   "framework": {
@@ -674,7 +728,7 @@ ENTRYPOINT ["/entrypoint.sh"]
             "DB_NAME": "family_meeting",
             "REDIS_HOST": "xxx.redis.tencentcdb.com",
             "REDIS_PORT": "6379",
-            "AI_API_KEY": "${DEEPSEEK_API_KEY}"
+            "AI_API_KEY": "${AI_API_KEY}"
           }
         }
       }
@@ -695,8 +749,10 @@ ENTRYPOINT ["/entrypoint.sh"]
 | `REDIS_HOST` | Redis 主机 | `xxx.redis.tencentcdb.com` |
 | `REDIS_PORT` | Redis 端口 | `6379` |
 | `REDIS_PASSWORD` | Redis 密码 | `***` |
-| `AI_API_KEY` | DeepSeek API Key | `sk-***` |
+| `AI_API_KEY` | AI 模型 API Key | `sk-***` |
 | `AI_MODEL` | AI 模型名称 | `deepseek-chat` |
+| `AI_STT_MODEL` | 语音转文字模型（如需独立配置） | `whisper-1` |
+| `AI_MAX_CONTEXT_MESSAGES` | 对话上下文窗口大小 | `20` |
 | `JWT_SECRET` | JWT 签名密钥 | `***` |
 | `WX_APPID` | 微信小程序 AppID | `wx55340aa5e9d3729c` |
 | `WX_SECRET` | 微信小程序 Secret | `***` |
@@ -710,107 +766,124 @@ ENTRYPOINT ["/entrypoint.sh"]
 | CloudBase 环境 ID | `family-meeting-1gqrg61m913ef94c` |
 | CloudBase 区域 | `ap-guangzhou` |
 | 微信 AppID | `wx55340aa5e9d3729c` |
-| 基础库版本 | `>= 3.14.3` |
-| 云开发环境版本 | `2.0` |
 | 代码仓库 | https://gitee.com/yahuD/family-meeting.git |
-| UI 组件库 | TDesign Miniprogram 1.13.1 |
+| 默认管理员 | `admin` / `admin123` |
+| Druid 控制台 | `http://localhost:8080/druid/` (admin/admin123) |
+| Swagger | `http://localhost:8080/swagger-ui.html` |
 
 ---
 
-## 附录 A：当前项目文件结构（2026-06-03 重组后）
+## 附录 A：当前项目文件结构（2026-06-17 更新）
 
 ```
 family-meeting/
-├── README.md                     # 项目入口文档
-├── .gitignore                    # Git 忽略规则（已更新）
+├── README.md
+├── .gitignore
 │
-├── miniapp/                      # Uni-app 跨端小程序 🚧
+├── miniapp/                          # Uni-app 小程序 🚧
 │   ├── src/
-│   │   ├── pages/                # 主包页面（TabBar）
-│   │   │   ├── index/            # 首页
-│   │   │   ├── records/          # 记录
-│   │   │   ├── activity/         # 活动
-│   │   │   └── profile/          # 我的
-│   │   ├── subpackages/          # 分包
-│   │   │   ├── family/           # 家庭管理
-│   │   │   ├── meeting/          # 计划管理
-│   │   │   ├── kid/              # 儿童专区
-│   │   │   ├── ai/               # AI 助手
-│   │   │   └── profile/          # 设置相关
-│   │   ├── components/           # 公共组件
-│   │   ├── api/                  # API 请求层
-│   │   ├── store/                # Pinia 状态管理
-│   │   ├── utils/                # 工具函数
-│   │   ├── styles/               # 全局样式
-│   │   └── static/               # 静态资源
+│   │   ├── pages/                    # 主包页面（TabBar）
+│   │   │   ├── chat/                 # AI对话
+│   │   │   ├── moment/               # 一刻（育儿挑战打卡）
+│   │   │   └── profile/              # 我的
+│   │   ├── subpackages/              # 分包
+│   │   │   ├── chat/                 # conversation-detail
+│   │   │   ├── moment/               # challenge-detail
+│   │   │   └── profile/              # settings, child-profile, about, conversation-history
+│   │   ├── components/               # 公共组件
+│   │   │   ├── message-bubble/       # 聊天气泡
+│   │   │   ├── voice-recorder/       # 语音录制按钮
+│   │   │   ├── scenario-cards/       # 快捷场景卡片
+│   │   │   ├── insight-block/        # AI 结构化洞察卡片
+│   │   │   ├── challenge-card/       # 本周挑战进度卡片
+│   │   │   ├── checkin-button/       # 每日打卡按钮
+│   │   │   ├── weekly-timeline/      # 历史挑战时间线
+│   │   │   ├── streak-badge/         # 连续周数徽章
+│   │   │   └── empty-state/          # 空状态占位
+│   │   ├── api/                      # API 请求层
+│   │   │   ├── request.js            # 基础请求 + JWT 拦截器
+│   │   │   ├── chat.js               # 聊天 SSE
+│   │   │   ├── conversation.js       # 对话 CRUD
+│   │   │   ├── voice.js              # 语音上传
+│   │   │   ├── profile.js            # 用户 + 孩子资料
+│   │   │   └── challenge.js          # 挑战 + 打卡
+│   │   ├── store/                    # Pinia 状态管理
+│   │   │   ├── user.js               # 认证状态
+│   │   │   ├── chat.js               # 当前对话状态
+│   │   │   └── challenge.js          # 当前挑战状态
+│   │   ├── utils/                    # 工具函数
+│   │   ├── styles/                   # 全局样式
+│   │   └── static/                   # 静态资源
 │   └── README.md
 │
-├── admin/                        # Vue3 管理后台 🚧
-│   ├── src/
-│   │   ├── views/                # 页面视图
-│   │   │   ├── dashboard/        # 数据看板
-│   │   │   ├── users/            # 用户管理
-│   │   │   ├── families/         # 家庭管理
-│   │   │   ├── activities/       # 活动管理
-│   │   │   └── settings/         # 系统设置
-│   │   ├── components/           # 公共组件
-│   │   ├── api/                  # API 请求层
-│   │   ├── store/                # Pinia 状态管理
-│   │   ├── router/               # Vue Router
-│   │   ├── utils/                # 工具函数
-│   │   └── styles/               # 全局样式
+├── admin/                            # Vue3 管理后台（延后 ⏸️）
+│   (保留目录结构，初期使用若依内置管理后台)
+│
+├── server/                           # Spring Boot 后端 🚧
+│   ├── admin/src/main/java/com/familymeeting/web/controller/
+│   │   ├── chat/                     # ChatController (NEW)
+│   │   ├── conversation/             # ConversationController (NEW)
+│   │   ├── profile/                  # ProfileController (NEW)
+│   │   ├── insight/                  # InsightController (NEW)
+│   │   ├── challenge/                # ChallengeController (NEW)
+│   │   ├── auth/                     # WechatLoginController (NEW)
+│   │   ├── voice/                    # VoiceController (NEW)
+│   │   ├── system/                   # 系统管理（若依内置）
+│   │   ├── monitor/                  # 监控管理（若依内置）
+│   │   ├── common/                   # 通用接口
+│   │   └── tool/                     # 测试工具
+│   ├── admin/src/main/java/com/familymeeting/service/
+│   │   └── ai/                       # AiChatService, VoiceService (NEW)
+│   │   └── challenge/                # ChallengeService (NEW)
+│   ├── admin/src/main/resources/
+│   │   └── db/migration/
+│   │       └── V2__app_tables.sql    # 新版建表脚本
+│   └── 模块：common, framework, system, quartz（保持）
+│
+├── docker/                           # Docker 部署
+│   ├── nginx/                        # Nginx 配置
+│   └── docker-compose.yml
+│
+├── docs/                             # 项目文档
+│   ├── project.md                    # 本文档
+│   └── memo.md                       # 需求备忘录
+│
+├── scripts/                          # 工具脚本
+│   ├── db-migrate/                   # 数据迁移
+│   └── deploy/                       # 部署脚本
+│
+├── legacy/                           # 旧版微信原生小程序（归档，只读）
+│   ├── pages/                        # 原 4 个 Tab 页面
+│   ├── package-ai/                   # AI 沟通助手（UI 参考）
+│   ├── package-family/               # 家庭管理（已废弃）
+│   ├── package-meeting/              # 计划管理（已废弃）
+│   ├── package-activity/             # 活动（已废弃）
+│   ├── package-kid/                  # 儿童专区（已废弃）
+│   ├── cloudfunctions/               # 12 个云函数（仅 aiActivity/aiAgenda 废弃）
 │   └── README.md
 │
-├── server/                       # Spring Boot 后端 🚧
-│   ├── src/main/java/com/familymeeting/
-│   │   ├── controller/           # REST 控制器
-│   │   ├── service/              # 业务逻辑层
-│   │   │   └── ai/               # AI 教育引擎（核心）
-│   │   ├── repository/           # JPA Repository
-│   │   ├── model/
-│   │   │   ├── entity/           # 数据库实体
-│   │   │   ├── dto/              # 数据传输对象
-│   │   │   └── vo/               # 视图对象
-│   │   ├── config/               # Spring 配置
-│   │   ├── security/             # 安全认证
-│   │   └── common/               # 公共工具/异常
-│   ├── src/main/resources/
-│   │   └── db/migration/         # Flyway 数据库迁移脚本
-│   └── README.md
-│
-├── docker/                       # Docker 部署 🚧
-│   ├── nginx/                    # Nginx 配置
-│   └── README.md
-│
-├── docs/                         # 项目文档
-│   ├── project.md                # 本文档
-│   └── memo.md                   # 需求备忘录
-│
-├── scripts/                      # 工具脚本
-│   ├── db-migrate/               # 数据迁移
-│   └── deploy/                   # 部署脚本
-│
-├── legacy/                       # 旧版微信原生小程序（迁移参考）
-│   ├── app.js / app.json / app.wxss
-│   ├── pages/                    # 主包页面
-│   ├── package-*/                # 7 个子包
-│   ├── cloudfunctions/           # 12 个云函数
-│   ├── utils/db.js               # 数据库工具（核心）
-│   ├── images/                   # 图片资源
-│   └── README.md                 # 迁移状态追踪
-│
-└── .claude/ / .trae/ / .workbuddy/  # 开发工具配置
+└── .claude/ / .trae/ / .workbuddy/   # 开发工具配置
 ```
 
-> 🚧 = 待实现，✅ = 已完成。旧版代码在 `legacy/` 中，通过 `git mv` 保留完整历史。
+> 🚧 = 待实现，⏸️ = 延后，✅ = 已完成。
 
 ---
 
-## 附录 B：关键待确认事项
+## 附录 B：Legacy 代码可参考的部分
 
-1. **DeepSeek API Key**：当前配置在云函数环境变量，迁移后需在 Spring Boot 中管理
-2. **CloudBase 云存储**：现有头像/照片是否保留在 CloudBase 还是迁移到其他对象存储
-3. **微信支付**：未来是否需要积分兑换、付费订阅等支付能力
-4. **管理后台用户量级**：预估管理员用户量以确定服务器配置
-5. **AI 模型选择**：是否继续使用 DeepSeek 还是考虑其他模型（GPT-4o、Claude 等）
-6. **多平台优先级**：支付宝、抖音、H5 等平台的支持优先级
+| Legacy 组件 | 可复用内容 | 适配方式 |
+|------------|-----------|---------|
+| `topic-create.js` — 语音录制 | `wx.getRecorderManager` 设置模式（16kHz, mp3, mono），录制计时器，停止/删除流程 | 抽取为 `voice-recorder` Vue 组件，嵌入聊天页面底部栏 |
+| `topic-detail.wxml` — 结构化洞察展示 | 可折叠卡片：情绪分析（孩子/家长情绪标签、风险等级）、分步沟通脚本（带复制按钮）、方法论标签、核心原则、推荐用语、避坑清单 | 抽取为 `insight-block` 组件，在 AI 消息气泡内内联渲染 |
+| `topic-detail.wxml` — 年龄选择器 | 年龄选择器 UI（3-18 岁） | 移至孩子资料设置页，聊天页作为快速上下文选择器 |
+| `api.js` — 基础请求封装 | Promise 风格 HTTP 客户端，JWT Header 注入模式 | 适配 Uni-app `uni.request()`，新增 SSE 支持。Header 从 `X-User-Id` 改为 `Authorization: Bearer <token>` |
+| `app.js` — 微信登录流程 | `wx.login()` → 获取 code → 发送服务端 → 获取 userId → 存储 | 适配为：`wx.login()` → `/api/v1/auth/wechat-login` → 获取 JWT → `uni.setStorageSync('token')`。`onLoginReady` 回调模式保留 |
+| `topic-history.js` — 分页列表 | 下拉刷新、触底加载更多、滑动删除模式 | 复用于对话历史列表，模式一致（页码计数器、数据追加、hasMore 标志） |
+| `ai-home.wxml` — 空状态 UI | 空状态图标 + 标题 + 描述布局 | 复用于聊天页冷启动状态（无任何对话时） |
+| `topic-create.wxml` — 文字输入 + 提交 | 文字输入区和提交逻辑 | 改为聊天输入栏，提交后消息插入当前对话流 |
+
+**不再复用**：
+- "议题"(topic) 概念本身 → 替换为对话(conversation) + 消息(message)模型
+- 表单提交 UX 模式 → 替换为聊天输入
+- 关联分析（correlation） → 不再是独立功能
+- 订阅方案展示（plan tier） → 延后

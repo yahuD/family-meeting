@@ -1,0 +1,72 @@
+package com.familymeeting.web.controller;
+
+import com.familymeeting.common.core.controller.BaseController;
+import com.familymeeting.common.core.domain.AjaxResult;
+import com.familymeeting.service.ConversationService;
+import com.familymeeting.web.model.ConversationListResponse;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+/**
+ * 对话控制器
+ *
+ * @author familymeeting
+ */
+@RestController
+@RequestMapping("/api/v1/conversations")
+public class ConversationController extends BaseController {
+
+    @Autowired
+    private ConversationService conversationService;
+
+    /**
+     * 获取对话列表
+     */
+    @GetMapping
+    public AjaxResult list(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int pageSize) {
+        Long userId = getUserId();
+        ConversationListResponse data = conversationService.listConversations(userId, page, pageSize);
+        return success(data);
+    }
+
+    /**
+     * 获取对话详情（含消息列表）
+     */
+    @GetMapping("/{id}")
+    public AjaxResult detail(@PathVariable Long id) {
+        Long userId = getUserId();
+        Map<String, Object> data = conversationService.getConversationDetail(id, userId);
+        if (data == null) {
+            return error("对话不存在");
+        }
+        return success(data);
+    }
+
+    /**
+     * 软删除对话
+     */
+    @DeleteMapping("/{id}")
+    public AjaxResult delete(@PathVariable Long id) {
+        Long userId = getUserId();
+        boolean result = conversationService.deleteConversation(id, userId);
+        return result ? success("删除成功") : error("删除失败，对话不存在");
+    }
+
+    /**
+     * 更新对话标题
+     */
+    @PatchMapping("/{id}")
+    public AjaxResult updateTitle(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        Long userId = getUserId();
+        String title = body.get("title");
+        if (title == null || title.trim().isEmpty()) {
+            return error("标题不能为空");
+        }
+        boolean result = conversationService.updateTitle(id, userId, title.trim());
+        return result ? success("更新成功") : error("更新失败，对话不存在");
+    }
+}

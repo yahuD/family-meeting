@@ -1,0 +1,81 @@
+{
+  "pages": [
+    {
+      "path": "pages/chat/chat",
+      "style": {
+        "navigationBarTitleText": "AI对话",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/moment/moment",
+      "style": {
+        "navigationBarTitleText": "一刻",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/profile/profile",
+      "style": {
+        "navigationBarTitleText": "我的",
+        "navigationStyle": "custom"
+      }
+    }
+  ],
+  "subPackages": [
+    {
+      "root": "subpackages/chat",
+      "pages": [
+        { "path": "conversation-detail" }
+      ]
+    },
+    {
+      "root": "subpackages/moment",
+      "pages": [
+        { "path": "challenge-detail" }
+      ]
+    },
+    {
+      "root": "subpackages/profile",
+      "pages": [
+        { "path": "settings" },
+        { "path": "child-profile" },
+        { "path": "about" },
+        { "path": "conversation-history" },
+        { "path": "my-favorites" }
+      ]
+    }
+  ],
+  "tabBar": {
+    "color": "#999999",
+    "selectedColor": "#FF8C42",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/chat/chat",
+        "text": "AI对话"
+      },
+      {
+        "pagePath": "pages/moment/moment",
+        "text": "一刻"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的"
+      }
+    ]
+  },
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "家晤",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "backgroundColor": "#F5F5F5"
+  },
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^-(.*)": "@/components/$1/$1.vue"
+    }
+  }
+}

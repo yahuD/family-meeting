@@ -1,0 +1,190 @@
+<template>
+  <view class="my-favorites-page">
+    <scroll-view class="fav-content" scroll-y>
+      <!-- Info tip -->
+      <view class="info-tip">
+        <text class="tip-text">
+          💡 在 AI 对话中，每条沟通脚本下方都有<text class="highlight">"收藏"</text>按钮，点击后话术自动保存到这里，方便反复练习。
+        </text>
+      </view>
+
+      <!-- Favorites list -->
+      <view v-if="favorites.length === 0">
+        <empty-state
+          icon="⭐"
+          title="暂无收藏"
+          description="在 AI 对话中点击沟通脚本旁的收藏按钮，\n话术就会出现在这里"
+        />
+      </view>
+
+      <view
+        v-for="fav in favorites"
+        :key="fav.id"
+        class="fav-item"
+      >
+        <text class="fav-content-text">{{ fav.content }}</text>
+        <view class="fav-footer">
+          <text class="fav-source">{{ fav.source }}</text>
+          <view class="fav-actions">
+            <button class="fav-btn copy" @click="copyFav(fav)" hover-class="none">
+              📋 复制
+            </button>
+            <button class="fav-btn unfav" @click="removeFav(fav)" hover-class="none">
+              取消收藏
+            </button>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue'
+import EmptyState from '@/components/empty-state/empty-state.vue'
+import insightApi from '@/api/insight'
+
+const favorites = ref([])
+
+onMounted(async () => {
+  uni.setNavigationBarTitle({ title: '我的收藏' })
+
+  try {
+    const res = await insightApi.list({ page: 1, size: 50 })
+    const data = res.data || res
+    if (Array.isArray(data) && data.length > 0) {
+      favorites.value = data
+    }
+  } catch (e) {
+    // Mock data
+    favorites.value = [
+      {
+        id: 'fav-1',
+        content: '当孩子情绪激动时，先说"我看你很生气"，而不是问"你为什么生气"——前者是共情，后者是质问。',
+        source: 'AI对话 · 情绪爆发场景',
+        createTime: '2026-06-15T10:30:00'
+      },
+      {
+        id: 'fav-2',
+        content: '每天至少一次具体的行为表扬，比如"今天你主动帮妹妹收拾玩具，让妈妈很感动"——比说"你真棒"有效 10 倍。',
+        source: '挑战任务 · 每日具体表扬',
+        createTime: '2026-06-12T09:15:00'
+      },
+      {
+        id: 'fav-3',
+        content: '在纠正孩子行为之前，先确认你们之间有情感连接。一句"我知道你现在很难过"比十句"不许哭"更有效。',
+        source: 'AI对话 · 情绪爆发场景',
+        createTime: '2026-06-08T14:20:00'
+      }
+    ]
+  }
+})
+
+function copyFav(fav) {
+  uni.setClipboardData({
+    data: fav.content,
+    success: () => {
+      uni.showToast({ title: '已复制到剪贴板', icon: 'success', duration: 1500 })
+    }
+  })
+}
+
+async function removeFav(fav) {
+  uni.showModal({
+    title: '取消收藏',
+    content: '确定要取消收藏这条洞察吗？',
+    success: async (res) => {
+      if (res.confirm) {
+        try {
+          await insightApi.remove(fav.id)
+        } catch (e) {
+          // ignore
+        }
+        favorites.value = favorites.value.filter(f => f.id !== fav.id)
+        uni.showToast({ title: '已取消收藏', icon: 'success' })
+      }
+    }
+  })
+}
+</script>
+
+<style scoped>
+.my-favorites-page {
+  height: 100vh;
+  background: var(--bg);
+}
+
+.fav-content {
+  height: 100%;
+  padding: 32rpx;
+}
+
+.info-tip {
+  margin-bottom: 24rpx;
+  line-height: 1.6;
+}
+
+.tip-text {
+  font-size: 26rpx;
+  color: var(--text-muted);
+}
+
+.highlight {
+  color: var(--primary-dark);
+  font-weight: 600;
+}
+
+.fav-item {
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  padding: 32rpx;
+  box-shadow: var(--shadow);
+  margin-bottom: 20rpx;
+}
+
+.fav-content-text {
+  font-size: 28rpx;
+  color: var(--text);
+  line-height: 1.7;
+  display: block;
+  margin-bottom: 20rpx;
+}
+
+.fav-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fav-source {
+  font-size: 22rpx;
+  color: var(--text-muted);
+  flex: 1;
+}
+
+.fav-actions {
+  display: flex;
+  gap: 12rpx;
+  flex-shrink: 0;
+}
+
+.fav-btn {
+  padding: 8rpx 20rpx;
+  border-radius: 8rpx;
+  font-size: 22rpx;
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+}
+
+.fav-btn.copy {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+.fav-btn.unfav {
+  background: #FFF0E5;
+  color: var(--primary-dark);
+}
+</style>

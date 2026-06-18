@@ -1,0 +1,40 @@
+package com.familymeeting.web.domain;
+
+import java.time.LocalDateTime;
+
+/**
+ * 小程序用户实体 (fm_users)
+ *
+ * @author familymeeting
+ */
+public class FmUser {
+
+    private Long id;
+    private String openid;
+    private String unionid;
+    private String nickname;
+    private String avatarUrl;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+
+    public String getOpenid() { return openid; }
+    public void setOpenid(String openid) { this.openid = openid; }
+
+    public String getUnionid() { return unionid; }
+    public void setUnionid(String unionid) { this.unionid = unionid; }
+
+    public String getNickname() { return nickname; }
+    public void setNickname(String nickname) { this.nickname = nickname; }
+
+    public String getAvatarUrl() { return avatarUrl; }
+    public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+}
