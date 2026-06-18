@@ -60,7 +60,7 @@ onMounted(() => {
       time: new Date().getTime() - 3590000,
       insights: {
         emotions: [
-          { type: 'child', label: '孩子：可能在试探边界', color: '#FFF0E5', textColor: '#E6732A' },
+          { type: 'child', label: '孩子：可能在试探边界', color: '#FFF5F3', textColor: '#E55A4A' },
           { type: 'parent', label: '家长：感到失控和焦虑', color: '#EEF0FF', textColor: '#7C5CFC' }
         ],
         scripts: [
@@ -121,14 +121,14 @@ function onCopyScript(text) {
 .conv-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: var(--text);
+  color: var(--text-primary);
   display: block;
   margin-bottom: 4rpx;
 }
 
 .conv-meta {
   font-size: 24rpx;
-  color: var(--text-muted);
+  color: var(--text-tertiary);
 }
 
 .conv-messages {
@@ -155,6 +155,6 @@ function onCopyScript(text) {
 
 .empty-text {
   font-size: 28rpx;
-  color: var(--text-muted);
+  color: var(--text-tertiary);
 }
 </style>

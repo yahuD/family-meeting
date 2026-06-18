@@ -1,41 +1,15 @@
-/* 家晤管理后台 - 全局样式 */
+/* 家晤管理后台 - 全局品牌覆盖 */
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  -webkit-font-smoothing: antialiased;
-  color: #333;
-  background: #f5f6f8;
-}
-
-/* 品牌色覆盖 */
 :root {
-  --td-brand-color: #ff8c42;
-  --td-brand-color-hover: #e67a3a;
-}
+  --td-brand-color: #FF6B5B;
+  --td-brand-color-hover: #FF8E7A;
+  --td-brand-color-active: #E55A4A;
+  --td-brand-color-light: #FFF5F3;
+  --td-brand-color-focus: rgba(255, 107, 91, 0.2);
+  --td-brand-color-disabled: #FFB8A8;
 
-/* 页面通用卡片 */
-.page-card {
-  background: #fff;
-  border-radius: 8px;
-  padding: 24px;
-  margin-bottom: 16px;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.page-title {
-  font-size: 20px;
-  font-weight: 600;
+  /* 圆角 */
+  --td-radius-default: 6px;
+  --td-radius-medium: 8px;
+  --td-radius-large: 12px;
 }

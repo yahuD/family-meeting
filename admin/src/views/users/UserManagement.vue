@@ -288,14 +288,32 @@ function formatTime(date) {
   margin-top: 16px;
 }
 
+/* ── Filter Card ── */
+.mb-16 {
+  :deep(.t-card) {
+    border-radius: $radius-lg;
+    border: 1px solid $color-border-light;
+  }
+}
+
+/* ── Table Card ── */
+:deep(.t-table) {
+  border-radius: $radius-lg;
+}
+
 .user-detail {
   .detail-section {
     margin-bottom: 16px;
+    border-radius: $radius-md;
+    border: 1px solid $color-border-light;
 
     :deep(.t-card__header) {
-      padding: 12px 16px;
+      padding: 14px 16px;
       font-size: 14px;
       font-weight: 600;
+      color: var(--color-text-primary);
+      background: $brand-primary-50;
+      border-bottom: 1px solid $color-border-light;
     }
 
     :deep(.t-card__body) {
@@ -317,7 +335,8 @@ function formatTime(date) {
 
   .info-label {
     font-size: 12px;
-    color: var(--color-text-placeholder);
+    color: var(--color-text-tertiary);
+    font-weight: 500;
   }
 
   .info-value {
@@ -325,7 +344,7 @@ function formatTime(date) {
     color: var(--color-text-primary);
 
     &.mono {
-      font-family: 'Courier New', monospace;
+      font-family: 'SF Mono', 'Courier New', monospace;
       font-size: 12px;
       color: var(--color-text-secondary);
       word-break: break-all;

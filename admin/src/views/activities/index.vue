@@ -3,15 +3,63 @@
 </script>
 
 <template>
-  <div class="activities-page">
+  <div class="page-container">
     <div class="page-header">
-      <h2 class="page-title">活动管理</h2>
-      <t-button theme="primary">+ 添加活动</t-button>
+      <div>
+        <h2 class="page-header__title">活动管理</h2>
+        <p class="page-header__description">管理亲子活动库、活动分类和参与记录</p>
+      </div>
+      <t-button theme="primary" class="brand-btn">
+        <template #icon><t-icon name="add" /></template>
+        添加活动
+      </t-button>
     </div>
 
-    <div class="page-card" style="text-align: center; padding: 80px 0; color: #999">
-      <t-icon name="gift" size="48px" style="margin-bottom: 16px" />
-      <p>活动管理将在后续对接后展示</p>
+    <div class="empty-state-card">
+      <div class="empty-icon">
+        <t-icon name="gift" size="48px" />
+      </div>
+      <h3 class="empty-title">活动管理模块即将上线</h3>
+      <p class="empty-desc">活动库管理和参与记录将在业务模块搭建完成后展示</p>
     </div>
   </div>
 </template>
+
+<style lang="scss" scoped>
+@use '@/styles/variables.scss' as *;
+
+.empty-state-card {
+  text-align: center;
+  padding: 100px 24px;
+  background: $color-bg-white;
+  border-radius: $radius-lg;
+  border: 1px solid $color-border-light;
+
+  .empty-icon {
+    width: 88px;
+    height: 88px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, #EDF4FC, #D6EBFF);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    color: $color-info;
+  }
+
+  .empty-title {
+    font-size: $font-size-md;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    margin-bottom: 8px;
+  }
+
+  .empty-desc {
+    font-size: $font-size-base;
+    color: var(--color-text-tertiary);
+    max-width: 400px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+}
+</style>

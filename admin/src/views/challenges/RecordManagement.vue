@@ -276,7 +276,7 @@ function getCheckinDetails(recordId) {
 
 function getProgressColor(row) {
   const rate = row.completedDays / row.totalDays
-  if (rate >= 0.8) return { from: '#FF8C42', to: '#FFA86E' }
+  if (rate >= 0.8) return { from: '#FF6B5B', to: '#FF8E7A' }
   if (rate >= 0.5) return { from: '#0052D9', to: '#4DB8FF' }
   return { from: '#DCDCDC', to: '#BBBBBB' }
 }
@@ -352,8 +352,9 @@ function viewAiReview(row) {
 }
 
 .expanded-content {
-  padding: 16px 24px;
-  background: var(--color-bg);
+  padding: 20px 24px;
+  background: linear-gradient(135deg, #FAFBFC, $color-bg);
+  border-radius: $radius-md;
 }
 
 .expanded-title {
@@ -369,23 +370,41 @@ function viewAiReview(row) {
   margin-top: 16px;
 }
 
+/* ── Filter Card ── */
+.mb-16 {
+  :deep(.t-card) {
+    border-radius: $radius-lg;
+    border: 1px solid $color-border-light;
+  }
+}
+
+/* ── AI Review Dialog ── */
 .review-dialog {
   .review-meta {
     display: flex;
+    flex-wrap: wrap;
     gap: 24px;
     font-size: 14px;
     color: var(--color-text-secondary);
+
+    span strong {
+      color: var(--color-text-primary);
+    }
   }
 
   .review-score {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin: 16px 0;
+    margin: 20px 0;
+    padding: 12px 16px;
+    background: $brand-primary-50;
+    border-radius: $radius-md;
 
     &-label {
       font-weight: 600;
       font-size: 14px;
+      color: var(--color-text-primary);
     }
   }
 
@@ -398,6 +417,17 @@ function viewAiReview(row) {
       font-weight: 600;
       margin-bottom: 8px;
       color: var(--color-text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+
+      &::before {
+        content: '';
+        width: 3px;
+        height: 14px;
+        background: $brand-primary;
+        border-radius: 2px;
+      }
     }
 
     p {
@@ -409,12 +439,25 @@ function viewAiReview(row) {
 
   .review-suggestions ul {
     padding-left: 20px;
-    list-style: disc;
+    list-style: none;
 
     li {
       font-size: 14px;
       line-height: 1.8;
       color: var(--color-text-secondary);
+      position: relative;
+      padding-left: 16px;
+
+      &::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 10px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: $brand-primary-light;
+      }
     }
   }
 }

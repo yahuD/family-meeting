@@ -31,14 +31,14 @@
             <text class="si-label">打卡提醒</text>
             <text class="si-desc">每天提醒完成亲子挑战</text>
           </view>
-          <switch :checked="notifyCheckin" @change="notifyCheckin = $event.detail.value" color="#FF8C42" />
+          <switch :checked="notifyCheckin" @change="notifyCheckin = $event.detail.value" color="#FF6B5B" />
         </view>
         <view class="setting-item">
           <view class="si-left">
             <text class="si-label">AI 回复通知</text>
             <text class="si-desc">收到新回复时提醒</text>
           </view>
-          <switch :checked="notifyAI" @change="notifyAI = $event.detail.value" color="#FF8C42" />
+          <switch :checked="notifyAI" @change="notifyAI = $event.detail.value" color="#FF6B5B" />
         </view>
       </view>
 
@@ -145,7 +145,7 @@ function showUserAgreement() {
 .settings-section {
   background: #FFFFFF;
   border-radius: 32rpx;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
   margin-bottom: 24rpx;
 }
@@ -153,7 +153,7 @@ function showUserAgreement() {
 .section-title {
   font-size: 24rpx;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--text-tertiary);
   padding: 24rpx 40rpx 12rpx;
   text-transform: uppercase;
 }
@@ -183,7 +183,7 @@ function showUserAgreement() {
 
 .si-label {
   font-size: 28rpx;
-  color: var(--text);
+  color: var(--text-primary);
 }
 
 .si-label.danger {
@@ -192,7 +192,7 @@ function showUserAgreement() {
 
 .si-desc {
   font-size: 24rpx;
-  color: var(--text-muted);
+  color: var(--text-tertiary);
 }
 
 .si-right {
@@ -203,11 +203,11 @@ function showUserAgreement() {
 
 .si-value {
   font-size: 24rpx;
-  color: var(--text-muted);
+  color: var(--text-tertiary);
 }
 
 .si-arrow {
-  color: var(--text-muted);
+  color: var(--text-tertiary);
   font-size: 28rpx;
 }
 </style>

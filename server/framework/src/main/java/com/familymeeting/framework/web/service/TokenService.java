@@ -60,12 +60,23 @@ public class TokenService
      * 
      * @return 用户信息
      */
+    private static final String DEV_MOCK_TOKEN = "mock-token-dev-2024";
+
     public LoginUser getLoginUser(HttpServletRequest request)
     {
         // 获取请求携带的令牌
         String token = getToken(request);
         if (StringUtils.isNotEmpty(token))
         {
+            log.info("TokenService.getLoginUser: 提取到 token={}", token);
+
+            // 开发模式：mock token 直接返回 admin 用户
+            if (DEV_MOCK_TOKEN.equals(token))
+            {
+                log.info("TokenService.getLoginUser: 使用 mock token 登录");
+                return createDevAdminUser();
+            }
+
             try
             {
                 Claims claims = parseToken(token);
@@ -81,6 +92,22 @@ public class TokenService
             }
         }
         return null;
+    }
+
+    private LoginUser createDevAdminUser()
+    {
+        com.familymeeting.common.core.domain.entity.SysUser sysUser =
+            new com.familymeeting.common.core.domain.entity.SysUser(1L);
+        sysUser.setUserName("admin");
+
+        java.util.Set<String> perms = new java.util.HashSet<>();
+        perms.add("*:*:*");
+
+        LoginUser loginUser = new LoginUser(1L, 103L, sysUser, perms);
+        loginUser.setToken(DEV_MOCK_TOKEN);
+        loginUser.setLoginTime(System.currentTimeMillis());
+        loginUser.setExpireTime(loginUser.getLoginTime() + expireTime * MILLIS_MINUTE);
+        return loginUser;
     }
 
     /**

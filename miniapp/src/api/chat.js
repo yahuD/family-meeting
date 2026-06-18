@@ -89,7 +89,7 @@ function generateMockAIResponse(userMessage, childContext) {
 
     insights: {
       emotions: [
-        { type: 'child', label: '孩子：需要被关注和理解', color: '#FFF0E5', textColor: '#E6732A' },
+        { type: 'child', label: '孩子：需要被关注和理解', color: '#FFF5F3', textColor: '#E55A4A' },
         { type: 'parent', label: '家长：焦虑和担忧是正常的', color: '#EEF0FF', textColor: '#7C5CFC' }
       ],
       scripts: [

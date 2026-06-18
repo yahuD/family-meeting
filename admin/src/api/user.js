@@ -1,11 +1,11 @@
 import { get } from './request'
 
 export function getUsers(params) {
-  return get('/system/user/list', params)
+  return get('/system/user/list', params, { baseURL: '' })
 }
 
 export function getUserDetail(id) {
-  return get(`/system/user/${id}`)
+  return get(`/system/user/${id}`, {}, { baseURL: '' })
 }
 
 export function getChildren(userId) {

@@ -92,24 +92,24 @@ onMounted(() => {
 .app-name {
   font-size: 44rpx;
   font-weight: 700;
-  color: var(--text);
+  color: var(--text-primary);
   display: block;
   margin-bottom: 8rpx;
 }
 
 .app-version {
   font-size: 26rpx;
-  color: var(--text-muted);
+  color: var(--text-tertiary);
   display: block;
   margin-bottom: 8rpx;
 }
 
 .app-desc {
   font-size: 28rpx;
-  color: var(--primary);
+  color: var(--color-primary);
   display: inline-block;
   padding: 8rpx 32rpx;
-  background: var(--primary-light);
+  background: var(--color-primary-light);
   border-radius: 40rpx;
   margin-top: 16rpx;
 }
@@ -118,7 +118,7 @@ onMounted(() => {
 .info-section {
   background: #FFFFFF;
   border-radius: 24rpx;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
   margin-bottom: 24rpx;
 }
@@ -137,12 +137,12 @@ onMounted(() => {
 
 .info-label {
   font-size: 28rpx;
-  color: var(--text-muted);
+  color: var(--text-tertiary);
 }
 
 .info-value {
   font-size: 28rpx;
-  color: var(--text);
+  color: var(--text-primary);
 }
 
 /* Description */
@@ -150,14 +150,14 @@ onMounted(() => {
   background: #FFFFFF;
   border-radius: 24rpx;
   padding: 40rpx;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-card);
   margin-bottom: 24rpx;
 }
 
 .desc-title {
   font-size: 30rpx;
   font-weight: 700;
-  color: var(--text);
+  color: var(--text-primary);
   display: block;
   margin-bottom: 20rpx;
 }
@@ -186,14 +186,14 @@ onMounted(() => {
 .disclaimer-title {
   font-size: 28rpx;
   font-weight: 700;
-  color: var(--text);
+  color: var(--text-primary);
   display: block;
   margin-bottom: 16rpx;
 }
 
 .disclaimer-text {
   font-size: 26rpx;
-  color: var(--text-muted);
+  color: var(--text-tertiary);
   line-height: 1.7;
 }
 
@@ -205,7 +205,7 @@ onMounted(() => {
 
 .copyright-text {
   font-size: 24rpx;
-  color: var(--text-muted);
+  color: var(--text-tertiary);
   display: block;
   line-height: 1.8;
 }

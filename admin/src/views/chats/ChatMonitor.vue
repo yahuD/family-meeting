@@ -251,23 +251,34 @@ function formatTime(date) {
   margin-top: 16px;
 }
 
+/* ── Filter Card ── */
+.mb-16 {
+  :deep(.t-card) {
+    border-radius: $radius-lg;
+    border: 1px solid $color-border-light;
+  }
+}
+
 .chat-detail {
   &-header {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    gap: 16px;
+    padding: 8px 0;
   }
 
   .chat-meta-item {
     .label {
       font-size: 12px;
-      color: var(--color-text-placeholder);
+      color: var(--color-text-tertiary);
       display: block;
       margin-bottom: 2px;
+      font-weight: 500;
     }
     .value {
       font-size: 14px;
       color: var(--color-text-primary);
+      font-weight: 500;
     }
   }
 }
@@ -276,16 +287,18 @@ function formatTime(date) {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  padding: 4px 0;
 }
 
 .message-bubble {
-  padding: 14px;
-  border-radius: $radius-medium;
-  max-width: 90%;
+  padding: 16px;
+  border-radius: $radius-lg;
+  max-width: 88%;
 
   &.message-user {
     align-self: flex-start;
-    background: var(--color-bg);
+    background: $color-bg-secondary;
+    border-bottom-left-radius: $radius-xs;
 
     .message-text {
       color: var(--color-text-primary);
@@ -294,8 +307,10 @@ function formatTime(date) {
 
   &.message-ai {
     align-self: flex-end;
-    background: #FFF3E8;
-    border: 1px solid #FFE0C0;
+    background: linear-gradient(135deg, $brand-primary-50, $brand-primary-100);
+    border: 1px solid $brand-primary-100;
+    border-bottom-right-radius: $radius-xs;
+    box-shadow: 0 1px 3px rgba(255, 140, 66, 0.06);
 
     .message-text {
       color: var(--color-text-primary);
@@ -311,7 +326,7 @@ function formatTime(date) {
 
   .message-time {
     font-size: 11px;
-    color: var(--color-text-placeholder);
+    color: var(--color-text-tertiary);
   }
 
   .message-text {

@@ -29,41 +29,61 @@ defineEmits(['select'])
 .scenario-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 20rpx;
+  gap: 16rpx;
 }
 
 .scenario-card {
   background: #FFFFFF;
-  border-radius: 24rpx;
-  padding: 28rpx 24rpx;
+  border-radius: var(--radius-md);
+  padding: 24rpx 20rpx;
   text-align: left;
-  box-shadow: var(--shadow);
-  border: 2rpx solid transparent;
-  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: var(--shadow-card);
+  border: 1rpx solid var(--border-light);
+  transition: all 0.15s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.scenario-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4rpx;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-primary-light));
+  opacity: 0;
+  transition: opacity 0.2s ease;
 }
 
 .scenario-card:active {
-  transform: scale(0.97);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  transform: scale(0.96);
+  box-shadow: var(--shadow-xs);
+  background: var(--color-primary-50);
+  border-color: var(--color-primary-100);
+}
+
+.scenario-card:active::after {
+  opacity: 1;
 }
 
 .sc-emoji {
-  font-size: 44rpx;
+  font-size: 40rpx;
   display: block;
-  margin-bottom: 12rpx;
+  margin-bottom: 10rpx;
 }
 
 .sc-title {
-  font-size: 28rpx;
-  font-weight: 600;
-  color: var(--text);
+  font-size: var(--font-sm);
+  font-weight: 700;
+  color: var(--text-primary);
   display: block;
-  margin-bottom: 8rpx;
+  margin-bottom: 6rpx;
 }
 
 .sc-desc {
-  font-size: 22rpx;
-  color: var(--text-muted);
-  line-height: 1.4;
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
+  line-height: 1.5;
 }
 </style>

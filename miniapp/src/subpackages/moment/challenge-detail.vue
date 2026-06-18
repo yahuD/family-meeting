@@ -112,7 +112,7 @@ onMounted(() => {
 
 /* Challenge card */
 .cd-card {
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
   border-radius: 32rpx;
   padding: 48rpx;
   color: #FFFFFF;
@@ -170,7 +170,7 @@ onMounted(() => {
 
 .week-dot-item.checked {
   background: rgba(255, 255, 255, 0.9);
-  color: var(--primary);
+  color: var(--color-primary);
 }
 
 .week-dot-item.missed {
@@ -183,14 +183,14 @@ onMounted(() => {
   background: #FFFFFF;
   border-radius: 32rpx;
   padding: 40rpx;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-card);
   margin-bottom: 32rpx;
 }
 
 .ar-title {
   font-size: 32rpx;
   font-weight: 700;
-  color: var(--text);
+  color: var(--text-primary);
   display: block;
   margin-bottom: 24rpx;
 }
@@ -208,11 +208,11 @@ onMounted(() => {
 
 .ar-highlight {
   padding: 16rpx 24rpx;
-  background: var(--primary-light);
+  background: var(--color-primary-light);
   border-radius: 16rpx;
   margin-bottom: 16rpx;
   font-size: 26rpx;
-  color: var(--primary-dark);
+  color: var(--color-primary-dark);
   line-height: 1.6;
 }
 
@@ -227,7 +227,7 @@ onMounted(() => {
   border-radius: 16rpx;
   border: 1px solid #FFE0C0;
   font-size: 28rpx;
-  color: var(--text);
+  color: var(--text-primary);
   line-height: 1.6;
 }
 
@@ -240,14 +240,14 @@ onMounted(() => {
   background: #FFFFFF;
   border-radius: 32rpx;
   padding: 40rpx;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-card);
   margin-bottom: 32rpx;
 }
 
 .stats-title {
   font-size: 30rpx;
   font-weight: 700;
-  color: var(--text);
+  color: var(--text-primary);
   display: block;
   margin-bottom: 32rpx;
 }
@@ -264,13 +264,13 @@ onMounted(() => {
 .stat-value {
   font-size: 48rpx;
   font-weight: 700;
-  color: var(--primary);
+  color: var(--color-primary);
   display: block;
   margin-bottom: 8rpx;
 }
 
 .stat-label {
   font-size: 24rpx;
-  color: var(--text-muted);
+  color: var(--text-tertiary);
 }
 </style>

@@ -356,4 +356,17 @@ function handleDelete(row) {
 
 <style lang="scss" scoped>
 @use '@/styles/variables.scss' as *;
+
+/* ── Filter Card ── */
+.mb-16 {
+  :deep(.t-card) {
+    border-radius: $radius-lg;
+    border: 1px solid $color-border-light;
+  }
+}
+
+/* ── Table Card ── */
+:deep(.t-table) {
+  border-radius: $radius-lg;
+}
 </style>

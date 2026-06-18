@@ -16,6 +16,34 @@ export default defineConfig({
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
+      '/system': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+      '/login': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+      '/logout': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+      '/captchaImage': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+      '/monitor': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+      '/common': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+      '/druid': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
     },
   },
   build: {

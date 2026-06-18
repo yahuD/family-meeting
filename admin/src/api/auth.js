@@ -21,7 +21,8 @@ export function logout() {
 export function getUserInfo() {
   return request({
     url: '/system/user/profile',
-    method: 'get'
+    method: 'get',
+    baseURL: ''
   })
 }
 
@@ -37,6 +38,7 @@ export function updatePassword(data) {
   return request({
     url: '/system/user/profile/updatePwd',
     method: 'put',
-    data
+    data,
+    baseURL: ''
   })
 }

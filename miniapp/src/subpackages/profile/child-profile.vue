@@ -258,7 +258,7 @@ async function onDelete() {
 
 .info-tip {
   font-size: 26rpx;
-  color: var(--text-muted);
+  color: var(--text-tertiary);
   line-height: 1.6;
   margin-bottom: 32rpx;
 }
@@ -266,7 +266,7 @@ async function onDelete() {
 .menu-section {
   background: #FFFFFF;
   border-radius: 32rpx;
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 
@@ -292,7 +292,7 @@ async function onDelete() {
   width: 88rpx;
   height: 88rpx;
   border-radius: 50%;
-  background: var(--primary-light);
+  background: var(--color-primary-light);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -307,17 +307,17 @@ async function onDelete() {
 .child-name {
   font-size: 30rpx;
   font-weight: 600;
-  color: var(--text);
+  color: var(--text-primary);
 }
 
 .child-age {
   font-size: 24rpx;
-  color: var(--text-muted);
+  color: var(--text-tertiary);
 }
 
 .child-edit-btn {
   font-size: 26rpx;
-  color: var(--primary);
+  color: var(--color-primary);
   background: none;
   border: none;
   padding: 8rpx 16rpx;
@@ -330,13 +330,13 @@ async function onDelete() {
   align-items: center;
   justify-content: center;
   gap: 12rpx;
-  color: var(--text-muted);
+  color: var(--text-tertiary);
   font-size: 28rpx;
 }
 
 .add-child-btn:active {
-  border-color: var(--primary);
-  color: var(--primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 .add-icon {
@@ -374,7 +374,7 @@ async function onDelete() {
 .modal-title {
   font-size: 34rpx;
   font-weight: 700;
-  color: var(--text);
+  color: var(--text-primary);
   text-align: center;
   display: block;
   margin-bottom: 40rpx;
@@ -387,7 +387,7 @@ async function onDelete() {
 .form-label {
   font-size: 28rpx;
   font-weight: 600;
-  color: var(--text);
+  color: var(--text-primary);
   display: block;
   margin-bottom: 16rpx;
 }
@@ -422,8 +422,8 @@ async function onDelete() {
 }
 
 .avatar-option.selected {
-  border-color: var(--primary);
-  background: var(--primary-light);
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
 }
 
 .age-stepper {
@@ -444,7 +444,7 @@ async function onDelete() {
   align-items: center;
   justify-content: center;
   padding: 0;
-  color: var(--text);
+  color: var(--text-primary);
   line-height: 1;
 }
 
@@ -455,7 +455,7 @@ async function onDelete() {
 .age-value {
   font-size: 40rpx;
   font-weight: 700;
-  color: var(--primary);
+  color: var(--color-primary);
   min-width: 100rpx;
   text-align: center;
 }
@@ -477,9 +477,9 @@ async function onDelete() {
 }
 
 .gender-btn.selected {
-  border-color: var(--primary);
-  background: var(--primary-light);
-  color: var(--primary-dark);
+  border-color: var(--color-primary);
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
   font-weight: 600;
 }
 
@@ -500,7 +500,7 @@ async function onDelete() {
 }
 
 .action-btn.primary {
-  background: var(--primary);
+  background: var(--color-primary);
   color: #FFFFFF;
 }
 
