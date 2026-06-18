@@ -1,0 +1,80 @@
+{
+  "pages": [
+    { "path": "src/pages/index/index", "style": { "navigationBarTitleText": "家晤" } },
+    { "path": "src/pages/records/records", "style": { "navigationBarTitleText": "记录" } },
+    { "path": "src/pages/activity/activity", "style": { "navigationBarTitleText": "活动" } },
+    { "path": "src/pages/profile/profile", "style": { "navigationBarTitleText": "我的" } }
+  ],
+  "subPackages": [
+    {
+      "root": "src/subpackages/family",
+      "pages": [
+        { "path": "pages/create-family", "style": { "navigationBarTitleText": "创建家庭" } },
+        { "path": "pages/join-family", "style": { "navigationBarTitleText": "加入家庭" } },
+        { "path": "pages/review-requests", "style": { "navigationBarTitleText": "审核申请" } },
+        { "path": "pages/member-manage", "style": { "navigationBarTitleText": "成员管理" } }
+      ]
+    },
+    {
+      "root": "src/subpackages/meeting",
+      "pages": [
+        { "path": "pages/create-meeting", "style": { "navigationBarTitleText": "创建计划" } },
+        { "path": "pages/meeting-detail", "style": { "navigationBarTitleText": "计划详情" } }
+      ]
+    },
+    {
+      "root": "src/subpackages/kid",
+      "pages": [
+        { "path": "pages/kid-home", "style": { "navigationBarTitleText": "儿童专区" } },
+        { "path": "pages/card-confirm", "style": { "navigationBarTitleText": "卡片确认" } },
+        { "path": "pages/task-confirm", "style": { "navigationBarTitleText": "任务确认" } }
+      ]
+    },
+    {
+      "root": "src/subpackages/ai",
+      "pages": [
+        { "path": "pages/ai-home", "style": { "navigationBarTitleText": "AI 沟通助手" } },
+        { "path": "pages/topic-create", "style": { "navigationBarTitleText": "新建议题" } },
+        { "path": "pages/topic-detail", "style": { "navigationBarTitleText": "议题详情" } },
+        { "path": "pages/topic-history", "style": { "navigationBarTitleText": "历史记录" } },
+        { "path": "pages/correlation", "style": { "navigationBarTitleText": "关联分析" } }
+      ]
+    },
+    {
+      "root": "src/subpackages/profile",
+      "pages": [
+        { "path": "pages/settings", "style": { "navigationBarTitleText": "设置" } },
+        { "path": "pages/about", "style": { "navigationBarTitleText": "关于" } },
+        { "path": "pages/my-favorites", "style": { "navigationBarTitleText": "我的收藏" } }
+      ]
+    }
+  ],
+  "preloadRule": {
+    "src/pages/index/index": {
+      "network": "all",
+      "packages": ["src/subpackages/family"]
+    },
+    "src/pages/activity/activity": {
+      "network": "all",
+      "packages": ["src/subpackages/profile"]
+    }
+  },
+  "tabBar": {
+    "color": "#9CA3AF",
+    "selectedColor": "#FF8C42",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "src/pages/index/index", "text": "首页", "iconPath": "static/icons/home.png", "selectedIconPath": "static/icons/home-active.png" },
+      { "pagePath": "src/pages/records/records", "text": "记录", "iconPath": "static/icons/records.png", "selectedIconPath": "static/icons/records-active.png" },
+      { "pagePath": "src/pages/activity/activity", "text": "活动", "iconPath": "static/icons/activity.png", "selectedIconPath": "static/icons/activity-active.png" },
+      { "pagePath": "src/pages/profile/profile", "text": "我的", "iconPath": "static/icons/profile.png", "selectedIconPath": "static/icons/profile-active.png" }
+    ]
+  },
+  "globalStyle": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#F7F8FA"
+  }
+}
