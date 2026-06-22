@@ -30,7 +30,18 @@
 
       <!-- AI Settings -->
       <t-card title="AI 引擎配置" :bordered="false" class="settings-card mt-24">
-        <t-form :data="aiSettings" label-align="left" label-width="120px">
+        <t-form :data="aiSettings" label-align="left" label-width="140px">
+          <t-form-item label="每日对话限制次数">
+            <t-input-number
+              v-model="aiSettings.dailyLimit"
+              :min="0"
+              :max="100"
+              :step="1"
+              style="width: 160px"
+              suffix="次/天"
+            />
+            <span class="form-tip ml-12">设为 0 表示不限制</span>
+          </t-form-item>
           <t-form-item label="AI 模型">
             <t-select v-model="aiSettings.model" placeholder="选择模型">
               <t-option value="deepseek-v4-flash" label="DeepSeek V4 Flash（推荐）" />
@@ -135,6 +146,7 @@
 import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { MessagePlugin } from 'tdesign-vue-next'
 import dayjs from 'dayjs'
+import { getDailyLimit, setDailyLimit } from '@/api/chat'
 
 // Basic settings
 const basicSettings = reactive({
@@ -145,6 +157,7 @@ const basicSettings = reactive({
 
 // AI settings
 const aiSettings = reactive({
+  dailyLimit: 2,
   model: 'deepseek-v4-flash',
   apiKey: '',
   temperature: 0.7,
@@ -164,8 +177,25 @@ function saveBasicSettings() {
   MessagePlugin.success('基本设置已保存')
 }
 
-function saveAiSettings() {
-  MessagePlugin.success('AI 配置已保存')
+async function saveAiSettings() {
+  try {
+    await setDailyLimit(aiSettings.dailyLimit)
+    MessagePlugin.success('AI 配置已保存')
+  } catch (e) {
+    MessagePlugin.error('保存失败：' + (e.message || '未知错误'))
+  }
+}
+
+async function loadAiSettings() {
+  try {
+    const res = await getDailyLimit()
+    const data = res.data || res
+    if (data.dailyLimit !== undefined) {
+      aiSettings.dailyLimit = data.dailyLimit
+    }
+  } catch (e) {
+    console.error('加载AI配置失败:', e)
+  }
 }
 
 function clearCache() {
@@ -183,6 +213,7 @@ function cleanExpired() {
 onMounted(() => {
   updateServerTime()
   serverTimeTimer = setInterval(updateServerTime, 1000)
+  loadAiSettings()
 })
 
 onBeforeUnmount(() => {
@@ -251,6 +282,15 @@ onBeforeUnmount(() => {
     color: var(--color-danger);
     font-weight: 600;
   }
+}
+
+.form-tip {
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+}
+
+.ml-12 {
+  margin-left: 12px;
 }
 
 .danger-item {

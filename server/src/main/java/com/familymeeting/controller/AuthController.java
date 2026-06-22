@@ -1,6 +1,7 @@
 package com.familymeeting.controller;
 
 import com.familymeeting.common.ApiResponse;
+import com.familymeeting.common.annotation.Anonymous;
 import com.familymeeting.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -19,6 +20,7 @@ public class AuthController {
      * POST /api/v1/auth/login/wechat
      * Body: { "code": "wx.login() 返回的 code" }
      */
+    @Anonymous
     @PostMapping("/login/wechat")
     public ApiResponse<Map<String, String>> loginByWechat(@RequestBody Map<String, String> body) {
         // TODO: 用 code 调用微信 API 换取 openid

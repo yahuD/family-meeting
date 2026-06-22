@@ -49,4 +49,7 @@ public interface FmMessageMapper {
         @Result(column = "created_at", property = "createdAt")
     })
     FmMessage findById(@Param("id") Long id);
+
+    @Select("SELECT COUNT(*) FROM fm_messages WHERE role = 'user' AND DATE(created_at) = CURDATE() AND conversation_id IN (SELECT id FROM fm_conversations WHERE user_id = #{userId})")
+    int countTodayUserMessages(@Param("userId") Long userId);
 }

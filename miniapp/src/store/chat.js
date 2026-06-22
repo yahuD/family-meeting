@@ -58,10 +58,13 @@ export const useChatStore = defineStore('chat', () => {
         const msg = messages.value.find(m => m.id === aiMsgId)
         if (msg) {
           msg.content += chunk
+        } else {
+          console.warn('[ChatStore] onToken: 找不到 AI 消息')
         }
       },
       // onDone
       (doneData) => {
+        console.log('[ChatStore] onDone:', doneData)
         const msg = messages.value.find(m => m.id === aiMsgId)
         if (msg) {
           msg.isStreaming = false
@@ -78,13 +81,9 @@ export const useChatStore = defineStore('chat', () => {
       },
       // onError
       (err) => {
-        const msg = messages.value.find(m => m.id === aiMsgId)
-        if (msg) {
-          msg.content = '抱歉，请求失败了，请稍后再试。'
-          msg.isStreaming = false
-        }
+        console.error('[ChatStore] 发送消息失败:', err?.message || err)
+        messages.value = messages.value.filter(m => m.id !== aiMsgId)
         isLoading.value = false
-        console.error('[ChatStore] 发送消息失败:', err)
       }
     )
   }

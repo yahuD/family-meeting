@@ -4,6 +4,9 @@ import com.familymeeting.common.annotation.Anonymous;
 import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.service.AiChatService;
+import com.familymeeting.system.domain.SysConfig;
+import com.familymeeting.system.mapper.SysConfigMapper;
+import com.familymeeting.system.service.ISysConfigService;
 import com.familymeeting.web.model.ChatStreamRequest;
 import com.familymeeting.web.model.PromptCardResponse;
 import jakarta.servlet.http.HttpServletResponse;
@@ -12,7 +15,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * AI 对话控制器
@@ -26,17 +31,52 @@ public class ChatController extends BaseController {
     @Autowired
     private AiChatService aiChatService;
 
+    @Autowired
+    private ISysConfigService sysConfigService;
+
+    @Autowired
+    private SysConfigMapper sysConfigMapper;
+
+    private static final String CONFIG_KEY_DAILY_LIMIT = "familymeeting.chat.dailyLimit";
+
     /**
      * 流式对话 — 直接写响应输出流，兼容微信小程序 enableChunked
      */
     @PostMapping("/stream")
     public void chatStream(@RequestBody ChatStreamRequest request, HttpServletResponse response) throws IOException {
         Long userId = getUserId();
+
+        if (aiChatService.isDailyLimitExceeded(userId)) {
+            int limit = aiChatService.getDailyLimit();
+            response.setContentType("application/json; charset=UTF-8");
+            response.setStatus(429);
+            response.getWriter().write(String.format(
+                "{\"code\":429,\"msg\":\"当日对话超出最大次数（%d次），请明日再使用\"}", limit));
+            response.getWriter().flush();
+            return;
+        }
+
         response.setContentType("text/plain; charset=UTF-8");
         response.setHeader("X-Accel-Buffering", "no");
         response.setHeader("Cache-Control", "no-cache");
         response.setStatus(HttpServletResponse.SC_OK);
         aiChatService.chatStream(userId, request, response);
+    }
+
+    /**
+     * 非流式对话 — 返回 JSON，兼容不支持 enableChunked 的环境
+     */
+    @PostMapping("/send")
+    public AjaxResult chatSend(@RequestBody ChatStreamRequest request) {
+        Long userId = getUserId();
+
+        if (aiChatService.isDailyLimitExceeded(userId)) {
+            int limit = aiChatService.getDailyLimit();
+            return AjaxResult.error("当日对话超出最大次数（" + limit + "次），请明日再使用");
+        }
+
+        Map<String, Object> result = aiChatService.chat(userId, request);
+        return success(result);
     }
 
     /**
@@ -65,6 +105,52 @@ public class ChatController extends BaseController {
                 "从\"撞墙\"到\"搭桥\"的对话艺术", "孩子进入青春期后不愿跟我说话了，一开口就嫌烦，我该怎么走进ta的世界？", "🦋"));
 
         return success(prompts);
+    }
+
+    /**
+     * 获取每日对话限制次数（管理端）
+     */
+    @GetMapping("/admin/daily-limit")
+    public AjaxResult getDailyLimit() {
+        int limit = aiChatService.getDailyLimit();
+        Map<String, Object> data = new HashMap<>();
+        data.put("dailyLimit", limit);
+        return success(data);
+    }
+
+    /**
+     * 设置每日对话限制次数（管理端）
+     */
+    @PutMapping("/admin/daily-limit")
+    public AjaxResult setDailyLimit(@RequestBody Map<String, Integer> body) {
+        Integer dailyLimit = body.get("dailyLimit");
+        if (dailyLimit == null || dailyLimit < 0) {
+            return error("限制次数必须为非负整数");
+        }
+
+        SysConfig config = new SysConfig();
+        config.setConfigKey(CONFIG_KEY_DAILY_LIMIT);
+        config.setConfigValue(String.valueOf(dailyLimit));
+        config.setUpdateBy(getUsername());
+
+        // 查找现有记录以获取 configId
+        SysConfig query = new SysConfig();
+        query.setConfigKey(CONFIG_KEY_DAILY_LIMIT);
+        SysConfig existing = sysConfigMapper.selectConfig(query);
+        int result;
+        if (existing != null) {
+            config.setConfigId(existing.getConfigId());
+            result = sysConfigService.updateConfig(config);
+        } else {
+            config.setConfigName("每日AI对话次数限制");
+            config.setConfigType("Y");
+            config.setCreateBy(getUsername());
+            result = sysConfigService.insertConfig(config);
+        }
+
+        sysConfigService.resetConfigCache();
+
+        return result > 0 ? success() : error("保存失败");
     }
 
     private PromptCardResponse buildCard(Long id, String title, String description, String promptText, String icon) {

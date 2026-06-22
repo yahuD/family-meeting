@@ -8,6 +8,7 @@ import com.familymeeting.web.domain.FmMessage;
 import com.familymeeting.web.mapper.FmConversationMapper;
 import com.familymeeting.web.mapper.FmMessageMapper;
 import com.familymeeting.web.model.ChatStreamRequest;
+import com.familymeeting.system.service.ISysConfigService;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +24,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,6 +63,133 @@ public class AiChatService {
 
     @Autowired
     private FmMessageMapper messageMapper;
+
+    @Autowired
+    private ISysConfigService sysConfigService;
+
+    private static final String CONFIG_KEY_DAILY_LIMIT = "familymeeting.chat.dailyLimit";
+    private static final int DEFAULT_DAILY_LIMIT = 2;
+
+    /**
+     * 检查用户当日对话次数是否超限
+     */
+    public boolean isDailyLimitExceeded(Long userId) {
+        int limit = getDailyLimit();
+        if (limit <= 0) return false;
+        int todayCount = messageMapper.countTodayUserMessages(userId);
+        log.info("每日限制检查: userId={}, todayCount={}, limit={}", userId, todayCount, limit);
+        return todayCount >= limit;
+    }
+
+    /**
+     * 非流式对话 — 返回完整 JSON 响应
+     */
+    public Map<String, Object> chat(Long userId, ChatStreamRequest request) {
+        String systemPrompt = buildSystemPrompt(request.getChildAge());
+        FmConversation conversation = getOrCreateConversation(userId, request);
+
+        FmMessage userMessage = new FmMessage();
+        userMessage.setConversationId(conversation.getId());
+        userMessage.setRole("user");
+        userMessage.setContent(request.getMessage());
+        userMessage.setContentType("text");
+        userMessage.setTokensUsed(0);
+        messageMapper.insert(userMessage);
+
+        String aiResponse;
+        try {
+            aiResponse = callDeepSeekApiNonStream(systemPrompt, request.getMessage());
+        } catch (Exception e) {
+            log.error("DeepSeek API 调用失败，使用默认回复", e);
+            aiResponse = "非常抱歉，AI 服务暂时不可用，请稍后再试。";
+        }
+
+        FmMessage aiMessage = new FmMessage();
+        aiMessage.setConversationId(conversation.getId());
+        aiMessage.setRole("assistant");
+        aiMessage.setContent(aiResponse);
+        aiMessage.setContentType("text");
+        aiMessage.setTokensUsed(estimateTokens(aiResponse));
+        messageMapper.insert(aiMessage);
+
+        conversation.setLastMessage(aiResponse.length() > 100
+                ? aiResponse.substring(0, 100) + "..."
+                : aiResponse);
+        conversation.setMessageCount(
+                (conversation.getMessageCount() == null ? 0 : conversation.getMessageCount()) + 2);
+        conversationMapper.update(conversation);
+
+        log.info("AI对话完成: userId={}, conversationId={}", userId, conversation.getId());
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("conversationId", conversation.getId());
+        result.put("messageId", aiMessage.getId());
+        result.put("content", aiResponse);
+        return result;
+    }
+
+    /**
+     * 调用 DeepSeek API（非流式）
+     */
+    private String callDeepSeekApiNonStream(String systemPrompt, String userMessage) throws IOException {
+        Map<String, Object> requestBody = new LinkedHashMap<>();
+        requestBody.put("model", aiConfig.getModel());
+        requestBody.put("stream", false);
+        requestBody.put("messages", List.of(
+                Map.of("role", "system", "content", systemPrompt),
+                Map.of("role", "user", "content", userMessage)
+        ));
+
+        String jsonBody = objectMapper.writeValueAsString(requestBody);
+
+        HttpRequest httpRequest = HttpRequest.newBuilder()
+                .uri(URI.create(DEEPSEEK_API_URL))
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + aiConfig.getApiKey())
+                .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                .build();
+
+        HttpResponse<String> httpResponse;
+        try {
+            httpResponse = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("DeepSeek API 请求被中断", e);
+        }
+
+        int statusCode = httpResponse.statusCode();
+        if (statusCode != 200) {
+            throw new IOException("DeepSeek API 返回错误 " + statusCode + ": " + httpResponse.body());
+        }
+
+        JsonNode root = objectMapper.readTree(httpResponse.body());
+        JsonNode choices = root.get("choices");
+        if (choices != null && choices.size() > 0) {
+            JsonNode message = choices.get(0).get("message");
+            if (message != null) {
+                JsonNode content = message.get("content");
+                if (content != null && !content.isNull()) {
+                    return content.asText();
+                }
+            }
+        }
+        throw new IOException("DeepSeek API 返回格式异常: " + httpResponse.body());
+    }
+
+    /**
+     * 获取每日对话限制次数
+     */
+    public int getDailyLimit() {
+        try {
+            String value = sysConfigService.selectConfigByKey(CONFIG_KEY_DAILY_LIMIT);
+            if (value != null && !value.isEmpty()) {
+                return Integer.parseInt(value);
+            }
+        } catch (Exception e) {
+            log.warn("读取每日限制配置失败，使用默认值: {}", DEFAULT_DAILY_LIMIT, e);
+        }
+        return DEFAULT_DAILY_LIMIT;
+    }
 
     /**
      * 流式对话 — 直接写 HttpServletResponse 输出流
