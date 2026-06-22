@@ -259,6 +259,9 @@ onMounted(() => {
   padding: 20px 24px;
   background: linear-gradient(135deg, #FAFBFC, $color-bg);
   border-radius: $radius-md;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, #FAFBFC, $color-bg);
+  border-radius: $radius-md;
 }
 
 .expanded-title {
@@ -285,9 +288,14 @@ onMounted(() => {
   .review-meta {
     display: flex;
     flex-wrap: wrap;
+    flex-wrap: wrap;
     gap: 24px;
     font-size: 14px;
     color: var(--color-text-secondary);
+
+    span strong {
+      color: var(--color-text-primary);
+    }
 
     span strong {
       color: var(--color-text-primary);
@@ -302,10 +310,15 @@ onMounted(() => {
     padding: 12px 16px;
     background: $brand-primary-50;
     border-radius: $radius-md;
+    margin: 20px 0;
+    padding: 12px 16px;
+    background: $brand-primary-50;
+    border-radius: $radius-md;
 
     &-label {
       font-weight: 600;
       font-size: 14px;
+      color: var(--color-text-primary);
       color: var(--color-text-primary);
     }
   }
@@ -316,6 +329,17 @@ onMounted(() => {
       font-weight: 600;
       margin-bottom: 8px;
       color: var(--color-text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+
+      &::before {
+        content: '';
+        width: 3px;
+        height: 14px;
+        background: $brand-primary;
+        border-radius: 2px;
+      }
       display: flex;
       align-items: center;
       gap: 6px;
