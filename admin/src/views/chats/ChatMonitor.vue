@@ -47,7 +47,7 @@
       >
         <template #user="{ row }">
           <div class="user-cell">
-            <t-avatar size="small">{{ row.user.charAt(0) }}</t-avatar>
+            <t-avatar :image="row.avatar" size="small">{{ row.user.charAt(0) }}</t-avatar>
             <span>{{ row.user }}</span>
           </div>
         </template>
@@ -136,9 +136,11 @@
 import { ref, computed, onMounted } from 'vue'
 import dayjs from 'dayjs'
 import { getConversations, getConversationMessages } from '@/api/chat'
+import { getWechatUsers } from '@/api/user'
 
 const conversations = ref([])
 const loading = ref(false)
+const userMap = ref({})
 
 const filterKeyword = ref('')
 const filterStatus = ref('all')
@@ -184,19 +186,45 @@ async function fetchConversations() {
       list = res.data
       total = list.length
     }
-    conversations.value = list.map(c => ({
-      id: c.id,
-      user: `用户${c.userId}`,
-      title: c.title || '未命名对话',
-      messageCount: c.messageCount || 0,
-      lastMessageTime: c.updatedAt || c.updated_at || c.createdAt,
-      status: c.isDeleted ? 'ended' : 'active'
-    }))
+    conversations.value = list.map(c => {
+      const u = userMap.value[c.userId]
+      return {
+        id: c.id,
+        userId: c.userId,
+        user: u ? u.nickname : `用户${c.userId}`,
+        avatar: u?.avatarUrl || '',
+        title: c.title || '未命名对话',
+        messageCount: c.messageCount || 0,
+        lastMessageTime: c.updatedAt || c.updated_at || c.createdAt,
+        status: c.isDeleted ? 'ended' : 'active'
+      }
+    })
     totalCount.value = total
   } catch (e) {
     console.error('获取对话列表失败:', e)
   } finally {
     loading.value = false
+  }
+}
+
+async function fetchUsers() {
+  try {
+    const res = await getWechatUsers({ page: 1, pageSize: 1000 })
+    let list = []
+    if (res.data && res.data.list) {
+      list = res.data.list
+    } else if (res.data && res.data.rows) {
+      list = res.data.rows
+    } else if (Array.isArray(res.data)) {
+      list = res.data
+    }
+    const map = {}
+    list.forEach(u => {
+      map[u.id] = { nickname: u.nickname || '', avatarUrl: u.avatarUrl || '' }
+    })
+    userMap.value = map
+  } catch (e) {
+    console.error('获取用户列表失败:', e)
   }
 }
 
@@ -234,7 +262,8 @@ function formatTime(date) {
   return dayjs(date).format('YYYY-MM-DD HH:mm')
 }
 
-onMounted(() => {
+onMounted(async () => {
+  await fetchUsers()
   fetchConversations()
 })
 </script>

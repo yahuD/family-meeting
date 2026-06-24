@@ -21,6 +21,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.security.SecureRandom;
 import java.util.Collections;
 import java.util.Map;
 import java.util.UUID;
@@ -143,7 +144,7 @@ public class AuthController extends BaseController {
             user = new FmUser();
             user.setOpenid(realOpenid);
             user.setUnionid(realUnionid);
-            user.setNickname("家长用户");
+            user.setNickname("用户" + generateRandomCode(4));
             user.setAvatarUrl("");
             userMapper.insert(user);
             logger.info("新用户注册: openid={}, userId={}", realOpenid, user.getId());
@@ -196,5 +197,16 @@ public class AuthController extends BaseController {
         loginUser.setUser(sysUser);
         loginUser.setPermissions(Collections.singleton("app:user"));
         return loginUser;
+    }
+
+    private static final String RANDOM_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private String generateRandomCode(int length) {
+        StringBuilder sb = new StringBuilder(length);
+        for (int i = 0; i < length; i++) {
+            sb.append(RANDOM_CHARS.charAt(RANDOM.nextInt(RANDOM_CHARS.length())));
+        }
+        return sb.toString();
     }
 }

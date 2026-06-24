@@ -53,8 +53,8 @@
       >
         <template #user="{ row }">
           <div class="user-cell">
-            <t-avatar size="small">U</t-avatar>
-            <span>用户{{ row.userId }}</span>
+            <t-avatar :image="getUserAvatar(row.userId)" size="small">{{ getUserName(row.userId).charAt(0) }}</t-avatar>
+            <span>{{ getUserName(row.userId) }}</span>
           </div>
         </template>
         <template #completionRate="{ row }">
@@ -127,7 +127,7 @@
     >
       <div v-if="currentReview" class="review-dialog">
         <div class="review-meta">
-          <span><strong>用户ID：</strong>{{ currentReview.userId }}</span>
+          <span><strong>用户：</strong>{{ getUserName(currentReview.userId) }}</span>
           <span><strong>挑战：</strong>{{ currentReview.title }}</span>
           <span><strong>周范围：</strong>{{ currentReview.weekStart }} 至 {{ currentReview.weekEnd }}</span>
         </div>
@@ -150,9 +150,11 @@
 import { ref, computed, onMounted } from 'vue'
 import dayjs from 'dayjs'
 import { getRecords, getCheckins } from '@/api/challenge'
+import { getWechatUsers } from '@/api/user'
 
 const records = ref([])
 const loading = ref(false)
+const userMap = ref({})
 const filterUser = ref('')
 const filterStatus = ref('all')
 const currentPage = ref(1)
@@ -185,6 +187,37 @@ const filteredRecords = computed(() => {
   }
   return data
 })
+
+async function fetchUsers() {
+  try {
+    const res = await getWechatUsers({ page: 1, pageSize: 1000 })
+    let list = []
+    if (res.data && res.data.list) {
+      list = res.data.list
+    } else if (res.data && res.data.rows) {
+      list = res.data.rows
+    } else if (Array.isArray(res.data)) {
+      list = res.data
+    }
+    const map = {}
+    list.forEach(u => {
+      map[u.id] = { nickname: u.nickname || '', avatarUrl: u.avatarUrl || '' }
+    })
+    userMap.value = map
+  } catch (e) {
+    console.error('获取用户列表失败:', e)
+  }
+}
+
+function getUserName(userId) {
+  const u = userMap.value[userId]
+  return u ? u.nickname : `用户${userId}`
+}
+
+function getUserAvatar(userId) {
+  const u = userMap.value[userId]
+  return u?.avatarUrl || ''
+}
 
 async function fetchRecords() {
   loading.value = true
@@ -241,7 +274,8 @@ function viewAiReview(row) {
   reviewDialogVisible.value = true
 }
 
-onMounted(() => {
+onMounted(async () => {
+  await fetchUsers()
   fetchRecords()
 })
 </script>
