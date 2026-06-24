@@ -36,7 +36,7 @@
             placeholder="请输入密码"
             size="large"
             clearable
-            @keyup.enter="handleLogin"
+            @enter="handleLogin"
           >
             <template #prefix-icon>
               <t-icon name="lock-on" />
@@ -51,7 +51,7 @@
               placeholder="请输入验证码"
               size="large"
               style="flex: 1"
-              @keyup.enter="handleLogin"
+              @enter="handleLogin"
             />
             <img
               v-if="captchaImg"
@@ -130,12 +130,13 @@ async function refreshCaptcha() {
       captchaImg.value = `data:image/gif;base64,${res.img}`
     }
   } catch (e) {
-    // 获取验证码失败，使用 mock 模式
     captchaImg.value = ''
+    MessagePlugin.warning('验证码加载失败，点击刷新重试')
   }
 }
 
 async function handleLogin() {
+  if (loading.value) return
   const valid = await formRef.value.validate()
   if (!valid) return
 

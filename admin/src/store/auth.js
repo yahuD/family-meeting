@@ -6,7 +6,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isLogin = computed(() => !!token.value)
 
-  function setToken(t: string) {
+  function setToken(t) {
     token.value = t
     localStorage.setItem('admin_token', t)
   }

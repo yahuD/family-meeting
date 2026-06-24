@@ -49,8 +49,12 @@ public class ProfileService {
         if (user == null) {
             return null;
         }
-        user.setNickname(nickname);
-        user.setAvatarUrl(avatarUrl);
+        if (nickname != null) {
+            user.setNickname(nickname);
+        }
+        if (avatarUrl != null) {
+            user.setAvatarUrl(avatarUrl);
+        }
         userMapper.update(user);
         return user;
     }

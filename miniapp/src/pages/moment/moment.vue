@@ -72,20 +72,6 @@
           />
 
           <!-- Voice record button -->
-          <view
-            v-if="challengeStore.todayCheckin"
-            class="checkin-voice-row"
-          >
-            <voice-recorder
-              v-if="showCheckinVoiceRecorder"
-              @transcribed="onCheckinVoiceTranscribed"
-            />
-            <button v-else class="checkin-voice-btn" @click="showCheckinVoiceRecorder = true" hover-class="none">
-              <text class="voice-icon">🎤</text>
-              <text>语音记录</text>
-            </button>
-          </view>
-
           <!-- AI encouragement -->
           <view
             v-if="challengeStore.todayCheckin && showEncouragement"
@@ -193,13 +179,13 @@ import { ref, computed, onMounted } from 'vue'
 import { useChallengeStore } from '@/store/challenge'
 import { useUserStore } from '@/store/user'
 import ChallengeCard from '@/components/challenge-card/challenge-card.vue'
-import VoiceRecorder from '@/components/voice-recorder/voice-recorder.vue'
+
 
 const challengeStore = useChallengeStore()
 const userStore = useUserStore()
 
 const checkinNote = ref('')
-const showCheckinVoiceRecorder = ref(false)
+
 const showEncouragement = ref(false)
 const encouragementText = ref('')
 
@@ -246,7 +232,7 @@ function doCheckin(status) {
   }
 
   challengeStore.checkin(status, checkinNote.value)
-  showCheckinVoiceRecorder.value = false
+
 
   if (status === 'done') {
     encouragementText.value = getRandomEncouragement()
@@ -276,11 +262,6 @@ function rateBadgeClass(rate) {
   if (rate >= 6) return 'badge-high'
   if (rate >= 4) return 'badge-mid'
   return 'badge-low'
-}
-
-function onCheckinVoiceTranscribed(text) {
-  checkinNote.value = (checkinNote.value ? checkinNote.value + '\n' : '') + text
-  showCheckinVoiceRecorder.value = false
 }
 
 async function onEnroll() {
@@ -540,36 +521,6 @@ function openChallengeDetail(item) {
   border-color: var(--color-primary-light);
   background: #FFFFFF;
   box-shadow: 0 0 0 4rpx rgba(255, 107, 91, 0.06);
-}
-
-.checkin-voice-row {
-  display: flex;
-  gap: 16rpx;
-  margin-bottom: 24rpx;
-}
-
-.checkin-voice-btn {
-  padding: 16rpx 28rpx;
-  border-radius: var(--radius-full);
-  border: 2rpx solid var(--border-card);
-  background: var(--bg);
-  font-size: var(--font-sm);
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-  transition: all 0.15s ease;
-  font-weight: 500;
-}
-
-.voice-icon {
-  font-size: var(--font-md);
-}
-
-.checkin-voice-btn:active {
-  background: var(--color-primary-50);
-  border-color: var(--color-primary-200);
-  color: var(--color-primary-dark);
 }
 
 .ai-encourage {

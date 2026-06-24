@@ -22,7 +22,7 @@ family-meeting:
 server:
   port: 8080
   servlet:
-    context-path: /
+    context-path: /api
   tomcat:
     uri-encoding: UTF-8
     accept-count: 1000
@@ -47,7 +47,7 @@ spring:
   messages:
     basename: i18n/messages
   profiles:
-    active: druid
+    active: prod
   servlet:
     multipart:
       max-file-size: 10MB

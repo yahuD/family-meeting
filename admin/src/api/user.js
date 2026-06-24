@@ -1,5 +1,4 @@
 import { get, post, put, del } from './request'
-import { get as sysGet } from './request'
 
 // ── 微信小程序用户（管理端）──
 export function getWechatUsers(params) {
@@ -12,11 +11,11 @@ export function getWechatUserChildren(userId) {
 
 // ── 系统用户（若依框架）──
 export function getUsers(params) {
-  return sysGet('/system/user/list', params, { baseURL: '' })
+  return get('/system/user/list', params)
 }
 
 export function getUserDetail(id) {
-  return sysGet(`/system/user/${id}`, {}, { baseURL: '' })
+  return get(`/system/user/${id}`)
 }
 
 export function getChildren(userId) {

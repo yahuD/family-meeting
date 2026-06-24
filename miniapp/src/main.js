@@ -15,7 +15,7 @@ export function createApp() {
 
   // 提供全局属性
   app.config.globalProperties.$api = {
-    baseURL: 'http://localhost:8080'
+    baseURL: 'https://fm.demo-dev.cn'
   }
 
   return {

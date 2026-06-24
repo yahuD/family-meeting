@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
  * @author familymeeting
  */
 @RestController
-@RequestMapping("/api/v1/insights")
+@RequestMapping("/v1/insights")
 public class InsightController extends BaseController {
 
     @Autowired

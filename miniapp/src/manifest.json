@@ -16,18 +16,9 @@
     "permission": {
       "scope.userLocation": {
         "desc": "用于记录活动位置信息"
-      },
-      "scope.record": {
-        "desc": "用于语音录入亲子沟通问题"
       }
     },
     "requiredPrivateInfos": ["getLocation"],
-    "lazyCodeLoading": "requiredComponents",
-    "plugins": {
-      "WechatSI": {
-        "version": "0.3.6",
-        "provider": "wx069ba97219f66d99"
-      }
-    }
+    "lazyCodeLoading": "requiredComponents"
   }
 }

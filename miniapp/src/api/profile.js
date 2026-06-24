@@ -42,7 +42,7 @@ export function deleteChild(id) {
  * 上传头像
  */
 export function uploadAvatar(filePath) {
-  return upload('/common/upload', filePath)
+  return upload('/api/common/upload', filePath)
 }
 
 export default { getProfile, updateProfile, addChild, updateChild, deleteChild, uploadAvatar }

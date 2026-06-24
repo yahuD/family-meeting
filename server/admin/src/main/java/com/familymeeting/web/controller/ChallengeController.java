@@ -19,7 +19,7 @@ import java.util.List;
  * @author familymeeting
  */
 @RestController
-@RequestMapping("/api/v1/challenges")
+@RequestMapping("/v1/challenges")
 public class ChallengeController extends BaseController {
 
     @Autowired

@@ -9,6 +9,7 @@ export const useUserStore = defineStore('user', () => {
   const userInfo = ref({})
   const children = ref([])
   const isInitialized = ref(false)
+  let loginPromise = null // 正在进行的登录 Promise，供 request 层等待
 
   // ── Getters ──
   const isLoggedIn = computed(() => !!token.value)
@@ -24,27 +25,47 @@ export const useUserStore = defineStore('user', () => {
   /**
    * 登录：优先微信登录，失败则用 mock
    */
-  async function login() {
-    uni.showLoading({ title: '登录中...' })
-    try {
-      const res = await authApi.wechatLogin()
-      token.value = res.token || 'mock-token-dev-2024'
-      if (res.userInfo) {
-        userInfo.value = res.userInfo
+  async function login(force = false) {
+    // 非强制时，如果已有 token 则跳过
+    if (!force && token.value) return true
+    // 如果已有正在进行的登录，直接返回该 Promise
+    if (loginPromise) return loginPromise
+
+    const promise = (async () => {
+      uni.showLoading({ title: '登录中...' })
+      try {
+        const res = await authApi.wechatLogin()
+        token.value = res.token || 'mock-token-dev-2024'
+        if (res.userInfo) {
+          userInfo.value = res.userInfo
+        }
+        persistToStorage()
+        await fetchProfile()
+        uni.hideLoading()
+        return true
+      } catch (e) {
+        uni.hideLoading()
+        console.error('[UserStore] 登录失败:', e)
+        token.value = 'mock-token-dev-2024'
+        persistToStorage()
+        return false
+      } finally {
+        loginPromise = null
       }
-      // 持久化
-      persistToStorage()
-      await fetchProfile()
-      uni.hideLoading()
-      return true
-    } catch (e) {
-      uni.hideLoading()
-      console.error('[UserStore] 登录失败:', e)
-      // 仍然设置 mock token
-      token.value = 'mock-token-dev-2024'
-      persistToStorage()
-      return false
-    }
+    })()
+
+    loginPromise = promise
+    return promise
+  }
+
+  /**
+   * 确保已登录：如果已有 token 直接返回，否则等待/发起登录
+   * request 层在发请求前调用，避免竞态条件下带空 token 请求
+   */
+  async function ensureLogin() {
+    if (token.value) return true
+    if (loginPromise) return loginPromise
+    return login()
   }
 
   /**
@@ -155,6 +176,7 @@ export const useUserStore = defineStore('user', () => {
    * 登出
    */
   function logout() {
+    loginPromise = null
     token.value = ''
     userInfo.value = {}
     children.value = []
@@ -215,6 +237,7 @@ export const useUserStore = defineStore('user', () => {
     defaultChild,
     // Actions
     login,
+    ensureLogin,
     fetchProfile,
     updateProfile,
     addChild,

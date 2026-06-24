@@ -31,8 +31,6 @@ server/*.jar
 server/*.war
 server/logs/
 
-# ==================== Docker ====================
-docker/data/
 
 # ==================== Misc ====================
 *.log

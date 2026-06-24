@@ -2,24 +2,9 @@
  * AI 对话 API — 场景提示词、流式对话
  */
 import { get, post } from './request'
+import { useUserStore } from '@/store/user'
 
-const BASE_URL = 'http://localhost:8080'
-
-/**
- * 获取存储的 token（与 request.js 保持一致）
- */
-function getToken() {
-  try {
-    const userStore = uni.getStorageSync('user-store')
-    if (userStore) {
-      const parsed = JSON.parse(userStore)
-      return parsed.token || ''
-    }
-  } catch (e) {
-    // ignore
-  }
-  return ''
-}
+const BASE_URL = 'https://fm.demo-dev.cn'
 
 /**
  * 获取场景提示词列表
@@ -36,93 +21,122 @@ export function getPrompts() {
  * @param {Function} onDone - 结束时回调（携带 conversationId）
  * @param {Function} onError - 错误回调
  */
-export function streamChat(data, onToken, onDone, onError) {
-  const token = getToken()
+export async function streamChat(data, onToken, onDone, onError) {
+  const userStore = useUserStore()
+
+  // 确保已登录
+  await userStore.ensureLogin()
 
   const conversationId = (data.conversationId && !String(data.conversationId).startsWith('conv-'))
     ? data.conversationId
     : undefined
 
-  console.log('[ChatAPI] 发起请求:', { message: data.message?.substring(0, 30), conversationId, hasChild: !!data.childContext })
+  const doSend = () => {
+    return new Promise((resolve, reject) => {
+      uni.request({
+        url: `${BASE_URL}/api/v1/chat/send`,
+        method: 'POST',
+        data: {
+          message: data.message,
+          conversationId,
+          childContext: data.childContext
+        },
+        header: {
+          'Content-Type': 'application/json',
+          'Authorization': userStore.token ? `Bearer ${userStore.token}` : ''
+        },
+        dataType: 'json',
+        timeout: 60000,
+        success: (res) => {
+          let resData = res.data
+          if (typeof resData === 'string') {
+            try {
+              resData = JSON.parse(resData)
+            } catch (e) {
+              console.error('[ChatAPI] JSON 解析失败:', resData?.substring(0, 200))
+              onError(new Error('JSON 解析失败'))
+              reject(new Error('JSON 解析失败'))
+              return
+            }
+          }
 
-  uni.request({
-    url: `${BASE_URL}/api/v1/chat/send`,
-    method: 'POST',
-    data: {
-      message: data.message,
-      conversationId,
-      childContext: data.childContext
-    },
-    header: {
-      'Content-Type': 'application/json',
-      'Authorization': token ? `Bearer ${token}` : ''
-    },
-    dataType: 'json',
-    success: (res) => {
-      console.log('[ChatAPI] 收到响应:', { statusCode: res.statusCode, dataType: typeof res.data, hasData: !!res.data })
+          // 401/403 认证失效
+          if (res.statusCode === 401 || res.statusCode === 403 ||
+              (resData && (resData.code === 401 || resData.code === 403))) {
+            reject({ authExpired: true })
+            return
+          }
 
-      // res.data 可能是字符串（需解析）或对象（已解析）
-      let resData = res.data
-      if (typeof resData === 'string') {
-        try {
-          resData = JSON.parse(resData)
-          console.log('[ChatAPI] 手动解析 JSON 成功')
-        } catch (e) {
-          console.error('[ChatAPI] JSON 解析失败:', resData?.substring(0, 200))
-          uni.showToast({ title: '数据解析失败，请重试', icon: 'none' })
-          onError(new Error('JSON 解析失败'))
-          return
+          // 429 限流
+          if (res.statusCode === 429 || (resData && resData.code === 429)) {
+            const msg = resData?.msg || '当日对话超出最大次数，请明日再使用'
+            uni.showToast({ title: msg, icon: 'none', duration: 3000 })
+            onError(new Error(msg))
+            reject(new Error(msg))
+            return
+          }
+
+          // 业务错误码
+          if (resData && resData.code !== undefined && resData.code !== 200) {
+            const errMsg = resData.msg || `服务器错误 (${resData.code})`
+            uni.showToast({ title: errMsg, icon: 'none', duration: 2500 })
+            onError(new Error(errMsg))
+            reject(new Error(errMsg))
+            return
+          }
+
+          // HTTP 200 且业务码 200
+          if (res.statusCode === 200 && resData) {
+            const payload = resData.data || resData
+            const content = payload.content || ''
+            const convId = payload.conversationId
+            const msgId = payload.messageId
+
+            if (!content) {
+              console.warn('[ChatAPI] 返回内容为空')
+            }
+
+            simulateTyping(content, onToken, () => {
+              onDone({ conversationId: convId, messageId: msgId })
+            })
+            resolve()
+          } else {
+            onError(new Error(`HTTP ${res.statusCode}`))
+            reject(new Error(`HTTP ${res.statusCode}`))
+          }
+        },
+        fail: (err) => {
+          uni.showToast({ title: '网络请求失败，请检查连接', icon: 'none' })
+          onError(err)
+          reject(err)
         }
-      }
+      })
+    })
+  }
 
-      // 429 限流
-      if (res.statusCode === 429 || (resData && resData.code === 429)) {
-        const msg = resData?.msg || '当日对话超出最大次数，请明日再使用'
-        console.log('[ChatAPI] 触发限流:', msg)
-        uni.showToast({ title: msg, icon: 'none', duration: 3000 })
-        onError(new Error(msg))
+  try {
+    await doSend()
+  } catch (err) {
+    if (err && err.authExpired) {
+      // token 失效，重新登录后重试一次
+      try {
+        await userStore.login(true)
+      } catch (loginErr) {
+        uni.showToast({ title: '登录过期，请重新打开小程序', icon: 'none' })
+        onError(new Error('认证失效'))
         return
       }
-
-      // 业务错误码
-      if (resData && resData.code !== undefined && resData.code !== 200) {
-        const errMsg = resData.msg || `服务器错误 (${resData.code})`
-        console.error('[ChatAPI] 业务错误:', resData.code, errMsg)
-        uni.showToast({ title: errMsg, icon: 'none', duration: 2500 })
-        onError(new Error(errMsg))
-        return
-      }
-
-      // HTTP 200 且业务码 200
-      if (res.statusCode === 200 && resData) {
-        const payload = resData.data || resData
-        const content = payload.content || ''
-        const convId = payload.conversationId
-        const msgId = payload.messageId
-
-        console.log('[ChatAPI] 内容提取:', { contentLen: content.length, convId, msgId })
-
-        if (!content) {
-          console.warn('[ChatAPI] 返回内容为空，payload:', JSON.stringify(payload).substring(0, 200))
+      try {
+        await doSend()
+      } catch (retryErr) {
+        if (retryErr && retryErr.authExpired) {
+          uni.showToast({ title: '登录过期，请重新打开小程序', icon: 'none' })
         }
-
-        simulateTyping(content, onToken, () => {
-          console.log('[ChatAPI] 打字效果完成')
-          onDone({ conversationId: convId, messageId: msgId })
-        })
-      } else {
-        const errDetail = `HTTP ${res.statusCode}`
-        console.error('[ChatAPI] 响应异常:', errDetail)
-        uni.showToast({ title: '服务器响应异常，请重试', icon: 'none' })
-        onError(new Error(errDetail))
+        // retryErr 已在 doSend 中通过 onError 处理
       }
-    },
-    fail: (err) => {
-      console.error('[ChatAPI] 网络请求失败:', JSON.stringify(err))
-      uni.showToast({ title: '网络请求失败，请检查连接', icon: 'none' })
-      onError(err)
     }
-  })
+    // 其他错误已在 doSend 中通过 onError 处理，这里静默
+  }
 }
 
 /**
@@ -130,12 +144,10 @@ export function streamChat(data, onToken, onDone, onError) {
  */
 function simulateTyping(fullText, onToken, onDone) {
   if (!fullText || fullText.length === 0) {
-    console.warn('[ChatAPI] simulateTyping: 文本为空')
     onDone()
     return
   }
 
-  console.log('[ChatAPI] simulateTyping: 开始打字, 长度=' + fullText.length)
   let index = 0
   const timer = setInterval(() => {
     if (index < fullText.length) {

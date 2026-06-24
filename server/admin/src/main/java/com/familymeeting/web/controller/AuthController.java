@@ -6,6 +6,7 @@ import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.common.core.domain.entity.SysUser;
 import com.familymeeting.common.core.domain.model.LoginUser;
 import com.familymeeting.framework.web.service.TokenService;
+import com.familymeeting.web.config.WechatProperties;
 import com.familymeeting.web.domain.FmUser;
 import com.familymeeting.web.mapper.FmUserMapper;
 import com.familymeeting.web.model.WechatLoginRequest;
@@ -16,9 +17,15 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.Collections;
 import java.util.Map;
 import java.util.UUID;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
  * 认证控制器
@@ -26,7 +33,7 @@ import java.util.UUID;
  * @author familymeeting
  */
 @RestController
-@RequestMapping("/api/v1/auth")
+@RequestMapping("/v1/auth")
 public class AuthController extends BaseController {
 
     @Autowired
@@ -34,6 +41,15 @@ public class AuthController extends BaseController {
 
     @Autowired
     private TokenService tokenService;
+
+    @Autowired
+    private WechatProperties wechatProperties;
+
+    private static final String WECHAT_CODE2SESSION_URL =
+        "https://api.weixin.qq.com/sns/jscode2session?appid=%s&secret=%s&js_code=%s&grant_type=authorization_code";
+
+    private final HttpClient httpClient = HttpClient.newHttpClient();
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
      * 开发模式登录 — 不依赖微信 code 直接返回真实用户 token
@@ -76,34 +92,47 @@ public class AuthController extends BaseController {
             return error("登录凭证code不能为空");
         }
 
-        // 模拟微信登录：根据code生成mock openid
-        // 真实环境中需要调用微信 code2Session 接口
-        String mockOpenid = generateMockOpenid(request.getCode());
-        String mockUnionid = "unionid_" + UUID.randomUUID().toString().substring(0, 8);
+        // 调用微信 code2Session 接口换取 openid / unionid / session_key
+        String realOpenid;
+        String realUnionid;
+        try {
+            Map<String, Object> wxResult = code2Session(request.getCode());
+            if (wxResult.containsKey("errcode")) {
+                int errcode = ((Number) wxResult.get("errcode")).intValue();
+                String errmsg = (String) wxResult.get("errmsg");
+                logger.error("微信登录失败: errcode={}, errmsg={}", errcode, errmsg);
+                return error("微信登录失败: " + errmsg);
+            }
+            realOpenid = (String) wxResult.get("openid");
+            realUnionid = (String) wxResult.getOrDefault("unionid", "");
+            logger.info("微信code2Session成功: openid={}, unionid={}", realOpenid, realUnionid);
+        } catch (Exception e) {
+            logger.error("调用微信code2Session异常", e);
+            return error("登录服务异常，请稍后重试");
+        }
+
+        if (realOpenid == null || realOpenid.isEmpty()) {
+            return error("获取微信用户信息失败");
+        }
 
         // 查找或创建用户
-        FmUser user = userMapper.findByOpenid(mockOpenid);
+        FmUser user = userMapper.findByOpenid(realOpenid);
         if (user == null) {
             user = new FmUser();
-            user.setOpenid(mockOpenid);
-            user.setUnionid(mockUnionid);
+            user.setOpenid(realOpenid);
+            user.setUnionid(realUnionid);
             user.setNickname("家长用户");
             user.setAvatarUrl("");
             userMapper.insert(user);
-            logger.info("新用户注册: openid={}, userId={}", mockOpenid, user.getId());
-        } else if (user.getUnionid() == null) {
-            // 更新unionid
-            userMapper.updateUnionid(mockOpenid, mockUnionid);
-            user.setUnionid(mockUnionid);
+            logger.info("新用户注册: openid={}, userId={}", realOpenid, user.getId());
+        } else if ((realUnionid != null && !realUnionid.isEmpty()) && !realUnionid.equals(user.getUnionid())) {
+            userMapper.updateUnionid(realOpenid, realUnionid);
+            user.setUnionid(realUnionid);
         }
 
-        // 构建LoginUser用于JWT认证
         LoginUser loginUser = buildLoginUser(user);
-
-        // 创建JWT令牌并存储到Redis
         String token = tokenService.createToken(loginUser);
 
-        // 构建响应
         WechatLoginResponse response = new WechatLoginResponse();
         response.setToken(token);
         response.setUserId(user.getId());
@@ -115,8 +144,23 @@ public class AuthController extends BaseController {
     }
 
     /**
-     * 为小程序用户构建LoginUser
+     * 调用微信 code2Session 接口
+     * GET https://api.weixin.qq.com/sns/jscode2session?appid=APPID&secret=SECRET&js_code=CODE&grant_type=authorization_code
      */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> code2Session(String code) throws Exception {
+        String url = String.format(WECHAT_CODE2SESSION_URL,
+            wechatProperties.getAppid(), wechatProperties.getSecret(), code);
+
+        HttpRequest httpRequest = HttpRequest.newBuilder()
+            .uri(URI.create(url))
+            .GET()
+            .build();
+
+        HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+        return objectMapper.readValue(response.body(), Map.class);
+    }
+
     private LoginUser buildLoginUser(FmUser fmUser) {
         SysUser sysUser = new SysUser();
         sysUser.setUserId(fmUser.getId());
@@ -130,18 +174,5 @@ public class AuthController extends BaseController {
         loginUser.setUser(sysUser);
         loginUser.setPermissions(Collections.singleton("app:user"));
         return loginUser;
-    }
-
-    /**
-     * 模拟生成openid
-     * 真实环境调用: GET https://api.weixin.qq.com/sns/jscode2session?appid=APPID&secret=SECRET&js_code=CODE&grant_type=authorization_code
-     */
-    private String generateMockOpenid(String code) {
-        // 如果code看起来像是mock id，直接使用
-        if (code.startsWith("mock_")) {
-            return "openid_" + code;
-        }
-        // 使用code的hash作为seed生成稳定的mock openid
-        return "openid_" + Math.abs(code.hashCode() % 100000);
     }
 }

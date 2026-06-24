@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
  * @author familymeeting
  */
 @RestController
-@RequestMapping("/api/v1/child-profiles")
+@RequestMapping("/v1/child-profiles")
 public class ChildProfileController extends BaseController {
 
     @Autowired

@@ -1,70 +1,55 @@
 /**
  * 基础请求工具 — 封装 uni.request
- * - 自动附加 JWT token
- * - 401 自动跳转登录
+ * - 确保登录后再发请求，消除启动竞态
+ * - 401 (HTTP 或业务码) 自动重新登录并重试一次
  * - 统一错误处理
  */
 
-const BASE_URL = 'http://localhost:8080'
+import { useUserStore } from '@/store/user'
 
-// 请求拦截器队列
-const requestInterceptors = []
-const responseInterceptors = []
+const BASE_URL = 'https://fm.demo-dev.cn'
+
+// 认证接口白名单 — 不需要预先登录
+const AUTH_PATHS = ['/api/v1/auth/']
 
 /**
- * 获取存储的 token
+ * 判断响应是否为 401 认证失效
  */
-function getToken() {
-  try {
-    const userStore = uni.getStorageSync('user-store')
-    if (userStore) {
-      const parsed = JSON.parse(userStore)
-      return parsed.token || ''
-    }
-  } catch (e) {
-    // ignore
-  }
-  return ''
+function isAuthExpired(statusCode, data) {
+  if (statusCode === 401) return true
+  if (data && (data.code === 401 || data.code === 403)) return true
+  return false
 }
 
 /**
- * 发起 HTTP 请求
+ * 执行一次请求（带 token 的 uni.request 封装）
  */
-function request(options) {
-  const { url, method = 'GET', data = {}, header = {}, ...rest } = options
-
-  const token = getToken()
-  const headers = {
+function doRequest(url, method, data, headers, rest) {
+  const userStore = useUserStore()
+  const mergedHeaders = {
     'Content-Type': 'application/json',
-    ...header
+    ...headers
   }
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`
+  if (userStore.token) {
+    mergedHeaders['Authorization'] = `Bearer ${userStore.token}`
   }
-
-  const fullUrl = url.startsWith('http') ? url : `${BASE_URL}${url}`
 
   return new Promise((resolve, reject) => {
     uni.request({
-      url: fullUrl,
+      url,
       method,
       data,
-      header: headers,
+      header: mergedHeaders,
       timeout: 30000,
       ...rest,
       success: (res) => {
         const { statusCode, data: resData } = res
 
-        // 401 未授权 → 跳转登录
-        if (statusCode === 401) {
-          uni.removeStorageSync('user-store')
-          uni.showToast({ title: '登录已过期，请重新登录', icon: 'none' })
-          uni.reLaunch({ url: '/pages/profile/profile' })
-          reject(new Error('未授权'))
+        if (isAuthExpired(statusCode, resData)) {
+          reject({ authExpired: true, statusCode, resData })
           return
         }
 
-        // 业务状态码检查 (若依返回格式: { code, msg, data })
         if (resData && resData.code !== undefined && resData.code !== 200) {
           uni.showToast({ title: resData.msg || '请求失败', icon: 'none' })
           reject(new Error(resData.msg || '请求失败'))
@@ -74,11 +59,50 @@ function request(options) {
         resolve(resData)
       },
       fail: (err) => {
-        // 网络错误时静默回退到 mock 数据（由调用方处理）
         reject(err)
       }
     })
   })
+}
+
+/**
+ * 发起 HTTP 请求 — 带 401 自动重试
+ */
+async function request(options) {
+  const { url, method = 'GET', data = {}, header = {}, ...rest } = options
+  const userStore = useUserStore()
+
+  const isAuthRequest = AUTH_PATHS.some(p => url.includes(p))
+  if (!isAuthRequest) {
+    await userStore.ensureLogin()
+  }
+
+  const fullUrl = url.startsWith('http') ? url : `${BASE_URL}${url}`
+
+  try {
+    return await doRequest(fullUrl, method, data, header, rest)
+  } catch (err) {
+    if (err && err.authExpired) {
+      // token 失效，强制重新登录后重试一次
+      try {
+        await userStore.login(true)
+      } catch (loginErr) {
+        uni.showToast({ title: '登录过期，请重新打开小程序', icon: 'none' })
+        throw new Error('认证失效')
+      }
+
+      try {
+        return await doRequest(fullUrl, method, data, header, rest)
+      } catch (retryErr) {
+        if (retryErr && retryErr.authExpired) {
+          uni.showToast({ title: '登录过期，请重新打开小程序', icon: 'none' })
+          throw new Error('认证失效')
+        }
+        throw retryErr
+      }
+    }
+    throw err
+  }
 }
 
 /**
@@ -116,35 +140,63 @@ export function del(url, data = {}) {
 }
 
 /**
- * 上传文件
+ * 上传文件 — 带 ensureLogin 和 401 重试
  */
-export function upload(url, filePath, formData = {}) {
-  const token = getToken()
+export async function upload(url, filePath, formData = {}) {
+  const userStore = useUserStore()
 
-  return new Promise((resolve, reject) => {
-    uni.uploadFile({
-      url: url.startsWith('http') ? url : `${BASE_URL}${url}`,
-      filePath,
-      name: 'file',
-      formData,
-      header: {
-        'Authorization': token ? `Bearer ${token}` : ''
-      },
-      success: (res) => {
-        try {
-          const data = JSON.parse(res.data)
-          if (data.code !== undefined && data.code !== 200) {
-            reject(new Error(data.msg || '上传失败'))
-            return
+  const isAuthRequest = AUTH_PATHS.some(p => url.includes(p))
+  if (!isAuthRequest) {
+    await userStore.ensureLogin()
+  }
+
+  const fullUrl = url.startsWith('http') ? url : `${BASE_URL}${url}`
+
+  const doUpload = () => {
+    return new Promise((resolve, reject) => {
+      uni.uploadFile({
+        url: fullUrl,
+        filePath,
+        name: 'file',
+        formData,
+        header: {
+          'Authorization': userStore.token ? `Bearer ${userStore.token}` : ''
+        },
+        success: (res) => {
+          try {
+            const resData = JSON.parse(res.data)
+            if (res.statusCode === 401 || (resData && (resData.code === 401 || resData.code === 403))) {
+              reject({ authExpired: true })
+              return
+            }
+            if (resData.code !== undefined && resData.code !== 200) {
+              reject(new Error(resData.msg || '上传失败'))
+              return
+            }
+            resolve(resData)
+          } catch (e) {
+            reject(new Error('解析响应失败'))
           }
-          resolve(data)
-        } catch (e) {
-          reject(new Error('解析响应失败'))
-        }
-      },
-      fail: reject
+        },
+        fail: reject
+      })
     })
-  })
+  }
+
+  try {
+    return await doUpload()
+  } catch (err) {
+    if (err && err.authExpired) {
+      try {
+        await userStore.login(true)
+      } catch (loginErr) {
+        uni.showToast({ title: '登录过期，请重新打开小程序', icon: 'none' })
+        throw new Error('认证失效')
+      }
+      return doUpload()
+    }
+    throw err
+  }
 }
 
 export default { get, post, put, del, upload }

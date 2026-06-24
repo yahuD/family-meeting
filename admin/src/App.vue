@@ -141,7 +141,8 @@ function handleUserAction(data) {
   if (data.value === 'logout') {
     userStore.logout()
   } else if (data.value === 'profile') {
-    // Profile page navigation could go here
+    appStore.setActiveMenu('')
+    router.push('/profile')
   }
 }
 

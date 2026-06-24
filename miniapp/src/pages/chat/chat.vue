@@ -178,18 +178,6 @@
     <!-- Input Bar (visible in chat mode) -->
     <view class="chat-input-wrapper" :class="{ visible: chatStore.isInChat }">
       <view class="chat-input-bar">
-        <voice-recorder
-          v-if="showVoiceRecorder"
-          @transcribed="onVoiceTranscribed"
-        />
-        <button
-          v-else
-          class="voice-trigger-btn"
-          @click="showVoiceRecorder = true"
-          hover-class="none"
-        >
-          🎤
-        </button>
         <input
           class="chat-input"
           v-model="inputText"
@@ -220,7 +208,7 @@ import { onHide } from '@dcloudio/uni-app'
 import { useChatStore } from '@/store/chat'
 import { useUserStore } from '@/store/user'
 import MessageBubble from '@/components/message-bubble/message-bubble.vue'
-import VoiceRecorder from '@/components/voice-recorder/voice-recorder.vue'
+
 
 const chatStore = useChatStore()
 const userStore = useUserStore()
@@ -231,7 +219,7 @@ const scrollToId = ref('')
 const showChildPicker = ref(false)
 const showColdChildPicker = ref(false)
 const coldSelectedChild = ref(null)
-const showVoiceRecorder = ref(false)
+
 const statusBarHeight = ref(0)
 
 // ── Book Flip State ──
@@ -390,7 +378,7 @@ function onScenarioSelect(card) {
   const message = promptTexts[card.title] || `关于${card.title}的问题，我想请教一下...`
   chatStore.setChildContext(coldSelectedChild.value)
   chatStore.startNewChat(card.title, message, coldSelectedChild.value)
-  showVoiceRecorder.value = false
+
   inputText.value = ''
   showColdChildPicker.value = false
 }
@@ -398,7 +386,7 @@ function onScenarioSelect(card) {
 function onFreeChat() {
   chatStore.setChildContext(coldSelectedChild.value)
   chatStore.startFreeChat()
-  showVoiceRecorder.value = false
+
   inputText.value = ''
   if (coldSelectedChild.value) {
     chatStore.setChildContext(coldSelectedChild.value)
@@ -415,7 +403,7 @@ function onSend() {
 function goHome() {
   chatStore.clearMessages()
   showChildPicker.value = false
-  showVoiceRecorder.value = false
+
   coldSelectedChild.value = userStore.children[0] || null
   uni.showTabBar({ animation: false })
 }
@@ -453,11 +441,6 @@ function isSelectedChild(child) {
   const ctx = chatStore.currentChildContext
   if (!ctx) return false
   return ctx.name === child.name && ctx.age === child.age
-}
-
-function onVoiceTranscribed(text) {
-  chatStore.sendMessage(text)
-  showVoiceRecorder.value = false
 }
 
 function onFavoriteInsight(insight) {
@@ -1006,27 +989,6 @@ function onCopyScript(text) {
   border-color: var(--color-primary-light);
   background: #FFFFFF;
   box-shadow: 0 0 0 6rpx rgba(255, 107, 91, 0.06);
-}
-
-.voice-trigger-btn {
-  width: 76rpx;
-  height: 76rpx;
-  border-radius: 50%;
-  border: 2rpx solid var(--border-card);
-  background: var(--bg);
-  font-size: 36rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  flex-shrink: 0;
-  transition: all 0.15s ease;
-}
-
-.voice-trigger-btn:active {
-  background: var(--color-primary-50);
-  border-color: var(--color-primary-200);
-  transform: scale(0.93);
 }
 
 .send-btn {

@@ -227,16 +227,19 @@ function clearCache() {
   })
 }
 
-function handleLogout() {
+async function handleLogout() {
   uni.showModal({
     title: '退出登录',
     content: '确定要退出登录吗？',
-    success: (res) => {
+    success: async (res) => {
       if (res.confirm) {
         userStore.logout()
-        uni.showToast({ title: '已退出登录', icon: 'success' })
-        // 回到首页
-        uni.switchTab({ url: '/pages/chat/chat' })
+        uni.showToast({ title: '已退出登录', icon: 'none', duration: 1500 })
+        // 立即重新自动登录
+        setTimeout(async () => {
+          await userStore.login()
+          uni.showToast({ title: '已重新登录', icon: 'success', duration: 1500 })
+        }, 1500)
       }
     }
   })

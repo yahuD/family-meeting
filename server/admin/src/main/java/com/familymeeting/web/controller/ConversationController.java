@@ -19,7 +19,7 @@ import java.util.Map;
  * @author familymeeting
  */
 @RestController
-@RequestMapping("/api/v1/conversations")
+@RequestMapping("/v1/conversations")
 public class ConversationController extends BaseController {
 
     @Autowired

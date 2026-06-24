@@ -16,7 +16,7 @@ import java.util.Map;
  * @author familymeeting
  */
 @RestController
-@RequestMapping("/api/v1/voice")
+@RequestMapping("/v1/voice")
 public class VoiceController extends BaseController {
 
     @Autowired
