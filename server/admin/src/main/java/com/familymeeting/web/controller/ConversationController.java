@@ -63,7 +63,7 @@ public class ConversationController extends BaseController {
     /**
      * 更新对话标题
      */
-    @PatchMapping("/{id}")
+    @PutMapping("/{id}")
     public AjaxResult updateTitle(@PathVariable Long id, @RequestBody Map<String, String> body) {
         Long userId = getUserId();
         String title = body.get("title");
@@ -94,5 +94,17 @@ public class ConversationController extends BaseController {
     public AjaxResult adminMessages(@PathVariable Long id) {
         List<FmMessage> messages = conversationService.getConversationMessages(id);
         return success(messages);
+    }
+
+    /**
+     * 获取指定用户的对话列表（管理端）
+     */
+    @GetMapping("/admin/by-user/{userId}")
+    public AjaxResult adminUserConversations(
+            @PathVariable Long userId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int pageSize) {
+        ConversationListResponse data = conversationService.listConversations(userId, page, pageSize);
+        return success(data);
     }
 }

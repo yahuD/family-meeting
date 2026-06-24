@@ -114,7 +114,7 @@
             :empty="'暂无孩子信息'"
           >
             <template #gender="{ row: c }">
-              {{ c.gender === 'male' ? '男孩' : c.gender === 'female' ? '女孩' : '未设置' }}
+              {{ c.gender === 'boy' ? '男孩' : c.gender === 'girl' ? '女孩' : '未设置' }}
             </template>
           </t-table>
         </t-card>
@@ -162,7 +162,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import dayjs from 'dayjs'
-import { getWechatUsers, getWechatUserChildren } from '@/api/user'
+import { getWechatUsers, getWechatUserChildren, getUserConversations, getUserChallenges } from '@/api/user'
 
 const users = ref([])
 const loading = ref(false)
@@ -262,12 +262,35 @@ const challengeHistoryColumns = [
   { colKey: 'completion', title: '完成情况', width: 150, cell: 'completion' }
 ]
 
-function openDetail(row) {
+async function openDetail(row) {
   currentUser.value = row
   currentChildren.value = []
   currentConversations.value = []
   currentChallenges.value = []
   detailVisible.value = true
+
+  try {
+    const [childrenRes, convosRes, challengesRes] = await Promise.all([
+      getWechatUserChildren(row.userId),
+      getUserConversations(row.userId, { page: 1, pageSize: 5 }),
+      getUserChallenges(row.userId, { page: 1, pageSize: 5 })
+    ])
+    currentChildren.value = childrenRes.data || childrenRes || []
+    if (convosRes.data && convosRes.data.list) {
+      currentConversations.value = convosRes.data.list.map(c => ({
+        id: c.id, title: c.title, messageCount: c.messageCount, time: c.updatedAt || c.createTime
+      }))
+    } else if (Array.isArray(convosRes.data)) {
+      currentConversations.value = convosRes.data
+    }
+    if (challengesRes.data && challengesRes.data.list) {
+      currentChallenges.value = challengesRes.data.list
+    } else if (Array.isArray(challengesRes.data)) {
+      currentChallenges.value = challengesRes.data
+    }
+  } catch (e) {
+    // 详情数据加载失败不影响基本信息展示
+  }
 }
 
 function formatTime(date) {

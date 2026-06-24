@@ -175,8 +175,15 @@
       <view id="chat-bottom" style="height: 16rpx;"></view>
     </scroll-view>
 
-    <!-- Input Bar (visible in chat mode) -->
-    <view class="chat-input-wrapper" :class="{ visible: chatStore.isInChat }">
+    <!-- Keyboard spacer (pushes messages up when input is visible) -->
+    <view v-if="chatStore.isInChat" class="input-spacer" :style="{ height: inputBarHeight + 'px' }" />
+
+    <!-- Input Bar (fixed at bottom, visible in chat mode) -->
+    <view
+      class="chat-input-wrapper"
+      :class="{ visible: chatStore.isInChat }"
+      :style="{ bottom: keyboardHeight + 'px' }"
+    >
       <view class="chat-input-bar">
         <input
           class="chat-input"
@@ -186,7 +193,9 @@
           confirm-type="send"
           :disabled="chatStore.isLoading"
           @confirm="onSend"
-          :adjust-position="true"
+          :adjust-position="false"
+          @focus="onInputFocus"
+          @blur="onInputBlur"
         />
         <button
           class="send-btn"
@@ -221,6 +230,8 @@ const showColdChildPicker = ref(false)
 const coldSelectedChild = ref(null)
 
 const statusBarHeight = ref(0)
+const inputBarHeight = ref(108)
+const keyboardHeight = ref(0)
 
 // ── Book Flip State ──
 const currentCardIndex = ref(0)
@@ -441,6 +452,14 @@ function isSelectedChild(child) {
   const ctx = chatStore.currentChildContext
   if (!ctx) return false
   return ctx.name === child.name && ctx.age === child.age
+}
+
+function onInputFocus(e) {
+  keyboardHeight.value = e.detail?.height || 0
+}
+
+function onInputBlur() {
+  keyboardHeight.value = 0
 }
 
 function onFavoriteInsight(insight) {
@@ -948,20 +967,28 @@ function onCopyScript(text) {
   padding: 32rpx;
 }
 
+/* ── Input Spacer ── */
+.input-spacer {
+  flex-shrink: 0;
+}
+
 /* ── Input Bar ── */
 .chat-input-wrapper {
-  flex-shrink: 0;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   border-top: 2rpx solid transparent;
-  height: 0;
-  overflow: hidden;
-  transition: border-color 0.2s;
+  transform: translateY(100%);
+  transition: transform 0.25s ease, border-color 0.2s;
+  z-index: 100;
 }
 
 .chat-input-wrapper.visible {
-  height: auto;
+  transform: translateY(0);
   border-top-color: var(--border-card);
 }
 

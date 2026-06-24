@@ -23,9 +23,9 @@ export function getChildren(userId) {
 }
 
 export function getUserConversations(userId, params) {
-  return get(`/v1/users/${userId}/conversations`, params)
+  return get(`/v1/conversations/admin/by-user/${userId}`, params)
 }
 
 export function getUserChallenges(userId, params) {
-  return get(`/v1/users/${userId}/challenges`, params)
+  return get(`/v1/challenges/admin/by-user/${userId}`, params)
 }

@@ -189,4 +189,16 @@ public class ChallengeController extends BaseController {
         List<FmChallengeCheckin> checkins = challengeService.getRecordCheckins(id);
         return success(checkins);
     }
+
+    /**
+     * 获取指定用户的挑战记录（管理端）
+     */
+    @GetMapping("/admin/by-user/{userId}")
+    public AjaxResult adminUserChallenges(
+            @PathVariable Long userId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int pageSize) {
+        PageInfo<FmUserChallenge> pageInfo = challengeService.getHistory(userId, page, pageSize);
+        return success(pageInfo);
+    }
 }

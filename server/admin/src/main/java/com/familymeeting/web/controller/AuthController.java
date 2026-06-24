@@ -85,6 +85,28 @@ public class AuthController extends BaseController {
         return success(response);
     }
 
+    /**
+     * 登出 — JWT 无状态，客户端删除 token 即可，服务端仅返回成功
+     */
+    @PostMapping("/logout")
+    public AjaxResult logout() {
+        return success("已登出");
+    }
+
+    /**
+     * 刷新 token — 使用旧 token 换取新 token
+     */
+    @PostMapping("/refresh-token")
+    @Anonymous
+    public AjaxResult refreshToken(jakarta.servlet.http.HttpServletRequest request) {
+        LoginUser loginUser = tokenService.getLoginUser(request);
+        if (loginUser == null) {
+            return error("令牌无效或已过期");
+        }
+        String newToken = tokenService.createToken(loginUser);
+        return success(Map.of("token", newToken));
+    }
+
     @PostMapping("/wechat-login")
     @Anonymous
     public AjaxResult wechatLogin(@RequestBody WechatLoginRequest request) {
