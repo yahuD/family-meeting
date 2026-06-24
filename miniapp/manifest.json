@@ -2,8 +2,8 @@
   "name": "家晤",
   "appid": "wx55340aa5e9d3729c",
   "description": "时常家晤，让爱清晰",
-  "versionName": "2.0.0",
-  "versionCode": "200",
+  "versionName": "2.1.0",
+  "versionCode": "210",
   "transformPx": false,
   "mp-weixin": {
     "appid": "wx55340aa5e9d3729c",

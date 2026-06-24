@@ -60,7 +60,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 
-const version = ref('1.0.0')
+const version = ref(__APP_VERSION__)
 
 onMounted(() => {
   uni.setNavigationBarTitle({ title: '关于家晤' })

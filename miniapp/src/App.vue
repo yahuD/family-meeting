@@ -28,23 +28,22 @@ onLaunch(async () => {
     }
   })
 
-  // 检查更新
+  // 强制更新
   if (uni.getUpdateManager) {
     const updateManager = uni.getUpdateManager()
-    updateManager.onCheckForUpdate((res) => {
-      if (res.hasUpdate) {
-        updateManager.onUpdateReady(() => {
-          uni.showModal({
-            title: '更新提示',
-            content: '新版本已经准备好，是否重启应用？',
-            success: (modalRes) => {
-              if (modalRes.confirm) {
-                updateManager.applyUpdate()
-              }
-            }
-          })
-        })
-      }
+    updateManager.onUpdateReady(() => {
+      uni.showModal({
+        title: '版本更新',
+        content: '新版本已就绪，即将重启应用',
+        showCancel: false,
+        confirmText: '立即更新',
+        success: () => {
+          updateManager.applyUpdate()
+        }
+      })
+    })
+    updateManager.onUpdateFailed(() => {
+      console.warn('[家晤] 新版本下载失败')
     })
   }
 })
