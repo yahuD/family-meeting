@@ -109,7 +109,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAppStore } from '@/store/app'
 import { useUserStore } from '@/store/user'
@@ -146,16 +146,21 @@ function handleUserAction(data) {
   }
 }
 
-onMounted(() => {
-  // Sync active menu from route
-  const path = route.path
-  if (path.includes('/dashboard')) appStore.setActiveMenu('dashboard')
-  else if (path.includes('/challenges/templates')) appStore.setActiveMenu('challenge-templates')
-  else if (path.includes('/challenges/records')) appStore.setActiveMenu('challenge-records')
-  else if (path.includes('/chats')) appStore.setActiveMenu('chats')
-  else if (path.includes('/users')) appStore.setActiveMenu('users')
-  else if (path.includes('/settings')) appStore.setActiveMenu('settings')
+// Sync active menu from route (watch handles both init + navigation)
+watch(
+  () => route.path,
+  (path) => {
+    if (path.includes('/dashboard')) appStore.setActiveMenu('dashboard')
+    else if (path.includes('/challenges/templates')) appStore.setActiveMenu('challenge-templates')
+    else if (path.includes('/challenges/records')) appStore.setActiveMenu('challenge-records')
+    else if (path.includes('/chats')) appStore.setActiveMenu('chats')
+    else if (path.includes('/users')) appStore.setActiveMenu('users')
+    else if (path.includes('/settings')) appStore.setActiveMenu('settings')
+  },
+  { immediate: true }
+)
 
+onMounted(() => {
   // Load user info
   if (userStore.token) {
     userStore.getInfo()

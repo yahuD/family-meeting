@@ -1,9 +1,9 @@
 {
   "name": "家晤",
   "appid": "wx55340aa5e9d3729c",
-  "versionName": "1.0.0",
-  "versionCode": "100",
-  "description": "AI 亲子沟通教练",
+  "versionName": "2.2.1",
+  "versionCode": "221",
+  "description": "亲子沟通知识库与育儿参考",
   "mp-weixin": {
     "appid": "wx55340aa5e9d3729c",
     "setting": {

@@ -94,6 +94,7 @@ export const useUserStore = defineStore('user', () => {
         }))
       }
       isInitialized.value = true
+      persistToStorage()
     } catch (e) {
       console.error('[UserStore] 获取资料失败:', e)
       if (!userInfo.value.id) {
@@ -184,13 +185,16 @@ export const useUserStore = defineStore('user', () => {
     clearStorage()
   }
 
+  const CACHE_TTL = 5 * 60 * 1000 // 5 分钟
+
   // ── 持久化 ──
   function persistToStorage() {
     try {
       uni.setStorageSync('user-store', JSON.stringify({
         token: token.value,
         userInfo: userInfo.value,
-        children: children.value
+        children: children.value,
+        cachedAt: Date.now()
       }))
     } catch (e) {
       // ignore
@@ -206,7 +210,7 @@ export const useUserStore = defineStore('user', () => {
   }
 
   /**
-   * 从存储恢复状态
+   * 从存储恢复状态，缓存超过 5 分钟自动从服务端刷新
    */
   function restoreFromStorage() {
     try {
@@ -217,6 +221,12 @@ export const useUserStore = defineStore('user', () => {
         userInfo.value = parsed.userInfo || {}
         children.value = parsed.children || []
         isInitialized.value = true
+
+        // 缓存超过 5 分钟，后台刷新
+        const cacheAge = Date.now() - (parsed.cachedAt || 0)
+        if (cacheAge > CACHE_TTL) {
+          fetchProfile().catch(() => {})
+        }
         return true
       }
     } catch (e) {

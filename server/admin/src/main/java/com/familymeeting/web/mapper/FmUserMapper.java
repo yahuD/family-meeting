@@ -13,17 +13,23 @@ import java.util.List;
 @Mapper
 public interface FmUserMapper {
 
-    @Select("SELECT id, openid, unionid, nickname, avatar_url, created_at, updated_at FROM fm_users WHERE openid = #{openid}")
+    @Select("SELECT id, openid, unionid, nickname, avatar_url, share_count, last_share_date, last_share_reward, created_at, updated_at FROM fm_users WHERE openid = #{openid}")
     @Results({
         @Result(column = "avatar_url", property = "avatarUrl"),
+        @Result(column = "share_count", property = "shareCount"),
+        @Result(column = "last_share_date", property = "lastShareDate"),
+        @Result(column = "last_share_reward", property = "lastShareReward"),
         @Result(column = "created_at", property = "createdAt"),
         @Result(column = "updated_at", property = "updatedAt")
     })
     FmUser findByOpenid(@Param("openid") String openid);
 
-    @Select("SELECT id, openid, unionid, nickname, avatar_url, created_at, updated_at FROM fm_users WHERE id = #{id}")
+    @Select("SELECT id, openid, unionid, nickname, avatar_url, share_count, last_share_date, last_share_reward, created_at, updated_at FROM fm_users WHERE id = #{id}")
     @Results({
         @Result(column = "avatar_url", property = "avatarUrl"),
+        @Result(column = "share_count", property = "shareCount"),
+        @Result(column = "last_share_date", property = "lastShareDate"),
+        @Result(column = "last_share_reward", property = "lastShareReward"),
         @Result(column = "created_at", property = "createdAt"),
         @Result(column = "updated_at", property = "updatedAt")
     })
@@ -39,11 +45,26 @@ public interface FmUserMapper {
     @Update("UPDATE fm_users SET unionid = #{unionid} WHERE openid = #{openid} AND unionid IS NULL")
     int updateUnionid(@Param("openid") String openid, @Param("unionid") String unionid);
 
-    @Select("SELECT id, openid, unionid, nickname, avatar_url, created_at, updated_at FROM fm_users ORDER BY created_at DESC")
+    @Select("SELECT id, openid, unionid, nickname, avatar_url, share_count, last_share_date, last_share_reward, created_at, updated_at FROM fm_users ORDER BY created_at DESC")
     @Results({
         @Result(column = "avatar_url", property = "avatarUrl"),
+        @Result(column = "share_count", property = "shareCount"),
+        @Result(column = "last_share_date", property = "lastShareDate"),
+        @Result(column = "last_share_reward", property = "lastShareReward"),
         @Result(column = "created_at", property = "createdAt"),
         @Result(column = "updated_at", property = "updatedAt")
     })
     List<FmUser> findAll();
+
+    /**
+     * 记录今日分享：share_count +1，更新 last_share_date，快照当前奖励次数
+     */
+    @Update("UPDATE fm_users SET share_count = share_count + 1, last_share_date = CURDATE(), last_share_reward = #{rewardCount} WHERE id = #{userId}")
+    int recordShare(@Param("userId") Long userId, @Param("rewardCount") int rewardCount);
+
+    /**
+     * 查询用户今日是否已分享
+     */
+    @Select("SELECT COALESCE((SELECT last_share_date = CURDATE() FROM fm_users WHERE id = #{userId}), FALSE)")
+    Boolean hasSharedToday(@Param("userId") Long userId);
 }

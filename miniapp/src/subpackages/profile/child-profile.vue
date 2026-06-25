@@ -3,7 +3,7 @@
     <scroll-view class="cp-content" scroll-y>
       <!-- Info tip -->
       <view class="info-tip">
-        💡 设置孩子的年龄后，AI 会根据该年龄段的发展特点给出更精准的建议。聊天时可以随时切换当前在聊的孩子。
+        💡 设置孩子的年龄后，系统会根据该年龄段的发展特点给出更精准的建议。聊天时可以随时切换当前在聊的孩子。
       </view>
 
       <!-- Child list -->
@@ -39,7 +39,7 @@
         v-if="userStore.children.length === 0"
         icon="👶"
         title="还未添加孩子信息"
-        description="添加孩子后，AI 将根据孩子年龄\n提供更精准的沟通建议"
+        description="添加孩子后，系统将根据孩子年龄\n提供更精准的沟通建议"
       />
     </scroll-view>
 

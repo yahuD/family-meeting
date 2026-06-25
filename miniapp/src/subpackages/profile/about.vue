@@ -6,7 +6,7 @@
         <text class="app-icon">🧸</text>
         <text class="app-name">家晤</text>
         <text class="app-version">版本 {{ version }}</text>
-        <text class="app-desc">AI 亲子沟通教练</text>
+        <text class="app-desc">亲子沟通知识库</text>
       </view>
 
       <!-- Info section -->
@@ -25,7 +25,7 @@
         </view>
         <view class="info-item">
           <text class="info-label">后端引擎</text>
-          <text class="info-value">Spring Boot + AI</text>
+          <text class="info-value">Spring Boot + 知识引擎</text>
         </view>
       </view>
 
@@ -33,10 +33,10 @@
       <view class="desc-section">
         <text class="desc-title">关于家晤</text>
         <text class="desc-text">
-          家晤是一个聚焦家庭亲子关系成长的智能平台。我们以专业教育心理学为基础，结合 AI 技术，为中国家庭提供科学、温暖的亲子沟通指导。
+          家晤是一个聚焦家庭亲子关系成长的智能平台。我们以专业教育心理学为基础，结合前沿研究，为中国家庭提供科学、温暖的亲子沟通指导。
         </text>
         <text class="desc-text">
-          无论是日常的教育困惑、情绪管理，还是孩子的行为引导，家晤都会像一个耐心的教练一样，陪伴你一步步成为更好的父母。
+          无论是日常的教育困惑、情绪管理，还是孩子的行为引导，家晤都会像一个耐心的顾问一样，陪伴你一步步成为更好的父母。
         </text>
       </view>
 
@@ -44,7 +44,7 @@
       <view class="disclaimer-section">
         <text class="disclaimer-title">免责声明</text>
         <text class="disclaimer-text">
-          家晤提供的建议基于教育心理学理论和 AI 分析，仅供参考。如需专业的心理健康服务或面对严重亲子关系问题，请寻求专业心理咨询师的帮助。
+          家晤提供的建议基于教育心理学理论和专业研究，仅供参考。如需专业的心理健康服务或面对严重亲子关系问题，请寻求专业心理咨询师的帮助。
         </text>
       </view>
 
@@ -59,8 +59,9 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import manifest from '@/manifest.json'
 
-const version = ref(__APP_VERSION__)
+const version = ref(manifest.versionName)
 
 onMounted(() => {
   uni.setNavigationBarTitle({ title: '关于家晤' })

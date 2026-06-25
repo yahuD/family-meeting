@@ -68,7 +68,6 @@ public class TokenService
         String token = getToken(request);
         if (StringUtils.isNotEmpty(token))
         {
-            log.info("TokenService.getLoginUser: 提取到 token={}", token);
 
             // 开发模式：mock token 直接返回 admin 用户
             if (DEV_MOCK_TOKEN.equals(token))

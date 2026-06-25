@@ -6,34 +6,18 @@
         <text class="header-title" v-if="!chatStore.isInChat">家晤</text>
         <view class="header-actions" v-else>
           <button class="header-btn" @click="goHome" hover-class="none">
-            ← 返回首页
+            ← 返回
           </button>
           <view class="child-context-wrapper">
-            <text class="context-label">🎯 聊的是：</text>
+            <text class="context-label">🎯</text>
             <view class="child-picker-trigger" @click="toggleChildPicker">
-              <text v-if="chatStore.currentChildContext">
-                {{ chatStore.currentChildContext.name }}（{{ chatStore.currentChildContext.age }}岁）
+              <text v-if="chatStore.currentChildContext" class="trigger-text">
+                {{ chatStore.currentChildContext.name }}
               </text>
-              <text v-else>通用模式</text>
+              <text v-else>通用</text>
               <text class="arrow-down">▾</text>
             </view>
-            <view v-if="showChildPicker" class="child-picker-dropdown">
-              <view
-                v-for="child in userStore.children"
-                :key="child.id"
-                class="child-picker-item"
-                @click="selectChatChild(child)"
-              >
-                {{ child.avatar }} {{ child.name }}（{{ child.age }}岁）
-                <text v-if="isSelectedChild(child)" class="check-mark">✓</text>
-              </view>
-              <view class="child-picker-item" @click="selectChatChild(null)">
-                🌐 通用模式
-                <text v-if="!chatStore.currentChildContext" class="check-mark">✓</text>
-              </view>
-            </view>
           </view>
-          <button class="header-btn new-chat" @click="handleNewChat" hover-class="none">新对话</button>
         </view>
       </view>
     </view>
@@ -52,34 +36,19 @@
           <view class="welcome-icon">
             <text>🧸</text>
           </view>
-          <text class="welcome-title">你好，我是你的 AI 亲子沟通教练</text>
+          <text class="welcome-title">你好，我是你的亲子沟通顾问</text>
           <text class="welcome-sub">有什么我可以帮你的吗？轻触下方卡片或直接输入 ↓</text>
         </view>
 
         <!-- Child context picker (cold start) -->
         <view class="cold-child-wrapper fade-in">
           <view class="child-picker-trigger cold-trigger" @click="toggleColdChildPicker">
-            <text class="cold-trigger-label">🎯 参考</text>
-            <text v-if="coldSelectedChild" class="cold-trigger-name">
+            <view class="cold-trigger-label">🎯 参考</view>
+            <view v-if="coldSelectedChild" class="cold-trigger-name">
               {{ coldSelectedChild.name }}（{{ coldSelectedChild.age }}岁）
-            </text>
-            <text v-else class="cold-trigger-name">通用模式</text>
-            <text class="cold-trigger-arrow">▾</text>
-          </view>
-          <view v-if="showColdChildPicker" class="child-picker-dropdown cold-dropdown">
-            <view
-              v-for="child in userStore.children"
-              :key="child.id"
-              class="child-picker-item"
-              @click="selectColdChild(child)"
-            >
-              {{ child.avatar }} {{ child.name }}（{{ child.age }}岁）
-              <text v-if="coldSelectedChild?.id === child.id" class="check-mark">✓</text>
             </view>
-            <view class="child-picker-item" @click="selectColdChild(null)">
-              🌐 通用模式
-              <text v-if="!coldSelectedChild" class="check-mark">✓</text>
-            </view>
+            <view v-else class="cold-trigger-name">通用模式</view>
+            <view class="cold-trigger-arrow">▾</view>
           </view>
         </view>
 
@@ -153,8 +122,8 @@
         <!-- Page counter -->
         <text class="book-counter fade-in">{{ currentCardIndex + 1 }} / {{ scenarioCards.length }}</text>
 
-        <!-- Free chat entry -->
-        <view class="free-chat-entry fade-in" @click="onFreeChat">
+        <!-- Free chat entry — 审核模式下隐藏 -->
+        <view v-if="appStore.aiChatEnabled" class="free-chat-entry fade-in" @click="onFreeChat">
           <text>💬 直接说说我的困扰</text>
           <text class="free-chat-arrow">→</text>
         </view>
@@ -181,7 +150,7 @@
     <!-- Input Bar (fixed at bottom, visible in chat mode) -->
     <view
       class="chat-input-wrapper"
-      :class="{ visible: chatStore.isInChat }"
+      :class="{ visible: chatStore.isInChat && appStore.aiChatEnabled }"
       :style="{ bottom: keyboardHeight + 'px' }"
     >
       <view class="chat-input-bar">
@@ -208,6 +177,29 @@
         </button>
       </view>
     </view>
+
+    <!-- Picker Overlay (bottom sheet) -->
+    <view v-if="showPicker" class="picker-overlay" @click="closePicker">
+      <view class="picker-sheet" @click.stop>
+        <text class="picker-sheet-title">选择参考对象</text>
+        <scroll-view class="picker-sheet-list" scroll-y>
+          <view
+            v-for="child in userStore.children"
+            :key="child.id"
+            class="picker-sheet-item"
+            @click="handlePickerSelect(child)"
+          >
+            <text>{{ child.avatar }} {{ child.name }}（{{ child.age }}岁）</text>
+            <text v-if="isPickerSelected(child)" class="check-mark">✓</text>
+          </view>
+          <view class="picker-sheet-item" @click="handlePickerSelect(null)">
+            <text>🌐 通用模式</text>
+            <text v-if="isPickerSelected(null)" class="check-mark">✓</text>
+          </view>
+        </scroll-view>
+        <view class="picker-cancel" @click="closePicker">取消</view>
+      </view>
+    </view>
   </view>
 </template>
 
@@ -216,17 +208,19 @@ import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import { onHide } from '@dcloudio/uni-app'
 import { useChatStore } from '@/store/chat'
 import { useUserStore } from '@/store/user'
+import { useAppStore } from '@/store/app'
 import MessageBubble from '@/components/message-bubble/message-bubble.vue'
 
 
 const chatStore = useChatStore()
 const userStore = useUserStore()
+const appStore = useAppStore()
 
 // ── Local State ──
 const inputText = ref('')
 const scrollToId = ref('')
-const showChildPicker = ref(false)
-const showColdChildPicker = ref(false)
+const pickerMode = ref(null) // 'chat' | 'cold' | null
+const showPicker = computed(() => pickerMode.value !== null)
 const coldSelectedChild = ref(null)
 
 const statusBarHeight = ref(0)
@@ -391,7 +385,7 @@ function onScenarioSelect(card) {
   chatStore.startNewChat(card.title, message, coldSelectedChild.value)
 
   inputText.value = ''
-  showColdChildPicker.value = false
+  pickerMode.value = null
 }
 
 function onFreeChat() {
@@ -413,7 +407,7 @@ function onSend() {
 
 function goHome() {
   chatStore.clearMessages()
-  showChildPicker.value = false
+  pickerMode.value = null
 
   coldSelectedChild.value = userStore.children[0] || null
   uni.showTabBar({ animation: false })
@@ -425,33 +419,41 @@ function handleNewChat() {
   if (coldSelectedChild.value) {
     chatStore.setChildContext(coldSelectedChild.value)
   }
-  showChildPicker.value = false
+  pickerMode.value = null
 }
 
 function toggleChildPicker() {
-  showChildPicker.value = !showChildPicker.value
-  showColdChildPicker.value = false
+  pickerMode.value = pickerMode.value === 'chat' ? null : 'chat'
 }
 
 function toggleColdChildPicker() {
-  showColdChildPicker.value = !showColdChildPicker.value
-  showChildPicker.value = false
+  pickerMode.value = pickerMode.value === 'cold' ? null : 'cold'
 }
 
-function selectChatChild(child) {
-  chatStore.setChildContext(child)
-  showChildPicker.value = false
+function closePicker() {
+  pickerMode.value = null
 }
 
-function selectColdChild(child) {
-  coldSelectedChild.value = child
-  showColdChildPicker.value = false
+function handlePickerSelect(child) {
+  if (pickerMode.value === 'chat') {
+    chatStore.setChildContext(child)
+  } else if (pickerMode.value === 'cold') {
+    coldSelectedChild.value = child
+  }
+  pickerMode.value = null
 }
 
-function isSelectedChild(child) {
-  const ctx = chatStore.currentChildContext
-  if (!ctx) return false
-  return ctx.name === child.name && ctx.age === child.age
+function isPickerSelected(child) {
+  if (pickerMode.value === 'chat') {
+    if (!child) return !chatStore.currentChildContext
+    const ctx = chatStore.currentChildContext
+    return ctx && ctx.name === child.name && ctx.age === child.age
+  }
+  if (pickerMode.value === 'cold') {
+    if (!child) return !coldSelectedChild.value
+    return coldSelectedChild.value?.id === child.id
+  }
+  return false
 }
 
 function onInputFocus(e) {
@@ -512,9 +514,8 @@ function onCopyScript(text) {
 .header-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   width: 100%;
-  gap: 8rpx;
+  gap: 12rpx;
 }
 
 .header-btn {
@@ -549,8 +550,8 @@ function onCopyScript(text) {
 .context-label { white-space: nowrap; }
 
 .child-picker-trigger {
-  background: var(--color-primary-light);
-  color: var(--color-primary-dark);
+  background: var(--color-primary);
+  color: #FFFFFF;
   padding: 8rpx 20rpx;
   border-radius: var(--radius-full);
   font-weight: 600;
@@ -559,59 +560,101 @@ function onCopyScript(text) {
   display: flex;
   align-items: center;
   gap: 4rpx;
+  max-width: 160rpx;
   transition: all 0.15s;
 }
 
+.trigger-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .child-picker-trigger:active {
-  background: var(--color-primary-100);
+  background: var(--color-primary-dark);
 }
 
 .arrow-down { font-size: 18rpx; }
 
-.child-picker-dropdown {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #FFFFFF;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-xl);
-  z-index: 30;
-  min-width: 280rpx;
-  overflow: hidden;
-  margin-top: 8rpx;
-  animation: fadeInScale 0.2s ease-out;
+/* ── Picker Overlay (bottom sheet) ── */
+.picker-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  animation: fadeIn 0.2s ease-out;
 }
 
-.child-picker-item {
-  padding: 22rpx 28rpx;
-  font-size: 26rpx;
-  cursor: pointer;
-  border-bottom: 1rpx solid var(--border-light);
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.picker-sheet {
+  width: 100%;
+  background: #FFFFFF;
+  border-radius: 32rpx 32rpx 0 0;
+  padding: 32rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));
+  animation: slideUp 0.25s ease-out;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.picker-sheet-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-align: center;
+  display: block;
+  margin-bottom: 24rpx;
+}
+
+.picker-sheet-list {
+  max-height: 480rpx;
+}
+
+.picker-sheet-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  padding: 28rpx 16rpx;
+  font-size: 28rpx;
+  color: var(--text-primary);
+  border-bottom: 1rpx solid var(--border-light);
   transition: background 0.15s;
 }
 
-.child-picker-item:active {
+.picker-sheet-item:active {
   background: var(--color-primary-50);
 }
 
-.child-picker-item:last-child {
-  border-bottom: none;
+.picker-cancel {
+  margin-top: 24rpx;
+  padding: 24rpx;
+  text-align: center;
+  font-size: 28rpx;
   color: var(--text-tertiary);
+  background: var(--bg);
+  border-radius: var(--radius-full);
+  transition: background 0.15s;
+}
+
+.picker-cancel:active {
+  background: var(--border-light);
 }
 
 .check-mark {
   color: var(--color-primary);
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 700;
-}
-
-@keyframes fadeInScale {
-  from { opacity: 0; transform: translateX(-50%) scale(0.95); }
-  to { opacity: 1; transform: translateX(-50%) scale(1); }
 }
 
 /* ── Content ── */
@@ -669,13 +712,16 @@ function onCopyScript(text) {
   position: relative;
   display: flex;
   justify-content: center;
+  align-items: flex-start;
   margin-bottom: 44rpx;
 }
 
 .cold-trigger {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 10rpx;
+  max-width: none;
   background: linear-gradient(135deg, var(--color-primary-50), #FFF7F0);
   color: var(--color-primary-dark);
   padding: 16rpx 32rpx;
@@ -703,10 +749,6 @@ function onCopyScript(text) {
 .cold-trigger-arrow {
   font-size: 20rpx;
   opacity: 0.7;
-}
-
-.cold-dropdown {
-  top: 110%;
 }
 
 /* ── Book Flip Section ── */

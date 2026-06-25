@@ -26,7 +26,7 @@
 
       <!-- AI Review Card -->
       <view class="ai-review-card">
-        <text class="ar-title">🤖 AI 每周回顾</text>
+        <text class="ar-title">📋 每周回顾</text>
         <text class="ar-text">{{ reviewText }}</text>
 
         <!-- Highlights -->

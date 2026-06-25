@@ -35,8 +35,8 @@
         </view>
         <view class="setting-item">
           <view class="si-left">
-            <text class="si-label">AI 回复通知</text>
-            <text class="si-desc">收到新回复时提醒</text>
+            <text class="si-label">回复通知</text>
+            <text class="si-desc">收到新回答时提醒</text>
           </view>
           <switch :checked="notifyAI" @change="notifyAI = $event.detail.value" color="#FF6B5B" />
         </view>

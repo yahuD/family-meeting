@@ -5,8 +5,10 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import com.familymeeting.web.domain.FmConversation;
 import com.familymeeting.web.domain.FmMessage;
+import com.familymeeting.web.domain.FmUser;
 import com.familymeeting.web.mapper.FmConversationMapper;
 import com.familymeeting.web.mapper.FmMessageMapper;
+import com.familymeeting.web.mapper.FmUserMapper;
 import com.familymeeting.web.model.ChatStreamRequest;
 import com.familymeeting.system.service.ISysConfigService;
 import jakarta.servlet.http.HttpServletResponse;
@@ -65,20 +67,63 @@ public class AiChatService {
     private FmMessageMapper messageMapper;
 
     @Autowired
+    private FmUserMapper userMapper;
+
+    @Autowired
     private ISysConfigService sysConfigService;
 
     private static final String CONFIG_KEY_DAILY_LIMIT = "familymeeting.chat.dailyLimit";
+    private static final String CONFIG_KEY_SHARE_REWARD = "familymeeting.share.rewardCount";
     private static final int DEFAULT_DAILY_LIMIT = 2;
+    private static final int DEFAULT_SHARE_REWARD = 5;
 
     /**
-     * 检查用户当日对话次数是否超限
+     * 检查用户当日对话次数是否超限（含分享奖励快照）
      */
     public boolean isDailyLimitExceeded(Long userId) {
-        int limit = getDailyLimit();
-        if (limit <= 0) return false;
+        int baseLimit = getDailyLimit();
+        if (baseLimit <= 0) return false;
+
+        int effectiveLimit = baseLimit;
+        FmUser user = userMapper.findById(userId);
+        if (user != null && userMapper.hasSharedToday(userId)) {
+            int reward = user.getLastShareReward() != null ? user.getLastShareReward() : getShareRewardCount();
+            effectiveLimit += reward;
+        }
+
         int todayCount = messageMapper.countTodayUserMessages(userId);
-        log.info("每日限制检查: userId={}, todayCount={}, limit={}", userId, todayCount, limit);
-        return todayCount >= limit;
+        log.info("每日限制检查: userId={}, todayCount={}, baseLimit={}, effectiveLimit={}",
+                userId, todayCount, baseLimit, effectiveLimit);
+        return todayCount >= effectiveLimit;
+    }
+
+    /**
+     * 获取用户当日已用对话次数
+     */
+    public int getTodayUsedCount(Long userId) {
+        return messageMapper.countTodayUserMessages(userId);
+    }
+
+    /**
+     * 获取分享奖励次数
+     */
+    public int getShareRewardCount() {
+        try {
+            String value = sysConfigService.selectConfigByKey(CONFIG_KEY_SHARE_REWARD);
+            if (value != null && !value.isEmpty()) {
+                return Integer.parseInt(value);
+            }
+        } catch (Exception e) {
+            log.warn("读取分享奖励配置失败，使用默认值: {}", DEFAULT_SHARE_REWARD, e);
+        }
+        return DEFAULT_SHARE_REWARD;
+    }
+
+    /**
+     * 获取分享奖励配置 key
+     */
+    public String getShareRewardConfigKey() {
+        return CONFIG_KEY_SHARE_REWARD;
     }
 
     /**

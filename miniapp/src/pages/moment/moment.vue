@@ -136,7 +136,7 @@
       >
         <view class="modal-handle" />
         <text class="cm-title">选择本周挑战</text>
-        <text class="cm-sub">AI 根据你的情况为你推荐以下挑战</text>
+        <text class="cm-sub">根据你的情况为你推荐以下挑战</text>
 
         <view
           v-for="tmpl in challengeStore.templates"

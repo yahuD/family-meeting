@@ -37,6 +37,32 @@
 
       <!-- Menu Section -->
       <view class="menu-section">
+        <!-- 分享给好友 -->
+        <button class="menu-item share-menu-btn" open-type="share" hover-class="menu-item-active">
+          <view class="mi-left">
+            <text class="mi-icon">📤</text>
+            <view class="mi-label-group">
+              <text class="mi-label">分享给好友</text>
+              <text class="mi-sub" style="padding-left: 0;">每日分享可获额外对话次数</text>
+            </view>
+          </view>
+          <view class="mi-right">
+            <text class="mi-badge share-badge" v-if="shareStatus && !shareStatus.sharedToday">+{{ shareStatus.rewardCount }}</text>
+            <text class="mi-arrow">›</text>
+          </view>
+        </button>
+
+        <!-- 联系客服 -->
+        <button class="menu-item contact-menu-btn" open-type="contact" hover-class="menu-item-active">
+          <view class="mi-left">
+            <text class="mi-icon">🎧</text>
+            <view class="mi-label-group">
+              <text class="mi-label">联系客服</text>
+              <text class="mi-sub" style="padding-left: 0;">遇到问题？随时联系我们</text>
+            </view>
+          </view>
+          <text class="mi-arrow">›</text>
+        </button>
         <!-- 对话历史 -->
         <view class="menu-item" @click="goToPage('/subpackages/profile/conversation-history')">
           <view class="mi-left">
@@ -73,7 +99,7 @@
               <text class="mi-arrow">›</text>
             </view>
           </view>
-          <text class="mi-sub">设置年龄，让 AI 给你更精准的建议</text>
+          <text class="mi-sub">设置年龄，获得更精准的建议</text>
         </view>
 
         <!-- 清理缓存 -->
@@ -115,15 +141,32 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { onShareAppMessage } from '@dcloudio/uni-app'
 import { useUserStore } from '@/store/user'
 import insightApi from '@/api/insight'
 import profileApi from '@/api/profile'
+import shareApi from '@/api/share'
 
 const userStore = useUserStore()
 
 const favoriteCount = ref(0)
 const cacheSize = ref('')
 const showNicknamePopup = ref(false)
+const shareStatus = ref(null)
+
+onShareAppMessage(() => {
+  // 分享时记录（fire-and-forget，API 内部做每日去重）
+  shareApi.recordShare().then(res => {
+    if (res && res.code === 200) {
+      fetchShareStatus()
+    }
+  }).catch(() => {})
+  return {
+    title: '每日家晤，让爱清晰',
+    path: '/pages/chat/chat',
+    imageUrl: 'https://fm.demo-dev.cn/static/share-logo.png'
+  }
+})
 
 // ── Computed ──
 const avatarEmoji = computed(() => {
@@ -165,7 +208,21 @@ onMounted(async () => {
   } catch (e) {
     // ignore
   }
+
+  // Get share status
+  fetchShareStatus()
 })
+
+async function fetchShareStatus() {
+  try {
+    const res = await shareApi.getShareStatus()
+    if (res && res.code === 200) {
+      shareStatus.value = res.data
+    }
+  } catch (e) {
+    // ignore
+  }
+}
 
 // ── Methods ──
 async function onChooseAvatar(e) {
@@ -349,6 +406,40 @@ async function handleLogout() {
   opacity: 0.75;
   position: relative;
   z-index: 1;
+}
+
+/* ── Menu button reset ── */
+.share-menu-btn,
+.contact-menu-btn {
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  background: none;
+  line-height: 1;
+}
+
+.share-menu-btn::after,
+.contact-menu-btn::after {
+  border: none;
+}
+
+.share-menu-btn:active,
+.contact-menu-btn:active {
+  background: var(--bg-warm);
+}
+
+.mi-label-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.menu-item-active {
+  background: var(--bg-warm) !important;
+}
+
+.share-badge {
+  background: var(--color-primary) !important;
 }
 
 /* ── Menu Section ── */

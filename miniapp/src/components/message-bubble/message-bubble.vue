@@ -2,7 +2,10 @@
   <view class="msg" :class="[message.role]">
     <view class="msg-bubble" :class="[message.role]">
       <!-- 流式输出标记 -->
-      <text v-if="message.isStreaming && message.role === 'ai'" class="streaming-cursor">
+      <text v-if="message.isStreaming && message.role === 'ai' && !message.content" class="streaming-hint">
+        根据您的提问，正在检索最佳实践...
+      </text>
+      <text v-else-if="message.isStreaming && message.role === 'ai'" class="streaming-cursor">
         {{ message.content }}
       </text>
       <text v-else>{{ message.content }}</text>
@@ -101,6 +104,12 @@ function onCopy(text) {
   color: var(--text-tertiary);
   margin: 6rpx 8rpx 0;
   opacity: 0.8;
+}
+
+.streaming-hint {
+  color: var(--text-tertiary);
+  font-size: var(--font-sm);
+  font-style: italic;
 }
 
 .streaming-cursor::after {

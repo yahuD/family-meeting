@@ -5,6 +5,31 @@
       <p class="page-header__description">家晤平台数据概览</p>
     </div>
 
+    <!-- 功能开关 -->
+    <div class="feature-toggles">
+      <t-card :bordered="false" class="toggle-card">
+        <div class="toggle-item">
+          <div class="toggle-left">
+            <div class="toggle-icon" :style="{ background: aiChatEnabled ? '#E8F8F2' : '#FFF8F0' }">
+              <t-icon name="chat" size="22px" :style="{ color: aiChatEnabled ? '#2BA471' : '#E37318' }" />
+            </div>
+            <div class="toggle-text">
+              <div class="toggle-label">AI 对话功能</div>
+              <div class="toggle-desc">
+                {{ aiChatEnabled ? '小程序正常显示"AI对话"菜单' : '小程序已隐藏"AI对话"菜单（审核模式）' }}
+              </div>
+            </div>
+          </div>
+          <t-switch
+            :value="aiChatEnabled"
+            :loading="switchLoading"
+            @change="onAiChatToggle"
+            size="large"
+          />
+        </div>
+      </t-card>
+    </div>
+
     <!-- Stats Cards -->
     <div class="stats-row">
       <div class="stat-card">
@@ -113,8 +138,10 @@
 
 <script setup>
 import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
+import { MessagePlugin } from 'tdesign-vue-next'
 import * as echarts from 'echarts'
 import dayjs from 'dayjs'
+import { getAiChatSwitch, updateAiChatSwitch } from '@/api/app'
 
 // Stats data (mock)
 const stats = reactive({
@@ -137,6 +164,39 @@ const recentConversations = ref([
   { id: 9, user: '郑妈妈', title: '大宝和二宝总是吵架', messageCount: 11, lastMessageTime: new Date(Date.now() - 240 * 60000), status: 'active' },
   { id: 10, user: '孙爸爸', title: '教孩子学会感恩', messageCount: 5, lastMessageTime: new Date(Date.now() - 300 * 60000), status: 'ended' }
 ])
+
+// AI 对话开关
+const aiChatEnabled = ref(false)
+const switchLoading = ref(false)
+const aiConfigId = ref(0)
+
+async function fetchAiChatSwitch() {
+  try {
+    const res = await getAiChatSwitch()
+    const data = res?.data || res
+    aiChatEnabled.value = data.configValue !== 'false'
+    aiConfigId.value = data.configId ?? 0
+  } catch (e) {
+    console.warn('获取 AI 开关状态失败', e)
+  }
+}
+
+async function onAiChatToggle(val) {
+  switchLoading.value = true
+  try {
+    await updateAiChatSwitch({
+      configId: aiConfigId.value,
+      configValue: val ? 'true' : 'false'
+    })
+    aiChatEnabled.value = val
+    MessagePlugin.success(val ? 'AI 对话已开启' : 'AI 对话已关闭（审核模式）')
+  } catch (e) {
+    aiChatEnabled.value = !val
+    MessagePlugin.error('开关切换失败，请重试')
+  } finally {
+    switchLoading.value = false
+  }
+}
 
 const conversationColumns = [
   { colKey: 'id', title: 'ID', width: 60 },
@@ -303,6 +363,7 @@ function formatTime(date) {
 }
 
 onMounted(() => {
+  fetchAiChatSwitch()
   initLineChart()
   initDoughnutChart()
   initBarChart()
@@ -323,6 +384,59 @@ onBeforeUnmount(() => {
 
 <style lang="scss" scoped>
 @use '@/styles/variables.scss' as *;
+
+/* ── Feature Toggles ── */
+.feature-toggles {
+  margin-bottom: 24px;
+}
+
+.toggle-card {
+  border-radius: $radius-lg;
+  border: 1px solid $color-border-light;
+
+  :deep(.t-card__body) {
+    padding: 16px 24px;
+  }
+}
+
+.toggle-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.toggle-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.toggle-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.toggle-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.toggle-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.toggle-desc {
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+  margin-top: 2px;
+}
 
 /* ── Stats Row ── */
 .stats-row {

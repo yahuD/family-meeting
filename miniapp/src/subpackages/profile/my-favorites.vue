@@ -4,7 +4,7 @@
       <!-- Info tip -->
       <view class="info-tip">
         <text class="tip-text">
-          💡 在 AI 对话中，每条沟通脚本下方都有<text class="highlight">"收藏"</text>按钮，点击后话术自动保存到这里，方便反复练习。
+          💡 在对话中，每条沟通脚本下方都有<text class="highlight">"收藏"</text>按钮，点击后话术自动保存到这里，方便反复练习。
         </text>
       </view>
 
@@ -13,7 +13,7 @@
         <empty-state
           icon="⭐"
           title="暂无收藏"
-          description="在 AI 对话中点击沟通脚本旁的收藏按钮，\n话术就会出现在这里"
+          description="在对话中点击沟通脚本旁的收藏按钮，\n话术就会出现在这里"
         />
       </view>
 
@@ -61,7 +61,7 @@ onMounted(async () => {
       {
         id: 'fav-1',
         content: '当孩子情绪激动时，先说"我看你很生气"，而不是问"你为什么生气"——前者是共情，后者是质问。',
-        source: 'AI对话 · 情绪爆发场景',
+        source: '育儿问答 · 情绪爆发场景',
         createTime: '2026-06-15T10:30:00'
       },
       {
@@ -73,7 +73,7 @@ onMounted(async () => {
       {
         id: 'fav-3',
         content: '在纠正孩子行为之前，先确认你们之间有情感连接。一句"我知道你现在很难过"比十句"不许哭"更有效。',
-        source: 'AI对话 · 情绪爆发场景',
+        source: '育儿问答 · 情绪爆发场景',
         createTime: '2026-06-08T14:20:00'
       }
     ]

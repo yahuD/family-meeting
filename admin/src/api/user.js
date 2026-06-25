@@ -29,3 +29,12 @@ export function getUserConversations(userId, params) {
 export function getUserChallenges(userId, params) {
   return get(`/v1/challenges/admin/by-user/${userId}`, params)
 }
+
+// ── 分享管理 ──
+export function getShareConfig() {
+  return get('/v1/shares/admin/config')
+}
+
+export function updateShareConfig(data) {
+  return put('/v1/shares/admin/config', data)
+}

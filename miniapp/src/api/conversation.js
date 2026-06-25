@@ -5,22 +5,18 @@ import { get, post, put, del } from './request'
 
 /**
  * 获取对话列表
+ * @returns {Promise} — resolve: { list, total, hasMore }
  */
 export function getList(params = {}) {
-  return get('/api/v1/conversations', params).catch(() => ({
-    code: 200,
-    data: []
-  }))
+  return get('/api/v1/conversations', params)
 }
 
 /**
  * 获取对话详情（含消息历史）
+ * @returns {Promise} — resolve: { conversation, messages }
  */
 export function getDetail(id) {
-  return get(`/api/v1/conversations/${id}`).catch(() => ({
-    code: 200,
-    data: null
-  }))
+  return get(`/api/v1/conversations/${id}`)
 }
 
 /**

@@ -15,34 +15,46 @@
       </view>
     </view>
 
-    <scroll-view class="conv-list" scroll-y>
+    <scroll-view
+      class="conv-list"
+      scroll-y
+      refresher-enabled
+      :refresher-triggered="isRefreshing"
+      @refresherrefresh="onRefresh"
+    >
+      <!-- Loading -->
+      <view v-if="loading" class="loading-state">
+        <text class="loading-text">加载中...</text>
+      </view>
+
       <!-- Empty state -->
       <empty-state
-        v-if="filteredConversations.length === 0"
+        v-else-if="filteredConversations.length === 0"
         icon="💬"
         title="暂无对话记录"
-        description="去 AI 对话页面开启第一次沟通吧"
+        description="去对话页面开启第一次沟通吧"
       />
 
       <!-- Conversation list -->
-      <view
-        v-for="conv in filteredConversations"
-        :key="conv.id"
-        class="conv-item"
-        @click="openDetail(conv)"
-      >
-        <text class="ci-title">{{ conv.title }}</text>
-        <text class="ci-preview">{{ conv.preview }}</text>
-        <view class="ci-footer">
-          <text class="ci-time">{{ conv.time }}</text>
-          <text class="ci-count">{{ conv.messageCount }} 条消息</text>
+      <template v-else>
+        <view
+          v-for="conv in filteredConversations"
+          :key="conv.id"
+          class="conv-item"
+          @click="openDetail(conv)"
+        >
+          <text class="ci-title">{{ conv.title }}</text>
+          <text class="ci-preview">{{ conv.preview }}</text>
+          <view class="ci-footer">
+            <text class="ci-time">{{ conv.time }}</text>
+            <text class="ci-count">{{ conv.messageCount }} 条消息</text>
+          </view>
         </view>
-      </view>
 
-      <!-- Pull-down hint -->
-      <view v-if="filteredConversations.length > 0" class="list-footer">
-        <text class="footer-hint">— 仅展示最近 20 条对话 —</text>
-      </view>
+        <view class="list-footer">
+          <text class="footer-hint">— {{ hasMore ? '上拉加载更多' : '已展示全部对话' }} —</text>
+        </view>
+      </template>
     </scroll-view>
   </view>
 </template>
@@ -53,44 +65,10 @@ import EmptyState from '@/components/empty-state/empty-state.vue'
 import conversationApi from '@/api/conversation'
 
 const searchQuery = ref('')
-
-const conversations = ref([
-  {
-    id: 'conv-1',
-    title: '关于孩子不听话的讨论',
-    preview: '你：我的孩子最近总是我说什么都不听...',
-    time: '今天 09:32',
-    messageCount: 8
-  },
-  {
-    id: 'conv-2',
-    title: '孩子在学校被欺负',
-    preview: '你：孩子回来说同学打他，我不知道该怎么和老师沟通...',
-    time: '6月15日',
-    messageCount: 12
-  },
-  {
-    id: 'conv-3',
-    title: '二胎相处的困扰',
-    preview: '你：大宝最近总是故意惹二宝哭...',
-    time: '6月12日',
-    messageCount: 6
-  },
-  {
-    id: 'conv-4',
-    title: '孩子沉迷手机的应对',
-    preview: '你：孩子一回家就抱着手机不放，不给就大哭...',
-    time: '6月10日',
-    messageCount: 10
-  },
-  {
-    id: 'conv-5',
-    title: '学习拖延问题探讨',
-    preview: '你：孩子对学习完全没兴趣，每天作业拖到很晚...',
-    time: '6月8日',
-    messageCount: 7
-  }
-])
+const conversations = ref([])
+const loading = ref(true)
+const isRefreshing = ref(false)
+const hasMore = ref(false)
 
 const filteredConversations = computed(() => {
   if (!searchQuery.value) return conversations.value
@@ -100,30 +78,40 @@ const filteredConversations = computed(() => {
   )
 })
 
-onMounted(async () => {
+onMounted(() => {
   uni.setNavigationBarTitle({ title: '对话历史' })
-
-  // Try to fetch from API
-  try {
-    const res = await conversationApi.getList({ page: 1, size: 20 })
-    const data = res.data || res
-    if (Array.isArray(data) && data.length > 0) {
-      conversations.value = data.map(c => ({
-        id: c.id,
-        title: c.title || '对话',
-        preview: c.preview || '',
-        time: c.createTime || '',
-        messageCount: c.messageCount || 0
-      }))
-    }
-  } catch (e) {
-    // Use mock data
-  }
+  fetchList()
 })
 
-function onSearch() {
-  // Debounce handled naturally by computed
+async function fetchList() {
+  try {
+    loading.value = true
+    const res = await conversationApi.getList({ page: 1, pageSize: 20 })
+    const data = res?.data
+    const list = data?.list || []
+    conversations.value = list.map(c => ({
+      id: c.id,
+      title: c.title || '对话',
+      preview: c.lastMessage || '',
+      time: formatTimeStr(c.createdAt),
+      messageCount: c.messageCount || 0
+    }))
+    hasMore.value = data?.hasMore || false
+  } catch (e) {
+    // 请求失败保持空列表
+    console.error('获取对话列表失败:', e)
+  } finally {
+    loading.value = false
+    isRefreshing.value = false
+  }
 }
+
+function onRefresh() {
+  isRefreshing.value = true
+  fetchList()
+}
+
+function onSearch() {}
 
 function clearSearch() {
   searchQuery.value = ''
@@ -133,6 +121,29 @@ function openDetail(conv) {
   uni.navigateTo({
     url: `/subpackages/chat/conversation-detail?id=${conv.id}&title=${encodeURIComponent(conv.title)}&time=${encodeURIComponent(conv.time)}`
   })
+}
+
+function formatTimeStr(dateStr) {
+  if (!dateStr) return ''
+  try {
+    const d = new Date(dateStr)
+    const now = new Date()
+    const diff = now - d
+    const minutes = Math.floor(diff / 60000)
+    const hours = Math.floor(diff / 3600000)
+    const days = Math.floor(diff / 86400000)
+
+    if (minutes < 1) return '刚刚'
+    if (minutes < 60) return `${minutes}分钟前`
+    if (hours < 24) return `${hours}小时前`
+    if (days < 7) return `${days}天前`
+
+    const month = d.getMonth() + 1
+    const day = d.getDate()
+    return `${month}月${day}日`
+  } catch {
+    return ''
+  }
 }
 </script>
 
@@ -185,6 +196,16 @@ function openDetail(conv) {
   flex: 1;
   overflow-y: auto;
   padding: 0 32rpx;
+}
+
+.loading-state {
+  padding: 120rpx 0;
+  text-align: center;
+}
+
+.loading-text {
+  font-size: var(--font-sm);
+  color: var(--text-tertiary);
 }
 
 .conv-item {
