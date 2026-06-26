@@ -62,11 +62,24 @@
             <t-input-number v-model="aiSettings.maxTokens" :min="100" :max="8000" :step="100" style="width: 200px" />
           </t-form-item>
           <t-form-item label="系统提示词">
-            <t-textarea
-              v-model="aiSettings.systemPrompt"
-              placeholder="系统提示词..."
-              :autosize="{ minRows: 4, maxRows: 8 }"
-            />
+            <div class="prompt-file-actions">
+              <t-button variant="outline" @click="handleDownloadPrompt">
+                <template #icon><t-icon name="download" /></template>
+                下载提示词文件
+              </t-button>
+              <t-upload
+                accept=".md"
+                :auto-upload="false"
+                :show-upload-list="false"
+                @change="handleUploadPrompt"
+              >
+                <t-button variant="outline">
+                  <template #icon><t-icon name="upload" /></template>
+                  上传提示词文件
+                </t-button>
+              </t-upload>
+            </div>
+            <p class="form-tip">下载 .md 文件后可离线编辑，修改后上传即可更新 AI 系统提示词。不上传则使用系统默认。</p>
           </t-form-item>
           <t-form-item>
             <t-button theme="primary" class="brand-btn" @click="saveAiSettings">保存 AI 配置</t-button>
@@ -146,7 +159,7 @@
 import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { MessagePlugin } from 'tdesign-vue-next'
 import dayjs from 'dayjs'
-import { getDailyLimit, setDailyLimit } from '@/api/chat'
+import { getDailyLimit, setDailyLimit, downloadSystemPrompt, uploadSystemPrompt } from '@/api/chat'
 
 // Basic settings
 const basicSettings = reactive({
@@ -161,8 +174,7 @@ const aiSettings = reactive({
   model: 'deepseek-v4-flash',
   apiKey: '',
   temperature: 0.7,
-  maxTokens: 2000,
-  systemPrompt: '你是一位拥有20年经验的儿童教育心理学家，精通皮亚杰认知发展理论、PET父母效能训练、正面管教和非暴力沟通。请以专业、温暖、共情的方式回应用户的育儿问题，提供结构化的沟通脚本和具体可执行的建议。'
+  maxTokens: 2000
 })
 
 // Server time
@@ -195,6 +207,24 @@ async function loadAiSettings() {
     }
   } catch (e) {
     console.error('加载AI配置失败:', e)
+  }
+}
+
+async function handleDownloadPrompt() {
+  try {
+    await downloadSystemPrompt()
+  } catch (e) {
+    MessagePlugin.error('下载失败：' + (e.message || '未知错误'))
+  }
+}
+
+async function handleUploadPrompt(files) {
+  if (!files || files.length === 0) return
+  try {
+    await uploadSystemPrompt(files[0].raw)
+    MessagePlugin.success('提示词文件已上传并生效')
+  } catch (e) {
+    MessagePlugin.error('上传失败：' + (e.message || '未知错误'))
   }
 }
 
@@ -287,6 +317,11 @@ onBeforeUnmount(() => {
 .form-tip {
   font-size: 12px;
   color: var(--color-text-tertiary);
+}
+
+.prompt-file-actions {
+  display: flex;
+  gap: 12px;
 }
 
 .ml-12 {

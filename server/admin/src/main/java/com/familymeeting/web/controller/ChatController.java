@@ -7,13 +7,21 @@ import com.familymeeting.service.AiChatService;
 import com.familymeeting.system.domain.SysConfig;
 import com.familymeeting.system.mapper.SysConfigMapper;
 import com.familymeeting.system.service.ISysConfigService;
+import com.familymeeting.web.config.AiConfig;
 import com.familymeeting.web.model.ChatStreamRequest;
 import com.familymeeting.web.model.PromptCardResponse;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -36,6 +44,9 @@ public class ChatController extends BaseController {
 
     @Autowired
     private SysConfigMapper sysConfigMapper;
+
+    @Autowired
+    private AiConfig aiConfig;
 
     private static final String CONFIG_KEY_DAILY_LIMIT = "familymeeting.chat.dailyLimit";
 
@@ -151,6 +162,61 @@ public class ChatController extends BaseController {
         sysConfigService.resetConfigCache();
 
         return result > 0 ? success() : error("保存失败");
+    }
+
+    /**
+     * 下载系统提示词文件（管理端）
+     * 如果文件不存在则根据默认提示词生成并下载
+     */
+    @GetMapping("/admin/system-prompt/download")
+    public void downloadSystemPrompt(HttpServletResponse response) throws IOException {
+        Path filePath = Paths.get(aiConfig.getSystemPromptPath());
+
+        if (!Files.exists(filePath)) {
+            // 文件不存在时，生成默认提示词文件并下载
+            Path parent = filePath.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+            Files.writeString(filePath, aiChatService.getDefaultSystemPrompt(), StandardCharsets.UTF_8);
+        }
+
+        byte[] content = Files.readAllBytes(filePath);
+        response.setContentType("text/markdown; charset=UTF-8");
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION,
+                "attachment; filename=\"system-prompt.md\"");
+        response.setContentLength(content.length);
+        response.getOutputStream().write(content);
+        response.getOutputStream().flush();
+    }
+
+    /**
+     * 上传系统提示词文件（管理端）
+     * 只接受 .md 文件
+     */
+    @PostMapping("/admin/system-prompt/upload")
+    public AjaxResult uploadSystemPrompt(@RequestParam("file") MultipartFile file) {
+        if (file.isEmpty()) {
+            return error("文件不能为空");
+        }
+
+        String originalFilename = file.getOriginalFilename();
+        if (originalFilename == null || !originalFilename.toLowerCase().endsWith(".md")) {
+            return error("只接受 .md 格式的文件");
+        }
+
+        try {
+            Path filePath = Paths.get(aiConfig.getSystemPromptPath());
+            Path parent = filePath.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+            file.transferTo(filePath.toFile());
+            return success("提示词文件已更新");
+        } catch (IOException e) {
+            logger.error("保存提示词文件失败", e);
+            return error("保存失败: " + e.getMessage());
+        }
     }
 
     private PromptCardResponse buildCard(Long id, String title, String description, String promptText, String icon) {

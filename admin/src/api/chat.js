@@ -1,4 +1,4 @@
-import { get, put } from './request'
+import { get, put, post } from './request'
 
 export function getConversations(params) {
   return get('/v1/conversations/admin/list', params)
@@ -18,4 +18,32 @@ export function getDailyLimit() {
 
 export function setDailyLimit(dailyLimit) {
   return put('/v1/chat/admin/daily-limit', { dailyLimit })
+}
+
+/**
+ * 下载系统提示词文件（带 auth token 触发浏览器下载）
+ */
+export async function downloadSystemPrompt() {
+  const token = localStorage.getItem('admin_token')
+  const res = await fetch('/api/v1/chat/admin/system-prompt/download', {
+    headers: { Authorization: `Bearer ${token}` }
+  })
+  if (!res.ok) throw new Error('下载失败')
+  const blob = await res.blob()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'system-prompt.md'
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+/**
+ * 上传系统提示词文件
+ * @param {File} file - .md 文件对象
+ */
+export function uploadSystemPrompt(file) {
+  const formData = new FormData()
+  formData.append('file', file)
+  return post('/v1/chat/admin/system-prompt/upload', formData)
 }

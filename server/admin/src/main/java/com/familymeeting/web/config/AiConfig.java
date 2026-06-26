@@ -21,6 +21,9 @@ public class AiConfig {
     /** 最大上下文消息数 */
     private int maxContextMessages = 20;
 
+    /** 系统提示词文件路径（相对于工作目录或绝对路径） */
+    private String systemPromptPath = "config/system-prompt.md";
+
     public String getModel() { return model; }
     public void setModel(String model) { this.model = model; }
 
@@ -29,4 +32,7 @@ public class AiConfig {
 
     public int getMaxContextMessages() { return maxContextMessages; }
     public void setMaxContextMessages(int maxContextMessages) { this.maxContextMessages = maxContextMessages; }
+
+    public String getSystemPromptPath() { return systemPromptPath; }
+    public void setSystemPromptPath(String systemPromptPath) { this.systemPromptPath = systemPromptPath; }
 }

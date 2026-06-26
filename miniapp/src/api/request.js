@@ -35,13 +35,20 @@ function doRequest(url, method, data, headers, rest) {
   }
 
   return new Promise((resolve, reject) => {
-    uni.request({
+    const reqOptions = {
       url,
       method,
-      data,
       header: mergedHeaders,
       timeout: 30000,
-      ...rest,
+      ...rest
+    }
+    // GET/HEAD 请求不传空的 data，避免序列化为 ?{}
+    const skipData = (method === 'GET' || method === 'HEAD') && (!data || Object.keys(data).length === 0)
+    if (!skipData) {
+      reqOptions.data = data
+    }
+    uni.request({
+      ...reqOptions,
       success: (res) => {
         const { statusCode, data: resData } = res
 
