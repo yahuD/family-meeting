@@ -1,6 +1,7 @@
 package com.familymeeting.web.mapper;
 
 import com.familymeeting.web.domain.FmConversation;
+import com.familymeeting.web.model.DailyCount;
 import org.apache.ibatis.annotations.*;
 
 import java.util.List;
@@ -61,4 +62,17 @@ public interface FmConversationMapper {
         @Result(column = "updated_at", property = "updatedAt")
     })
     List<FmConversation> findAll();
+
+    @Select("SELECT COUNT(*) FROM fm_conversations WHERE is_deleted = 0 AND DATE(updated_at) = CURDATE()")
+    long countTodayActive();
+
+    @Select("SELECT DATE(created_at) as dt, COUNT(*) as cnt FROM fm_conversations WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) GROUP BY DATE(created_at) ORDER BY dt")
+    @Results({
+        @Result(column = "dt", property = "date"),
+        @Result(column = "cnt", property = "count")
+    })
+    List<DailyCount> countDailyForLast7Days();
+
+    @Select("SELECT COUNT(DISTINCT user_id) FROM fm_conversations WHERE is_deleted = 0 AND DATE(updated_at) = CURDATE()")
+    long countTodayActiveUsers();
 }

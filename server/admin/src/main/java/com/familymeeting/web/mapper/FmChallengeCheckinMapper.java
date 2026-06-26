@@ -1,6 +1,7 @@
 package com.familymeeting.web.mapper;
 
 import com.familymeeting.web.domain.FmChallengeCheckin;
+import com.familymeeting.web.model.DailyCount;
 import org.apache.ibatis.annotations.*;
 
 import java.time.LocalDate;
@@ -41,4 +42,11 @@ public interface FmChallengeCheckinMapper {
     @Insert("INSERT INTO fm_challenge_checkins (user_challenge_id, user_id, checkin_date, completed, note, note_type, voice_url, ai_encouragement) VALUES (#{userChallengeId}, #{userId}, #{checkinDate}, #{completed}, #{note}, #{noteType}, #{voiceUrl}, #{aiEncouragement})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(FmChallengeCheckin checkin);
+
+    @Select("SELECT checkin_date as dt, COUNT(*) as cnt FROM fm_challenge_checkins WHERE checkin_date >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) AND checkin_date <= CURDATE() AND completed = 1 GROUP BY checkin_date ORDER BY dt")
+    @Results({
+        @Result(column = "dt", property = "date"),
+        @Result(column = "cnt", property = "count")
+    })
+    List<DailyCount> countDailyForLast7Days();
 }

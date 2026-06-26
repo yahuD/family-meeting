@@ -3,7 +3,7 @@
     {
       "path": "pages/chat/chat",
       "style": {
-        "navigationBarTitleText": "AI对话",
+        "navigationBarTitleText": "对话",
         "navigationStyle": "custom"
       }
     },
@@ -55,7 +55,7 @@
     "list": [
       {
         "pagePath": "pages/chat/chat",
-        "text": "AI对话",
+        "text": "对话",
         "iconPath": "static/tabbar/chat.png",
         "selectedIconPath": "static/tabbar/chat-active.png"
       },

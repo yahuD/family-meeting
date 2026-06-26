@@ -39,7 +39,7 @@
               <t-icon name="user" size="26px" style="color: #4A90D9;" />
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.totalUsers.toLocaleString() }}</div>
+              <div class="stat-value">{{ loading ? '-' : stats.totalUsers.toLocaleString() }}</div>
               <div class="stat-label">总用户数</div>
             </div>
           </div>
@@ -53,7 +53,7 @@
               <t-icon name="chat" size="26px" style="color: #2BA471;" />
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.todayChats.toLocaleString() }}</div>
+              <div class="stat-value">{{ loading ? '-' : stats.todayChats.toLocaleString() }}</div>
               <div class="stat-label">今日活跃对话</div>
             </div>
           </div>
@@ -67,7 +67,7 @@
               <t-icon name="chart-bar" size="26px" style="color: #E55A4A;" />
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.weeklyChallenges.toLocaleString() }}</div>
+              <div class="stat-value">{{ loading ? '-' : stats.weeklyChallenges.toLocaleString() }}</div>
               <div class="stat-label">本周挑战参与数</div>
             </div>
           </div>
@@ -81,7 +81,7 @@
               <t-icon name="task" size="26px" style="color: #D54941;" />
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.totalTemplates.toLocaleString() }}</div>
+              <div class="stat-value">{{ loading ? '-' : stats.totalTemplates.toLocaleString() }}</div>
               <div class="stat-label">总挑战模板数</div>
             </div>
           </div>
@@ -122,6 +122,7 @@
         hover
         size="medium"
         :pagination="false"
+        :loading="loading"
       >
         <template #status="{ row }">
           <t-tag :theme="row.status === 'active' ? 'success' : 'default'" variant="light">
@@ -142,28 +143,19 @@ import { MessagePlugin } from 'tdesign-vue-next'
 import * as echarts from 'echarts'
 import dayjs from 'dayjs'
 import { getAiChatSwitch, updateAiChatSwitch } from '@/api/app'
+import { getDashboardStats } from '@/api/dashboard'
+import { getConversations } from '@/api/chat'
+import { getWechatUsers } from '@/api/user'
 
-// Stats data (mock)
 const stats = reactive({
-  totalUsers: 1248,
-  todayChats: 89,
-  weeklyChallenges: 342,
-  totalTemplates: 8
+  totalUsers: 0,
+  todayChats: 0,
+  weeklyChallenges: 0,
+  totalTemplates: 0
 })
 
-// Recent conversations (mock)
-const recentConversations = ref([
-  { id: 1, user: '张妈妈', title: '孩子总是不听话怎么办', messageCount: 12, lastMessageTime: new Date(Date.now() - 12 * 60000), status: 'active' },
-  { id: 2, user: '李爸爸', title: '如何鼓励孩子主动学习', messageCount: 8, lastMessageTime: new Date(Date.now() - 35 * 60000), status: 'active' },
-  { id: 3, user: '王妈妈', title: '老二总是嫉妒老大', messageCount: 15, lastMessageTime: new Date(Date.now() - 60 * 60000), status: 'ended' },
-  { id: 4, user: '赵爸爸', title: '孩子沉迷手机游戏', messageCount: 10, lastMessageTime: new Date(Date.now() - 82 * 60000), status: 'active' },
-  { id: 5, user: '刘妈妈', title: '睡前哭闹怎么办', messageCount: 6, lastMessageTime: new Date(Date.now() - 120 * 60000), status: 'ended' },
-  { id: 6, user: '陈爸爸', title: '孩子不愿意分享玩具', messageCount: 9, lastMessageTime: new Date(Date.now() - 150 * 60000), status: 'active' },
-  { id: 7, user: '周妈妈', title: '如何建立规律的作息', messageCount: 7, lastMessageTime: new Date(Date.now() - 180 * 60000), status: 'ended' },
-  { id: 8, user: '吴爸爸', title: '孩子在学校被欺负', messageCount: 14, lastMessageTime: new Date(Date.now() - 200 * 60000), status: 'ended' },
-  { id: 9, user: '郑妈妈', title: '大宝和二宝总是吵架', messageCount: 11, lastMessageTime: new Date(Date.now() - 240 * 60000), status: 'active' },
-  { id: 10, user: '孙爸爸', title: '教孩子学会感恩', messageCount: 5, lastMessageTime: new Date(Date.now() - 300 * 60000), status: 'ended' }
-])
+const recentConversations = ref([])
+const loading = ref(true)
 
 // AI 对话开关
 const aiChatEnabled = ref(false)
@@ -216,21 +208,37 @@ let lineChart = null
 let doughnutChart = null
 let barChart = null
 
-function initLineChart() {
+const CHART_COLORS = ['#FF6B5B', '#7C3AED', '#5B9A8B', '#F59E4B', '#0052D9', '#E37318']
+
+function build7DayDateMap(dbData) {
+  const map = {}
+  for (let i = 6; i >= 0; i--) {
+    const key = dayjs().subtract(i, 'day').format('YYYY-MM-DD')
+    map[key] = 0
+  }
+  if (dbData) {
+    dbData.forEach(item => {
+      const key = typeof item.date === 'string' ? item.date.split(' ')[0] : item.date
+      if (map.hasOwnProperty(key)) {
+        map[key] = item.count || 0
+      }
+    })
+  }
+  return map
+}
+
+function initLineChart(dailyConversations, todayActiveUsers) {
   if (!lineChartRef.value) return
+  if (lineChart) lineChart.dispose()
   lineChart = echarts.init(lineChartRef.value)
 
-  const dates = []
-  for (let i = 6; i >= 0; i--) {
-    dates.push(dayjs().subtract(i, 'day').format('MM/DD'))
-  }
+  const dateMap = build7DayDateMap(dailyConversations)
+  const dates = Object.keys(dateMap).map(d => dayjs(d).format('MM/DD'))
+  const convData = Object.values(dateMap)
 
   lineChart.setOption({
     tooltip: { trigger: 'axis' },
-    legend: {
-      data: ['对话数', '活跃用户'],
-      bottom: 0
-    },
+    legend: { data: ['对话数'], bottom: 0 },
     grid: { top: 20, right: 20, bottom: 40, left: 50 },
     xAxis: {
       type: 'category',
@@ -246,7 +254,7 @@ function initLineChart() {
         name: '对话数',
         type: 'line',
         smooth: true,
-        data: [45, 52, 38, 67, 59, 73, 89],
+        data: convData,
         itemStyle: { color: '#FF6B5B' },
         areaStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
@@ -254,107 +262,74 @@ function initLineChart() {
             { offset: 1, color: 'rgba(255, 107, 91, 0.02)' }
           ])
         }
-      },
-      {
-        name: '活跃用户',
-        type: 'line',
-        smooth: true,
-        data: [18, 22, 15, 28, 24, 31, 36],
-        itemStyle: { color: '#0052D9' },
-        areaStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: 'rgba(0, 82, 217, 0.2)' },
-            { offset: 1, color: 'rgba(0, 82, 217, 0.02)' }
-          ])
-        }
       }
     ]
   })
 }
 
-function initDoughnutChart() {
+function initDoughnutChart(templateDistribution) {
   if (!doughnutChartRef.value) return
+  if (doughnutChart) doughnutChart.dispose()
   doughnutChart = echarts.init(doughnutChartRef.value)
+
+  const data = (templateDistribution && templateDistribution.length > 0)
+    ? templateDistribution.map((item, i) => ({
+        value: item.count,
+        name: item.name,
+        itemStyle: { color: CHART_COLORS[i % CHART_COLORS.length] }
+      }))
+    : [{ value: 0, name: '暂无数据', itemStyle: { color: '#E0E0E0' } }]
 
   doughnutChart.setOption({
     tooltip: { trigger: 'item' },
-    legend: {
-      orient: 'vertical',
-      right: 10,
-      top: 'center'
-    },
-    series: [
-      {
-        type: 'pie',
-        radius: ['45%', '72%'],
-        center: ['35%', '50%'],
-        avoidLabelOverlap: false,
-        label: { show: false },
-        emphasis: {
-          label: { show: true, fontSize: 14, fontWeight: 'bold' }
-        },
-        data: [
-          { value: 128, name: '沟通类', itemStyle: { color: '#FF6B5B' } },
-          { value: 96, name: '情绪类', itemStyle: { color: '#7C3AED' } },
-          { value: 72, name: '习惯类', itemStyle: { color: '#5B9A8B' } },
-          { value: 46, name: '联结类', itemStyle: { color: '#F59E4B' } }
-        ]
-      }
-    ]
+    legend: { orient: 'vertical', right: 10, top: 'center' },
+    series: [{
+      type: 'pie',
+      radius: ['45%', '72%'],
+      center: ['35%', '50%'],
+      avoidLabelOverlap: false,
+      label: { show: false },
+      emphasis: { label: { show: true, fontSize: 14, fontWeight: 'bold' } },
+      data
+    }]
   })
 }
 
-function initBarChart() {
+function initBarChart(dailyCheckins) {
   if (!barChartRef.value) return
+  if (barChart) barChart.dispose()
   barChart = echarts.init(barChartRef.value)
 
-  const days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+  const dateMap = build7DayDateMap(dailyCheckins)
+  const dates = Object.keys(dateMap).map(d => dayjs(d).format('MM/DD'))
+  const checkinValues = Object.values(dateMap)
 
   barChart.setOption({
     tooltip: { trigger: 'axis' },
-    legend: {
-      data: ['应打卡', '已打卡'],
-      bottom: 0
-    },
+    legend: { data: ['已打卡'], bottom: 0 },
     grid: { top: 20, right: 20, bottom: 40, left: 50 },
     xAxis: {
       type: 'category',
-      data: days,
+      data: dates,
       axisLine: { lineStyle: { color: '#DCDCDC' } }
     },
     yAxis: {
       type: 'value',
       splitLine: { lineStyle: { color: '#F3F3F3' } }
     },
-    series: [
-      {
-        name: '应打卡',
-        type: 'bar',
-        barWidth: 16,
-        barGap: '30%',
-        data: [58, 65, 72, 63, 70, 55, 42],
-        itemStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: '#FF8E7A' },
-            { offset: 1, color: '#FF6B5B' }
-          ]),
-          borderRadius: [4, 4, 0, 0]
-        }
-      },
-      {
-        name: '已打卡',
-        type: 'bar',
-        barWidth: 16,
-        data: [48, 55, 63, 52, 58, 45, 38],
-        itemStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: '#4DB8FF' },
-            { offset: 1, color: '#0052D9' }
-          ]),
-          borderRadius: [4, 4, 0, 0]
-        }
+    series: [{
+      name: '已打卡',
+      type: 'bar',
+      barWidth: 16,
+      data: checkinValues,
+      itemStyle: {
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: '#4DB8FF' },
+          { offset: 1, color: '#0052D9' }
+        ]),
+        borderRadius: [4, 4, 0, 0]
       }
-    ]
+    }]
   })
 }
 
@@ -362,11 +337,60 @@ function formatTime(date) {
   return dayjs(date).format('YYYY-MM-DD HH:mm')
 }
 
+async function fetchDashboardData() {
+  loading.value = true
+  try {
+    const [statsRes, convRes, usersRes] = await Promise.all([
+      getDashboardStats(),
+      getConversations({ page: 1, pageSize: 10 }),
+      getWechatUsers({ page: 1, pageSize: 1000 })
+    ])
+
+    const data = statsRes?.data || statsRes
+    stats.totalUsers = data.totalUsers || 0
+    stats.todayChats = data.todayChats || 0
+    stats.weeklyChallenges = data.weeklyChallenges || 0
+    stats.totalTemplates = data.totalTemplates || 0
+
+    // Build user name map
+    let userList = []
+    if (usersRes.data?.list) userList = usersRes.data.list
+    else if (usersRes.data?.rows) userList = usersRes.data.rows
+    else if (Array.isArray(usersRes.data)) userList = usersRes.data
+    const userMap = {}
+    userList.forEach(u => {
+      userMap[u.id] = u.nickname || `用户${u.id}`
+    })
+
+    // Recent conversations
+    let convList = []
+    if (convRes.data?.list) convList = convRes.data.list
+    else if (convRes.data?.rows) convList = convRes.data.rows
+    else if (Array.isArray(convRes.data)) convList = convRes.data
+
+    recentConversations.value = convList.slice(0, 10).map(c => ({
+      id: c.id,
+      user: userMap[c.userId] || `用户${c.userId}`,
+      title: c.title || '未命名对话',
+      messageCount: c.messageCount || 0,
+      lastMessageTime: c.updatedAt || c.createdAt,
+      status: c.isDeleted ? 'ended' : 'active'
+    }))
+
+    // Init charts with real data
+    initLineChart(data.dailyConversations, data.todayActiveUsers)
+    initDoughnutChart(data.templateDistribution)
+    initBarChart(data.dailyCheckins)
+  } catch (e) {
+    console.error('获取仪表盘数据失败:', e)
+  } finally {
+    loading.value = false
+  }
+}
+
 onMounted(() => {
   fetchAiChatSwitch()
-  initLineChart()
-  initDoughnutChart()
-  initBarChart()
+  fetchDashboardData()
 
   window.addEventListener('resize', () => {
     lineChart?.resize()

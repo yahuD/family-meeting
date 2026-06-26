@@ -1,6 +1,7 @@
 package com.familymeeting.web.mapper;
 
 import com.familymeeting.web.domain.FmUserChallenge;
+import com.familymeeting.web.model.CategoryCount;
 import org.apache.ibatis.annotations.*;
 
 import java.time.LocalDate;
@@ -72,4 +73,14 @@ public interface FmUserChallengeMapper {
         @Result(column = "created_at", property = "createdAt")
     })
     List<FmUserChallenge> findAll();
+
+    @Select("SELECT COUNT(*) FROM fm_user_challenges WHERE week_start <= CURDATE() AND week_end >= CURDATE()")
+    long countThisWeek();
+
+    @Select("SELECT t.category as name, COUNT(*) as count FROM fm_user_challenges uc JOIN fm_challenge_templates t ON uc.template_id = t.id GROUP BY t.category ORDER BY count DESC")
+    @Results({
+        @Result(column = "name", property = "name"),
+        @Result(column = "count", property = "count")
+    })
+    List<CategoryCount> countByTemplateCategory();
 }

@@ -67,4 +67,7 @@ public interface FmUserMapper {
      */
     @Select("SELECT COALESCE((SELECT last_share_date = CURDATE() FROM fm_users WHERE id = #{userId}), FALSE)")
     Boolean hasSharedToday(@Param("userId") Long userId);
+
+    @Select("SELECT COUNT(*) FROM fm_users")
+    long countAll();
 }

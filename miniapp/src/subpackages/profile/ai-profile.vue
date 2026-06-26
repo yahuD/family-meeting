@@ -3,9 +3,9 @@
     <scroll-view class="ai-profile-content" scroll-y>
       <!-- Header -->
       <view class="page-intro">
-        <text class="intro-icon">🤖</text>
-        <text class="intro-title">AI 了解的我</text>
-        <text class="intro-desc">以下信息由 AI 从你的对话中自动提取，用于提供更个性化的建议。</text>
+        <text class="intro-icon">🏠</text>
+        <text class="intro-title">家庭画像</text>
+        <text class="intro-desc">以下信息从你的对话中自动整理，用于提供更贴心的建议。</text>
       </view>
 
       <!-- Loading -->
@@ -17,7 +17,7 @@
       <view class="empty-box" v-else-if="!profileData">
         <text class="empty-icon">📭</text>
         <text class="empty-title">暂无画像数据</text>
-        <text class="empty-desc">多和 AI 聊聊你和孩子的情况，AI 会逐渐了解你们，并在这里展示提取到的信息。</text>
+        <text class="empty-desc">多在对话中聊聊你和孩子的情况，系统会逐渐了解你们，并在这里展示整理到的信息。</text>
       </view>
 
       <!-- Profile Cards -->
@@ -107,7 +107,7 @@
 
       <!-- Disclaimer -->
       <view class="disclaimer">
-        <text class="disclaimer-text">这些信息由 AI 自动提取，仅用于优化对话体验。如有不准确之处，可通过对话自然纠正。</text>
+        <text class="disclaimer-text">这些信息由系统自动整理，仅用于优化对话体验。如有不准确之处，可通过对话自然纠正。</text>
       </view>
     </scroll-view>
   </view>

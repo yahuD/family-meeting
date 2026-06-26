@@ -39,7 +39,7 @@ export function deleteChild(id) {
 }
 
 /**
- * 获取 AI 用户画像
+ * 获取用户家庭画像
  */
 export function getAiProfile() {
   return get('/api/v1/profile/ai-profile')
