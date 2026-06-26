@@ -53,6 +53,11 @@
         <text class="copyright-text">Copyright © 2026 家晤团队</text>
         <text class="copyright-text">All Rights Reserved</text>
       </view>
+
+      <!-- 检查更新 -->
+      <view class="check-update-btn" @click="checkUpdate">
+        <text>检查更新</text>
+      </view>
     </scroll-view>
   </view>
 </template>
@@ -66,6 +71,35 @@ const version = ref(manifest.versionName)
 onMounted(() => {
   uni.setNavigationBarTitle({ title: '关于家晤' })
 })
+
+function checkUpdate() {
+  const updateManager = uni.getUpdateManager()
+  if (!updateManager) {
+    uni.showToast({ title: '当前环境不支持', icon: 'none' })
+    return
+  }
+
+  uni.showLoading({ title: '检查中...' })
+
+  updateManager.onCheckForUpdate((res) => {
+    uni.hideLoading()
+    if (res.hasUpdate) {
+      uni.showModal({
+        title: '发现新版本',
+        content: '新版本正在下载，下载完成后将提示重启。',
+        showCancel: false,
+        confirmText: '知道了'
+      })
+    } else {
+      uni.showToast({ title: '已是最新版本', icon: 'success' })
+    }
+  })
+
+  // 兜底：如果 onCheckForUpdate 长时间没回调（微信可能不触发）
+  setTimeout(() => {
+    uni.hideLoading()
+  }, 3000)
+}
 </script>
 
 <style scoped>
@@ -201,7 +235,7 @@ onMounted(() => {
 /* Copyright */
 .copyright {
   text-align: center;
-  padding: 32rpx 0 64rpx;
+  padding: 32rpx 0 32rpx;
 }
 
 .copyright-text {
@@ -209,5 +243,25 @@ onMounted(() => {
   color: var(--text-tertiary);
   display: block;
   line-height: 1.8;
+}
+
+/* 检查更新 */
+.check-update-btn {
+  width: 100%;
+  padding: 28rpx;
+  background: #FFFFFF;
+  color: var(--color-primary);
+  font-size: var(--font-md);
+  font-weight: 600;
+  text-align: center;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  border: 1rpx solid var(--border-light);
+  transition: all 0.15s;
+}
+
+.check-update-btn:active {
+  background: var(--bg-warm);
+  transform: scale(0.98);
 }
 </style>
