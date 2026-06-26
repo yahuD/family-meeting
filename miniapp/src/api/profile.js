@@ -39,6 +39,13 @@ export function deleteChild(id) {
 }
 
 /**
+ * 获取 AI 用户画像
+ */
+export function getAiProfile() {
+  return get('/api/v1/profile/ai-profile')
+}
+
+/**
  * 上传头像
  */
 export function uploadAvatar(filePath) {

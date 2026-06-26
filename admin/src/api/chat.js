@@ -20,6 +20,18 @@ export function setDailyLimit(dailyLimit) {
   return put('/v1/chat/admin/daily-limit', { dailyLimit })
 }
 
+export function getMaxContextMessages() {
+  return get('/v1/chat/admin/max-context-messages')
+}
+
+export function setMaxContextMessages(maxContextMessages) {
+  return put('/v1/chat/admin/max-context-messages', { maxContextMessages })
+}
+
+export function getUserProfile(userId) {
+  return get(`/v1/chat/admin/profile/${userId}`)
+}
+
 /**
  * 下载系统提示词文件（带 auth token 触发浏览器下载）
  */

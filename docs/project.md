@@ -1,6 +1,6 @@
 # 家晤 (Family Meeting) — 项目文档
 
-> 最后更新：2026-06-17
+> 最后更新：2026-06-26
 
 ---
 
@@ -387,15 +387,97 @@ CREATE TABLE challenge_checkins (
 - `saved_insights` 替代旧的 `ai_topics` 表。区别在于洞察是从对话流中提取收藏的，而非独立表单提交。
 - `user_challenges` + `challenge_checkins` 构成本应用的**留存钩子数据层**。每周一条 user_challenge，每日一条 checkin。`ai_review` 在周结束时由 AI 生成并缓存。
 
+### 5.3 实际表结构补充（2026-06-26 上线）
+
+以下为开发过程中对 5.2 节设计表的调整和新增：
+
+**fm_conversations 增加对话模式字段**：
+```sql
+ALTER TABLE fm_conversations ADD COLUMN child_name VARCHAR(50) DEFAULT NULL
+    COMMENT '对话针对的孩子姓名，NULL表示通用模式';
+```
+
+**AI 用户画像表（新增）**：
+```sql
+CREATE TABLE ai_user_profile (
+    id              BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id         BIGINT NOT NULL UNIQUE,
+    profile_json    JSON NOT NULL,
+    version         INT DEFAULT 1,
+    created_at      DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at      DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_user_id (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI用户画像表';
+```
+
+**画像 JSON 结构**（`profile_json` 字段内容，支持多孩子）：
+```json
+{
+  "children": {
+    "小明": { "age": 8, "grade": "二年级", "gender": "boy", "personality": ["好奇心强", "敏感"] }
+  },
+  "parentingConcerns": ["作业拖拉", "情绪管理"],
+  "familyStructure": "三口之家",
+  "communicationStyle": "正面管教",
+  "parentingValues": "培养自主性",
+  "interactionSummary": "最近在关注孩子的学习习惯养成"
+}
+```
+
+**对话模式感知**：`child_name` 列确保不同模式（通用/针对特定孩子）的对话相互隔离。切换孩子上下文时，后端 `getOrCreateConversation()` 会校验 `child_name` 匹配，不匹配则创建新对话。小程序 `chatStore.setChildContext()` 同时清除 `currentConversationId`，确保前端也开启新会话。
+
 ---
 
 ## 6. AI 能力
 
-### 6.1 旧版 AI（已归档）
+### 6.1 AI 记忆系统（2026-06-26 上线）
+
+新版 AI 引擎具备四层记忆架构，使 AI 在对话中越来越懂用户：
+
+```
+AI 记忆系统
+├── 短期记忆（Short-term Memory）✅ 已实现
+│     + 每次 API 调用携带最近 N 条历史消息（默认 20，可配置）
+│     + 消息按时间正序排列，过滤空内容
+│     + 配置键：familymeeting.chat.maxContextMessages
+│     + 管理后台 Settings → AI 引擎设置 → 上下文消息数（0-50，0 表示不带历史）
+│
+├── 对话模式感知（Child Context Awareness）✅ 已实现
+│     + fm_conversations.child_name 标记对话模式
+│     + 切换孩子自动创建新对话，上下文隔离
+│     + 管理后台 ChatMonitor 显示"对话模式"列（通用模式 / 孩子姓名）
+│
+├── 用户画像（User Profile）✅ 已实现
+│     + ai_user_profile 表存储结构化 JSON
+│     + 每次对话后异步提取关键信息，增量合并（深合并策略）
+│     + 画像注入 system prompt，使 AI 回复个性化
+│     + 小程序"AI 了解的我"页面可查看画像
+│     + 管理后台 ChatMonitor 对话详情中可查看/编辑画像
+│
+└── 中长期记忆（Medium-term / Vector RAG）🔜 规划中
+      + 对话摘要（每 N 轮生成一次）
+      + 向量检索（相关历史片段召回）
+```
+
+**画像提取流程**：
+1. 用户发送消息 → AI 回复
+2. 异步触发 `UserProfileService.extractAndMergeProfile()`（@Async，fire-and-forget）
+3. 调用 DeepSeek（temperature=0.3, max_tokens=500）提取用户关键信息
+4. 提取 prompt 包含现有画像 → LLM 只输出新增/变化的信息
+5. 返回的 JSON 与现有画像**深合并**：标量非 null 覆盖、数组去重合并、对象递归合并
+6. Upsert 回 `ai_user_profile` 表
+
+**JSON 深合并策略**：
+- 标量字段（age, grade, gender 等）：incoming 非 null 时覆盖，null 不覆盖已有数据
+- 数组字段（personality, parentingConcerns）：去重合并（union）
+- 对象字段（children）：按 key 递归合并，新孩子追加
+- 空对象 / 空数组：不覆盖已有数据
+
+### 6.2 旧版 AI（已归档）
 
 旧版提供三个 AI 功能：议程生成（aiAgenda 云函数）、活动推荐（aiActivity 云函数）、沟通分析（package-ai，依赖独立 Java 后端）。其中沟通分析的议题录入流程繁琐，用户需要离开聊天语境、组织语言填写表单，心智负担过重。
 
-### 6.2 新版 AI 架构
+### 6.3 新版 AI 架构
 
 核心引擎 `AiChatService`，包含以下层次：
 
@@ -407,10 +489,17 @@ AiChatService
   │      专注于亲子关系、儿童发展和家庭沟通。
   │      你以温暖、专业、非评判的方式与家长对话。"
   │     + 孩子年龄上下文注入
+  │     + 对话模式感知（通用/针对特定孩子）
+  │     + 用户画像注入（AI 提取的结构化用户信息）
   │     + 结构化回复格式指引
   │
+  ├── 记忆管理器 (Memory Manager)
+  │     + 短期记忆：携带最近 N 条历史消息（默认 20，可配置 0-50）
+  │     + 对话模式感知：child_name 标记，切换孩子自动隔离
+  │     + 用户画像：异步提取 + 增量深合并，注入 system prompt
+  │     + buildPriorMessages()：查 fm_messages DESC → reverse → List<Map>
+  │
   ├── 上下文管理器 (Context Manager)
-  │     + 维护最近 N 条消息（默认 20）
   │     + Token 计数与截断策略
   │     + 跨对话上下文隔离
   │
@@ -428,16 +517,18 @@ AiChatService
         + 结构化输出：共情→情绪分析→沟通脚本→避坑指南
 ```
 
-### 6.3 系统提示词设计
+### 6.4 系统提示词设计
 
-提示词分层结构：
+提示词分层结构（共 5 层）：
 
 1. **身份层**："你是一位拥有20年经验的儿童教育心理学家，专注于亲子关系、儿童发展和家庭沟通。你以温暖、专业、非评判的方式与家长对话。"
 2. **约束层**："请不要给出医疗建议。如果问题涉及严重心理健康问题，请建议寻求专业帮助。保持回答在 300 字以内，除非用户要求更详细的分析。"
 3. **上下文注入**（动态）：若用户设置了孩子年龄："这位家长的孩子年龄为 {age} 岁。请根据该年龄段的发展特点给出建议。"
-4. **回复格式指引**："请在回复中结构化地包含以下内容（如适用）：1) 共情确认 — 先接纳家长的感受 2) 情绪分析 — 分析家长和孩子双方可能的情绪 3) 分步骤的沟通脚本 — 包含可直接使用的话术 4) 需要避免的常见误区。"
+4. **对话模式感知**（动态）：若当前对话针对特定孩子："当前对话是家长关于孩子「{name}」的咨询。"
+5. **用户画像注入**（动态）：若用户有 AI 提取的画像数据，以结构化段落注入："# 用户画像\n## 孩子信息\n...\n## 育儿关注点\n...\n## 家庭结构\n..."
+6. **回复格式指引**："请在回复中结构化地包含以下内容（如适用）：1) 共情确认 — 先接纳家长的感受 2) 情绪分析 — 分析家长和孩子双方可能的情绪 3) 分步骤的沟通脚本 — 包含可直接使用的话术 4) 需要避免的常见误区。"
 
-### 6.4 快捷场景卡片
+### 6.5 快捷场景卡片
 
 预置 8-12 个高频育儿场景，降低冷启动门槛：
 
@@ -452,7 +543,7 @@ AiChatService
 | 社交困难 | 不敢交朋友、内向 | "孩子在幼儿园/学校不太敢和其他小朋友玩…" |
 | 撒谎问题 | 孩子开始撒谎 | "发现孩子最近总是撒谎，我不知道该怎么处理…" |
 
-### 6.5 语音转写管道
+### 6.6 语音转写管道
 
 1. 小程序端通过 `wx.getRecorderManager` 录制（16kHz, mp3, mono，最长 5 分钟）
 2. `wx.uploadFile` 上传至 `/api/v1/voice/transcribe`
@@ -529,16 +620,24 @@ POST   /api/v1/chat/stream
   Body:   {
     conversationId: number | null,
     message: string,
-    childAge: number | null
+    childAge: number | null,
+    childContext: { name: string, age: number, grade: string, gender: string } | null
   }
   Response: text/event-stream (SSE)
     data: {"type":"token","content":"你"}     // 逐 token 流式
     data: {"type":"token","content":"的"}
     ...
-    data: {"type":"done","conversationId":42,"messageId":87}
+    data: {"type":"done","conversationId":42,"messageId":87,"insights":{...}}
 
 GET    /api/v1/chat/prompts
   Response: { cards: [{ id, title, description, promptText, icon }] }
+
+GET    /api/v1/chat/admin/max-context-messages     # 管理后台：获取上下文消息数
+  Response: { code: 200, data: 20 }
+
+PUT    /api/v1/chat/admin/max-context-messages     # 管理后台：设置上下文消息数
+  Body:   { value: 10 }
+  Response: { code: 200, msg: "已更新" }
 ```
 
 ### 8.3 对话管理
@@ -571,6 +670,9 @@ POST   /api/v1/voice/transcribe
 GET    /api/v1/profile                     # 获取用户信息 + 孩子列表
 PUT    /api/v1/profile                     # 更新昵称/头像
   Body:   { nickname, avatarUrl }
+
+GET    /api/v1/profile/ai-profile          # 获取当前用户的 AI 画像（小程序"AI了解的我"）
+  Response: { profile: {...}, version: 3, updatedAt: "2026-06-26 10:30:00" }
 
 POST   /api/v1/child-profiles              # 添加孩子
   Body:   { name, age, gender }
@@ -629,6 +731,35 @@ POST   /api/v1/challenges/{id}/review       # 触发 AI 生成每周回顾（周
   }
 ```
 
+### 8.8 管理后台 — AI 用户画像
+
+```
+GET    /api/v1/chat/admin/profile/{userId}     # 查看用户画像
+  Response: { code: 200, data: { profile: {...}, version: 3, updatedAt: "..." } }
+
+PUT    /api/v1/chat/admin/profile/{userId}     # 编辑用户画像（校验 JSON 合法性）
+  Body:   { profileJson: "{...}" }
+  Response: { code: 200, msg: "已更新" }
+
+DELETE /api/v1/chat/admin/profile/{userId}     # 删除用户画像
+  Response: { code: 200, msg: "已删除" }
+```
+
+### 8.9 管理后台 — 对话监控
+
+对话列表 API 返回数据中新增 `childName` / `childMode` 字段：
+
+```json
+{
+  "id": 42,
+  "title": "...",
+  "childName": "小明",        // null 表示通用模式
+  "childMode": "小明",        // 前端展示用别名
+  "messageCount": 15,
+  ...
+}
+```
+
 ---
 
 ## 9. 迁移计划
@@ -644,19 +775,20 @@ POST   /api/v1/challenges/{id}/review       # 触发 AI 生成每周回顾（周
 └── ✅ 0.3 产品重定位、project.md 更新
 
 阶段一：后端基础设施（1 周）
-├── 1.1 设计并创建 MySQL 新表（V2__app_tables.sql）
-├── 1.2 添加 SSE/AI SDK Maven 依赖
-├── 1.3 实现微信登录 → JWT Token 签发
-├── 1.4 实现语音文件上传接口（multipart）
-└── 1.5 配置 Redis 缓存策略
+├── ✅ 1.1 设计并创建 MySQL 新表（V2__app_tables.sql 至 V6__user_profile.sql）
+├── ✅ 1.2 添加 SSE/AI SDK Maven 依赖
+├── ✅ 1.3 实现微信登录 → JWT Token 签发
+├── ✅ 1.4 实现语音文件上传接口（multipart）
+├── ✅ 1.5 配置 Redis 缓存策略
 
 阶段二：AI 核心引擎（1.5 周）
-├── 2.1 设计并实现系统提示词（含孩子年龄注入）
-├── 2.2 实现 SSE 流式聊天端点（SseEmitter）
-├── 2.3 实现对话上下文管理（最近 N 条消息 + Token 截断）
-├── 2.4 实现快捷场景卡片接口
-├── 2.5 实现语音转写管道（STT API 集成）
-└── 2.6 AI 结果 Redis 缓存
+├── ✅ 2.1 设计并实现系统提示词（含孩子年龄注入 + 用户画像注入）
+├── ✅ 2.2 实现 SSE 流式聊天端点（SseEmitter）
+├── ✅ 2.3 实现对话上下文管理（短期记忆：最近 N 条消息 + Token 截断）
+├── ✅ 2.4 实现快捷场景卡片接口
+├── ✅ 2.5 AI 用户画像系统（异步提取 + 增量深合并 + system prompt 注入）
+├── ✅ 2.6 对话模式感知（child_name 标记 + 上下文隔离）
+├── 2.7 实现语音转写管道（STT API 集成）
 
 阶段三：小程序开发（2.5 周）
 ├── 3.1 搭建 Uni-app 项目（pages.json 配置 3 Tab）
@@ -789,7 +921,7 @@ family-meeting/
 │   │   ├── subpackages/              # 分包
 │   │   │   ├── chat/                 # conversation-detail
 │   │   │   ├── moment/               # challenge-detail
-│   │   │   └── profile/              # settings, child-profile, about, conversation-history
+│   │   │   └── profile/              # settings, child-profile, about, conversation-history, my-favorites, ai-profile
 │   │   ├── components/               # 公共组件
 │   │   │   ├── message-bubble/       # 聊天气泡
 │   │   │   ├── voice-recorder/       # 语音录制按钮
@@ -833,11 +965,18 @@ family-meeting/
 │   │   ├── common/                   # 通用接口
 │   │   └── tool/                     # 测试工具
 │   ├── admin/src/main/java/com/familymeeting/service/
-│   │   └── ai/                       # AiChatService, VoiceService (NEW)
-│   │   └── challenge/                # ChallengeService (NEW)
+│   │   ├── ai/                       # AiChatService (NEW)
+│   │   ├── voice/                    # VoiceService (NEW)
+│   │   ├── challenge/                # ChallengeService (NEW)
+│   │   └── profile/                  # UserProfileService — AI 用户画像 (NEW)
+│   ├── admin/src/main/java/com/familymeeting/domain/
+│   │   └── AiUserProfile.java        # 用户画像 POJO (NEW)
+│   ├── admin/src/main/java/com/familymeeting/mapper/
+│   │   └── AiUserProfileMapper.java  # 用户画像映射器 (NEW)
 │   ├── admin/src/main/resources/
 │   │   └── db/migration/
-│   │       └── V2__app_tables.sql    # 新版建表脚本
+│   │       ├── V2__app_tables.sql    # 新版建表脚本
+│   │       └── V6__user_profile.sql  # AI 用户画像 + 对话模式字段 (NEW)
 │   └── 模块：common, framework, system, quartz（保持）
 │
 ├── docker/                           # Docker 部署

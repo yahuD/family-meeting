@@ -4,12 +4,15 @@ import com.familymeeting.common.annotation.Anonymous;
 import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.service.AiChatService;
+import com.familymeeting.service.UserProfileService;
 import com.familymeeting.system.domain.SysConfig;
 import com.familymeeting.system.mapper.SysConfigMapper;
 import com.familymeeting.system.service.ISysConfigService;
 import com.familymeeting.web.config.AiConfig;
+import com.familymeeting.web.domain.AiUserProfile;
 import com.familymeeting.web.model.ChatStreamRequest;
 import com.familymeeting.web.model.PromptCardResponse;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -48,7 +51,13 @@ public class ChatController extends BaseController {
     @Autowired
     private AiConfig aiConfig;
 
+    @Autowired
+    private UserProfileService userProfileService;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
     private static final String CONFIG_KEY_DAILY_LIMIT = "familymeeting.chat.dailyLimit";
+    private static final String CONFIG_KEY_MAX_CONTEXT = "familymeeting.chat.maxContextMessages";
 
     /**
      * 流式对话 — 直接写响应输出流，兼容微信小程序 enableChunked
@@ -217,6 +226,92 @@ public class ChatController extends BaseController {
             logger.error("保存提示词文件失败", e);
             return error("保存失败: " + e.getMessage());
         }
+    }
+
+    /**
+     * 获取上下文消息数配置（管理端）
+     */
+    @GetMapping("/admin/max-context-messages")
+    public AjaxResult getMaxContextMessages() {
+        int val = aiConfig.getMaxContextMessages();
+        try {
+            String s = sysConfigService.selectConfigByKey(CONFIG_KEY_MAX_CONTEXT);
+            if (s != null && !s.isEmpty()) val = Integer.parseInt(s);
+        } catch (Exception ignored) { /* use default */ }
+        Map<String, Object> data = new HashMap<>();
+        data.put("maxContextMessages", val);
+        return success(data);
+    }
+
+    /**
+     * 设置上下文消息数配置（管理端）
+     */
+    @PutMapping("/admin/max-context-messages")
+    public AjaxResult setMaxContextMessages(@RequestBody Map<String, Integer> body) {
+        Integer maxContextMessages = body.get("maxContextMessages");
+        if (maxContextMessages == null || maxContextMessages < 0 || maxContextMessages > 100) {
+            return error("上下文消息数必须在 0-100 之间");
+        }
+
+        SysConfig config = new SysConfig();
+        config.setConfigKey(CONFIG_KEY_MAX_CONTEXT);
+        config.setConfigValue(String.valueOf(maxContextMessages));
+        config.setUpdateBy(getUsername());
+
+        SysConfig query = new SysConfig();
+        query.setConfigKey(CONFIG_KEY_MAX_CONTEXT);
+        SysConfig existing = sysConfigMapper.selectConfig(query);
+        int result;
+        if (existing != null) {
+            config.setConfigId(existing.getConfigId());
+            result = sysConfigService.updateConfig(config);
+        } else {
+            config.setConfigName("AI上下文消息数");
+            config.setConfigType("Y");
+            config.setCreateBy(getUsername());
+            result = sysConfigService.insertConfig(config);
+        }
+
+        sysConfigService.resetConfigCache();
+        return result > 0 ? success() : error("保存失败");
+    }
+
+    /**
+     * 查看用户画像（管理端）
+     */
+    @GetMapping("/admin/profile/{userId}")
+    public AjaxResult getUserProfile(@PathVariable Long userId) {
+        AiUserProfile profile = userProfileService.getProfile(userId);
+        if (profile == null) return success(null);
+        return success(profile);
+    }
+
+    /**
+     * 编辑用户画像（管理端）
+     */
+    @PutMapping("/admin/profile/{userId}")
+    public AjaxResult updateUserProfile(@PathVariable Long userId, @RequestBody Map<String, Object> body) {
+        String profileJson = (String) body.get("profileJson");
+        if (profileJson == null || profileJson.isEmpty()) {
+            return error("profileJson 不能为空");
+        }
+        try {
+            objectMapper.readTree(profileJson);
+        } catch (Exception e) {
+            return error("profileJson 格式无效: " + e.getMessage());
+        }
+        Integer version = body.get("version") != null ? (Integer) body.get("version") : 1;
+        AiUserProfile saved = userProfileService.saveOrUpdate(userId, profileJson, version);
+        return success(saved);
+    }
+
+    /**
+     * 删除用户画像（管理端）
+     */
+    @DeleteMapping("/admin/profile/{userId}")
+    public AjaxResult deleteUserProfile(@PathVariable Long userId) {
+        boolean deleted = userProfileService.deleteProfile(userId);
+        return deleted ? success("已删除") : error("删除失败");
     }
 
     private PromptCardResponse buildCard(Long id, String title, String description, String promptText, String icon) {

@@ -26,10 +26,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * AI 对话服务 — 核心服务
@@ -130,6 +128,9 @@ public class AiChatService {
     @Autowired
     private ISysConfigService sysConfigService;
 
+    @Autowired
+    private UserProfileService userProfileService;
+
     private static final String CONFIG_KEY_DAILY_LIMIT = "familymeeting.chat.dailyLimit";
     private static final String CONFIG_KEY_SHARE_REWARD = "familymeeting.share.rewardCount";
     private static final int DEFAULT_DAILY_LIMIT = 2;
@@ -188,7 +189,7 @@ public class AiChatService {
      * 非流式对话 — 返回完整 JSON 响应
      */
     public Map<String, Object> chat(Long userId, ChatStreamRequest request) {
-        String systemPrompt = buildSystemPrompt(request.getChildAge());
+        String systemPrompt = buildSystemPrompt(userId, request.getChildAge(), request.getChildContext());
         FmConversation conversation = getOrCreateConversation(userId, request);
 
         FmMessage userMessage = new FmMessage();
@@ -199,9 +200,11 @@ public class AiChatService {
         userMessage.setTokensUsed(0);
         messageMapper.insert(userMessage);
 
+        List<Map<String, String>> priorMessages = buildPriorMessages(conversation.getId());
+
         String aiResponse;
         try {
-            aiResponse = callDeepSeekApiNonStream(systemPrompt, request.getMessage());
+            aiResponse = callDeepSeekApiNonStream(systemPrompt, priorMessages, request.getMessage());
         } catch (Exception e) {
             log.error("DeepSeek API 调用失败，使用默认回复", e);
             aiResponse = "非常抱歉，AI 服务暂时不可用，请稍后再试。";
@@ -224,6 +227,14 @@ public class AiChatService {
 
         log.info("AI对话完成: userId={}, conversationId={}", userId, conversation.getId());
 
+        // 异步提取用户画像（fire-and-forget）
+        try {
+            userProfileService.extractAndMergeProfile(
+                    userId, request.getMessage(), aiResponse, request.getChildContext());
+        } catch (Exception e) {
+            log.warn("触发画像提取失败: userId={}", userId, e);
+        }
+
         Map<String, Object> result = new HashMap<>();
         result.put("conversationId", conversation.getId());
         result.put("messageId", aiMessage.getId());
@@ -234,14 +245,20 @@ public class AiChatService {
     /**
      * 调用 DeepSeek API（非流式）
      */
-    private String callDeepSeekApiNonStream(String systemPrompt, String userMessage) throws IOException {
+    private String callDeepSeekApiNonStream(String systemPrompt,
+                                             List<Map<String, String>> priorMessages,
+                                             String userMessage) throws IOException {
         Map<String, Object> requestBody = new LinkedHashMap<>();
         requestBody.put("model", aiConfig.getModel());
         requestBody.put("stream", false);
-        requestBody.put("messages", List.of(
-                Map.of("role", "system", "content", systemPrompt),
-                Map.of("role", "user", "content", userMessage)
-        ));
+
+        List<Map<String, String>> messages = new ArrayList<>();
+        messages.add(Map.of("role", "system", "content", systemPrompt));
+        if (priorMessages != null) {
+            messages.addAll(priorMessages);
+        }
+        messages.add(Map.of("role", "user", "content", userMessage));
+        requestBody.put("messages", messages);
 
         String jsonBody = objectMapper.writeValueAsString(requestBody);
 
@@ -299,8 +316,8 @@ public class AiChatService {
      * 每发送一个字符 flush 一次，兼容微信小程序 enableChunked 机制
      */
     public void chatStream(Long userId, ChatStreamRequest request, HttpServletResponse response) throws IOException {
-        // 1. 构建系统提示词
-        String systemPrompt = buildSystemPrompt(request.getChildAge());
+        // 1. 构建系统提示词（含用户画像）
+        String systemPrompt = buildSystemPrompt(userId, request.getChildAge(), request.getChildContext());
 
         // 2. 获取或创建对话
         FmConversation conversation = getOrCreateConversation(userId, request);
@@ -314,12 +331,15 @@ public class AiChatService {
         userMessage.setTokensUsed(0);
         messageMapper.insert(userMessage);
 
-        // 4. 调用 DeepSeek API 生成流式 AI 回复
+        // 4. 获取历史上下文
+        List<Map<String, String>> priorMessages = buildPriorMessages(conversation.getId());
+
+        // 5. 调用 DeepSeek API 生成流式 AI 回复
         OutputStream out = response.getOutputStream();
         StringBuilder aiResponseBuilder = new StringBuilder();
 
         try {
-            callDeepSeekApi(systemPrompt, request.getMessage(), out, aiResponseBuilder);
+            callDeepSeekApi(systemPrompt, priorMessages, request.getMessage(), out, aiResponseBuilder);
         } catch (Exception e) {
             log.error("DeepSeek API 调用失败，使用 Mock 回复", e);
             String mockResponse = generateMockResponse(request.getMessage(), request.getChildAge());
@@ -369,20 +389,33 @@ public class AiChatService {
         out.flush();
 
         log.info("AI对话完成: userId={}, conversationId={}", userId, conversation.getId());
+
+        // 9. 异步提取用户画像（fire-and-forget）
+        try {
+            userProfileService.extractAndMergeProfile(
+                    userId, request.getMessage(), aiResponse, request.getChildContext());
+        } catch (Exception e) {
+            log.warn("触发画像提取失败: userId={}", userId, e);
+        }
     }
 
     /**
      * 调用 DeepSeek API 流式对话
      */
-    private void callDeepSeekApi(String systemPrompt, String userMessage, OutputStream out,
+    private void callDeepSeekApi(String systemPrompt, List<Map<String, String>> priorMessages,
+                                  String userMessage, OutputStream out,
                                   StringBuilder responseBuilder) throws IOException {
         Map<String, Object> requestBody = new LinkedHashMap<>();
         requestBody.put("model", aiConfig.getModel());
         requestBody.put("stream", true);
-        requestBody.put("messages", List.of(
-                Map.of("role", "system", "content", systemPrompt),
-                Map.of("role", "user", "content", userMessage)
-        ));
+
+        List<Map<String, String>> messages = new ArrayList<>();
+        messages.add(Map.of("role", "system", "content", systemPrompt));
+        if (priorMessages != null) {
+            messages.addAll(priorMessages);
+        }
+        messages.add(Map.of("role", "user", "content", userMessage));
+        requestBody.put("messages", messages);
 
         String jsonBody = objectMapper.writeValueAsString(requestBody);
 
@@ -441,25 +474,40 @@ public class AiChatService {
     }
 
     /**
-     * 构建系统提示词
+     * 构建系统提示词（含用户画像和当前孩子上下文）
      */
-    private String buildSystemPrompt(Integer childAge) {
+    private String buildSystemPrompt(Long userId, Integer childAge,
+                                      ChatStreamRequest.ChildContext childContext) {
+        StringBuilder prompt = new StringBuilder();
+
         // 优先读取外部提示词文件（支持管理员自定义）
         String customPrompt = loadPromptFromFile();
         if (customPrompt != null && !customPrompt.isEmpty()) {
-            StringBuilder prompt = new StringBuilder(customPrompt);
-            if (childAge != null && childAge > 0) {
-                prompt.append("\n\n这位家长的孩子年龄为").append(childAge).append("岁。请根据该年龄段的发展特点给出建议。");
-            }
-            return prompt.toString();
+            prompt.append(customPrompt);
+        } else {
+            prompt.append(SYSTEM_PROMPT).append(STRUCTURE_HINT);
         }
 
-        // 文件不存在时使用系统默认提示词
-        StringBuilder prompt = new StringBuilder(SYSTEM_PROMPT);
-        if (childAge != null && childAge > 0) {
-            prompt.append("这位家长的孩子年龄为").append(childAge).append("岁。请根据该年龄段的发展特点给出建议。");
+        // 附加当前孩子上下文
+        if (childContext != null && childContext.getName() != null) {
+            prompt.append("\n\n# 当前对话上下文\n");
+            prompt.append("家长当前正在咨询关于 **").append(childContext.getName()).append("** 的问题。");
+            if (childContext.getAge() != null && childContext.getAge() > 0) {
+                prompt.append(childContext.getName()).append("今年").append(childContext.getAge()).append("岁。");
+            }
+            if (childContext.getGender() != null) {
+                prompt.append("性别：").append(childContext.getGender().equals("boy") ? "男" : "女").append("。");
+            }
+        } else if (childAge != null && childAge > 0) {
+            prompt.append("\n\n这位家长的孩子年龄为").append(childAge).append("岁。请根据该年龄段的发展特点给出建议。");
         }
-        prompt.append(STRUCTURE_HINT);
+
+        // 附加用户画像（从历史对话中提取的）
+        String profileSection = userProfileService.buildProfilePromptSection(userId);
+        if (profileSection != null && !profileSection.isEmpty()) {
+            prompt.append(profileSection);
+        }
+
         return prompt.toString();
     }
 
@@ -486,12 +534,45 @@ public class AiChatService {
     }
 
     /**
+     * 构建历史消息上下文。
+     * 从当前对话中获取最近 N 条消息，反转为时间正序后返回。
+     * N 由 {@link AiConfig#getMaxContextMessages()} 控制。
+     */
+    private List<Map<String, String>> buildPriorMessages(Long conversationId) {
+        if (conversationId == null) return Collections.emptyList();
+
+        int maxMessages = aiConfig.getMaxContextMessages();
+        if (maxMessages <= 0) return Collections.emptyList();
+
+        List<FmMessage> recent = messageMapper.findRecentByConversationId(conversationId, maxMessages);
+        if (recent == null || recent.isEmpty()) return Collections.emptyList();
+
+        // findRecentByConversationId 返回 ORDER BY created_at DESC
+        // API 需要时间正序（最早的在前）
+        List<FmMessage> chronological = new ArrayList<>(recent);
+        Collections.reverse(chronological);
+
+        return chronological.stream()
+                .filter(m -> m.getContent() != null && !m.getContent().isEmpty())
+                .map(m -> Map.of("role", m.getRole(), "content", (String) m.getContent()))
+                .collect(Collectors.toList());
+    }
+
+    /**
      * 获取或创建对话
+     *
+     * 孩子上下文（childContext）变化时会创建新对话，确保不同模式的对话相互隔离。
      */
     private FmConversation getOrCreateConversation(Long userId, ChatStreamRequest request) {
+        String requestChildName = (request.getChildContext() != null)
+                ? request.getChildContext().getName() : null;
+
         if (request.getConversationId() != null) {
             FmConversation existing = conversationMapper.findById(request.getConversationId());
-            if (existing != null && existing.getUserId().equals(userId) && existing.getIsDeleted() == 0) {
+            if (existing != null
+                    && existing.getUserId().equals(userId)
+                    && existing.getIsDeleted() == 0
+                    && java.util.Objects.equals(existing.getChildName(), requestChildName)) {
                 return existing;
             }
         }
@@ -500,6 +581,7 @@ public class AiChatService {
         conversation.setUserId(userId);
         conversation.setTitle(truncateTitle(request.getMessage()));
         conversation.setMessageCount(0);
+        conversation.setChildName(requestChildName);
         conversationMapper.insert(conversation);
         return conversation;
     }

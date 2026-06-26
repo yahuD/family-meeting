@@ -7,6 +7,13 @@ const manifest = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'src/manifes
 
 export default defineConfig({
   plugins: [uni()],
+  css: {
+    preprocessorOptions: {
+      scss: {
+        additionalData: '@import "@/styles/global.scss";',
+      },
+    },
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, 'src'),

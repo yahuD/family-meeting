@@ -135,9 +135,13 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   /**
-   * 设置当前对话的孩子上下文
+   * 设置当前对话的孩子上下文。
+   * 切换孩子时会清除 conversationId，确保不同模式的对话相互隔离。
    */
   function setChildContext(child) {
+    if (JSON.stringify(currentChildContext.value) !== JSON.stringify(child)) {
+      currentConversationId.value = ''
+    }
     currentChildContext.value = child
   }
 

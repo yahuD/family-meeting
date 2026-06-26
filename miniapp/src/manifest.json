@@ -1,24 +1,24 @@
 {
   "name": "家晤",
   "appid": "wx55340aa5e9d3729c",
-  "versionName": "2.2.1",
-  "versionCode": "221",
   "description": "亲子沟通知识库与育儿参考",
+  "versionName": "2.2.2",
+  "versionCode": "222",
+  "transformPx": false,
   "mp-weixin": {
     "appid": "wx55340aa5e9d3729c",
     "setting": {
-      "urlCheck": false,
+      "urlCheck": true,
       "es6": true,
       "postcss": true,
-      "minified": true
+      "minified": true,
+      "lazyCodeLoading": "requiredComponents"
     },
     "usingComponents": true,
-    "permission": {
-      "scope.userLocation": {
-        "desc": "用于记录活动位置信息"
-      }
-    },
-    "requiredPrivateInfos": ["getLocation"],
     "lazyCodeLoading": "requiredComponents"
+  },
+  "mp-alipay": {
+    "appid": "",
+    "usingComponents": true
   }
 }

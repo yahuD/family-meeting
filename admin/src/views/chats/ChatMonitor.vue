@@ -59,6 +59,11 @@
             {{ row.status === 'active' ? '活跃中' : '已结束' }}
           </t-tag>
         </template>
+        <template #childMode="{ row }">
+          <t-tag variant="light" :theme="row.childName ? 'primary' : 'default'">
+            {{ row.childName || '通用模式' }}
+          </t-tag>
+        </template>
         <template #lastMessageTime="{ row }">
           {{ formatTime(row.lastMessageTime) }}
         </template>
@@ -126,6 +131,39 @@
             <div class="message-text">{{ msg.content }}</div>
           </div>
         </div>
+
+        <t-divider />
+        <div class="profile-section">
+          <h4 class="profile-section-title">AI 用户画像</h4>
+          <t-loading v-if="profileLoading" text="加载中..." size="small" />
+          <div v-else-if="userProfileData" class="profile-grid">
+            <div class="profile-field" v-if="hasChildren">
+              <span class="pf-label">孩子信息</span>
+              <span class="pf-value">{{ formatChildren(userProfileData.children) }}</span>
+            </div>
+            <div class="profile-field" v-if="userProfileData.parentingConcerns?.length">
+              <span class="pf-label">育儿关注</span>
+              <span class="pf-value">{{ userProfileData.parentingConcerns.join('、') }}</span>
+            </div>
+            <div class="profile-field" v-if="userProfileData.familyStructure">
+              <span class="pf-label">家庭结构</span>
+              <span class="pf-value">{{ userProfileData.familyStructure }}</span>
+            </div>
+            <div class="profile-field" v-if="userProfileData.communicationStyle">
+              <span class="pf-label">沟通风格</span>
+              <span class="pf-value">{{ userProfileData.communicationStyle }}</span>
+            </div>
+            <div class="profile-field" v-if="userProfileData.parentingValues">
+              <span class="pf-label">养育价值观</span>
+              <span class="pf-value">{{ userProfileData.parentingValues }}</span>
+            </div>
+            <div class="profile-field" v-if="userProfileData.interactionSummary">
+              <span class="pf-label">最近互动</span>
+              <span class="pf-value">{{ userProfileData.interactionSummary }}</span>
+            </div>
+          </div>
+          <div v-else class="profile-empty">暂无画像数据</div>
+        </div>
       </div>
       <t-loading v-else text="加载中..." />
     </t-drawer>
@@ -135,7 +173,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import dayjs from 'dayjs'
-import { getConversations, getConversationMessages } from '@/api/chat'
+import { getConversations, getConversationMessages, getUserProfile } from '@/api/chat'
 import { getWechatUsers } from '@/api/user'
 
 const conversations = ref([])
@@ -152,6 +190,7 @@ const totalCount = ref(0)
 const columns = [
   { colKey: 'user', title: '用户', width: 110, cell: 'user' },
   { colKey: 'title', title: '对话标题', ellipsis: true },
+  { colKey: 'childMode', title: '对话模式', width: 100, align: 'center', cell: 'childMode' },
   { colKey: 'messageCount', title: '消息数', width: 80, align: 'center' },
   { colKey: 'lastMessageTime', title: '最后消息时间', width: 170, cell: 'lastMessageTime' },
   { colKey: 'status', title: '状态', width: 90, align: 'center', cell: 'status' },
@@ -194,6 +233,7 @@ async function fetchConversations() {
         user: u ? u.nickname : `用户${c.userId}`,
         avatar: u?.avatarUrl || '',
         title: c.title || '未命名对话',
+        childName: c.childName || c.child_name || null,
         messageCount: c.messageCount || 0,
         lastMessageTime: c.updatedAt || c.updated_at || c.createdAt,
         status: c.isDeleted ? 'ended' : 'active'
@@ -237,6 +277,9 @@ function handlePageChange() {
 const drawerVisible = ref(false)
 const currentConversation = ref(null)
 const currentMessages = ref([])
+const profileLoading = ref(false)
+const userProfileData = ref(null)
+const hasChildren = ref(false)
 
 async function openDetail(row) {
   currentConversation.value = row
@@ -255,11 +298,43 @@ async function openDetail(row) {
   } catch (e) {
     console.error('获取对话消息失败:', e)
   }
+
+  // 加载用户画像
+  profileLoading.value = true
+  userProfileData.value = null
+  hasChildren.value = false
+  try {
+    const profileRes = await getUserProfile(row.userId)
+    const profile = profileRes.data
+    if (profile && profile.profileJson) {
+      const parsed = typeof profile.profileJson === 'string'
+        ? JSON.parse(profile.profileJson)
+        : profile.profileJson
+      userProfileData.value = parsed
+      hasChildren.value = parsed.children && typeof parsed.children === 'object'
+        && Object.keys(parsed.children).length > 0
+    }
+  } catch (e) {
+    console.error('获取用户画像失败:', e)
+  } finally {
+    profileLoading.value = false
+  }
 }
 
 function formatTime(date) {
   if (!date) return '-'
   return dayjs(date).format('YYYY-MM-DD HH:mm')
+}
+
+function formatChildren(children) {
+  if (!children || typeof children !== 'object') return '-'
+  return Object.entries(children).map(([name, info]) => {
+    const parts = []
+    if (info.age) parts.push(info.age + '岁')
+    if (info.grade) parts.push(info.grade)
+    if (info.gender) parts.push(info.gender === 'boy' ? '男' : info.gender === 'girl' ? '女' : '')
+    return name + (parts.length ? '（' + parts.join(' · ') + '）' : '')
+  }).join('；')
 }
 
 onMounted(async () => {
@@ -365,6 +440,48 @@ onMounted(async () => {
     font-size: 14px;
     line-height: 1.7;
     white-space: pre-wrap;
+  }
+}
+
+.profile-section {
+  &-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    margin-bottom: 12px;
+  }
+
+  .profile-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .profile-field {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--color-border-light);
+
+    .pf-label {
+      font-size: 12px;
+      color: var(--color-text-tertiary);
+      min-width: 72px;
+      flex-shrink: 0;
+    }
+
+    .pf-value {
+      font-size: 13px;
+      color: var(--color-text-primary);
+      line-height: 1.5;
+    }
+  }
+
+  .profile-empty {
+    font-size: 13px;
+    color: var(--color-text-tertiary);
+    padding: 8px 0;
   }
 }
 </style>

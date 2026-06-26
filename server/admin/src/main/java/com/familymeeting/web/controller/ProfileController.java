@@ -3,12 +3,16 @@ package com.familymeeting.web.controller;
 import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.service.ProfileService;
+import com.familymeeting.service.UserProfileService;
+import com.familymeeting.web.domain.AiUserProfile;
 import com.familymeeting.web.domain.FmChildProfile;
 import com.familymeeting.web.domain.FmUser;
 import com.github.pagehelper.PageInfo;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -23,6 +27,11 @@ public class ProfileController extends BaseController {
 
     @Autowired
     private ProfileService profileService;
+
+    @Autowired
+    private UserProfileService userProfileService;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
      * 获取用户完整资料（含孩子列表）
@@ -74,5 +83,27 @@ public class ProfileController extends BaseController {
             return error("用户不存在");
         }
         return success(user);
+    }
+
+    /**
+     * 获取当前用户的 AI 画像（小程序端）
+     */
+    @GetMapping("/ai-profile")
+    public AjaxResult getAiProfile() {
+        Long userId = getUserId();
+        AiUserProfile profile = userProfileService.getProfile(userId);
+        if (profile == null || profile.getProfileJson() == null) {
+            return success(null);
+        }
+        try {
+            Object data = objectMapper.readValue(profile.getProfileJson(), Object.class);
+            Map<String, Object> result = new HashMap<>();
+            result.put("profile", data);
+            result.put("version", profile.getVersion());
+            result.put("updatedAt", profile.getUpdatedAt());
+            return success(result);
+        } catch (Exception e) {
+            return error("解析画像数据失败");
+        }
     }
 }

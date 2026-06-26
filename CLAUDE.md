@@ -95,9 +95,33 @@ Vue3 管理后台 ──►          │                    ├──► Redis 7
 
 核心设计理念：以专业教育专家身份（20年儿童教育心理学家 Prompt），结合知识库（皮亚杰发展心理学、PET 父母效能训练、正面管教、非暴力沟通等），提供议程生成、活动推荐、亲子沟通分析、成长评估、即时育儿咨询。
 
+#### AI 记忆系统（2026-06-26 上线）
+
+AI 通过三层记忆机制"越来越懂用户"：
+
+| 机制 | 说明 | 存储位置 | 技术实现 |
+|------|------|----------|----------|
+| **短期记忆** | 每轮对话带最近 N 条历史消息作为上下文（N 可在管理后台配置，默认 20） | `fm_messages` 表 | `AiChatService.buildPriorMessages()` |
+| **对话模式感知** | 不同孩子/通用模式的对话自动隔离——切换孩子或回到通用模式时自动创建新对话 | `fm_conversations.child_name` 字段 | `getOrCreateConversation()` 校验 child context |
+| **用户画像** | 从对话中异步提取关键信息（孩子年龄/性格、育儿关注点、家庭结构、沟通风格等），JSON 深合并增量更新，拼入 system prompt 以提供个性化回应 | `ai_user_profile` 表 | `UserProfileService.extractAndMergeProfile()` [@Async] |
+
+**关键配置项（`sys_config` 表）**：
+- `familymeeting.chat.dailyLimit` — 每日对话限制次数（默认 2）
+- `familymeeting.chat.maxContextMessages` — 上下文消息数（默认 20）
+- `familymeeting.share.rewardCount` — 分享奖励次数（默认 5）
+
+**管理后台入口**：
+- 系统设置 → AI 引擎配置 → 上下文消息数
+- 对话监控 → 对话列表（含"对话模式"列）→ 查看详情 → AI 用户画像
+- API：`/v1/chat/admin/max-context-messages`、`/v1/chat/admin/profile/{userId}`
+
+**小程序入口**：我的 → AI 了解的我（`/subpackages/profile/ai-profile`）
+
+**数据库迁移**：`V6__user_profile.sql`（新增 `ai_user_profile` 表 + `fm_conversations.child_name` 列）
+
 ## 项目当前状态
 
-项目处于**阶段一（基础设施）进行中**。`server/` 已集成若依 Spring Boot 框架，具备用户/角色/菜单/权限管理等基础能力。`admin/` 和 `miniapp/` 仍为骨架。下一步需要实现项目特有的业务模块（家庭管理、活动、积分、AI引擎）。
+项目处于**阶段一（基础设施）进行中**。`server/` 已集成若依 Spring Boot 框架，具备用户/角色/菜单/权限管理等基础能力。AI 记忆系统（短期记忆 + 用户画像）已上线。下一步需要实现项目特有的业务模块（家庭管理、活动、积分）。
 
 ### 关键环境信息
 

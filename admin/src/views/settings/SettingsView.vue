@@ -42,6 +42,17 @@
             />
             <span class="form-tip ml-12">设为 0 表示不限制</span>
           </t-form-item>
+          <t-form-item label="上下文消息数">
+            <t-input-number
+              v-model="aiSettings.maxContextMessages"
+              :min="0"
+              :max="50"
+              :step="2"
+              style="width: 160px"
+              suffix="条"
+            />
+            <span class="form-tip ml-12">设为 0 表示不带历史上下文</span>
+          </t-form-item>
           <t-form-item label="AI 模型">
             <t-select v-model="aiSettings.model" placeholder="选择模型">
               <t-option value="deepseek-v4-flash" label="DeepSeek V4 Flash（推荐）" />
@@ -159,7 +170,7 @@
 import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { MessagePlugin } from 'tdesign-vue-next'
 import dayjs from 'dayjs'
-import { getDailyLimit, setDailyLimit, downloadSystemPrompt, uploadSystemPrompt } from '@/api/chat'
+import { getDailyLimit, setDailyLimit, getMaxContextMessages, setMaxContextMessages, downloadSystemPrompt, uploadSystemPrompt } from '@/api/chat'
 
 // Basic settings
 const basicSettings = reactive({
@@ -171,6 +182,7 @@ const basicSettings = reactive({
 // AI settings
 const aiSettings = reactive({
   dailyLimit: 2,
+  maxContextMessages: 20,
   model: 'deepseek-v4-flash',
   apiKey: '',
   temperature: 0.7,
@@ -192,6 +204,7 @@ function saveBasicSettings() {
 async function saveAiSettings() {
   try {
     await setDailyLimit(aiSettings.dailyLimit)
+    await setMaxContextMessages(aiSettings.maxContextMessages)
     MessagePlugin.success('AI 配置已保存')
   } catch (e) {
     MessagePlugin.error('保存失败：' + (e.message || '未知错误'))
@@ -200,10 +213,16 @@ async function saveAiSettings() {
 
 async function loadAiSettings() {
   try {
-    const res = await getDailyLimit()
-    const data = res.data || res
-    if (data.dailyLimit !== undefined) {
-      aiSettings.dailyLimit = data.dailyLimit
+    const limitRes = await getDailyLimit()
+    const limitData = limitRes.data || limitRes
+    if (limitData.dailyLimit !== undefined) {
+      aiSettings.dailyLimit = limitData.dailyLimit
+    }
+
+    const ctxRes = await getMaxContextMessages()
+    const ctxData = ctxRes.data || ctxRes
+    if (ctxData.maxContextMessages !== undefined) {
+      aiSettings.maxContextMessages = ctxData.maxContextMessages
     }
   } catch (e) {
     console.error('加载AI配置失败:', e)

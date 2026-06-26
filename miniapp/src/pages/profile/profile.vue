@@ -102,6 +102,18 @@
           <text class="mi-sub">设置年龄，获得更精准的建议</text>
         </view>
 
+        <!-- AI 了解的我 -->
+        <view class="menu-item menu-item-stacked" @click="goToPage('/subpackages/profile/ai-profile')">
+          <view class="mi-main-row">
+            <view class="mi-left">
+              <text class="mi-icon">🤖</text>
+              <text class="mi-label">AI 了解的我</text>
+            </view>
+            <text class="mi-arrow">›</text>
+          </view>
+          <text class="mi-sub">AI 通过对话了解到的关于你和孩子的信息</text>
+        </view>
+
         <!-- 清理缓存 -->
         <view class="menu-item" @click="clearCache">
           <view class="mi-left">

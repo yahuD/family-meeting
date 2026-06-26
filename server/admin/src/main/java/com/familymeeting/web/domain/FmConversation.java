@@ -15,6 +15,7 @@ public class FmConversation {
     private String lastMessage;
     private Integer messageCount;
     private Integer isDeleted;
+    private String childName;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -35,6 +36,9 @@ public class FmConversation {
 
     public Integer getIsDeleted() { return isDeleted; }
     public void setIsDeleted(Integer isDeleted) { this.isDeleted = isDeleted; }
+
+    public String getChildName() { return childName; }
+    public void setChildName(String childName) { this.childName = childName; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

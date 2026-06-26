@@ -42,7 +42,8 @@
         { "path": "child-profile" },
         { "path": "about" },
         { "path": "conversation-history" },
-        { "path": "my-favorites" }
+        { "path": "my-favorites" },
+        { "path": "ai-profile" }
       ]
     }
   ],
