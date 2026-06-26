@@ -18,6 +18,12 @@ onLaunch(async () => {
   const appStore = useAppStore()
   const restored = userStore.restoreFromStorage()
 
+  // 启用分享到朋友和朋友圈
+  uni.showShareMenu({
+    withShareTicket: true,
+    menus: ['shareAppMessage', 'shareTimeline']
+  })
+
   // 先从本地缓存恢复开关状态，避免闪屏
   appStore.restoreFlags()
 

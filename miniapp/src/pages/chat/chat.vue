@@ -205,7 +205,7 @@
 
 <script setup>
 import { ref, computed, watch, nextTick, onMounted } from 'vue'
-import { onHide } from '@dcloudio/uni-app'
+import { onHide, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { useChatStore } from '@/store/chat'
 import { useUserStore } from '@/store/user'
 import { useAppStore } from '@/store/app'
@@ -320,6 +320,21 @@ onHide(() => {
   if (chatStore.isInChat) {
     chatStore.clearMessages()
     uni.showTabBar({ animation: false })
+  }
+})
+
+onShareAppMessage(() => {
+  return {
+    title: '每日家晤，让爱清晰',
+    path: '/pages/chat/chat',
+    imageUrl: 'https://fm.demo-dev.cn/static/share-logo.png'
+  }
+})
+
+onShareTimeline(() => {
+  return {
+    title: '每日家晤，让爱清晰',
+    imageUrl: 'https://fm.demo-dev.cn/static/share-logo.png'
   }
 })
 

@@ -176,6 +176,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { useChallengeStore } from '@/store/challenge'
 import { useUserStore } from '@/store/user'
 import ChallengeCard from '@/components/challenge-card/challenge-card.vue'
@@ -183,6 +184,21 @@ import ChallengeCard from '@/components/challenge-card/challenge-card.vue'
 
 const challengeStore = useChallengeStore()
 const userStore = useUserStore()
+
+onShareAppMessage(() => {
+  return {
+    title: '每日家晤，让爱清晰',
+    path: '/pages/moment/moment',
+    imageUrl: 'https://fm.demo-dev.cn/static/share-logo.png'
+  }
+})
+
+onShareTimeline(() => {
+  return {
+    title: '每日家晤，让爱清晰',
+    imageUrl: 'https://fm.demo-dev.cn/static/share-logo.png'
+  }
+})
 
 const checkinNote = ref('')
 
