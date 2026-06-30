@@ -38,7 +38,7 @@ const tabs = ['计划记录', '我的待办', '活动记录']
   width: 128rpx;
   height: 128rpx;
   border-radius: 32rpx;
-  background: linear-gradient(135deg, #EDF4FC, #D6EBFF);
+  background: linear-gradient(135deg, var(--color-primary-50), var(--color-primary-100));
   display: flex;
   align-items: center;
   justify-content: center;

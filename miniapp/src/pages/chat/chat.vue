@@ -210,6 +210,7 @@ import { useChatStore } from '@/store/chat'
 import { useUserStore } from '@/store/user'
 import { useAppStore } from '@/store/app'
 import MessageBubble from '@/components/message-bubble/message-bubble.vue'
+import insightApi from '@/api/insight'
 
 
 const chatStore = useChatStore()
@@ -486,8 +487,20 @@ function onInputBlur() {
   keyboardHeight.value = 0
 }
 
-function onFavoriteInsight(insight) {
-  uni.showToast({ title: '已收藏到我的收藏', icon: 'success', duration: 1500 })
+async function onFavoriteInsight(insight) {
+  const scenario = chatStore.currentScenario || ''
+  const prefix = scenario
+    ? `当孩子${scenario}的时候`
+    : `当需要「${insight.goal}」的时候`
+  const formattedContent = `${prefix}，我们可以和孩子说："${insight.content}"`
+  try {
+    await insightApi.save({
+      messageId: chatStore.messages.find(m => m.role === 'ai' && m.content)?.id,
+      content: formattedContent
+    })
+  } catch (e) {
+    console.warn('[Chat] 收藏失败:', e)
+  }
 }
 
 function onCopyScript(text) {
@@ -506,15 +519,19 @@ function onCopyScript(text) {
   flex-direction: column;
   height: 100vh;
   background: var(--bg);
+  background-image:
+    radial-gradient(circle at 15% 10%, var(--deco-primary, rgba(255, 107, 91, 0.06)) 0%, transparent 50%),
+    radial-gradient(circle at 85% 85%, var(--deco-secondary, rgba(245, 158, 75, 0.05)) 0%, transparent 50%),
+    radial-gradient(circle at 50% 50%, var(--deco-accent, rgba(167, 139, 250, 0.03)) 0%, transparent 60%);
 }
 
 /* ── Header ── */
 .chat-header {
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.94);
+  background: linear-gradient(135deg, var(--color-primary-50), var(--color-primary-100));
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  border-bottom: 2rpx solid var(--border-card);
+  border-bottom: 2rpx solid var(--color-primary-200);
 }
 
 .chat-header-bar {
@@ -529,7 +546,7 @@ function onCopyScript(text) {
 .header-title {
   font-size: var(--font-xl);
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--color-primary-dark);
   letter-spacing: 0.5rpx;
 }
 
@@ -710,7 +727,8 @@ function onCopyScript(text) {
   justify-content: center;
   margin: 0 auto 24rpx;
   font-size: 64rpx;
-  box-shadow: 0 4px 20px rgba(255, 107, 91, 0.15);
+  box-shadow: 0 8px 32px var(--deco-glow, rgba(255, 107, 91, 0.2)), 0 2px 8px var(--deco-glow-sm, rgba(255, 107, 91, 0.1));
+  animation: breathe 3s ease-in-out infinite;
 }
 
 .welcome-title {
@@ -744,15 +762,15 @@ function onCopyScript(text) {
   flex-shrink: 0;
   gap: 10rpx;
   max-width: none;
-  background: linear-gradient(135deg, var(--color-primary-50), #FFF7F0);
+  background: linear-gradient(135deg, var(--color-primary-50), var(--color-fun-50, #FFFCF0));
   color: var(--color-primary-dark);
   padding: 16rpx 32rpx;
   border-radius: var(--radius-full);
   font-size: 26rpx;
   font-weight: 600;
-  border: 2rpx solid var(--color-primary-100);
+  border: 2rpx solid var(--color-fun-100, #FFF8D6);
   transition: all 0.15s ease;
-  box-shadow: 0 2px 8px rgba(255, 107, 91, 0.08);
+  box-shadow: 0 2px 8px var(--deco-glow-sm, rgba(255, 107, 91, 0.08));
 }
 
 .cold-trigger:active {
@@ -837,8 +855,8 @@ function onCopyScript(text) {
   border-radius: var(--radius-lg);
   padding: 36rpx 32rpx 28rpx;
   box-shadow:
-    0 8px 32px rgba(28, 25, 23, 0.10),
-    0 2px 8px rgba(28, 25, 23, 0.06),
+    0 12px 40px var(--deco-shadow-card, rgba(255, 107, 91, 0.12)),
+    0 4px 12px var(--deco-shadow-base, rgba(28, 25, 23, 0.06)),
     inset 0 1px 0 rgba(255, 255, 255, 0.8);
   border: 2rpx solid var(--border-card);
   display: flex;
@@ -884,7 +902,7 @@ function onCopyScript(text) {
 }
 
 .bp-emoji {
-  font-size: 72rpx;
+  font-size: 80rpx;
   display: block;
   margin-bottom: 16rpx;
   filter: drop-shadow(0 2px 4px rgba(0,0,0,0.08));
@@ -910,7 +928,7 @@ function onCopyScript(text) {
   justify-content: center;
   gap: 8rpx;
   font-size: var(--font-xs);
-  color: var(--color-primary);
+  color: var(--color-secondary, #F59E4B);
   font-weight: 600;
   padding-top: 12rpx;
   border-top: 1rpx solid var(--color-primary-50);
@@ -981,7 +999,7 @@ function onCopyScript(text) {
 
 .book-dot.active {
   background: var(--color-primary);
-  box-shadow: 0 0 0 4rpx rgba(255, 107, 91, 0.18);
+  box-shadow: 0 0 0 6rpx var(--deco-breathe, rgba(255, 107, 91, 0.22)), 0 2px 8px var(--deco-glow-sm, rgba(255, 107, 91, 0.15));
   transform: scale(1.15);
 }
 
@@ -1008,8 +1026,8 @@ function onCopyScript(text) {
   background: linear-gradient(135deg, #FFFFFF, #FFFBF7);
   border-radius: var(--radius-full);
   font-weight: 600;
-  border: 2rpx solid var(--color-primary-100);
-  box-shadow: 0 2px 16px rgba(255, 107, 91, 0.08);
+  border: 2rpx solid var(--color-secondary, #F59E4B);
+  box-shadow: 0 2px 16px var(--deco-glow-sm, rgba(255, 107, 91, 0.08));
   transition: all 0.15s ease;
 }
 
@@ -1042,7 +1060,7 @@ function onCopyScript(text) {
   bottom: 0;
   left: 0;
   right: 0;
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   border-top: 2rpx solid transparent;
@@ -1079,7 +1097,7 @@ function onCopyScript(text) {
 .chat-input:focus {
   border-color: var(--color-primary-light);
   background: #FFFFFF;
-  box-shadow: 0 0 0 6rpx rgba(255, 107, 91, 0.06);
+  box-shadow: 0 0 0 6rpx var(--deco-primary, rgba(255, 107, 91, 0.06));
 }
 
 .send-btn {
@@ -1096,7 +1114,7 @@ function onCopyScript(text) {
 
 .send-btn.active {
   background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
-  box-shadow: 0 4px 20px rgba(255, 107, 91, 0.30);
+  box-shadow: 0 6px 24px var(--deco-shadow, rgba(255, 107, 91, 0.35));
 }
 
 .send-btn.active:active {

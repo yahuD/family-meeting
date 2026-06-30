@@ -302,26 +302,26 @@ function openChallengeDetail(item) {
   flex-direction: column;
   height: 100vh;
   background: var(--bg);
+  background-image:
+    radial-gradient(circle at 10% 20%, var(--deco-primary, rgba(255, 107, 91, 0.05)) 0%, transparent 40%),
+    radial-gradient(circle at 90% 80%, var(--deco-secondary, rgba(52, 211, 153, 0.04)) 0%, transparent 40%);
 }
 
 /* ── Header ── */
 .moment-header {
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border-bottom: 2rpx solid var(--border-card);
+  background: linear-gradient(135deg, var(--color-primary-50), var(--color-primary-100));
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 2rpx solid var(--color-primary-200);
   height: 88rpx;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.header-title {
-  font-size: var(--font-xl);
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: 1rpx;
+.moment-header .header-title {
+  color: var(--color-primary-dark);
 }
 
 /* ── Content ── */
@@ -338,7 +338,7 @@ function openChallengeDetail(item) {
   padding: 80rpx 48rpx 64rpx;
   background: linear-gradient(160deg, #FFFFFF 0%, #FFFBF7 100%);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-lg);
   border: 2rpx solid var(--border-card);
   margin-bottom: var(--space-lg);
   position: relative;
@@ -369,6 +369,7 @@ function openChallengeDetail(item) {
   position: relative;
   z-index: 1;
   box-shadow: 0 4px 20px rgba(255, 107, 91, 0.12);
+  animation: float 3s ease-in-out infinite;
 }
 
 .no-challenge-title {
@@ -406,6 +407,7 @@ function openChallengeDetail(item) {
   position: relative;
   z-index: 1;
   transition: all 0.2s ease;
+  animation: pulse-glow 2.5s ease-in-out infinite;
 }
 
 .start-challenge-btn:active {
@@ -446,6 +448,7 @@ function openChallengeDetail(item) {
   padding: 36rpx;
   box-shadow: var(--shadow-md);
   border: 2rpx solid var(--border-card);
+  border-left: 6rpx solid var(--color-primary);
 }
 
 .cc-header {
@@ -503,7 +506,7 @@ function openChallengeDetail(item) {
   background: linear-gradient(135deg, var(--success), var(--success-dark));
   color: #FFFFFF;
   border-color: transparent;
-  box-shadow: 0 4px 16px rgba(76, 175, 124, 0.30);
+  box-shadow: 0 6px 24px rgba(76, 175, 124, 0.35);
 }
 
 .toggle-btn.miss {
@@ -540,13 +543,13 @@ function openChallengeDetail(item) {
 }
 
 .ai-encourage {
-  background: linear-gradient(135deg, var(--color-primary-50), #FFF7F0);
+  background: linear-gradient(135deg, var(--color-primary-50), var(--color-fun-50, #FFFCF0));
   border-radius: var(--radius-md);
   padding: 24rpx;
   font-size: var(--font-sm);
   color: var(--color-primary-dark);
   line-height: 1.7;
-  border: 2rpx solid var(--color-primary-100);
+  border: 2rpx solid var(--color-fun-100, #FFF8D6);
   display: none;
 }
 
@@ -901,8 +904,8 @@ function openChallengeDetail(item) {
 }
 
 .cm-start-btn:disabled {
-  background: #DDD9D2;
-  color: #B0A9A2;
+  background: var(--border-light, #E4DFD6);
+  color: var(--text-placeholder, #B0A9A2);
   box-shadow: none;
 }
 </style>

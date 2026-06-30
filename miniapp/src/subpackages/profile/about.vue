@@ -163,7 +163,7 @@ function checkUpdate() {
   justify-content: space-between;
   align-items: center;
   padding: 24rpx 40rpx;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1rpx solid var(--border-light);
 }
 
 .info-item:last-child {
@@ -211,10 +211,10 @@ function checkUpdate() {
 
 /* Disclaimer */
 .disclaimer-section {
-  background: #FFF9F0;
+  background: var(--color-primary-50);
   border-radius: 24rpx;
   padding: 40rpx;
-  border: 2rpx solid #FFE0C0;
+  border: 2rpx solid var(--color-primary-100);
   margin-bottom: 32rpx;
 }
 

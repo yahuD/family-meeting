@@ -48,7 +48,7 @@
         <t-form-item>
           <t-input
             v-model="searchKeyword"
-            placeholder="搜索昵称或手机号..."
+            placeholder="搜索昵称..."
             clearable
             style="width: 260px"
             @change="handleSearch"
@@ -74,10 +74,12 @@
         hover
         :loading="loading"
         :empty="'暂无用户数据'"
+        :sort="sortInfo"
+        @sort-change="handleSortChange"
       >
         <template #avatar="{ row }">
           <t-avatar :image="row.avatar" size="medium">
-            {{ (row.nickName || row.userName || '').charAt(0) }}
+            {{ (row.nickName || '').charAt(0) }}
           </t-avatar>
         </template>
         <template #status="{ row }">
@@ -87,6 +89,9 @@
         </template>
         <template #createTime="{ row }">
           {{ formatTime(row.createTime) }}
+        </template>
+        <template #updatedAt="{ row }">
+          {{ formatTime(row.updatedAt) }}
         </template>
         <template #operation="{ row }">
           <t-link theme="primary" @click="openDetail(row)">详情</t-link>
@@ -116,19 +121,11 @@
           <div class="info-grid">
             <div class="info-item">
               <span class="info-label">头像</span>
-              <t-avatar :image="currentUser.avatar" size="50px">{{ (currentUser.nickName || currentUser.userName || '').charAt(0) }}</t-avatar>
+              <t-avatar :image="currentUser.avatar" size="50px">{{ (currentUser.nickName || '').charAt(0) }}</t-avatar>
             </div>
             <div class="info-item">
               <span class="info-label">昵称</span>
-              <span class="info-value">{{ currentUser.nickName || currentUser.userName || '-' }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">手机号</span>
-              <span class="info-value">{{ currentUser.phonenumber || '-' }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">邮箱</span>
-              <span class="info-value">{{ currentUser.email || '-' }}</span>
+              <span class="info-value">{{ currentUser.nickName || '-' }}</span>
             </div>
             <div class="info-item">
               <span class="info-label">性别</span>
@@ -145,6 +142,10 @@
             <div class="info-item">
               <span class="info-label">注册时间</span>
               <span class="info-value">{{ formatTime(currentUser.createTime) }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">最后登录时间</span>
+              <span class="info-value">{{ formatTime(currentUser.updatedAt) }}</span>
             </div>
           </div>
         </t-card>
@@ -222,11 +223,10 @@ const shareRewardEditable = ref(false)
 const columns = [
   { colKey: 'avatar', title: '头像', width: 70, cell: 'avatar' },
   { colKey: 'nickName', title: '昵称', width: 120 },
-  { colKey: 'userName', title: '用户名', width: 120 },
-  { colKey: 'phonenumber', title: '手机号', width: 140 },
   { colKey: 'shareCount', title: '分享次数', width: 80, align: 'center' },
   { colKey: 'status', title: '状态', width: 80, align: 'center', cell: 'status' },
-  { colKey: 'createTime', title: '注册时间', width: 170, cell: 'createTime' },
+  { colKey: 'createTime', title: '注册时间', width: 170, cell: 'createTime', sorter: true },
+  { colKey: 'updatedAt', title: '最后登录时间', width: 170, cell: 'updatedAt', sorter: true },
   { colKey: 'operation', title: '操作', width: 80, align: 'center', cell: 'operation' }
 ]
 
@@ -234,16 +234,33 @@ const filteredUsers = computed(() => {
   if (!searchKeyword.value) return users.value
   const kw = searchKeyword.value.toLowerCase()
   return users.value.filter(u =>
-    (u.nickName || '').toLowerCase().includes(kw) ||
-    (u.userName || '').toLowerCase().includes(kw) ||
-    (u.phonenumber || '').includes(kw)
+    (u.nickName || '').toLowerCase().includes(kw)
   )
 })
+
+const sortInfo = ref({ sortBy: '', descending: true })
+
+function handleSortChange(sort) {
+  if (!sort) {
+    sortInfo.value = { sortBy: '', descending: true }
+  } else {
+    // TDesign sort info: { sortBy: string, descending: boolean }
+    sortInfo.value = { sortBy: sort.sortBy, descending: sort.descending }
+  }
+  fetchUsers()
+}
 
 async function fetchUsers() {
   loading.value = true
   try {
-    const res = await getWechatUsers({ page: currentPage.value, pageSize: pageSize.value })
+    const params = { page: currentPage.value, pageSize: pageSize.value }
+    if (sortInfo.value.sortBy) {
+      // Map column key to DB column name
+      const fieldMap = { createTime: 'created_at', updatedAt: 'updated_at' }
+      params.sortField = fieldMap[sortInfo.value.sortBy] || 'created_at'
+      params.sortOrder = sortInfo.value.descending ? 'DESC' : 'ASC'
+    }
+    const res = await getWechatUsers(params)
     let list = []
     let total = 0
     if (res.data && res.data.list) {
@@ -259,13 +276,12 @@ async function fetchUsers() {
     users.value = list.map(u => ({
       userId: u.id,
       nickName: u.nickname || '',
-      userName: u.openid || '',
       avatar: u.avatarUrl || '',
-      phonenumber: '',
       email: '',
       sex: '2',
       status: '0',
       createTime: u.createdAt || u.createTime,
+      updatedAt: u.updatedAt || '',
       openid: u.openid,
       shareCount: u.shareCount || 0,
       lastShareDate: u.lastShareDate || ''

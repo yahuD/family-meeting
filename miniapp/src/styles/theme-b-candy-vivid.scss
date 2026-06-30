@@ -1,0 +1,163 @@
+/* ===========================================
+   家晤 Family Meeting — Theme B
+   "活力糖果风" Candy Vivid
+   更活泼鲜艳的配色：热粉+活力紫+明亮蓝+薄荷绿，
+   背景偏淡粉，圆角更大，阴影带彩色色调。
+   =========================================== */
+
+/* ── Design Tokens ── */
+page {
+  /* Primary Palette — 热粉珊瑚红 */
+  --color-primary: #FF5252;
+  --color-primary-light: #FF7979;
+  --color-primary-lighter: #FFA8A8;
+  --color-primary-dark: #E03E3E;
+  --color-primary-darker: #C62828;
+  --color-primary-50: #FFF5F5;
+  --color-primary-100: #FFE8E8;
+  --color-primary-200: #FFD5D5;
+
+  /* Secondary Palette — 活力紫 */
+  --color-secondary: #9B59B6;
+  --color-secondary-light: #C39BD3;
+  --color-secondary-dark: #7D3C98;
+
+  /* Accent — 明亮蓝 */
+  --color-accent: #3498DB;
+  --color-accent-light: #7FB3D8;
+  --color-accent-dark: #2176AD;
+
+  /* Accent — Sage (保留鼠尾草绿作为中性辅助) */
+  --color-sage: #5DADE2;
+  --color-sage-light: #85C1E9;
+  --color-sage-dark: #2E86C1;
+
+  /* Fun Palette — 薄荷绿趣味色 */
+  --color-fun: #7ED321;
+  --color-fun-light: #A8E060;
+  --color-fun-dark: #5FAD17;
+  --color-fun-50: #F2FFF0;
+  --color-fun-100: #E0FFD6;
+
+  /* Surfaces — 淡粉背景 */
+  --bg: #FFF5F7;
+  --bg-warm: #F8F0F3;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #FFFAFB;
+  --bg-overlay: rgba(0, 0, 0, 0.42);
+
+  /* Text — 略偏暖的深色文字 */
+  --text-primary: #1C1917;
+  --text-secondary: #4A4440;
+  --text-tertiary: #7A7470;
+  --text-placeholder: #B0A9A2;
+  --text-inverse: #FFFFFF;
+
+  /* Borders — 偏粉的边框 */
+  --border: #E4D8DC;
+  --border-light: #EDE5E8;
+  --border-card: #EAE0E3;
+
+  /* Semantic */
+  --success: #27AE60;
+  --success-light: #E8F8EE;
+  --success-dark: #1E8449;
+  --warning: #F39C12;
+  --warning-light: #FFF8F0;
+  --warning-dark: #D4853A;
+  --danger: #FF5252;
+  --danger-light: #FFF0F0;
+  --danger-dark: #E03E3E;
+  --info: #3498DB;
+  --info-light: #EBF5FB;
+
+  /* Shadows — 带彩色色调 */
+  --shadow-xs: 0 1px 3px rgba(155, 89, 182, 0.06);
+  --shadow-sm: 0 2px 8px rgba(155, 89, 182, 0.08), 0 1px 3px rgba(255, 82, 82, 0.04);
+  --shadow-md: 0 4px 20px rgba(155, 89, 182, 0.10), 0 2px 6px rgba(255, 82, 82, 0.05);
+  --shadow-lg: 0 8px 36px rgba(155, 89, 182, 0.12), 0 2px 10px rgba(255, 82, 82, 0.06);
+  --shadow-xl: 0 16px 56px rgba(155, 89, 182, 0.14), 0 4px 16px rgba(255, 82, 82, 0.07);
+  --shadow-glow: 0 4px 24px rgba(255, 82, 82, 0.30);
+  --shadow-card: 0 2px 16px rgba(155, 89, 182, 0.09);
+  --shadow-button: 0 4px 16px rgba(255, 82, 82, 0.32);
+
+  /* Radii — 更大的圆角（糖果感） */
+  --radius-xs: 12rpx;
+  --radius-sm: 18rpx;
+  --radius-md: 26rpx;
+  --radius-lg: 36rpx;
+  --radius-xl: 48rpx;
+  --radius-2xl: 60rpx;
+  --radius-full: 9999rpx;
+
+  /* Spacing */
+  --space-xs: 8rpx;
+  --space-sm: 16rpx;
+  --space-md: 24rpx;
+  --space-lg: 32rpx;
+  --space-xl: 44rpx;
+  --space-2xl: 60rpx;
+  --space-3xl: 80rpx;
+
+  /* Typography */
+  --font-xs: 22rpx;
+  --font-sm: 24rpx;
+  --font-base: 28rpx;
+  --font-md: 30rpx;
+  --font-lg: 34rpx;
+  --font-xl: 38rpx;
+  --font-2xl: 44rpx;
+  --font-3xl: 54rpx;
+  --font-display: 64rpx;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+
+  /* Transitions */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 0.15s;
+  --duration-base: 0.25s;
+  --duration-slow: 0.4s;
+
+  /* Gradients — 糖果色活力渐变 */
+  --gradient-primary: linear-gradient(135deg, #FF5252 0%, #9B59B6 50%, #FF7979 100%);
+  --gradient-warm: linear-gradient(135deg, #FF5252 0%, #F39C12 100%);
+  --gradient-cool: linear-gradient(135deg, #9B59B6 0%, #3498DB 100%);
+  --gradient-nature: linear-gradient(135deg, #7ED321 0%, #A8E060 100%);
+  --gradient-sunset: linear-gradient(160deg, #FF5252 0%, #F39C12 30%, #C39BD3 60%, #FFA8A8 100%);
+  --gradient-card: linear-gradient(145deg, #FFFFFF 0%, #FFFAFB 100%);
+
+  /* Insight Block — 洞察卡片糖果色系 */
+  --insight-emotions: #FFB3BA;
+  --insight-scripts: #BAE1FF;
+  --insight-pitfalls: #FFC3A0;
+  --insight-methodology: #D5AAFF;
+  --insight-principle: #B5EAD7;
+
+  font-family: var(--font-sans);
+  font-size: var(--font-base);
+  color: var(--text-primary);
+  background-color: var(--bg);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── SCSS Variables ── */
+$color-primary: #FF5252;
+$color-primary-light: #FF7979;
+$color-primary-dark: #E03E3E;
+$color-secondary: #9B59B6;
+$color-accent: #3498DB;
+$color-sage: #5DADE2;
+$color-fun: #7ED321;
+$color-fun-light: #A8E060;
+$color-fun-dark: #5FAD17;
+$bg: #FFF5F7;
+$bg-warm: #F8F0F3;
+$bg-card: #FFFFFF;
+$text-primary: #1C1917;
+$text-secondary: #4A4440;
+$text-tertiary: #7A7470;
+$border: #E4D8DC;
+$border-light: #EDE5E8;

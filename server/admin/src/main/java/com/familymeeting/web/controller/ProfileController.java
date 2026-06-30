@@ -54,8 +54,10 @@ public class ProfileController extends BaseController {
     @GetMapping("/admin/users")
     public AjaxResult adminListUsers(
             @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int pageSize) {
-        PageInfo<FmUser> pageInfo = profileService.listAllUsers(page, pageSize);
+            @RequestParam(defaultValue = "10") int pageSize,
+            @RequestParam(required = false) String sortField,
+            @RequestParam(required = false) String sortOrder) {
+        PageInfo<FmUser> pageInfo = profileService.listAllUsers(page, pageSize, sortField, sortOrder);
         return success(pageInfo);
     }
 

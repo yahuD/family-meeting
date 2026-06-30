@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <!-- 加载态：单卡片只显示"查看完整回复" -->
   <view v-if="isThinking" class="insight-card">
     <view class="section section-fulltext">
@@ -245,12 +245,12 @@ function copyScript(text) {
   flex-shrink: 0;
 }
 
-.accent-emotions  { background: #FF6B6B; }
-.accent-scripts   { background: #4A90D9; }
-.accent-pitfalls  { background: #F5A623; }
-.accent-methodology { background: #4ECDC4; }
-.accent-principle { background: #FFD700; }
-.accent-fulltext  { background: #D0D0D0; }
+.accent-emotions  { background: var(--insight-emotions, #FF8E7A); }
+.accent-scripts   { background: var(--insight-scripts, #F59E4B); }
+.accent-pitfalls  { background: var(--insight-pitfalls, #FFD93D); }
+.accent-methodology { background: var(--insight-methodology, #6DBB8A); }
+.accent-principle { background: var(--insight-principle, #E8B84B); }
+.accent-fulltext  { background: var(--color-primary-200, #FFD5CE); }
 
 .section-icon {
   font-size: 28rpx;
@@ -313,11 +313,11 @@ function copyScript(text) {
 
 /* ── Script Cards ── */
 .script-card {
-  background: #F8FAFE;
+  background: var(--color-primary-50, #FFF5F3);
   border-radius: 16rpx;
   padding: 20rpx 24rpx;
   margin-bottom: 14rpx;
-  border: 1rpx solid rgba(74, 144, 217, 0.1);
+  border: 1rpx solid var(--color-primary-100, #FFE8E4);
 }
 
 .script-card:last-child { margin-bottom: 0; }
@@ -333,7 +333,7 @@ function copyScript(text) {
   width: 40rpx;
   height: 40rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #4A90D9, #357ABD);
+  background: linear-gradient(135deg, var(--insight-scripts, #F59E4B), var(--color-secondary-dark, #D4853A));
   color: #FFF;
   font-size: 24rpx;
   font-weight: 700;
@@ -355,7 +355,7 @@ function copyScript(text) {
 
 .script-content {
   font-size: 28rpx;
-  color: #357ABD;
+  color: var(--insight-scripts, #F59E4B);
   line-height: 1.6;
   font-style: italic;
 }
@@ -379,8 +379,8 @@ function copyScript(text) {
 .script-action:active { background: #F0F0F0; }
 
 .script-action.active {
-  background: #FFF9E6;
-  border-color: #FFD700;
+  background: var(--color-fun-50, #FFFCF0);
+  border-color: var(--color-fun, #FFD93D);
 }
 
 .action-icon { font-size: 24rpx; }
@@ -406,7 +406,7 @@ function copyScript(text) {
   width: 8rpx;
   height: 8rpx;
   border-radius: 50%;
-  background: #F5A623;
+  background: var(--insight-pitfalls, #FFD93D);
   margin-top: 10rpx;
   flex-shrink: 0;
 }
@@ -428,7 +428,7 @@ function copyScript(text) {
 /* ── Principle ── */
 .principle-text {
   font-size: 28rpx;
-  color: #B8860B;
+  color: var(--insight-principle, #E8B84B);
   line-height: 1.7;
   font-weight: 500;
 }
@@ -463,7 +463,7 @@ function copyScript(text) {
   width: 12rpx;
   height: 12rpx;
   border-radius: 50%;
-  background: #4A90D9;
+  background: var(--color-primary, #FF6B5B);
   animation: pulse 1.4s ease-in-out infinite;
 }
 

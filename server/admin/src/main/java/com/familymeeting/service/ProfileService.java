@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 用户资料服务（聚合用户信息 + 孩子列表）
@@ -104,12 +105,23 @@ public class ProfileService {
 
     // ── 管理端方法 ──
 
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("created_at", "updated_at");
+    private static final Set<String> ALLOWED_SORT_ORDERS = Set.of("ASC", "DESC");
+
     /**
      * 获取所有小程序用户列表（管理端）
      */
-    public PageInfo<FmUser> listAllUsers(int page, int pageSize) {
+    public PageInfo<FmUser> listAllUsers(int page, int pageSize, String sortField, String sortOrder) {
+        if (sortField == null || !ALLOWED_SORT_FIELDS.contains(sortField)) {
+            sortField = "created_at";
+        }
+        if (sortOrder == null || !ALLOWED_SORT_ORDERS.contains(sortOrder.toUpperCase())) {
+            sortOrder = "DESC";
+        } else {
+            sortOrder = sortOrder.toUpperCase();
+        }
         PageHelper.startPage(page, pageSize);
-        List<FmUser> list = userMapper.findAll();
+        List<FmUser> list = userMapper.findAll(sortField, sortOrder);
         return new PageInfo<>(list);
     }
 

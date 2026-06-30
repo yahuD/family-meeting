@@ -223,9 +223,9 @@ onMounted(() => {
 .ar-suggestion {
   margin-top: 24rpx;
   padding: 24rpx;
-  background: #FFF9F0;
+  background: var(--color-primary-50);
   border-radius: 16rpx;
-  border: 1px solid #FFE0C0;
+  border: 1rpx solid var(--color-primary-100);
   font-size: 28rpx;
   color: var(--text-primary);
   line-height: 1.6;

@@ -23,6 +23,7 @@
           v-for="msg in messages"
           :key="msg.id"
           :message="msg"
+          @favorite="onFavoriteInsight"
           @copy="onCopyScript"
         />
       </view>
@@ -36,6 +37,7 @@
 import { ref, onMounted, nextTick } from 'vue'
 import MessageBubble from '@/components/message-bubble/message-bubble.vue'
 import conversationApi from '@/api/conversation'
+import insightApi from '@/api/insight'
 
 const conversationTitle = ref('对话详情')
 const conversationTime = ref('')
@@ -110,6 +112,19 @@ function formatTimeStr(dateStr) {
   }
 }
 
+async function onFavoriteInsight(insight) {
+  const title = conversationTitle.value || ''
+  const prefix = title && title !== '对话详情'
+    ? `在「${title}」场景中`
+    : `当需要「${insight.goal}」的时候`
+  const formattedContent = `${prefix}，我们可以和孩子说："${insight.content}"`
+  try {
+    await insightApi.save({ content: formattedContent })
+  } catch (e) {
+    console.warn('[ConvDetail] 收藏失败:', e)
+  }
+}
+
 function onCopyScript(text) {
   uni.setClipboardData({
     data: text,
@@ -131,7 +146,7 @@ function onCopyScript(text) {
 .conv-info-bar {
   background: #FFFFFF;
   padding: 24rpx 32rpx;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1rpx solid var(--border-light);
   flex-shrink: 0;
 }
 

@@ -366,13 +366,13 @@ public class AiChatService {
 
     /**
      * 从 AI 回复中提取结构化 insights。
-     * 优先解析 ```insights JSON 代码块；如果没有，则从 Markdown 板块标题中自动提取。
+     * 策略：```insights/```json 代码块 → 末尾 ``` 代码块 → Markdown 板块回退
      * @return Map 包含 "content"（清洗后的纯文本）和 "insights"（解析后的结构化数据，可能为 null）
      */
     private Map<String, Object> extractInsights(String rawResponse) {
         Map<String, Object> result = new HashMap<>();
 
-        // 优先：解析 ```insights JSON 块
+        // 策略1：查找 ```insights 或 ```json 标记的代码块
         int start = rawResponse.indexOf("```insights");
         if (start == -1) {
             start = rawResponse.indexOf("```json");
@@ -388,32 +388,106 @@ public class AiChatService {
                 String jsonStr = rawResponse.substring(jsonStart, end).trim();
                 String cleanContent = rawResponse.substring(0, start).trim();
 
-                try {
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> insights = objectMapper.readValue(jsonStr, Map.class);
+                Map<String, Object> insights = tryParseJson(jsonStr);
+                if (insights != null) {
                     result.put("content", cleanContent);
                     result.put("insights", insights);
                     return result;
-                } catch (Exception e) {
-                    log.warn("解析 insights JSON 失败，回退到 Markdown 解析: {}", e.getMessage());
+                }
+                // JSON 解析失败：内容已清洗（去掉代码块），继续尝试 Markdown 回退
+                result.put("content", cleanContent);
+                Map<String, Object> fallback = parseInsightsFromMarkdown(cleanContent);
+                result.put("insights", fallback.isEmpty() ? null : fallback);
+                return result;
+            }
+        }
+
+        // 策略2：查找末尾任意 ``` 代码块（AI 可能用了其他语言标记如 ```text）
+        int lastTriple = rawResponse.lastIndexOf("```");
+        if (lastTriple >= 0) {
+            int openStart = rawResponse.lastIndexOf("```", lastTriple - 1);
+            if (openStart >= 0 && openStart < lastTriple - 3) {
+                int jsonStart = rawResponse.indexOf('\n', openStart);
+                if (jsonStart == -1 || jsonStart > lastTriple) jsonStart = openStart;
+                jsonStart = Math.min(jsonStart + 1, lastTriple);
+                String jsonStr = rawResponse.substring(jsonStart, lastTriple).trim();
+                String cleanContent = rawResponse.substring(0, openStart).trim();
+
+                Map<String, Object> insights = tryParseJson(jsonStr);
+                if (insights != null) {
+                    result.put("content", cleanContent);
+                    result.put("insights", insights);
+                    return result;
+                }
+                // 末尾代码块不是合法 JSON，清洗内容后走 Markdown 回退
+                result.put("content", cleanContent);
+                Map<String, Object> fallback = parseInsightsFromMarkdown(cleanContent);
+                result.put("insights", fallback.isEmpty() ? null : fallback);
+                return result;
+            }
+        }
+
+        // 策略3：尝试直接从文本末尾提取 JSON 对象（无代码块包裹）
+        int lastBrace = rawResponse.lastIndexOf('{');
+        if (lastBrace >= 0) {
+            int closeBrace = rawResponse.lastIndexOf('}');
+            if (closeBrace > lastBrace) {
+                String candidate = rawResponse.substring(lastBrace, closeBrace + 1).trim();
+                Map<String, Object> insights = tryParseJson(candidate);
+                if (insights != null) {
+                    String cleanContent = rawResponse.substring(0, lastBrace).trim();
+                    result.put("content", cleanContent);
+                    result.put("insights", insights);
+                    return result;
                 }
             }
         }
 
-        // 回退：从 Markdown 板块中自动提取
+        // 全部失败：Markdown 回退 + 原始内容
         Map<String, Object> insights = parseInsightsFromMarkdown(rawResponse);
         result.put("content", rawResponse);
         result.put("insights", insights.isEmpty() ? null : insights);
         return result;
     }
 
+    /** 尝试解析 JSON，失败时尝试修复常见问题（尾逗号等）后重试，仍失败返回 null */
+    private Map<String, Object> tryParseJson(String jsonStr) {
+        if (jsonStr == null || jsonStr.isEmpty()) return null;
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> map = objectMapper.readValue(jsonStr, Map.class);
+            return map;
+        } catch (Exception e) {
+            // 尝试修复：移除尾逗号
+            String fixed = jsonStr.replaceAll(",\\s*}", "}")
+                                 .replaceAll(",\\s*]", "]");
+            if (!fixed.equals(jsonStr)) {
+                try {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> map = objectMapper.readValue(fixed, Map.class);
+                    log.info("insights JSON 修复尾逗号后解析成功");
+                    return map;
+                } catch (Exception e2) {
+                    log.warn("insights JSON 修复后仍无法解析: original={}, error={}",
+                            jsonStr.length() > 200 ? jsonStr.substring(0, 200) + "..." : jsonStr,
+                            e2.getMessage());
+                }
+            } else {
+                log.warn("insights JSON 解析失败: content={}, error={}",
+                        jsonStr.length() > 200 ? jsonStr.substring(0, 200) + "..." : jsonStr,
+                        e.getMessage());
+            }
+            return null;
+        }
+    }
+
     /**
-     * 从 Markdown 结构（【沟通脚本】、【常见误区】等板块）中提取 insights
+     * 从 Markdown 结构（emoji/【】板块标题）中提取 insights，作为 JSON 代码块解析失败时的回退
      */
     private Map<String, Object> parseInsightsFromMarkdown(String text) {
         Map<String, Object> insights = new HashMap<>();
 
-        // 提取沟通脚本步骤 — 先在板块内查找，找不到则全文中查找
+        // 提取沟通脚本步骤
         List<Map<String, Object>> scripts = extractScripts(text);
         if (!scripts.isEmpty()) {
             insights.put("scripts", scripts);
@@ -425,14 +499,57 @@ public class AiChatService {
             insights.put("pitfalls", pitfalls);
         }
 
-        // 提取核心原则
+        // 提取核心原则（💡/🌱 或 【核心原则】）
         java.util.regex.Matcher principleMatcher = java.util.regex.Pattern.compile(
-                "[💡🌱]\\s*(.+?)(?:\\n|$)").matcher(text);
+                "[💡🌱]\\s*(.+?)(?:\\n|$)|【核心原则】\\s*(.+?)(?:\\n|$)").matcher(text);
         if (principleMatcher.find()) {
-            insights.put("principle", principleMatcher.group(1).trim());
+            String p = principleMatcher.group(1) != null ? principleMatcher.group(1) : principleMatcher.group(2);
+            if (p != null) insights.put("principle", p.trim());
+        }
+
+        // 提取方法论（📖 或 【方法论】）
+        java.util.regex.Matcher methodMatcher = java.util.regex.Pattern.compile(
+                "[📖]\\s*(.+?)(?:\\n|$)|【方法论[^】]*】\\s*(.+?)(?:\\n|$)").matcher(text);
+        if (methodMatcher.find()) {
+            String m = methodMatcher.group(1) != null ? methodMatcher.group(1) : methodMatcher.group(2);
+            if (m != null) insights.put("methodology", m.trim());
+        }
+
+        // 提取情绪标签（💛 或 【情绪[^】]*】 部分）
+        java.util.regex.Matcher emoSection = java.util.regex.Pattern.compile(
+                "[💛]\\s*共情确认[：:]\\s*(.+?)(?:\\n\\n|\\n(?=[🔍📝⚡⚠️🌱💡【])|$)",
+                java.util.regex.Pattern.DOTALL).matcher(text);
+        if (emoSection.find()) {
+            String emoText = emoSection.group(1).trim();
+            // 尝试从中提取情绪关键词
+            List<Map<String, String>> emotions = extractEmotionsFromText(emoText);
+            if (!emotions.isEmpty()) {
+                insights.put("emotions", emotions);
+            }
         }
 
         return insights;
+    }
+
+    /** 从共情描述文本中简单提取情绪关键词 */
+    private List<Map<String, String>> extractEmotionsFromText(String text) {
+        List<Map<String, String>> emotions = new ArrayList<>();
+        String[][] emotionKeywords = {
+            {"焦虑", "#FFF5F3", "#E55A4A"}, {"无助", "#F0F0FF", "#6B6BD6"},
+            {"挫败", "#FFF5F3", "#E55A4A"}, {"疲惫", "#F5F5F5", "#78716C"},
+            {"内疚", "#FFF7ED", "#F59E4B"}, {"困惑", "#F0FDFA", "#0D9488"},
+            {"委屈", "#FFF1F2", "#E11D48"}, {"生气", "#FFF5F5", "#EF4444"}
+        };
+        for (String[] kw : emotionKeywords) {
+            if (text.contains(kw[0])) {
+                Map<String, String> e = new HashMap<>();
+                e.put("label", kw[0]);
+                e.put("color", kw[1]);
+                e.put("textColor", kw[2]);
+                emotions.add(e);
+            }
+        }
+        return emotions;
     }
 
     private List<Map<String, Object>> extractScripts(String text) {

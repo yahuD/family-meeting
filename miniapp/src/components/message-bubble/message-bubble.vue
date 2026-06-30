@@ -1,9 +1,9 @@
 <template>
-  <view class="msg" :class="[message.role]">
-    <view class="msg-bubble" :class="[message.role, { 'has-cards': message.role === 'ai' && (message.isThinking || message.insights) }]">
+  <view class="msg" :class="[isAiMsg ? 'ai' : message.role]">
+    <view class="msg-bubble" :class="[isAiMsg ? 'ai' : message.role, { 'has-cards': isAiMsg && (message.isThinking || message.insights) }]">
       <!-- AI 消息：统一走 InsightBlock（含加载态和完成态） -->
       <insight-block
-        v-if="message.role === 'ai' && (message.isThinking || message.insights)"
+        v-if="isAiMsg && (message.isThinking || message.insights)"
         :insights="message.insights || {}"
         :fullText="message.content"
         :isThinking="message.isThinking || false"
@@ -20,6 +20,7 @@
 
 <script setup>
 import InsightBlock from '@/components/insight-block/insight-block.vue'
+import { computed } from 'vue'
 
 const props = defineProps({
   message: {
@@ -27,6 +28,8 @@ const props = defineProps({
     required: true
   }
 })
+
+const isAiMsg = computed(() => props.message.role === 'ai' || props.message.role === 'assistant')
 
 const emit = defineEmits(['favorite', 'copy'])
 
@@ -48,15 +51,15 @@ function onCopy(text) {
 
 <style scoped>
 .msg {
-  margin-bottom: 28rpx;
+  margin-bottom: 32rpx;
   display: flex;
   flex-direction: column;
-  animation: fadeInUp 0.35s ease-out;
+  animation: msgIn 0.4s ease-out;
 }
 
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(16rpx); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(16rpx) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .msg.user { align-items: flex-end; }
@@ -87,14 +90,14 @@ function onCopy(text) {
   background: var(--gradient-warm);
   color: #FFFFFF;
   border-bottom-right-radius: 8rpx;
-  box-shadow: var(--shadow-glow);
+  box-shadow: 0 6px 24px rgba(255, 107, 91, 0.25);
 }
 
 .msg.ai .msg-bubble:not(.has-cards) {
-  background: #FFFFFF;
+  background: var(--bg-card);
   color: var(--text-primary);
   border-bottom-left-radius: 8rpx;
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-md);
   border: 1rpx solid var(--border-light);
 }
 

@@ -45,7 +45,7 @@ public interface FmUserMapper {
     @Update("UPDATE fm_users SET unionid = #{unionid} WHERE openid = #{openid} AND unionid IS NULL")
     int updateUnionid(@Param("openid") String openid, @Param("unionid") String unionid);
 
-    @Select("SELECT id, openid, unionid, nickname, avatar_url, share_count, last_share_date, last_share_reward, created_at, updated_at FROM fm_users ORDER BY created_at DESC")
+    @Select("<script>SELECT id, openid, unionid, nickname, avatar_url, share_count, last_share_date, last_share_reward, created_at, updated_at FROM fm_users ORDER BY ${sortField} ${sortOrder}</script>")
     @Results({
         @Result(column = "avatar_url", property = "avatarUrl"),
         @Result(column = "share_count", property = "shareCount"),
@@ -54,7 +54,10 @@ public interface FmUserMapper {
         @Result(column = "created_at", property = "createdAt"),
         @Result(column = "updated_at", property = "updatedAt")
     })
-    List<FmUser> findAll();
+    List<FmUser> findAll(
+        @Param("sortField") String sortField,
+        @Param("sortOrder") String sortOrder
+    );
 
     /**
      * 记录今日分享：share_count +1，更新 last_share_date，快照当前奖励次数

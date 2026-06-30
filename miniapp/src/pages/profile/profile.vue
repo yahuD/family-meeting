@@ -328,15 +328,18 @@ async function handleLogout() {
   flex-direction: column;
   height: 100vh;
   background: var(--bg);
+  background-image:
+    radial-gradient(circle at 20% 10%, var(--deco-primary, rgba(255, 107, 91, 0.04)) 0%, transparent 40%),
+    radial-gradient(circle at 80% 90%, var(--deco-secondary, rgba(245, 158, 75, 0.04)) 0%, transparent 40%);
 }
 
 /* ── Header ── */
 .profile-header-bar {
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.92);
+  background: linear-gradient(135deg, var(--color-primary-50), var(--color-primary-100));
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1rpx solid var(--border-light);
+  border-bottom: 1rpx solid var(--color-primary-200);
   height: 88rpx;
   display: flex;
   align-items: center;
@@ -346,7 +349,7 @@ async function handleLogout() {
 .header-title {
   font-size: var(--font-xl);
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--color-primary-dark);
 }
 
 /* ── Content ── */
@@ -367,6 +370,7 @@ async function handleLogout() {
   position: relative;
   overflow: hidden;
   box-shadow: var(--shadow-glow);
+  min-height: 320rpx;
 }
 
 .profile-header-card::after {
@@ -395,6 +399,7 @@ async function handleLogout() {
   z-index: 1;
   padding: 0;
   line-height: 1;
+  animation: breathe 4s ease-in-out infinite;
 }
 
 .profile-avatar-btn::after {
@@ -464,7 +469,7 @@ async function handleLogout() {
 /* ── Menu Section ── */
 .menu-section {
   background: #FFFFFF;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow-card);
   border: 1rpx solid var(--border-light);
   overflow: hidden;
@@ -504,7 +509,7 @@ async function handleLogout() {
   align-items: center;
   justify-content: center;
   font-size: 28rpx;
-  background: var(--bg-warm);
+  background: linear-gradient(135deg, var(--color-primary-50), var(--color-fun-50, #FFFCF0));
 }
 
 .mi-label {
@@ -653,7 +658,7 @@ async function handleLogout() {
 }
 
 .confirm-btn {
-  background: var(--gradient-sunset);
+  background: var(--gradient-primary);
   color: #FFFFFF;
 }
 </style>

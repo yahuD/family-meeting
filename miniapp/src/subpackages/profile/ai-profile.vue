@@ -157,7 +157,7 @@ onMounted(() => {
 <style lang="scss" scoped>
 .ai-profile-page {
   min-height: 100vh;
-  background: #F5F5F5;
+  background: var(--bg);
 }
 
 .ai-profile-content {
@@ -178,13 +178,13 @@ onMounted(() => {
   .intro-title {
     font-size: 36rpx;
     font-weight: 700;
-    color: #333;
+    color: var(--text-primary);
     margin-bottom: 12rpx;
   }
 
   .intro-desc {
     font-size: 26rpx;
-    color: #999;
+    color: var(--text-tertiary);
     text-align: center;
     line-height: 1.6;
   }
@@ -205,13 +205,13 @@ onMounted(() => {
 .empty-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #666;
+  color: var(--text-secondary);
   margin-bottom: 16rpx;
 }
 
 .empty-desc {
   font-size: 26rpx;
-  color: #999;
+  color: var(--text-tertiary);
   text-align: center;
   line-height: 1.6;
 }
@@ -223,10 +223,10 @@ onMounted(() => {
 }
 
 .profile-card {
-  background: #fff;
-  border-radius: 16rpx;
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
   padding: 28rpx;
-  box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.04);
+  box-shadow: var(--shadow-card);
 
   .card-header {
     display: flex;
@@ -234,7 +234,7 @@ onMounted(() => {
     gap: 10rpx;
     margin-bottom: 16rpx;
     padding-bottom: 16rpx;
-    border-bottom: 1rpx solid #f0f0f0;
+    border-bottom: 1rpx solid var(--border-light);
   }
 
   .card-icon {
@@ -244,13 +244,13 @@ onMounted(() => {
   .card-title {
     font-size: 30rpx;
     font-weight: 600;
-    color: #333;
+    color: var(--text-primary);
   }
 
   .card-body {
     .card-text {
       font-size: 28rpx;
-      color: #555;
+      color: var(--text-secondary);
       line-height: 1.6;
     }
   }
@@ -266,7 +266,7 @@ onMounted(() => {
   .child-name {
     font-size: 30rpx;
     font-weight: 600;
-    color: #FF6B5B;
+    color: var(--color-primary);
     display: block;
     margin-bottom: 8rpx;
   }
@@ -278,8 +278,8 @@ onMounted(() => {
 
     .child-tag {
       font-size: 24rpx;
-      color: #666;
-      background: #FFF5F3;
+      color: var(--text-secondary);
+      background: var(--color-primary-50);
       padding: 4rpx 16rpx;
       border-radius: 20rpx;
     }
@@ -293,8 +293,8 @@ onMounted(() => {
 
   .concern-tag {
     font-size: 26rpx;
-    color: #FF6B5B;
-    background: #FFF5F3;
+    color: var(--color-primary);
+    background: var(--color-primary-50);
     padding: 8rpx 20rpx;
     border-radius: 24rpx;
   }
@@ -307,19 +307,19 @@ onMounted(() => {
 
   .footer-text {
     font-size: 24rpx;
-    color: #ccc;
+    color: var(--text-placeholder);
   }
 }
 
 .disclaimer {
   margin-top: 48rpx;
   padding: 24rpx 32rpx;
-  background: #FFF5F3;
-  border-radius: 12rpx;
+  background: var(--color-primary-50);
+  border-radius: var(--radius-sm);
 
   .disclaimer-text {
     font-size: 24rpx;
-    color: #999;
+    color: var(--text-tertiary);
     line-height: 1.6;
     text-align: center;
   }

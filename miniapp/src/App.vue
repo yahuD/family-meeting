@@ -84,7 +84,7 @@ onError((err) => {
 </script>
 
 <style lang="scss">
-/* Global styles — 这里放置全局样式 */
+/* Global styles — global.scss 已通过 vite.config.ts additionalData 全局注入 */
 .app-root {
   min-height: 100vh;
 }

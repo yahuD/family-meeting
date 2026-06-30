@@ -107,12 +107,12 @@ const dashOffset = computed(() => {
 .week-card::before {
   content: '';
   position: absolute;
-  top: -40%;
-  right: -20%;
-  width: 320rpx;
-  height: 320rpx;
+  top: -50%;
+  right: -30%;
+  width: 360rpx;
+  height: 360rpx;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
 }
 
 .week-card::after {
@@ -176,6 +176,7 @@ const dashOffset = computed(() => {
   height: 120rpx;
   position: relative;
   flex-shrink: 0;
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.3));
 }
 
 .pr-text {
@@ -226,9 +227,11 @@ const dashOffset = computed(() => {
 }
 
 .week-dot.checked {
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.95);
   color: var(--color-primary);
   font-weight: 700;
+  box-shadow: 0 2px 8px rgba(255, 255, 255, 0.3);
+  transform: scale(1.05);
 }
 
 .week-dot.today {

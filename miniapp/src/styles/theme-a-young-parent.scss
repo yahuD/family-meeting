@@ -1,0 +1,405 @@
+/* ===========================================
+   家晤 Family Meeting — Global Design System
+   "年轻家长版" Young Parent Style — 方案A
+   =========================================== */
+
+/* ── Design Tokens ── */
+page {
+  /* Primary Palette — Coral */
+  --color-primary: #FF6B5B;
+  --color-primary-light: #FF8E7A;
+  --color-primary-lighter: #FFB8A8;
+  --color-primary-dark: #E55A4A;
+  --color-primary-darker: #CC4A3A;
+  --color-primary-50: #FFF5F3;
+  --color-primary-100: #FFE8E4;
+  --color-primary-200: #FFD5CE;
+
+  /* Secondary Palette — Warm Amber */
+  --color-secondary: #F59E4B;
+  --color-secondary-light: #FFC078;
+  --color-secondary-dark: #D4853A;
+
+  /* Accent — Soft Violet */
+  --color-accent: #A78BFA;
+  --color-accent-light: #C4B5FD;
+  --color-accent-dark: #7C3AED;
+
+  /* Accent — Sage */
+  --color-sage: #34D399;
+  --color-sage-light: #6EE7B7;
+  --color-sage-dark: #059669;
+
+  /* Fun — 亮黄点缀 */
+  --color-fun: #FBBF24;
+  --color-fun-light: #FCD34D;
+  --color-fun-dark: #D97706;
+  --color-fun-50: #FFFBEB;
+  --color-fun-100: #FEF3C7;
+
+  /* Surfaces — 暖粉调淡背景 */
+  --bg: #FFF9F5;
+  --bg-warm: #FFF0EB;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #FFFCFA;
+  --bg-overlay: rgba(0, 0, 0, 0.4);
+
+  /* Text */
+  --text-primary: #1C1917;
+  --text-secondary: #57534E;
+  --text-tertiary: #A8A29E;
+  --text-placeholder: #D6D3D1;
+  --text-inverse: #FFFFFF;
+
+  /* Borders — 暖粉 */
+  --border: #F5E6E0;
+  --border-light: #FAF0EC;
+  --border-card: #F5E6E0;
+
+  /* Semantic */
+  --success: #34D399;
+  --success-light: #ECFDF5;
+  --success-dark: #059669;
+  --warning: #FBBF24;
+  --warning-light: #FFFBEB;
+  --warning-dark: #D97706;
+  --danger: #F87171;
+  --danger-light: #FEF2F2;
+  --danger-dark: #DC2626;
+  --info: #60A5FA;
+  --info-light: #EFF6FF;
+
+  /* Shadows — 粉暖色调 */
+  --shadow-xs: 0 1px 2px rgba(255, 107, 91, 0.04);
+  --shadow-sm: 0 2px 8px rgba(255, 107, 91, 0.06);
+  --shadow-md: 0 4px 16px rgba(255, 107, 91, 0.08);
+  --shadow-lg: 0 8px 32px rgba(255, 107, 91, 0.10);
+  --shadow-xl: 0 16px 48px rgba(255, 107, 91, 0.12);
+  --shadow-glow: 0 6px 28px rgba(255, 107, 91, 0.32);
+  --shadow-card: 0 2px 12px rgba(255, 107, 91, 0.06);
+  --shadow-button: 0 4px 20px rgba(255, 107, 91, 0.3);
+
+  /* Radii — 大圆角童趣风 */
+  --radius-xs: 12rpx;
+  --radius-sm: 18rpx;
+  --radius-md: 28rpx;
+  --radius-lg: 38rpx;
+  --radius-xl: 48rpx;
+  --radius-2xl: 60rpx;
+  --radius-full: 9999rpx;
+
+  /* Spacing — 不变 */
+  --space-xs: 8rpx;
+  --space-sm: 16rpx;
+  --space-md: 24rpx;
+  --space-lg: 32rpx;
+  --space-xl: 44rpx;
+  --space-2xl: 60rpx;
+  --space-3xl: 80rpx;
+
+  /* Typography — 不变 */
+  --font-xs: 22rpx;
+  --font-sm: 24rpx;
+  --font-base: 28rpx;
+  --font-md: 30rpx;
+  --font-lg: 34rpx;
+  --font-xl: 38rpx;
+  --font-2xl: 44rpx;
+  --font-3xl: 54rpx;
+  --font-display: 64rpx;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+
+  /* Transitions — 不变 */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 0.15s;
+  --duration-base: 0.25s;
+  --duration-slow: 0.4s;
+
+  /* Gradients */
+  --gradient-primary: linear-gradient(135deg, #FF6B5B 0%, #F59E4B 100%);
+  --gradient-warm: linear-gradient(135deg, #FF6B5B 0%, #FBBF24 100%);
+  --gradient-cool: linear-gradient(135deg, #A78BFA 0%, #60A5FA 100%);
+  --gradient-nature: linear-gradient(135deg, #34D399 0%, #6EE7B7 100%);
+  --gradient-sunset: linear-gradient(160deg, #FF6B5B 0%, #F59E4B 30%, #FBBF24 60%, #FFB8A8 100%);
+  --gradient-card: linear-gradient(145deg, #FFFFFF 0%, #FFFCF8 100%);
+
+  /* Insight Block — 暖色系 */
+  --insight-emotions: #FF8E7A;
+  --insight-scripts: #F59E4B;
+  --insight-pitfalls: #FBBF24;
+  --insight-methodology: #34D399;
+  --insight-principle: #A78BFA;
+
+  font-family: var(--font-sans);
+  font-size: var(--font-base);
+  color: var(--text-primary);
+  background-color: var(--bg);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── SCSS Variables ── */
+$color-primary: #FF6B5B;
+$color-primary-light: #FF8E7A;
+$color-primary-dark: #E55A4A;
+$color-secondary: #F59E4B;
+$color-accent: #A78BFA;
+$color-sage: #34D399;
+$color-fun: #FBBF24;
+$color-fun-light: #FCD34D;
+$color-fun-dark: #D97706;
+$bg: #FFF9F5;
+$bg-warm: #FFF0EB;
+$bg-card: #FFFFFF;
+$text-primary: #1C1917;
+$text-secondary: #57534E;
+$text-tertiary: #A8A29E;
+$border: #F5E6E0;
+$border-light: #FAF0EC;
+
+/* ── Reset ── */
+view, text, image, scroll-view, button, input, textarea {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+::-webkit-scrollbar { display: none; }
+
+/* ── Utilities ── */
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.text-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Typography ── */
+.text-xs { font-size: var(--font-xs); }
+.text-sm { font-size: var(--font-sm); }
+.text-base { font-size: var(--font-base); }
+.text-md { font-size: var(--font-md); }
+.text-lg { font-size: var(--font-lg); }
+.text-xl { font-size: var(--font-xl); }
+.text-2xl { font-size: var(--font-2xl); }
+.text-3xl { font-size: var(--font-3xl); }
+
+.text-bold { font-weight: 700; }
+.text-semibold { font-weight: 600; }
+.text-medium { font-weight: 500; }
+
+.text-primary { color: var(--color-primary); }
+.text-secondary { color: var(--text-secondary); }
+.text-muted { color: var(--text-tertiary); }
+.text-center { text-align: center; }
+
+/* ── Keyframes ── */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20rpx); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeInScale {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(40rpx); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 107, 91, 0.3); }
+  50% { box-shadow: 0 0 0 16rpx rgba(255, 107, 91, 0); }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8rpx); }
+}
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+@keyframes waveBar {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.25); }
+}
+
+.fade-in { animation: fadeInUp 0.45s var(--ease-out); }
+.fade-in-scale { animation: fadeInScale 0.35s var(--ease-out); }
+.slide-up { animation: slideUp 0.5s var(--ease-out); }
+
+/* ── Safe Area ── */
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+.safe-top { padding-top: env(safe-area-inset-top); }
+
+/* ── Header Bar ── */
+.header-bar {
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-bottom: 1rpx solid var(--border-light);
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.header-bar-title {
+  font-size: var(--font-xl);
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.5rpx;
+}
+
+/* ── Card ── */
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  padding: 36rpx;
+  box-shadow: var(--shadow-card);
+  border: 1rpx solid var(--border-card);
+}
+.card-elevated {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  padding: 36rpx;
+  box-shadow: var(--shadow-md);
+}
+
+/* ── Section Label ── */
+.section-label {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  margin-bottom: 24rpx;
+  padding: 0 4rpx;
+}
+.section-dot {
+  width: 6rpx;
+  height: 24rpx;
+  border-radius: 3rpx;
+  background: var(--gradient-warm);
+}
+.section-label text {
+  font-size: var(--font-lg);
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.5rpx;
+}
+
+/* ── Buttons ── */
+.btn-primary {
+  width: 100%;
+  padding: 28rpx;
+  background: var(--gradient-primary);
+  color: #FFFFFF;
+  border: none;
+  border-radius: var(--radius-full);
+  font-size: var(--font-lg);
+  font-weight: 700;
+  text-align: center;
+  box-shadow: var(--shadow-glow);
+  transition: all 0.2s var(--ease-out);
+  letter-spacing: 1rpx;
+}
+.btn-primary:active {
+  opacity: 0.9;
+  transform: scale(0.97);
+  box-shadow: 0 2px 8px rgba(255, 107, 91, 0.2);
+}
+.btn-primary:disabled {
+  background: #DDD;
+  color: #AAA;
+  box-shadow: none;
+}
+
+.btn-outline {
+  width: 100%;
+  padding: 24rpx;
+  background: transparent;
+  color: var(--color-primary);
+  border: 2rpx solid var(--color-primary-light);
+  border-radius: var(--radius-full);
+  font-size: var(--font-md);
+  font-weight: 600;
+  text-align: center;
+}
+.btn-outline:active {
+  background: #FFF5F3;
+}
+
+/* ── Empty State ── */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 100rpx 48rpx;
+  text-align: center;
+}
+.empty-icon-box {
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: 36rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 28rpx;
+  font-size: 64rpx;
+  box-shadow: var(--shadow-md);
+}
+.empty-title {
+  font-size: var(--font-lg);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 8rpx;
+}
+.empty-desc {
+  font-size: var(--font-sm);
+  color: var(--text-tertiary);
+  line-height: 1.6;
+}
+
+/* ── Skeleton ── */
+.skeleton {
+  background: linear-gradient(90deg, #F2EEEA 25%, #E8E3DC 50%, #F2EEEA 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: var(--radius-sm);
+}
+
+/* ── Divider ── */
+.divider {
+  height: 1rpx;
+  background: var(--border-light);
+  margin: var(--space-md) 0;
+}
+
+/* ── Badge ── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4rpx 14rpx;
+  border-radius: var(--radius-full);
+  font-size: var(--font-xs);
+  font-weight: 600;
+}
+.badge-warm {
+  background: #FFF5F3;
+  color: var(--color-primary-dark);
+}
+.badge-sage {
+  background: var(--info-light);
+  color: var(--color-sage-dark);
+}
+.badge-accent {
+  background: #F5F3FF;
+  color: var(--color-accent-dark);
+}

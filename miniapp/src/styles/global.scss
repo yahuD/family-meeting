@@ -1,84 +1,91 @@
 /* ===========================================
    家晤 Family Meeting — Global Design System
-   "暖愈风" Warm Healing Style
+   "专业信赖风" Professional Trust Style
+   方案 B — 体现专业水平
    =========================================== */
 
-/* ── Design Tokens ── */
 page {
-  /* Primary Palette — Coral → Amber */
-  --color-primary: #FF6B5B;
-  --color-primary-light: #FF8E7A;
-  --color-primary-lighter: #FFB8A8;
-  --color-primary-dark: #E55A4A;
-  --color-primary-darker: #CC4A3A;
-  --color-primary-50: #FFF5F3;
-  --color-primary-100: #FFE8E4;
-  --color-primary-200: #FFD5CE;
+  /* Primary Palette — Teal (专业感) */
+  --color-primary: #0D9488;
+  --color-primary-light: #2DD4BF;
+  --color-primary-lighter: #5EEAD4;
+  --color-primary-dark: #0F766E;
+  --color-primary-darker: #115E59;
+  --color-primary-50: #F0FDFA;
+  --color-primary-100: #CCFBF1;
+  --color-primary-200: #99F6E4;
 
-  /* Secondary Palette — Warm Amber/Gold */
-  --color-secondary: #F59E4B;
-  --color-secondary-light: #FFC078;
-  --color-secondary-dark: #D4853A;
+  /* Secondary Palette — Slate Blue */
+  --color-secondary: #6366F1;
+  --color-secondary-light: #818CF8;
+  --color-secondary-dark: #4F46E5;
 
-  /* Accent — Deep Plum */
-  --color-accent: #7C3AED;
-  --color-accent-light: #A78BFA;
-  --color-accent-dark: #6D28D9;
+  /* Accent — Warm Amber */
+  --color-accent: #F59E0B;
+  --color-accent-light: #FBBF24;
+  --color-accent-dark: #D97706;
 
   /* Accent — Sage */
-  --color-sage: #5B9A8B;
-  --color-sage-light: #8BC4B5;
-  --color-sage-dark: #447A6E;
+  --color-sage: #0D9488;
+  --color-sage-light: #2DD4BF;
+  --color-sage-dark: #0F766E;
 
-  /* Surfaces */
-  --bg: #F2EEE8;
-  --bg-warm: #ECE6DE;
+  /* Fun — 不再使用，但保留兼容 */
+  --color-fun: #F59E0B;
+  --color-fun-light: #FBBF24;
+  --color-fun-dark: #D97706;
+  --color-fun-50: #FFFBEB;
+  --color-fun-100: #FEF3C7;
+
+  /* Surfaces — 冷调灰白 */
+  --bg: #F8FAFC;
+  --bg-warm: #F1F5F9;
   --bg-card: #FFFFFF;
-  --bg-card-hover: #FDFCFA;
-  --bg-overlay: rgba(0, 0, 0, 0.45);
+  --bg-card-hover: #FAFBFC;
+  --bg-overlay: rgba(0, 0, 0, 0.5);
 
-  /* Text — Warm tones */
-  --text-primary: #1C1917;
-  --text-secondary: #4A4440;
-  --text-tertiary: #7A7470;
-  --text-placeholder: #B0A9A2;
+  /* Text — 冷灰色 */
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-tertiary: #94A3B8;
+  --text-placeholder: #CBD5E1;
   --text-inverse: #FFFFFF;
 
-  /* Borders */
-  --border: #D9D2C8;
-  --border-light: #E4DFD6;
-  --border-card: #E0D9D0;
+  /* Borders — 冷灰 */
+  --border: #E2E8F0;
+  --border-light: #F1F5F9;
+  --border-card: #E2E8F0;
 
   /* Semantic */
-  --success: #4CAF7C;
-  --success-light: #E8F5EE;
-  --success-dark: #388E5C;
-  --warning: #F59E4B;
-  --warning-light: #FFF8F0;
-  --warning-dark: #D4853A;
-  --danger: #EF5550;
-  --danger-light: #FFF0EF;
-  --danger-dark: #D43D38;
-  --info: #5B9A8B;
-  --info-light: #EDF6F3;
+  --success: #10B981;
+  --success-light: #ECFDF5;
+  --success-dark: #059669;
+  --warning: #F59E0B;
+  --warning-light: #FFFBEB;
+  --warning-dark: #D97706;
+  --danger: #EF4444;
+  --danger-light: #FEF2F2;
+  --danger-dark: #DC2626;
+  --info: #3B82F6;
+  --info-light: #EFF6FF;
 
-  /* Shadows — Warm tint with enhanced depth */
-  --shadow-xs: 0 1px 3px rgba(28, 25, 23, 0.06);
-  --shadow-sm: 0 2px 8px rgba(28, 25, 23, 0.08), 0 1px 3px rgba(28, 25, 23, 0.04);
-  --shadow-md: 0 4px 20px rgba(28, 25, 23, 0.10), 0 2px 6px rgba(28, 25, 23, 0.05);
-  --shadow-lg: 0 8px 36px rgba(28, 25, 23, 0.12), 0 2px 10px rgba(28, 25, 23, 0.06);
-  --shadow-xl: 0 16px 56px rgba(28, 25, 23, 0.15), 0 4px 16px rgba(28, 25, 23, 0.08);
-  --shadow-glow: 0 4px 24px rgba(255, 107, 91, 0.28);
-  --shadow-card: 0 2px 16px rgba(28, 25, 23, 0.10);
-  --shadow-button: 0 4px 16px rgba(255, 107, 91, 0.3);
+  /* Shadows — 冷灰蓝调 */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 4px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 8px 32px rgba(15, 23, 42, 0.08);
+  --shadow-xl: 0 16px 48px rgba(15, 23, 42, 0.10);
+  --shadow-glow: 0 4px 20px rgba(13, 148, 136, 0.25);
+  --shadow-card: 0 1px 8px rgba(15, 23, 42, 0.06);
+  --shadow-button: 0 4px 16px rgba(13, 148, 136, 0.2);
 
-  /* Radii — More rounded */
+  /* Radii — 适中圆角（专业感） */
   --radius-xs: 8rpx;
   --radius-sm: 14rpx;
-  --radius-md: 22rpx;
-  --radius-lg: 30rpx;
-  --radius-xl: 38rpx;
-  --radius-2xl: 48rpx;
+  --radius-md: 20rpx;
+  --radius-lg: 26rpx;
+  --radius-xl: 32rpx;
+  --radius-2xl: 40rpx;
   --radius-full: 9999rpx;
 
   /* Spacing */
@@ -111,13 +118,31 @@ page {
   --duration-base: 0.25s;
   --duration-slow: 0.4s;
 
-  /* Gradients */
-  --gradient-primary: linear-gradient(135deg, #FF6B5B 0%, #F59E4B 50%, #FF8E7A 100%);
-  --gradient-warm: linear-gradient(135deg, #FF6B5B 0%, #F59E4B 100%);
-  --gradient-cool: linear-gradient(135deg, #7C3AED 0%, #A78BFA 100%);
-  --gradient-nature: linear-gradient(135deg, #5B9A8B 0%, #8BC4B5 100%);
-  --gradient-sunset: linear-gradient(160deg, #FF6B5B 0%, #F59E4B 30%, #FFC078 60%, #FFB8A8 100%);
-  --gradient-card: linear-gradient(145deg, #FFFFFF 0%, #FDFCFA 100%);
+  /* Gradients — 克制专业 */
+  --gradient-primary: linear-gradient(135deg, #0D9488 0%, #2DD4BF 100%);
+  --gradient-warm: linear-gradient(135deg, #0D9488 0%, #14B8A6 100%);
+  --gradient-cool: linear-gradient(135deg, #6366F1 0%, #818CF8 100%);
+  --gradient-nature: linear-gradient(135deg, #10B981 0%, #34D399 100%);
+  --gradient-sunset: linear-gradient(160deg, #3B82F6 0%, #6366F1 40%, #818CF8 100%);
+  --gradient-card: linear-gradient(145deg, #FFFFFF 0%, #F8FAFC 100%);
+
+  /* Insight Block — 专业色系 */
+  --insight-emotions: #F97316;
+  --insight-scripts: #0D9488;
+  --insight-pitfalls: #EAB308;
+  --insight-methodology: #6366F1;
+  --insight-principle: #3B82F6;
+
+  /* Decorative — 装饰元素用 */
+  --deco-primary: rgba(13, 148, 136, 0.05);
+  --deco-secondary: rgba(99, 102, 241, 0.04);
+  --deco-accent: rgba(245, 158, 11, 0.03);
+  --deco-glow: rgba(13, 148, 136, 0.18);
+  --deco-glow-sm: rgba(13, 148, 136, 0.06);
+  --deco-shadow: rgba(13, 148, 136, 0.2);
+  --deco-shadow-card: rgba(13, 148, 136, 0.1);
+  --deco-shadow-base: rgba(15, 23, 42, 0.06);
+  --deco-breathe: rgba(13, 148, 136, 0.25);
 
   font-family: var(--font-sans);
   font-size: var(--font-base);
@@ -128,20 +153,23 @@ page {
 }
 
 /* ── SCSS Variables ── */
-$color-primary: #FF6B5B;
-$color-primary-light: #FF8E7A;
-$color-primary-dark: #E55A4A;
-$color-secondary: #F59E4B;
-$color-accent: #7C3AED;
-$color-sage: #5B9A8B;
-$bg: #F2EEE8;
-$bg-warm: #ECE6DE;
+$color-primary: #0D9488;
+$color-primary-light: #2DD4BF;
+$color-primary-dark: #0F766E;
+$color-secondary: #6366F1;
+$color-accent: #F59E0B;
+$color-sage: #0D9488;
+$color-fun: #F59E0B;
+$color-fun-light: #FBBF24;
+$color-fun-dark: #D97706;
+$bg: #F8FAFC;
+$bg-warm: #F1F5F9;
 $bg-card: #FFFFFF;
-$text-primary: #1C1917;
-$text-secondary: #4A4440;
-$text-tertiary: #7A7470;
-$border: #D9D2C8;
-$border-light: #E4DFD6;
+$text-primary: #0F172A;
+$text-secondary: #475569;
+$text-tertiary: #94A3B8;
+$border: #E2E8F0;
+$border-light: #F1F5F9;
 
 /* ── Reset ── */
 view, text, image, scroll-view, button, input, textarea {
@@ -198,8 +226,8 @@ view, text, image, scroll-view, button, input, textarea {
   100% { background-position: 200% 0; }
 }
 @keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 107, 91, 0.3); }
-  50% { box-shadow: 0 0 0 16rpx rgba(255, 107, 91, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.3); }
+  50% { box-shadow: 0 0 0 16rpx rgba(13, 148, 136, 0); }
 }
 @keyframes float {
   0%, 100% { transform: translateY(0); }
@@ -225,7 +253,7 @@ view, text, image, scroll-view, button, input, textarea {
 /* ── Header Bar ── */
 .header-bar {
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
   border-bottom: 1rpx solid var(--border-light);
@@ -295,11 +323,11 @@ view, text, image, scroll-view, button, input, textarea {
 .btn-primary:active {
   opacity: 0.9;
   transform: scale(0.97);
-  box-shadow: 0 2px 8px rgba(255, 107, 91, 0.2);
+  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.2);
 }
 .btn-primary:disabled {
-  background: #DDD;
-  color: #AAA;
+  background: var(--border-light);
+  color: var(--text-placeholder);
   box-shadow: none;
 }
 
@@ -315,7 +343,7 @@ view, text, image, scroll-view, button, input, textarea {
   text-align: center;
 }
 .btn-outline:active {
-  background: #FFF5F3;
+  background: var(--color-primary-50);
 }
 
 /* ── Empty State ── */
@@ -352,7 +380,7 @@ view, text, image, scroll-view, button, input, textarea {
 
 /* ── Skeleton ── */
 .skeleton {
-  background: linear-gradient(90deg, #F2EEEA 25%, #E8E3DC 50%, #F2EEEA 75%);
+  background: linear-gradient(90deg, var(--bg-warm) 25%, var(--border-light) 50%, var(--bg-warm) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
   border-radius: var(--radius-sm);
@@ -375,7 +403,7 @@ view, text, image, scroll-view, button, input, textarea {
   font-weight: 600;
 }
 .badge-warm {
-  background: #FFF5F3;
+  background: var(--color-primary-50);
   color: var(--color-primary-dark);
 }
 .badge-sage {
@@ -383,6 +411,6 @@ view, text, image, scroll-view, button, input, textarea {
   color: var(--color-sage-dark);
 }
 .badge-accent {
-  background: #F5F3FF;
+  background: var(--color-primary-50);
   color: var(--color-accent-dark);
 }

@@ -26,6 +26,9 @@
         <view class="fav-footer">
           <text class="fav-source">{{ fav.source }}</text>
           <view class="fav-actions">
+            <button class="fav-btn share" open-type="share" @click="prepareShare(fav)" hover-class="none">
+              📤 分享
+            </button>
             <button class="fav-btn copy" @click="copyFav(fav)" hover-class="none">
               📋 复制
             </button>
@@ -41,22 +44,26 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import EmptyState from '@/components/empty-state/empty-state.vue'
 import insightApi from '@/api/insight'
 
 const favorites = ref([])
+const sharingContent = ref('')
 
 onMounted(async () => {
   uni.setNavigationBarTitle({ title: '我的收藏' })
 
   try {
     const res = await insightApi.list({ page: 1, size: 50 })
-    const data = res.data || res
-    if (Array.isArray(data) && data.length > 0) {
-      favorites.value = data
+    const data = res?.data || res
+    // 后端返回 PageInfo { list, total, ... }，也可能直接是数组
+    const items = data?.list || (Array.isArray(data) ? data : [])
+    if (items.length > 0) {
+      favorites.value = items
     }
   } catch (e) {
-    // Mock data
+    // 接口异常时使用 Mock 数据兜底
     favorites.value = [
       {
         id: 'fav-1',
@@ -77,6 +84,29 @@ onMounted(async () => {
         createTime: '2026-06-08T14:20:00'
       }
     ]
+  }
+})
+
+function prepareShare(fav) {
+  sharingContent.value = fav.content || ''
+}
+
+onShareAppMessage(() => {
+  const content = sharingContent.value
+  sharingContent.value = ''
+  return {
+    title: content
+      ? (content.length > 30 ? content.substring(0, 30) + '…' : content)
+      : '每日家晤，让爱清晰',
+    path: '/pages/chat/chat',
+    imageUrl: 'https://fm.demo-dev.cn/static/share-logo.png'
+  }
+})
+
+onShareTimeline(() => {
+  return {
+    title: '家晤 — 每日家晤，让爱清晰',
+    imageUrl: 'https://fm.demo-dev.cn/static/share-logo.png'
   }
 })
 
@@ -189,6 +219,11 @@ async function removeFav(fav) {
 
 .fav-btn:active {
   transform: scale(0.95);
+}
+
+.fav-btn.share {
+  background: var(--color-secondary, #F59E4B);
+  color: #FFFFFF;
 }
 
 .fav-btn.copy {
