@@ -316,6 +316,13 @@ onMounted(() => {
   statusBarHeight.value = sysInfo.statusBarHeight || 20
 })
 
+// 当用户孩子数据异步加载完成后，自动补填 coldSelectedChild
+watch(() => userStore.children, (newChildren) => {
+  if (!coldSelectedChild.value && newChildren && newChildren.length > 0) {
+    coldSelectedChild.value = newChildren[0]
+  }
+}, { immediate: false })
+
 onHide(() => {
   if (chatStore.isInChat) {
     chatStore.clearMessages()

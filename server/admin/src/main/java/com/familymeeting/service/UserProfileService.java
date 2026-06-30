@@ -104,6 +104,12 @@ public class UserProfileService {
                 return;
             }
 
+            // 校验提取结果是否为合法 JSON，防止截断/格式错误导致后续合并失败
+            if (!isValidJson(extractedJson)) {
+                log.warn("画像提取结果不是合法JSON，跳过合并 | userId={} | rawContent={}", userId, extractedJson);
+                return;
+            }
+
             String mergedJson = mergeJson(existingJson, extractedJson);
 
             if (existing == null) {
@@ -277,7 +283,7 @@ public class UserProfileService {
         requestBody.put("model", aiConfig.getModel());
         requestBody.put("stream", false);
         requestBody.put("temperature", 0.3);
-        requestBody.put("max_tokens", 500);
+        requestBody.put("max_tokens", 1500);
         requestBody.put("messages", List.of(
                 Map.of("role", "system", "content", systemPrompt),
                 Map.of("role", "user", "content", prompt)
@@ -311,6 +317,7 @@ public class UserProfileService {
         if (choices != null && choices.size() > 0) {
             String content = choices.get(0).get("message").get("content").asText();
             content = content.replaceAll("```json\\s*", "").replaceAll("```\\s*", "").trim();
+            log.info("画像提取原始结果: {}", content);
             return content;
         }
         log.warn("画像提取 API 返回格式异常: {}", response.body());
@@ -374,6 +381,16 @@ public class UserProfileService {
             }
         }
         return result;
+    }
+
+    /** 快速校验字符串是否为合法 JSON */
+    private boolean isValidJson(String json) {
+        try {
+            objectMapper.readTree(json);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private String truncate(String text, int maxLen) {

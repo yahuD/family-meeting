@@ -1,95 +1,183 @@
 <template>
-  <view class="insight-container">
-    <!-- 情绪标签 -->
-    <view v-if="insights.emotions && insights.emotions.length > 0" class="insight-block">
-      <view class="insight-label">情绪分析</view>
-      <view class="emotion-tags">
-        <view
-          v-for="(em, i) in insights.emotions"
-          :key="i"
-          class="emotion-tag"
-          :style="{ background: em.color || '#FFF5F3', color: em.textColor || '#E55A4A' }"
-        >
-          {{ em.label }}
+  <!-- 加载态：单卡片只显示"查看完整回复" -->
+  <view v-if="isThinking" class="insight-card">
+    <view class="section section-fulltext">
+      <view class="section-header">
+        <view class="section-header-left">
+          <text class="section-icon">📄</text>
+          <text class="section-title muted">查看完整回复</text>
+        </view>
+      </view>
+      <view class="section-body">
+        <view class="thinking-inline">
+          <view class="thinking-dots">
+            <view class="dot" />
+            <view class="dot" />
+            <view class="dot" />
+          </view>
+          <text class="thinking-label">根据您的提问，正在检索最佳实践...</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 完成态：统一单卡片，手风琴式折叠 -->
+  <view v-else-if="hasAnySection" class="insight-card">
+    <!-- 情绪分析 -->
+    <view v-if="insights.emotions && insights.emotions.length > 0" class="section" :class="{ 'is-open': activeSection === 'emotions' }">
+      <view class="section-header" @click="toggle('emotions')">
+        <view class="section-header-left">
+          <view class="accent accent-emotions" />
+          <text class="section-icon">😊</text>
+          <text class="section-title">情绪分析</text>
+        </view>
+        <text class="section-arrow" :class="{ open: activeSection === 'emotions' }">▼</text>
+      </view>
+      <view class="section-body" v-show="activeSection === 'emotions'">
+        <view class="emotion-tags">
+          <view
+            v-for="(em, i) in insights.emotions"
+            :key="i"
+            class="emotion-tag"
+            :style="{ background: em.color || '#FFF5F3', color: em.textColor || '#E55A4A' }"
+          >
+            {{ em.label }}
+          </view>
         </view>
       </view>
     </view>
 
     <!-- 沟通脚本 -->
-    <view v-if="insights.scripts && insights.scripts.length > 0" class="insight-block">
-      <view class="insight-label">沟通脚本</view>
-      <view
-        v-for="(step, i) in insights.scripts"
-        :key="i"
-        class="script-step"
-      >
-        <view class="script-num">{{ step.step }}</view>
-        <view class="script-body">
-          <text class="script-goal">{{ step.goal }}</text>
-          <view class="script-line">{{ step.content }}</view>
-          <view class="script-actions">
-            <button
-              class="script-btn copy"
-              @click="copyScript(step.content)"
-              hover-class="none"
+    <view v-if="insights.scripts && insights.scripts.length > 0" class="section" :class="{ 'is-open': activeSection === 'scripts' }">
+      <view class="section-header" @click="toggle('scripts')">
+        <view class="section-header-left">
+          <view class="accent accent-scripts" />
+          <text class="section-icon">📋</text>
+          <text class="section-title">沟通脚本</text>
+          <text class="section-badge">{{ insights.scripts.length }}步</text>
+        </view>
+        <text class="section-arrow" :class="{ open: activeSection === 'scripts' }">▼</text>
+      </view>
+      <view class="section-body" v-show="activeSection === 'scripts'">
+        <view v-for="(step, i) in insights.scripts" :key="i" class="script-card">
+          <view class="script-card-header">
+            <view class="script-step-badge">{{ step.step }}</view>
+            <text class="script-goal">{{ step.goal }}</text>
+          </view>
+          <view class="script-card-body">
+            <text class="script-content">"{{ step.content }}"</text>
+          </view>
+          <view class="script-card-actions">
+            <view class="script-action" @click.stop="copyScript(step.content)">
+              <text class="action-icon">📋</text>
+              <text class="action-label">复制</text>
+            </view>
+            <view
+              class="script-action"
+              :class="{ active: favoritedSet.has(step.step) }"
+              @click.stop="toggleFavorite(step)"
             >
-              📋 复制
-            </button>
-            <button
-              class="script-btn"
-              :class="isFavorited(step) ? 'favorited' : 'favorite'"
-              @click="toggleFavorite(step)"
-              hover-class="none"
-            >
-              {{ isFavorited(step) ? '⭐ 已收藏' : '☆ 收藏' }}
-            </button>
+              <text class="action-icon">{{ favoritedSet.has(step.step) ? '⭐' : '☆' }}</text>
+              <text class="action-label">{{ favoritedSet.has(step.step) ? '已收藏' : '收藏' }}</text>
+            </view>
           </view>
         </view>
       </view>
     </view>
 
     <!-- 常见误区 -->
-    <view v-if="insights.pitfalls && insights.pitfalls.length > 0" class="insight-block">
-      <view class="insight-label">常见误区</view>
-      <view
-        v-for="(pf, i) in insights.pitfalls"
-        :key="i"
-        class="pitfall-item"
-      >
-        {{ pf }}
+    <view v-if="insights.pitfalls && insights.pitfalls.length > 0" class="section" :class="{ 'is-open': activeSection === 'pitfalls' }">
+      <view class="section-header" @click="toggle('pitfalls')">
+        <view class="section-header-left">
+          <view class="accent accent-pitfalls" />
+          <text class="section-icon">⚠️</text>
+          <text class="section-title">常见误区</text>
+          <text class="section-badge">{{ insights.pitfalls.length }}条</text>
+        </view>
+        <text class="section-arrow" :class="{ open: activeSection === 'pitfalls' }">▼</text>
+      </view>
+      <view class="section-body" v-show="activeSection === 'pitfalls'">
+        <view v-for="(pf, i) in insights.pitfalls" :key="i" class="pitfall-row">
+          <view class="pitfall-marker" />
+          <text class="pitfall-text">{{ pf }}</text>
+        </view>
       </view>
     </view>
 
     <!-- 方法论 -->
-    <view v-if="insights.methodology" class="insight-block">
-      <view class="insight-label">方法论基础</view>
-      <text class="insight-text">{{ insights.methodology }}</text>
+    <view v-if="insights.methodology" class="section" :class="{ 'is-open': activeSection === 'methodology' }">
+      <view class="section-header" @click="toggle('methodology')">
+        <view class="section-header-left">
+          <view class="accent accent-methodology" />
+          <text class="section-icon">📖</text>
+          <text class="section-title">方法论基础</text>
+        </view>
+        <text class="section-arrow" :class="{ open: activeSection === 'methodology' }">▼</text>
+      </view>
+      <view class="section-body" v-show="activeSection === 'methodology'">
+        <text class="methodology-text">{{ insights.methodology }}</text>
+      </view>
     </view>
 
-    <!-- 原则 -->
-    <view v-if="insights.principle" class="insight-block principle-block">
-      <text class="insight-text principle-text">💡 {{ insights.principle }}</text>
+    <!-- 核心原则 -->
+    <view v-if="insights.principle" class="section" :class="{ 'is-open': activeSection === 'principle' }">
+      <view class="section-header" @click="toggle('principle')">
+        <view class="section-header-left">
+          <view class="accent accent-principle" />
+          <text class="section-icon">💡</text>
+          <text class="section-title">核心原则</text>
+        </view>
+        <text class="section-arrow" :class="{ open: activeSection === 'principle' }">▼</text>
+      </view>
+      <view class="section-body" v-show="activeSection === 'principle'">
+        <text class="principle-text">{{ insights.principle }}</text>
+      </view>
+    </view>
+
+    <!-- 查看完整回复 -->
+    <view v-if="fullText" class="section section-fulltext" :class="{ 'is-open': activeSection === 'fullText' }">
+      <view class="section-header" @click="toggle('fullText')">
+        <view class="section-header-left">
+          <view class="accent accent-fulltext" />
+          <text class="section-icon">📄</text>
+          <text class="section-title muted">查看完整回复</text>
+        </view>
+        <text class="section-arrow" :class="{ open: activeSection === 'fullText' }">▼</text>
+      </view>
+      <view class="section-body" v-show="activeSection === 'fullText'">
+        <text class="fulltext-content">{{ fullText }}</text>
+      </view>
     </view>
   </view>
 </template>
 
 <script setup>
-import { defineProps, defineEmits } from 'vue'
+import { ref, computed } from 'vue'
 
 const props = defineProps({
-  insights: {
-    type: Object,
-    default: () => ({})
-    // { emotions, scripts, pitfalls, methodology, principle }
-  }
+  insights: { type: Object, default: () => ({}) },
+  fullText: { type: String, default: '' },
+  isThinking: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['favorite', 'copy'])
 
 const favoritedSet = new Set()
 
-function isFavorited(step) {
-  return favoritedSet.has(step.step)
+const activeSection = ref(null)
+
+const hasAnySection = computed(() => {
+  const i = props.insights
+  return (i.emotions?.length > 0) ||
+    (i.scripts?.length > 0) ||
+    (i.pitfalls?.length > 0) ||
+    i.methodology ||
+    i.principle ||
+    props.fullText
+})
+
+function toggle(key) {
+  activeSection.value = activeSection.value === key ? null : key
 }
 
 function toggleFavorite(step) {
@@ -114,153 +202,281 @@ function copyScript(text) {
 </script>
 
 <style scoped>
-.insight-container {
+/* ── Card Shell ── */
+.insight-card {
+  background: #FFFFFF;
+  border-radius: 20rpx;
+  box-shadow: 0 2rpx 16rpx rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+}
+
+/* ── Section ── */
+.section + .section {
+  border-top: 1rpx solid rgba(0, 0, 0, 0.05);
+}
+
+.section.is-open {
+  background: #FAFBFF;
+}
+
+/* ── Section Header ── */
+.section-header {
   display: flex;
-  flex-direction: column;
-  gap: 16rpx;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 28rpx;
 }
 
-.insight-block {
-  margin-top: 16rpx;
-  background: linear-gradient(135deg, #FFFBF9, var(--color-primary-50));
-  border-radius: var(--radius-md);
-  padding: 24rpx;
-  border-left: 6rpx solid var(--color-primary);
-  box-shadow: var(--shadow-xs);
+.section-header:active {
+  background: rgba(0, 0, 0, 0.015);
 }
 
-.insight-label {
-  font-size: var(--font-xs);
-  font-weight: 700;
-  color: var(--color-primary-dark);
-  margin-bottom: 12rpx;
-  text-transform: uppercase;
-  letter-spacing: 1rpx;
+.section-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
 }
 
-.insight-text {
-  font-size: var(--font-sm);
+/* Colored accent bar */
+.accent {
+  width: 4rpx;
+  height: 32rpx;
+  border-radius: 2rpx;
+  flex-shrink: 0;
+}
+
+.accent-emotions  { background: #FF6B6B; }
+.accent-scripts   { background: #4A90D9; }
+.accent-pitfalls  { background: #F5A623; }
+.accent-methodology { background: #4ECDC4; }
+.accent-principle { background: #FFD700; }
+.accent-fulltext  { background: #D0D0D0; }
+
+.section-icon {
+  font-size: 28rpx;
+  line-height: 1;
+}
+
+.section-title {
+  font-size: 28rpx;
+  font-weight: 600;
   color: var(--text-primary);
-  line-height: 1.7;
 }
 
-/* Emotion tags */
+.section-title.muted {
+  color: var(--text-tertiary);
+  font-weight: 500;
+}
+
+.section-badge {
+  font-size: 22rpx;
+  color: var(--text-tertiary);
+  background: rgba(0, 0, 0, 0.04);
+  padding: 2rpx 14rpx;
+  border-radius: 20rpx;
+}
+
+.section-arrow {
+  font-size: 18rpx;
+  color: var(--text-tertiary);
+  transition: transform 0.25s;
+}
+
+.section-arrow.open {
+  transform: rotate(180deg);
+}
+
+/* ── Section Body ── */
+.section-body {
+  padding: 0 28rpx 28rpx 56rpx;
+  animation: fadeSlideIn 0.2s ease-out;
+}
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(-6rpx); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Emotion Tags ── */
 .emotion-tags {
   display: flex;
-  gap: 12rpx;
+  gap: 14rpx;
   flex-wrap: wrap;
 }
 
 .emotion-tag {
-  padding: 8rpx 20rpx;
-  border-radius: var(--radius-full);
-  font-size: var(--font-xs);
+  padding: 10rpx 24rpx;
+  border-radius: 24rpx;
+  font-size: 26rpx;
   font-weight: 600;
 }
 
-/* Script steps */
-.script-step {
-  display: flex;
-  gap: 16rpx;
-  margin-bottom: 16rpx;
-  align-items: flex-start;
+/* ── Script Cards ── */
+.script-card {
+  background: #F8FAFE;
+  border-radius: 16rpx;
+  padding: 20rpx 24rpx;
+  margin-bottom: 14rpx;
+  border: 1rpx solid rgba(74, 144, 217, 0.1);
 }
 
-.script-num {
+.script-card:last-child { margin-bottom: 0; }
+
+.script-card-header {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  margin-bottom: 14rpx;
+}
+
+.script-step-badge {
   width: 40rpx;
   height: 40rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
-  color: #FFFFFF;
-  font-size: 22rpx;
+  background: linear-gradient(135deg, #4A90D9, #357ABD);
+  color: #FFF;
+  font-size: 24rpx;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: var(--shadow-glow);
 }
-
-.script-body { flex: 1; }
 
 .script-goal {
-  font-size: var(--font-xs);
-  color: var(--text-tertiary);
-  margin-bottom: 4rpx;
-}
-
-.script-line {
-  font-size: var(--font-sm);
+  font-size: 26rpx;
+  font-weight: 600;
   color: var(--text-primary);
+}
+
+.script-card-body {
+  margin-bottom: 16rpx;
+}
+
+.script-content {
+  font-size: 28rpx;
+  color: #357ABD;
+  line-height: 1.6;
   font-style: italic;
-  background: var(--color-primary-50);
-  padding: 14rpx 18rpx;
-  border-radius: 12rpx;
-  border: 1rpx solid var(--color-primary-100);
 }
 
-.script-actions {
+.script-card-actions {
   display: flex;
-  gap: 10rpx;
   justify-content: flex-end;
-  margin-top: 12rpx;
+  gap: 20rpx;
 }
 
-.script-btn {
-  border: none;
-  border-radius: 20rpx;
-  padding: 8rpx 18rpx;
-  font-size: 20rpx;
+.script-action {
   display: flex;
   align-items: center;
-  gap: 4rpx;
-  line-height: 1;
-  font-weight: 600;
-  transition: all 0.15s;
+  gap: 6rpx;
+  padding: 8rpx 18rpx;
+  border-radius: 16rpx;
+  background: #FFF;
+  border: 1rpx solid rgba(0, 0, 0, 0.08);
 }
 
-.script-btn:active {
-  transform: scale(0.95);
+.script-action:active { background: #F0F0F0; }
+
+.script-action.active {
+  background: #FFF9E6;
+  border-color: #FFD700;
 }
 
-.script-btn.copy {
-  background: var(--color-primary);
-  color: #FFFFFF;
+.action-icon { font-size: 24rpx; }
+
+.action-label {
+  font-size: 22rpx;
+  color: var(--text-secondary);
+  font-weight: 500;
 }
 
-.script-btn.favorite {
-  background: #FFF9F0;
-  color: #D48806;
-  border: 1rpx solid #FFE0B0;
-}
-
-.script-btn.favorited {
-  background: var(--warning);
-  color: #FFFFFF;
-}
-
-/* Pitfalls */
-.pitfall-item {
-  font-size: var(--font-sm);
-  color: var(--text-primary);
-  padding: 8rpx 0;
+/* ── Pitfalls ── */
+.pitfall-row {
   display: flex;
-  gap: 10rpx;
   align-items: flex-start;
-  line-height: 1.6;
+  gap: 16rpx;
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid rgba(0, 0, 0, 0.04);
 }
 
-.pitfall-item::before {
-  content: '\26A0\FE0F';
-  font-size: 26rpx;
+.pitfall-row:last-child { border-bottom: none; }
+
+.pitfall-marker {
+  width: 8rpx;
+  height: 8rpx;
+  border-radius: 50%;
+  background: #F5A623;
+  margin-top: 10rpx;
   flex-shrink: 0;
 }
 
-/* Principle */
-.principle-block {
-  background: linear-gradient(135deg, #FFFBF5, #FFF9E6);
-  border-left-color: var(--warning);
+.pitfall-text {
+  font-size: 26rpx;
+  color: var(--text-primary);
+  line-height: 1.6;
+  flex: 1;
 }
 
-.principle-text { font-weight: 500; }
+/* ── Methodology ── */
+.methodology-text {
+  font-size: 26rpx;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+/* ── Principle ── */
+.principle-text {
+  font-size: 28rpx;
+  color: #B8860B;
+  line-height: 1.7;
+  font-weight: 500;
+}
+
+/* ── Full Text ── */
+.section-fulltext .section-body {
+  padding-left: 56rpx;
+}
+
+.fulltext-content {
+  font-size: 26rpx;
+  color: var(--text-secondary);
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ── Thinking Inline ── */
+.thinking-inline {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding-left: 28rpx;
+}
+
+.thinking-dots {
+  display: flex;
+  gap: 8rpx;
+}
+
+.dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: #4A90D9;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.dot:nth-child(2) { animation-delay: 0.2s; }
+.dot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes pulse {
+  0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1); }
+}
+
+.thinking-label {
+  font-size: 26rpx;
+  color: var(--text-tertiary);
+}
 </style>

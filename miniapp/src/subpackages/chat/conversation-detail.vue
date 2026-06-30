@@ -81,6 +81,7 @@ async function fetchDetail(id) {
       role: m.role,
       content: m.content,
       contentType: m.contentType,
+      insights: m.insights || null,
       voiceUrl: m.voiceUrl,
       voiceDuration: m.voiceDuration,
       time: m.createdAt ? new Date(m.createdAt).getTime() : Date.now()

@@ -1,37 +1,30 @@
 <template>
   <view class="msg" :class="[message.role]">
-    <view class="msg-bubble" :class="[message.role]">
-      <!-- 流式输出标记 -->
-      <text v-if="message.isStreaming && message.role === 'ai' && !message.content" class="streaming-hint">
-        根据您的提问，正在检索最佳实践...
-      </text>
-      <text v-else-if="message.isStreaming && message.role === 'ai'" class="streaming-cursor">
-        {{ message.content }}
-      </text>
-      <text v-else>{{ message.content }}</text>
+    <view class="msg-bubble" :class="[message.role, { 'has-cards': message.role === 'ai' && (message.isThinking || message.insights) }]">
+      <!-- AI 消息：统一走 InsightBlock（含加载态和完成态） -->
+      <insight-block
+        v-if="message.role === 'ai' && (message.isThinking || message.insights)"
+        :insights="message.insights || {}"
+        :fullText="message.content"
+        :isThinking="message.isThinking || false"
+        @favorite="onFavorite"
+        @copy="onCopy"
+      />
 
-      <!-- AI 回复中的结构化洞察 -->
-      <view v-if="message.role === 'ai' && message.insights && !message.isStreaming">
-        <insight-block
-          :insights="message.insights"
-          @favorite="onFavorite"
-          @copy="onCopy"
-        />
-      </view>
+      <!-- 纯文本（用户消息 / AI 无卡片且非加载态） -->
+      <text v-else>{{ message.content }}</text>
     </view>
-    <text class="msg-time">{{ formatTime(message.time) }}</text>
+    <text v-if="!message.isThinking" class="msg-time">{{ formatTime(message.time) }}</text>
   </view>
 </template>
 
 <script setup>
-import { defineProps, defineEmits } from 'vue'
 import InsightBlock from '@/components/insight-block/insight-block.vue'
 
 const props = defineProps({
   message: {
     type: Object,
     required: true
-    // { id, role: 'user'|'ai', content, isStreaming, insights, time }
   }
 })
 
@@ -58,7 +51,7 @@ function onCopy(text) {
   margin-bottom: 28rpx;
   display: flex;
   flex-direction: column;
-  animation: fadeInUp 0.3s ease-out;
+  animation: fadeInUp 0.35s ease-out;
 }
 
 @keyframes fadeInUp {
@@ -66,22 +59,28 @@ function onCopy(text) {
   to { opacity: 1; transform: translateY(0); }
 }
 
-.msg.user {
-  align-items: flex-end;
-}
-
-.msg.ai {
-  align-items: flex-start;
-}
+.msg.user { align-items: flex-end; }
+.msg.ai { align-items: flex-start; }
 
 .msg-bubble {
   max-width: 85%;
   padding: 22rpx 26rpx;
-  border-radius: 28rpx;
+  border-radius: 24rpx;
   font-size: var(--font-base);
   line-height: 1.65;
   word-break: break-word;
-  position: relative;
+}
+
+/* 有卡片时：占满宽度，去掉气泡外壳 */
+.msg-bubble.ai.has-cards {
+  align-self: stretch;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
 }
 
 .msg.user .msg-bubble {
@@ -91,7 +90,7 @@ function onCopy(text) {
   box-shadow: var(--shadow-glow);
 }
 
-.msg.ai .msg-bubble {
+.msg.ai .msg-bubble:not(.has-cards) {
   background: #FFFFFF;
   color: var(--text-primary);
   border-bottom-left-radius: 8rpx;
@@ -104,21 +103,5 @@ function onCopy(text) {
   color: var(--text-tertiary);
   margin: 6rpx 8rpx 0;
   opacity: 0.8;
-}
-
-.streaming-hint {
-  color: var(--text-tertiary);
-  font-size: var(--font-sm);
-  font-style: italic;
-}
-
-.streaming-cursor::after {
-  content: '\25AE';
-  animation: blink 1s step-end infinite;
-  color: var(--color-primary);
-}
-
-@keyframes blink {
-  50% { opacity: 0; }
 }
 </style>

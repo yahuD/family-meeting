@@ -29,6 +29,9 @@ public class ConversationService {
     @Autowired
     private FmMessageMapper messageMapper;
 
+    @Autowired
+    private AiChatService aiChatService;
+
     /**
      * 获取对话列表（分页）
      */
@@ -45,7 +48,7 @@ public class ConversationService {
     }
 
     /**
-     * 获取对话详情（包含消息列表）
+     * 获取对话详情（包含消息列表，AI 消息附带 insights）
      */
     public Map<String, Object> getConversationDetail(Long conversationId, Long userId) {
         FmConversation conversation = conversationMapper.findById(conversationId);
@@ -54,9 +57,28 @@ public class ConversationService {
         }
         List<FmMessage> messages = messageMapper.findByConversationId(conversationId);
 
+        // 为每条 AI 消息提取 insights 并清洗正文
+        List<Map<String, Object>> messageMaps = new java.util.ArrayList<>();
+        for (FmMessage msg : messages) {
+            Map<String, Object> map = new HashMap<>();
+            map.put("id", msg.getId());
+            map.put("role", msg.getRole());
+            map.put("contentType", msg.getContentType());
+            map.put("tokensUsed", msg.getTokensUsed());
+            map.put("createdAt", msg.getCreatedAt());
+            if ("assistant".equals(msg.getRole())) {
+                Map<String, Object> extracted = aiChatService.extractInsightsAndClean(msg.getContent());
+                map.put("content", extracted.get("content"));
+                map.put("insights", extracted.get("insights"));
+            } else {
+                map.put("content", msg.getContent());
+            }
+            messageMaps.add(map);
+        }
+
         Map<String, Object> result = new HashMap<>();
         result.put("conversation", conversation);
-        result.put("messages", messages);
+        result.put("messages", messageMaps);
         return result;
     }
 

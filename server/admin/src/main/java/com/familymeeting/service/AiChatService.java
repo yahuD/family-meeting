@@ -107,6 +107,28 @@ public class AiChatService {
             "⚠️ 需要避免：指出1-2个该场景下常见的误区及其背后的原理。\n\n" +
             "🌱 延伸思考（可选）：如果对话已经比较深入，可以抛出一个让家长反思的问题，帮助TA建立更长远的养育视角。";
 
+    private static final String INSIGHTS_INSTRUCTION =
+            "\n\n# 输出格式要求\n" +
+            "在你的回复正文末尾，必须附加一个 ```insights 代码块，包含 JSON 格式的结构化数据，" +
+            "用于前端渲染结构化卡片。格式如下：\n\n" +
+            "```insights\n" +
+            "{\n" +
+            "  \"emotions\": [{\"label\": \"焦虑\", \"color\": \"#FFF5F3\", \"textColor\": \"#E55A4A\"}],\n" +
+            "  \"scripts\": [{\"step\": 1, \"goal\": \"先共情\", \"content\": \"妈妈看到你很难过...\"}],\n" +
+            "  \"pitfalls\": [\"不要说'别哭了'\", \"不要讲大道理\"],\n" +
+            "  \"methodology\": \"基于PET父母效能训练的积极倾听法\",\n" +
+            "  \"principle\": \"先连接情感，再纠正行为\"\n" +
+            "}\n" +
+            "```\n\n" +
+            "注意：\n" +
+            "- emotions 字段在家长情绪强烈时提供，color 和 textColor 使用 Hex 颜色值\n" +
+            "- scripts 字段在提供沟通话术时必填，每步包含 step（序号）、goal（目标）、content（话术内容）\n" +
+            "- pitfalls 字段列出家长应避免的常见误区\n" +
+            "- methodology 字段简要说明依据的专业方法论\n" +
+            "- principle 字段用一句话概括核心原则\n" +
+            "- 根据实际回复内容选择需要的字段，不需要的字段可以省略\n" +
+            "- JSON 必须是合法可解析的，属性名用双引号";
+
     private static final String DEEPSEEK_API_URL = "https://api.deepseek.com/v1/chat/completions";
 
     private final HttpClient httpClient = HttpClient.newHttpClient();
@@ -189,7 +211,11 @@ public class AiChatService {
      * 非流式对话 — 返回完整 JSON 响应
      */
     public Map<String, Object> chat(Long userId, ChatStreamRequest request) {
-        String systemPrompt = buildSystemPrompt(userId, request.getChildAge(), request.getChildContext());
+        ChatStreamRequest.ChildContext childCtx = request.getChildContext();
+        log.info("收到对话请求: userId={}, childContext={}", userId,
+                childCtx != null ? String.format("name=%s, age=%s, gender=%s",
+                        childCtx.getName(), childCtx.getAge(), childCtx.getGender()) : "null");
+        String systemPrompt = buildSystemPrompt(userId, request.getChildAge(), childCtx);
         FmConversation conversation = getOrCreateConversation(userId, request);
 
         FmMessage userMessage = new FmMessage();
@@ -202,35 +228,50 @@ public class AiChatService {
 
         List<Map<String, String>> priorMessages = buildPriorMessages(conversation.getId());
 
-        String aiResponse;
+        String rawResponse;
         try {
-            aiResponse = callDeepSeekApiNonStream(systemPrompt, priorMessages, request.getMessage());
+            rawResponse = callDeepSeekApiNonStream(systemPrompt, priorMessages, request.getMessage());
         } catch (Exception e) {
             log.error("DeepSeek API 调用失败，使用默认回复", e);
-            aiResponse = "非常抱歉，AI 服务暂时不可用，请稍后再试。";
+            rawResponse = "非常抱歉，AI 服务暂时不可用，请稍后再试。";
         }
+
+        // 诊断：检查原始回复是否包含 insights 块
+        boolean hasInsightsBlock = rawResponse.contains("```insights") || rawResponse.contains("```json");
+        if (!hasInsightsBlock) {
+            int tailLen = Math.min(300, rawResponse.length());
+            log.warn("AI 回复未包含 insights 代码块! 回复长度={}, 末尾={}",
+                    rawResponse.length(), rawResponse.substring(rawResponse.length() - tailLen));
+        }
+
+        // 提取结构化 insights 并清洗正文
+        Map<String, Object> extracted = extractInsights(rawResponse);
+        String cleanContent = (String) extracted.get("content");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> insights = (Map<String, Object>) extracted.get("insights");
 
         FmMessage aiMessage = new FmMessage();
         aiMessage.setConversationId(conversation.getId());
         aiMessage.setRole("assistant");
-        aiMessage.setContent(aiResponse);
+        aiMessage.setContent(rawResponse);
         aiMessage.setContentType("text");
-        aiMessage.setTokensUsed(estimateTokens(aiResponse));
+        aiMessage.setTokensUsed(estimateTokens(rawResponse));
         messageMapper.insert(aiMessage);
 
-        conversation.setLastMessage(aiResponse.length() > 100
-                ? aiResponse.substring(0, 100) + "..."
-                : aiResponse);
+        conversation.setLastMessage(cleanContent.length() > 100
+                ? cleanContent.substring(0, 100) + "..."
+                : cleanContent);
         conversation.setMessageCount(
                 (conversation.getMessageCount() == null ? 0 : conversation.getMessageCount()) + 2);
         conversationMapper.update(conversation);
 
-        log.info("AI对话完成: userId={}, conversationId={}", userId, conversation.getId());
+        log.info("AI对话完成: userId={}, conversationId={}, hasInsights={}",
+                userId, conversation.getId(), insights != null);
 
         // 异步提取用户画像（fire-and-forget）
         try {
             userProfileService.extractAndMergeProfile(
-                    userId, request.getMessage(), aiResponse, request.getChildContext());
+                    userId, request.getMessage(), cleanContent, request.getChildContext());
         } catch (Exception e) {
             log.warn("触发画像提取失败: userId={}", userId, e);
         }
@@ -238,7 +279,10 @@ public class AiChatService {
         Map<String, Object> result = new HashMap<>();
         result.put("conversationId", conversation.getId());
         result.put("messageId", aiMessage.getId());
-        result.put("content", aiResponse);
+        result.put("content", cleanContent);
+        if (insights != null) {
+            result.put("insights", insights);
+        }
         return result;
     }
 
@@ -294,6 +338,152 @@ public class AiChatService {
             }
         }
         throw new IOException("DeepSeek API 返回格式异常: " + httpResponse.body());
+    }
+
+    /**
+     * 公开方法：从已有的 AI 回复正文中提取 insights 并清洗正文（供历史消息等场景复用）
+     * @return Map 包含 "content"（清洗后正文）和 "insights"（结构化数据，可能为 null）
+     */
+    public Map<String, Object> extractInsightsAndClean(String rawContent) {
+        if (rawContent == null || rawContent.isEmpty()) {
+            Map<String, Object> empty = new HashMap<>();
+            empty.put("content", rawContent);
+            empty.put("insights", null);
+            return empty;
+        }
+        Map<String, Object> result = extractInsights(rawContent);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> insights = (Map<String, Object>) result.get("insights");
+        if (insights == null || insights.isEmpty()) {
+            int tailLen = Math.min(300, rawContent.length());
+            log.warn("历史消息 insights 提取失败! 内容长度={}, 末尾={}",
+                    rawContent.length(), rawContent.substring(rawContent.length() - tailLen));
+        } else {
+            log.info("历史消息 insights 提取成功: keys={}", insights.keySet());
+        }
+        return result;
+    }
+
+    /**
+     * 从 AI 回复中提取结构化 insights。
+     * 优先解析 ```insights JSON 代码块；如果没有，则从 Markdown 板块标题中自动提取。
+     * @return Map 包含 "content"（清洗后的纯文本）和 "insights"（解析后的结构化数据，可能为 null）
+     */
+    private Map<String, Object> extractInsights(String rawResponse) {
+        Map<String, Object> result = new HashMap<>();
+
+        // 优先：解析 ```insights JSON 块
+        int start = rawResponse.indexOf("```insights");
+        if (start == -1) {
+            start = rawResponse.indexOf("```json");
+        }
+
+        if (start >= 0) {
+            int jsonStart = rawResponse.indexOf('\n', start);
+            if (jsonStart == -1) jsonStart = start + "```insights".length();
+            jsonStart += 1;
+            int end = rawResponse.indexOf("```", jsonStart);
+
+            if (end >= 0) {
+                String jsonStr = rawResponse.substring(jsonStart, end).trim();
+                String cleanContent = rawResponse.substring(0, start).trim();
+
+                try {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> insights = objectMapper.readValue(jsonStr, Map.class);
+                    result.put("content", cleanContent);
+                    result.put("insights", insights);
+                    return result;
+                } catch (Exception e) {
+                    log.warn("解析 insights JSON 失败，回退到 Markdown 解析: {}", e.getMessage());
+                }
+            }
+        }
+
+        // 回退：从 Markdown 板块中自动提取
+        Map<String, Object> insights = parseInsightsFromMarkdown(rawResponse);
+        result.put("content", rawResponse);
+        result.put("insights", insights.isEmpty() ? null : insights);
+        return result;
+    }
+
+    /**
+     * 从 Markdown 结构（【沟通脚本】、【常见误区】等板块）中提取 insights
+     */
+    private Map<String, Object> parseInsightsFromMarkdown(String text) {
+        Map<String, Object> insights = new HashMap<>();
+
+        // 提取沟通脚本步骤 — 先在板块内查找，找不到则全文中查找
+        List<Map<String, Object>> scripts = extractScripts(text);
+        if (!scripts.isEmpty()) {
+            insights.put("scripts", scripts);
+        }
+
+        // 提取常见误区
+        List<String> pitfalls = extractPitfalls(text);
+        if (!pitfalls.isEmpty()) {
+            insights.put("pitfalls", pitfalls);
+        }
+
+        // 提取核心原则
+        java.util.regex.Matcher principleMatcher = java.util.regex.Pattern.compile(
+                "[💡🌱]\\s*(.+?)(?:\\n|$)").matcher(text);
+        if (principleMatcher.find()) {
+            insights.put("principle", principleMatcher.group(1).trim());
+        }
+
+        return insights;
+    }
+
+    private List<Map<String, Object>> extractScripts(String text) {
+        List<Map<String, Object>> scripts = new ArrayList<>();
+        int section = findSectionStart(text, "沟通脚本", "📝");
+        String block = (section >= 0) ? text.substring(section) : text;
+        java.util.regex.Matcher sm = java.util.regex.Pattern.compile(
+                "(?m)^\\s*(\\d+)[\\.\\、]\\s*(.+)$").matcher(block);
+        while (sm.find()) {
+            Map<String, Object> step = new HashMap<>();
+            step.put("step", Integer.parseInt(sm.group(1)));
+            String content = sm.group(2).trim();
+            content = content.replaceAll("^[\"「]", "").replaceAll("[\"」]$", "");
+            step.put("goal", content.length() > 12 ? content.substring(0, 12) + "…" : content);
+            step.put("content", content);
+            scripts.add(step);
+        }
+        return scripts;
+    }
+
+    private List<String> extractPitfalls(String text) {
+        int section = findSectionStart(text, "常见误区", "需要避免", "⚠️");
+        String block = (section >= 0) ? text.substring(section) : text;
+        List<String> pitfalls = new ArrayList<>();
+        java.util.regex.Matcher pm = java.util.regex.Pattern.compile(
+                "(?m)^\\s*[-•]\\s*(.+)$").matcher(block);
+        while (pm.find()) {
+            String p = pm.group(1).trim();
+            if (!p.isEmpty() && p.length() < 80) {
+                pitfalls.add(p);
+            }
+        }
+        return pitfalls;
+    }
+
+    /** 查找板块起始位置 */
+    private int findSectionStart(String text, String... markers) {
+        for (String marker : markers) {
+            int idx = text.indexOf(marker);
+            if (idx >= 0) return idx;
+        }
+        return -1;
+    }
+
+    /** 查找下一个板块的起始位置（用于截断当前板块内容） */
+    private int findNextSectionStart(String text, int after) {
+        if (after < 0) return -1;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "\\n(?:#|⚡|💛|🔍|📝|⚠️|🌱|💡|【)").matcher(text);
+        if (m.find(after + 1)) return m.start() + 1;
+        return -1;
     }
 
     /**
@@ -362,38 +552,49 @@ public class AiChatService {
             }
         }
 
-        String aiResponse = aiResponseBuilder.toString();
+        String rawResponse = aiResponseBuilder.toString();
 
-        // 6. 保存AI回复
+        // 提取结构化 insights 并清洗正文
+        Map<String, Object> extracted = extractInsights(rawResponse);
+        String cleanContent = (String) extracted.get("content");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> insights = (Map<String, Object>) extracted.get("insights");
+
+        // 6. 保存AI回复（存储原始回复，含 insights 块供历史解析）
         FmMessage aiMessage = new FmMessage();
         aiMessage.setConversationId(conversation.getId());
         aiMessage.setRole("assistant");
-        aiMessage.setContent(aiResponse);
+        aiMessage.setContent(rawResponse);
         aiMessage.setContentType("text");
-        aiMessage.setTokensUsed(estimateTokens(aiResponse));
+        aiMessage.setTokensUsed(estimateTokens(rawResponse));
         messageMapper.insert(aiMessage);
 
         // 7. 更新对话
-        conversation.setLastMessage(aiResponse.length() > 100
-                ? aiResponse.substring(0, 100) + "..."
-                : aiResponse);
+        conversation.setLastMessage(cleanContent.length() > 100
+                ? cleanContent.substring(0, 100) + "..."
+                : cleanContent);
         conversation.setMessageCount(
                 (conversation.getMessageCount() == null ? 0 : conversation.getMessageCount()) + 2);
         conversationMapper.update(conversation);
 
-        // 8. 发送完成标记
+        // 8. 发送完成标记（含 insights）
+        String insightsJson = "null";
+        if (insights != null) {
+            insightsJson = objectMapper.writeValueAsString(insights);
+        }
         String doneJson = String.format(
-                "\n{\"type\":\"done\",\"conversationId\":%d,\"messageId\":%d}",
-                conversation.getId(), aiMessage.getId());
+                "\n{\"type\":\"done\",\"conversationId\":%d,\"messageId\":%d,\"insights\":%s}",
+                conversation.getId(), aiMessage.getId(), insightsJson);
         out.write(doneJson.getBytes(StandardCharsets.UTF_8));
         out.flush();
 
-        log.info("AI对话完成: userId={}, conversationId={}", userId, conversation.getId());
+        log.info("AI流式对话完成: userId={}, conversationId={}, hasInsights={}",
+                userId, conversation.getId(), insights != null);
 
         // 9. 异步提取用户画像（fire-and-forget）
         try {
             userProfileService.extractAndMergeProfile(
-                    userId, request.getMessage(), aiResponse, request.getChildContext());
+                    userId, request.getMessage(), cleanContent, request.getChildContext());
         } catch (Exception e) {
             log.warn("触发画像提取失败: userId={}", userId, e);
         }
@@ -480,17 +681,18 @@ public class AiChatService {
                                       ChatStreamRequest.ChildContext childContext) {
         StringBuilder prompt = new StringBuilder();
 
-        // 优先读取外部提示词文件（支持管理员自定义）
+        // 优先读取外部提示词文件（支持管理员自定义），INSIGHTS_INSTRUCTION 始终追加
         String customPrompt = loadPromptFromFile();
         if (customPrompt != null && !customPrompt.isEmpty()) {
             prompt.append(customPrompt);
         } else {
             prompt.append(SYSTEM_PROMPT).append(STRUCTURE_HINT);
         }
+        prompt.append(INSIGHTS_INSTRUCTION);
 
-        // 附加当前孩子上下文
+        // 附加当前孩子上下文（已提供的信息不要再追问）
         if (childContext != null && childContext.getName() != null) {
-            prompt.append("\n\n# 当前对话上下文\n");
+            prompt.append("\n\n# 当前对话上下文（以下信息家长已提供，请勿再追问）\n");
             prompt.append("家长当前正在咨询关于 **").append(childContext.getName()).append("** 的问题。");
             if (childContext.getAge() != null && childContext.getAge() > 0) {
                 prompt.append(childContext.getName()).append("今年").append(childContext.getAge()).append("岁。");
@@ -508,14 +710,29 @@ public class AiChatService {
             prompt.append(profileSection);
         }
 
-        return prompt.toString();
+        String finalPrompt = prompt.toString();
+
+        // 输出提示词监控日志
+        String modeDesc;
+        if (childContext != null && childContext.getName() != null) {
+            modeDesc = String.format("孩子模式[name=%s, age=%s, gender=%s]",
+                    childContext.getName(),
+                    childContext.getAge() != null ? childContext.getAge() : "未知",
+                    childContext.getGender() != null ? childContext.getGender() : "未知");
+        } else {
+            modeDesc = "通用模式";
+        }
+        log.info("AI提示词监控 | userId={} | 对话模式={} |\n--- 提示词开始 ---\n{}\n--- 提示词结束 ---",
+                userId, modeDesc, finalPrompt);
+
+        return finalPrompt;
     }
 
     /**
      * 返回系统默认提示词（硬编码的完整版，不含 childAge 信息）
      */
     public String getDefaultSystemPrompt() {
-        return SYSTEM_PROMPT + STRUCTURE_HINT;
+        return SYSTEM_PROMPT + STRUCTURE_HINT + INSIGHTS_INSTRUCTION;
     }
 
     /**
@@ -614,7 +831,10 @@ public class AiChatService {
                     "3. 等情绪平复后引导：\"我们先深呼吸三次，然后再一起想办法，好吗？\"\n" +
                     "4. 一起练习：\"下次积木倒了，你可以说'妈妈我需要帮助'，我们一起搭回去。\"\n\n" +
                     "【常见误区】\n- 不要直接说\"别哭了\"（否定情绪）\n- 不要立刻讲道理（情绪中孩子听不进去）\n" +
-                    "- 不要用物质奖励制止哭闹（会形成不当的强化）";
+                    "- 不要用物质奖励制止哭闹（会形成不当的强化）\n\n" +
+                    "```insights\n" +
+                    "{\"emotions\":[{\"label\":\"焦虑\",\"color\":\"#FFF5F3\",\"textColor\":\"#E55A4A\"},{\"label\":\"无助\",\"color\":\"#F0F0FF\",\"textColor\":\"#6B6BD6\"}],\"scripts\":[{\"step\":1,\"goal\":\"先共情\",\"content\":\"我看到你现在很生气，能告诉妈妈/爸爸发生什么事了吗？\"},{\"step\":2,\"goal\":\"确认情绪\",\"content\":\"原来是因为积木倒了，你很沮丧对吗？这确实让人不开心。\"},{\"step\":3,\"goal\":\"引导冷静\",\"content\":\"我们先深呼吸三次，然后再一起想办法，好吗？\"},{\"step\":4,\"goal\":\"一起练习\",\"content\":\"下次积木倒了，你可以说'妈妈我需要帮助'，我们一起搭回去。\"}],\"pitfalls\":[\"不要说'别哭了'（否定情绪）\",\"不要立刻讲道理\",\"不要用物质奖励制止哭闹\"],\"methodology\":\"基于PET父母效能训练的积极倾听与情绪教练法\",\"principle\":\"先接纳情绪，再引导行为——孩子感觉好才会做得好\"}\n" +
+                    "```";
         }
 
         if (userMessage.contains("写作业") || userMessage.contains("学习") || userMessage.contains("成绩")) {
@@ -626,7 +846,10 @@ public class AiChatService {
                     "3. 正面强化：\"刚才那道题你独立思考了很久，虽然最后错了，但思考的过程很宝贵。\"\n" +
                     "4. 创造仪式感：\"完成作业后，我们一起玩10分钟你最喜欢的游戏，怎么样？\"\n\n" +
                     "【常见误区】\n- 不要坐在旁边全程盯着（给孩子掌控感）\n- 不要说\"这么简单都不会\"（打击自信）\n" +
-                    "- 不要把作业变成惩罚（抄写10遍等）";
+                    "- 不要把作业变成惩罚（抄写10遍等）\n\n" +
+                    "```insights\n" +
+                    "{\"emotions\":[{\"label\":\"挫败\",\"color\":\"#FFF5F3\",\"textColor\":\"#E55A4A\"}],\"scripts\":[{\"step\":1,\"goal\":\"共情开场\",\"content\":\"今天的作业看起来有点多，你感觉怎么样？\"},{\"step\":2,\"goal\":\"拆解任务\",\"content\":\"我们先一起看看哪些是你能自己完成的，哪些需要帮忙？\"},{\"step\":3,\"goal\":\"正面强化\",\"content\":\"刚才那道题你独立思考了很久，虽然最后错了，但思考的过程很宝贵。\"},{\"step\":4,\"goal\":\"创造仪式感\",\"content\":\"完成作业后，我们一起玩10分钟你最喜欢的游戏，怎么样？\"}],\"pitfalls\":[\"不要坐在旁边全程盯着\",\"不要说'这么简单都不会'\",\"不要把作业变成惩罚\"],\"methodology\":\"基于正面管教的鼓励式陪读法\",\"principle\":\"把作业还给孩子——家长是支持者，不是监工\"}\n" +
+                    "```";
         }
 
         // 默认通用回复
@@ -639,7 +862,10 @@ public class AiChatService {
                 "4. 认可努力多于结果：\"我看到你在努力，这让我很感动。\"\n\n" +
                 "【常见误区】\n- 不要在情绪激动时沟通（等冷静下来再说）\n- 不要比较（\"你看人家……\"会伤害孩子自尊）\n" +
                 "- 不要把每次对话都变成说教（有时孩子只需要被倾听）\n\n" +
-                "如果您愿意分享更多具体的情况，我可以给出更有针对性的建议。";
+                "如果您愿意分享更多具体的情况，我可以给出更有针对性的建议。\n\n" +
+                "```insights\n" +
+                "{\"scripts\":[{\"step\":1,\"goal\":\"创造安全环境\",\"content\":\"选择一个双方都放松的时间，手机静音，专注陪伴。\"},{\"step\":2,\"goal\":\"使用我句式\",\"content\":\"我注意到最近……（表达观察而非指责）\"},{\"step\":3,\"goal\":\"给予选择权\",\"content\":\"关于这件事，你觉得有什么好办法吗？\"},{\"step\":4,\"goal\":\"认可努力\",\"content\":\"我看到你在努力，这让我很感动。\"}],\"pitfalls\":[\"不要在情绪激动时沟通\",\"不要比较孩子\",\"不要把每次对话都变成说教\"],\"methodology\":\"基于非暴力沟通（NVC）的四步沟通框架\",\"principle\":\"每个家长都在竭尽所能地爱孩子，需要的不是被教育，而是被赋能\"}\n" +
+                "```";
     }
 
     /**
