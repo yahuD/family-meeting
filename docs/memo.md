@@ -27,6 +27,19 @@
   - 画像准确性优化（用户反馈纠偏机制）
 
 2026-07-01
+📋 客户端版本检测方案（规划中，待后续实现）
+  - 需求：服务端需要知道当前用户使用的小程序版本（2.3.0 / 2.4.0），以便按版本控制功能开关、灰度发布、API 兼容
+  - 原理：微信平台自动在每个 wx.request 的 HTTP Referer 头中注入版本号
+    格式：https://servicewechat.com/{appid}/{version}/page-frame.html
+    例如：https://servicewechat.com/wx55340aa5e9d3729c/2.3.0/page-frame.html
+  - 实现：纯服务端改动，无需修改小程序代码
+    1. 新增 ClientVersionInterceptor 或扩展现有 RefererFilter，从 Referer 中正则提取版本号
+    2. 存入 request attribute（request.setAttribute("clientVersion", "2.3.0")）
+    3. Controller / Service 通过 @RequestAttribute 或 request.getAttribute 获取
+    4. 可进一步写入 sys_config 或缓存，配合管理后台做版本化功能开关
+  - 注意：开发版 Referer 含 "devtools"、体验版含 "trial"，不含版本号，需兜底处理
+  - 参考：server/common/.../filter/RefererFilter.java 已有 Referer 读取逻辑，可复用思路
+
 ✅ 「一刻」重大改版：家长挑战 → 家长观察记录
   - 核心方向：从"每周挑战打卡"转变为"每日观察记录"（一句话记录孩子日常瞬间）
   - 数据库：新增 fm_child_observations 表（user_id + child_profile_id + content + mood + observed_at）

@@ -1,6 +1,6 @@
 # 家晤 (Family Meeting) — 项目文档
 
-> 最后更新：2026-06-26
+> 最后更新：2026-07-01
 
 ---
 
@@ -596,6 +596,8 @@ AiChatService
 
 ## 8. API 设计
 
+> 客户端版本检测方案（规划中 📋）见 [8.9 客户端版本检测](#89-客户端版本检测规划中-)。服务端从微信自动注入的 Referer 头中解析小程序版本号，无需客户端改动。
+
 ### 8.1 认证
 
 ```
@@ -739,7 +741,30 @@ DELETE /api/v1/chat/admin/profile/{userId}     # 删除用户画像
   Response: { code: 200, msg: "已删除" }
 ```
 
-### 8.9 管理后台 — 对话监控
+### 8.9 客户端版本检测（规划中 📋）
+
+微信平台自动在每个 `wx.request` 的 HTTP 请求中注入 `Referer` 头，格式为：
+
+```
+https://servicewechat.com/{appid}/{version}/page-frame.html
+```
+
+不同版本的 Referer 示例：
+- 正式版 2.3.0：`https://servicewechat.com/wx55340aa5e9d3729c/2.3.0/page-frame.html`
+- 正式版 2.4.0：`https://servicewechat.com/wx55340aa5e9d3729c/2.4.0/page-frame.html`
+- 开发版：`https://servicewechat.com/wx55340aa5e9d3729c/devtools/page-frame.html`
+- 体验版：`https://servicewechat.com/wx55340aa5e9d3729c/trial/page-frame.html`
+
+**方案**（纯服务端改动，无需修改小程序代码）：
+
+1. 新增 `ClientVersionInterceptor` 或扩展 `RefererFilter`，从 Referer 中正则提取版本号
+2. 存入 `request.setAttribute("clientVersion", "2.3.0")`
+3. Controller/Service 通过 `@RequestAttribute` 或 `request.getAttribute("clientVersion")` 获取
+4. 可进一步写入 `sys_config` 表或缓存，配合管理后台实现按版本的功能开关、灰度发布、API 兼容降级
+
+**兜底处理**：开发版/体验版 Referer 不含版本号，需在解析失败时赋予默认值（如 `"dev"` 或 `"unknown"`）。
+
+### 8.10 管理后台 — 对话监控
 
 对话列表 API 返回数据中新增 `childName` / `childMode` 字段：
 

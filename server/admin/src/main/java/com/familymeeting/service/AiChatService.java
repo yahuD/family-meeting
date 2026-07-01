@@ -464,15 +464,19 @@ public class AiChatService {
     /** 尝试解析 JSON，失败时尝试修复常见问题（尾逗号等）后重试，仍失败返回 null */
     private Map<String, Object> tryParseJson(String jsonStr) {
         if (jsonStr == null || jsonStr.isEmpty()) return null;
+
+        // 预处理：截取第一个完整的 JSON 对象，防止 AI 在代码块内生成了多个 {…}{…}
+        String extracted = extractFirstJsonObject(jsonStr);
+
         try {
             @SuppressWarnings("unchecked")
-            Map<String, Object> map = objectMapper.readValue(jsonStr, Map.class);
+            Map<String, Object> map = objectMapper.readValue(extracted, Map.class);
             return map;
         } catch (Exception e) {
             // 尝试修复：移除尾逗号
-            String fixed = jsonStr.replaceAll(",\\s*}", "}")
+            String fixed = extracted.replaceAll(",\\s*}", "}")
                                  .replaceAll(",\\s*]", "]");
-            if (!fixed.equals(jsonStr)) {
+            if (!fixed.equals(extracted)) {
                 try {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> map = objectMapper.readValue(fixed, Map.class);
@@ -480,16 +484,48 @@ public class AiChatService {
                     return map;
                 } catch (Exception e2) {
                     log.warn("insights JSON 修复后仍无法解析: original={}, error={}",
-                            jsonStr.length() > 200 ? jsonStr.substring(0, 200) + "..." : jsonStr,
+                            extracted.length() > 200 ? extracted.substring(0, 200) + "..." : extracted,
                             e2.getMessage());
                 }
             } else {
                 log.warn("insights JSON 解析失败: content={}, error={}",
-                        jsonStr.length() > 200 ? jsonStr.substring(0, 200) + "..." : jsonStr,
+                        extracted.length() > 200 ? extracted.substring(0, 200) + "..." : extracted,
                         e.getMessage());
             }
             return null;
         }
+    }
+
+    /** 从字符串中截取第一个完整 JSON 对象（按大括号配对截取） */
+    private String extractFirstJsonObject(String s) {
+        int start = s.indexOf('{');
+        if (start < 0) return s;
+        int depth = 0;
+        boolean inString = false;
+        boolean escaped = false;
+        for (int i = start; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (escaped) {
+                escaped = false;
+                continue;
+            }
+            if (c == '\\' && inString) {
+                escaped = true;
+                continue;
+            }
+            if (c == '"') {
+                inString = !inString;
+                continue;
+            }
+            if (!inString) {
+                if (c == '{') depth++;
+                else if (c == '}') {
+                    depth--;
+                    if (depth == 0) return s.substring(start, i + 1);
+                }
+            }
+        }
+        return s; // 未找到配对的闭合花括号，返回原始字符串
     }
 
     /**
@@ -660,11 +696,21 @@ public class AiChatService {
             streamCtx = callDeepSeekApi(systemPrompt, priorMessages, request.getMessage(), out);
         } catch (Exception e) {
             log.error("DeepSeek API 调用失败，使用 Mock 回复", e);
-            String mockResponse = generateMockResponse(request.getMessage(), request.getChildAge());
-            writeJsonLine(out, "text", mockResponse);
-            out.flush();
             streamCtx = new StreamContext();
-            streamCtx.responseBuilder = new StringBuilder(mockResponse);
+            streamCtx.responseBuilder = new StringBuilder();
+            if (!isOutputDead(e)) {
+                String mockResponse = generateMockResponse(request.getMessage(), request.getChildAge());
+                try {
+                    writeJsonLine(out, "text", mockResponse);
+                    out.flush();
+                } catch (Exception writeEx) {
+                    log.warn("Mock 回复写入失败，输出流已不可用", writeEx);
+                    streamCtx.outDead = true;
+                }
+                streamCtx.responseBuilder = new StringBuilder(mockResponse);
+            } else {
+                streamCtx.outDead = true;
+            }
         }
 
         String rawResponse = streamCtx.responseBuilder.toString();
@@ -701,16 +747,22 @@ public class AiChatService {
                 (conversation.getMessageCount() == null ? 0 : conversation.getMessageCount()) + 2);
         conversationMapper.update(conversation);
 
-        // 8. 发送完成标记
-        String insightsJson = "null";
-        if (insights != null) {
-            insightsJson = objectMapper.writeValueAsString(insights);
+        // 8. 发送完成标记（输出流已失效时跳过）
+        if (!streamCtx.outDead) {
+            String insightsJson = "null";
+            if (insights != null) {
+                insightsJson = objectMapper.writeValueAsString(insights);
+            }
+            String doneJson = String.format(
+                    "{\"type\":\"done\",\"conversationId\":%d,\"messageId\":%d,\"insights\":%s}\n",
+                    conversation.getId(), aiMessage.getId(), insightsJson);
+            try {
+                out.write(doneJson.getBytes(StandardCharsets.UTF_8));
+                out.flush();
+            } catch (Exception e) {
+                log.warn("发送 done 事件失败，输出流已不可用", e);
+            }
         }
-        String doneJson = String.format(
-                "{\"type\":\"done\",\"conversationId\":%d,\"messageId\":%d,\"insights\":%s}\n",
-                conversation.getId(), aiMessage.getId(), insightsJson);
-        out.write(doneJson.getBytes(StandardCharsets.UTF_8));
-        out.flush();
 
         log.info("AI流式对话完成: userId={}, conversationId={}, hasInsights={}",
                 userId, conversation.getId(), insights != null);
@@ -729,6 +781,14 @@ public class AiChatService {
         StringBuilder responseBuilder = new StringBuilder();
         Map<String, Object> insights;
         String cleanContent;
+        boolean outDead;
+    }
+
+    /** 判断异常是否由输出流不可用（客户端断开等）引起 */
+    private boolean isOutputDead(Exception e) {
+        if (e instanceof IOException) return true;
+        String className = e.getClass().getName();
+        return className.contains("AsyncRequestNotUsable") || className.contains("ClientAbort");
     }
 
     /**
@@ -854,13 +914,18 @@ public class AiChatService {
                         }
                     } catch (Exception e) {
                         log.warn("解析 DeepSeek SSE 数据失败: {}", data, e);
+                        if (isOutputDead(e)) {
+                            log.info("SSE 输出流已不可用，停止流式推送");
+                            ctx.outDead = true;
+                            break;
+                        }
                     }
                 }
             }
         }
 
         // 兜底：AI 未遵循格式，insights 未提取到时发送剩余缓冲文本
-        if (state < 2 && buffer != null && buffer.length() > 0) {
+        if (!ctx.outDead && state < 2 && buffer != null && buffer.length() > 0) {
             writeJsonLine(out, "text", buffer.toString());
         }
 
