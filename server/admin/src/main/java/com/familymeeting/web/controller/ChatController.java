@@ -5,6 +5,7 @@ import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.service.AiChatService;
 import com.familymeeting.service.UserProfileService;
+import com.familymeeting.service.WechatService;
 import com.familymeeting.system.domain.SysConfig;
 import com.familymeeting.system.mapper.SysConfigMapper;
 import com.familymeeting.system.service.ISysConfigService;
@@ -54,6 +55,9 @@ public class ChatController extends BaseController {
     @Autowired
     private UserProfileService userProfileService;
 
+    @Autowired
+    private WechatService wechatService;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     private static final String CONFIG_KEY_DAILY_LIMIT = "familymeeting.chat.dailyLimit";
@@ -76,6 +80,17 @@ public class ChatController extends BaseController {
             return;
         }
 
+        // 内容安全检测
+        String openid = getLoginUser().getUsername();
+        if (!wechatService.msgSecCheck(openid, request.getMessage(), 2)) {
+            response.setContentType("text/plain; charset=UTF-8");
+            response.setStatus(HttpServletResponse.SC_OK);
+            java.io.OutputStream errOut = response.getOutputStream();
+            errOut.write("{\"type\":\"error\",\"code\":400,\"msg\":\"内容含违规信息，请修改后重新发送\"}\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            errOut.flush();
+            return;
+        }
+
         response.setContentType("text/plain; charset=UTF-8");
         response.setHeader("X-Accel-Buffering", "no");
         response.setHeader("Cache-Control", "no-cache");
@@ -93,6 +108,12 @@ public class ChatController extends BaseController {
         if (aiChatService.isDailyLimitExceeded(userId)) {
             int limit = aiChatService.getDailyLimit();
             return AjaxResult.error("当日对话超出最大次数（" + limit + "次），请明日再使用");
+        }
+
+        // 内容安全检测
+        String openid = getLoginUser().getUsername();
+        if (!wechatService.msgSecCheck(openid, request.getMessage(), 2)) {
+            return AjaxResult.error("内容含违规信息，请修改后重新发送");
         }
 
         Map<String, Object> result = aiChatService.chat(userId, request);

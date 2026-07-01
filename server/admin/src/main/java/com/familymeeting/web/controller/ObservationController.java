@@ -4,6 +4,7 @@ import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.framework.config.ServerConfig;
 import com.familymeeting.service.ObservationService;
+import com.familymeeting.service.WechatService;
 import com.familymeeting.web.domain.FmChildObservation;
 import com.familymeeting.web.model.ObservationRequest;
 import jakarta.validation.Valid;
@@ -32,6 +33,9 @@ public class ObservationController extends BaseController {
     @Autowired
     private ServerConfig serverConfig;
 
+    @Autowired
+    private WechatService wechatService;
+
     /**
      * 创建观察记录
      */
@@ -39,6 +43,13 @@ public class ObservationController extends BaseController {
     public AjaxResult create(@Valid @RequestBody ObservationRequest request) {
         try {
             Long userId = getUserId();
+
+            // 内容安全检测
+            String openid = getLoginUser().getUsername();
+            if (!wechatService.msgSecCheck(openid, request.getContent(), 4)) {
+                return error("内容含违规信息，请修改后重新提交");
+            }
+
             FmChildObservation observation = observationService.create(userId, request);
             return success(observation);
         } catch (RuntimeException e) {
@@ -69,6 +80,13 @@ public class ObservationController extends BaseController {
     public AjaxResult update(@PathVariable Long id, @Valid @RequestBody ObservationRequest request) {
         try {
             Long userId = getUserId();
+
+            // 内容安全检测
+            String openid = getLoginUser().getUsername();
+            if (!wechatService.msgSecCheck(openid, request.getContent(), 4)) {
+                return error("内容含违规信息，请修改后重新提交");
+            }
+
             FmChildObservation observation = observationService.update(userId, id, request);
             return success(observation);
         } catch (RuntimeException e) {
@@ -107,6 +125,13 @@ public class ObservationController extends BaseController {
     public AjaxResult uploadImage(@RequestParam("file") MultipartFile file) {
         try {
             Long userId = getUserId();
+
+            // 图片安全检测
+            String openid = getLoginUser().getUsername();
+            if (!wechatService.imgSecCheck(openid, file.getBytes())) {
+                return error("图片含违规内容，请更换后重新上传");
+            }
+
             Map<String, String> urls = observationService.uploadImage(userId, file);
             String domain = serverConfig.getUrl();
             urls.put("imageUrl", domain + urls.get("imageUrl"));

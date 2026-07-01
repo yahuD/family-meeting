@@ -191,6 +191,11 @@ export function sendMessageStream(data, callbacks) {
               case 'done':
                 if (onDone) onDone(msg)
                 break
+              case 'error':
+                aborted = true
+                if (requestTask && requestTask.abort) requestTask.abort()
+                if (onError) onError(new Error(msg.msg || '内容含违规信息'))
+                return
             }
           } catch (e) {
             // 非 JSON 行，跳过

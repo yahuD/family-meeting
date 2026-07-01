@@ -1,0 +1,201 @@
+package com.familymeeting.service;
+
+import com.familymeeting.common.core.redis.RedisCache;
+import com.familymeeting.web.config.WechatProperties;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * 微信服务 — access_token 管理 + 内容安全检测
+ */
+@Service
+public class WechatService {
+
+    private static final Logger log = LoggerFactory.getLogger(WechatService.class);
+
+    private static final String TOKEN_URL = "https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid=%s&secret=%s";
+    private static final String MSG_SEC_CHECK_URL = "https://api.weixin.qq.com/wxa/msg_sec_check?access_token=%s";
+    private static final String IMG_SEC_CHECK_URL = "https://api.weixin.qq.com/wxa/img_sec_check?access_token=%s";
+
+    private static final String REDIS_KEY_ACCESS_TOKEN = "wechat:access_token";
+    private static final int TOKEN_EXPIRE_SECONDS = 7000; // 提前200秒过期，实际7200秒
+
+    @Autowired
+    private WechatProperties wechatProperties;
+
+    @Autowired
+    private RedisCache redisCache;
+
+    private final HttpClient httpClient = HttpClient.newHttpClient();
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    /**
+     * 获取微信 access_token（带 Redis 缓存）
+     */
+    public String getAccessToken() {
+        String cached = redisCache.getCacheObject(REDIS_KEY_ACCESS_TOKEN);
+        if (cached != null && !cached.isEmpty()) {
+            return cached;
+        }
+
+        String url = String.format(TOKEN_URL, wechatProperties.getAppid(), wechatProperties.getSecret());
+        try {
+            HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            @SuppressWarnings("unchecked")
+            Map<String, Object> result = objectMapper.readValue(response.body(), Map.class);
+
+            if (result.containsKey("errcode")) {
+                log.error("获取 access_token 失败: {}", result);
+                return null;
+            }
+
+            String token = (String) result.get("access_token");
+            Integer expiresIn = (Integer) result.get("expires_in");
+            int ttl = expiresIn != null ? expiresIn - 200 : TOKEN_EXPIRE_SECONDS;
+            redisCache.setCacheObject(REDIS_KEY_ACCESS_TOKEN, token, ttl, TimeUnit.SECONDS);
+            log.info("access_token 已刷新，有效期 {} 秒", ttl);
+            return token;
+        } catch (Exception e) {
+            log.error("获取 access_token 异常", e);
+            return null;
+        }
+    }
+
+    /**
+     * 文本内容安全检测
+     *
+     * @param openid  用户 openid
+     * @param content 待检测文本
+     * @param scene   场景: 1=资料 2=评论 3=论坛 4=社交日志
+     * @return true=通过, false=违规
+     */
+    public boolean msgSecCheck(String openid, String content, int scene) {
+        log.info("内容安全检测开始: openid={}, scene={}, contentLen={}", openid, scene, content.length());
+        String token = getAccessToken();
+        if (token == null) {
+            log.warn("access_token 不可用，跳过内容安全检测");
+            return true;
+        }
+
+        String url = String.format(MSG_SEC_CHECK_URL, token);
+        try {
+            Map<String, Object> body = Map.of(
+                "openid", openid,
+                "scene", scene,
+                "version", 2,
+                "content", content
+            );
+            String json = objectMapper.writeValueAsString(body);
+
+            HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json))
+                .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            @SuppressWarnings("unchecked")
+            Map<String, Object> result = objectMapper.readValue(response.body(), Map.class);
+
+            int errcode = ((Number) result.getOrDefault("errcode", 0)).intValue();
+            if (errcode == 0) {
+                Object traceId = result.get("trace_id");
+                log.info("内容安全检测通过: openid={}, scene={}, traceId={}, contentLen={}", openid, scene, traceId, content.length());
+                return true;
+            }
+
+            // errcode 87014 = 内容违规 (risky)
+            String label = result.getOrDefault("result", Map.of()).toString();
+            log.warn("内容安全检测不通过: openid={}, scene={}, errcode={}, label={}, content={}",
+                openid, scene, errcode, label, truncate(content, 80));
+            return false;
+        } catch (Exception e) {
+            log.error("内容安全检测异常", e);
+            return true; // 异常时放行，避免阻塞正常功能
+        }
+    }
+
+    /**
+     * 图片内容安全检测
+     *
+     * @param openid    用户 openid
+     * @param imageData 图片文件字节数据
+     * @return true=通过, false=违规
+     */
+    public boolean imgSecCheck(String openid, byte[] imageData) {
+        log.info("图片安全检测开始: openid={}, size={}b", openid, imageData.length);
+        String token = getAccessToken();
+        if (token == null) {
+            log.warn("access_token 不可用，跳过图片安全检测");
+            return true;
+        }
+
+        String url = String.format(IMG_SEC_CHECK_URL, token);
+        try {
+            // 手动构建 multipart/form-data
+            String boundary = "----WechatImgSecCheck" + System.currentTimeMillis();
+            byte[] body = buildMultipartBody(boundary, "media", imageData, openid);
+
+            HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body))
+                .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            @SuppressWarnings("unchecked")
+            Map<String, Object> result = objectMapper.readValue(response.body(), Map.class);
+
+            int errcode = ((Number) result.getOrDefault("errcode", 0)).intValue();
+            if (errcode == 0) {
+                log.info("图片安全检测通过: openid={}, size={}b", openid, imageData.length);
+                return true;
+            }
+
+            log.warn("图片安全检测不通过: openid={}, errcode={}, result={}", openid, errcode,
+                result.getOrDefault("result", ""));
+            return false;
+        } catch (Exception e) {
+            log.error("图片安全检测异常", e);
+            return true;
+        }
+    }
+
+    private byte[] buildMultipartBody(String boundary, String fieldName, byte[] fileData, String openid) {
+        String lineEnd = "\r\n";
+        String twoHyphens = "--";
+
+        try {
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+
+            // part header
+            String header = twoHyphens + boundary + lineEnd
+                + "Content-Disposition: form-data; name=\"" + fieldName + "\"; filename=\"image.jpg\"" + lineEnd
+                + "Content-Type: image/jpeg" + lineEnd + lineEnd;
+            bos.write(header.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            bos.write(fileData);
+            bos.write((lineEnd + twoHyphens + boundary + twoHyphens + lineEnd)
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+            return bos.toByteArray();
+        } catch (Exception e) {
+            throw new RuntimeException("构建 multipart body 失败", e);
+        }
+    }
+
+    private String truncate(String s, int maxLen) {
+        if (s == null) return "null";
+        return s.length() <= maxLen ? s : s.substring(0, maxLen) + "...";
+    }
+}

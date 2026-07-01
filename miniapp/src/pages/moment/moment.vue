@@ -406,7 +406,7 @@ async function onSubmit() {
     showInput.value = false
     uni.showToast({ title: '已记录', icon: 'success', duration: 1200 })
   } catch (e) {
-    uni.showToast({ title: '记录失败，请重试', icon: 'none' })
+    // error toast already shown by request interceptor
   }
 }
 
