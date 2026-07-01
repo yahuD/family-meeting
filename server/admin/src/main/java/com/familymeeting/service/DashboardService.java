@@ -1,6 +1,8 @@
 package com.familymeeting.service;
 
-import com.familymeeting.web.mapper.*;
+import com.familymeeting.web.mapper.FmChildObservationMapper;
+import com.familymeeting.web.mapper.FmConversationMapper;
+import com.familymeeting.web.mapper.FmUserMapper;
 import com.familymeeting.web.model.CategoryCount;
 import com.familymeeting.web.model.DailyCount;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,13 +25,7 @@ public class DashboardService {
     private FmConversationMapper fmConversationMapper;
 
     @Autowired
-    private FmUserChallengeMapper fmUserChallengeMapper;
-
-    @Autowired
-    private FmChallengeTemplateMapper fmChallengeTemplateMapper;
-
-    @Autowired
-    private FmChallengeCheckinMapper fmChallengeCheckinMapper;
+    private FmChildObservationMapper fmChildObservationMapper;
 
     public Map<String, Object> getStats() {
         Map<String, Object> stats = new LinkedHashMap<>();
@@ -37,24 +33,20 @@ public class DashboardService {
         // 基础统计
         stats.put("totalUsers", fmUserMapper.countAll());
         stats.put("todayChats", fmConversationMapper.countTodayActive());
-        stats.put("weeklyChallenges", fmUserChallengeMapper.countThisWeek());
-        stats.put("totalTemplates", fmChallengeTemplateMapper.findAll().size());
+        stats.put("weeklyObservations", fmChildObservationMapper.countThisWeek());
+        stats.put("totalObservations", fmChildObservationMapper.countAll());
 
         // 近7天对话趋势
         List<DailyCount> dailyConversations = fmConversationMapper.countDailyForLast7Days();
         stats.put("dailyConversations", dailyConversations);
 
-        // 近7天活跃用户趋势
-        long todayActiveUsers = fmConversationMapper.countTodayActiveUsers();
-        stats.put("todayActiveUsers", todayActiveUsers);
+        // 观察记录心情分布
+        List<CategoryCount> moodDistribution = fmChildObservationMapper.countByMood();
+        stats.put("moodDistribution", moodDistribution);
 
-        // 挑战模板使用分布
-        List<CategoryCount> templateDistribution = fmUserChallengeMapper.countByTemplateCategory();
-        stats.put("templateDistribution", templateDistribution);
-
-        // 本周每日打卡统计
-        List<DailyCount> dailyCheckins = fmChallengeCheckinMapper.countDailyForLast7Days();
-        stats.put("dailyCheckins", dailyCheckins);
+        // 近7天每日观察记录
+        List<DailyCount> dailyObservations = fmChildObservationMapper.countDailyForLast7Days();
+        stats.put("dailyObservations", dailyObservations);
 
         return stats;
     }

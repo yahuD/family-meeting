@@ -3,295 +3,443 @@
     <!-- Header -->
     <view class="moment-header">
       <text class="header-title">一刻</text>
+      <text v-if="observationStore.totalCount > 0" class="header-count">{{ observationStore.totalCount }} 条记录</text>
     </view>
 
     <scroll-view class="moment-content" scroll-y>
-      <!-- Week Progress Card -->
-      <view v-if="challengeStore.currentChallenge" class="fade-in">
-        <challenge-card
-          :challenge="challengeStore.currentChallenge"
-          :progress="challengeStore.currentProgress"
-          :dayLabels="challengeStore.dayLabels"
-          :getDayStatus="challengeStore.getDayStatus"
-          :weekLabel="currentWeekLabel"
-        />
-      </view>
-
-      <!-- Empty state when no challenge -->
-      <view v-else class="no-challenge-card fade-in">
-        <view class="no-challenge-glow" />
-        <view class="no-challenge-icon">
-          <text>🎯</text>
+      <!-- Today's Observation -->
+      <view class="today-section fade-in">
+        <view class="section-label">
+          <text class="section-label-dot" />
+          <text>今天</text>
+          <text class="section-label-date">{{ todayDateStr }}</text>
         </view>
-        <text class="no-challenge-title">还未开始挑战</text>
-        <text class="no-challenge-desc">选择一个亲子成长挑战，\n每天一点点，坚持带来改变</text>
-        <view class="start-challenge-btn" @click="challengeStore.openEnrollModal()">
-          <text class="sc-btn-text">开始第一个挑战</text>
-          <text class="sc-btn-arrow">→</text>
-        </view>
-      </view>
 
-      <!-- Today Check-in -->
-      <view v-if="challengeStore.currentChallenge" class="checkin-section fade-in">
-        <view class="section-accent" />
-        <view class="checkin-card">
-          <view class="cc-header">
-            <text class="cc-title">今日打卡</text>
-            <text class="cc-date">{{ todayDateStr }} · {{ challengeDayLabel }}</text>
+        <!-- Input card (not yet recorded or adding more) -->
+        <view v-if="showInput" class="observation-card input-card">
+          <!-- Child picker -->
+          <view v-if="userStore.children.length > 0" class="child-picker-row">
+            <text class="child-picker-label">关于</text>
+            <view
+              v-for="child in userStore.children"
+              :key="child.id"
+              class="child-chip"
+              :class="{ active: selectedChildId === child.id }"
+              @click="selectedChildId = selectedChildId === child.id ? null : child.id"
+            >
+              <text>{{ child.avatar }} {{ child.name }}</text>
+            </view>
+            <view
+              class="child-chip"
+              :class="{ active: selectedChildId === null }"
+              @click="selectedChildId = null"
+            >
+              <text>通用</text>
+            </view>
           </view>
 
-          <!-- Toggle buttons -->
-          <view class="checkin-toggle">
-            <button
-              class="toggle-btn done"
-              :class="{ active: challengeStore.todayCheckin === 'done' }"
-              @click="doCheckin('done')"
-              hover-class="none"
-            >
-              <text class="toggle-icon">✓</text>
-              <text>我做到了</text>
-            </button>
-            <button
-              class="toggle-btn miss"
-              :class="{ active: challengeStore.todayCheckin === 'miss' }"
-              @click="doCheckin('miss')"
-              hover-class="none"
-            >
-              <text class="toggle-icon">—</text>
-              <text>今天没做到</text>
-            </button>
-          </view>
-
-          <!-- Note input -->
+          <!-- Text input -->
           <textarea
-            v-if="challengeStore.todayCheckin"
-            class="checkin-note"
-            v-model="checkinNote"
-            placeholder="记录今天的心得（可选）..."
+            class="obs-textarea"
+            v-model="inputContent"
+            placeholder="记录今天观察到的瞬间，比如：今天主动和我分享了学校里的趣事"
             :maxlength="500"
+            auto-height
+            :focus="autoFocus"
           />
 
-          <!-- Voice record button -->
-          <!-- AI encouragement -->
-          <view
-            v-if="challengeStore.todayCheckin && showEncouragement"
-            class="ai-encourage animated"
-          >
-            <text>💬 "{{ encouragementText }}"</text>
+          <!-- Photo row -->
+          <view class="photo-row">
+            <view v-if="selectedImage" class="photo-preview-row">
+              <image
+                class="photo-preview"
+                :src="fullUrl(selectedImage)"
+                mode="aspectFill"
+                @click="previewPhoto(selectedImage)"
+              />
+              <view class="photo-preview-overlay" @click="removePhoto">
+                <text class="photo-remove-icon">✕</text>
+              </view>
+            </view>
+            <view
+              v-else
+              class="photo-add-btn"
+              @click="choosePhoto"
+            >
+              <text class="photo-add-icon">📷</text>
+              <text class="photo-add-text">添加照片</text>
+            </view>
           </view>
+
+          <!-- Bottom row: mood + submit -->
+          <view class="input-bottom-row">
+            <view class="mood-picker">
+              <view
+                v-for="m in moods"
+                :key="m.value"
+                class="mood-chip"
+                :class="{ active: inputMood === m.value }"
+                @click="inputMood = inputMood === m.value ? '' : m.value"
+              >
+                {{ m.emoji }}
+              </view>
+            </view>
+            <view class="input-actions">
+              <button
+                v-if="editingId"
+                class="obs-btn cancel-btn"
+                @click="cancelEdit"
+                hover-class="none"
+              >
+                取消
+              </button>
+              <button
+                class="obs-btn submit-btn"
+                :class="{ active: inputContent.trim() }"
+                :disabled="!inputContent.trim() || observationStore.submitting"
+                @click="onSubmit"
+                hover-class="none"
+              >
+                {{ editingId ? '保存' : '记录' }}
+              </button>
+            </view>
+          </view>
+        </view>
+
+        <!-- Today's records -->
+        <view v-if="observationStore.todayRecords.length > 0" class="today-records">
+          <view
+            v-for="record in observationStore.todayRecords"
+            :key="record.id"
+            class="record-item fade-in"
+          >
+            <view class="ri-content">
+              <text v-if="record.mood" class="ri-mood">{{ moodEmoji(record.mood) }}</text>
+              <view class="ri-text-wrap">
+                <text class="ri-text">{{ record.content }}</text>
+                <image
+                  v-if="record.thumbUrl || record.thumb_url"
+                  class="ri-thumb"
+                  :src="fullUrl(record.thumbUrl || record.thumb_url)"
+                  mode="aspectFill"
+                  @click.stop="previewPhoto(fullUrl(record.imageUrl || record.image_url))"
+                />
+              </view>
+            </view>
+            <view class="ri-footer">
+              <text v-if="childName(record.childProfileId)" class="ri-child">
+                🎯 {{ childName(record.childProfileId) }}
+              </text>
+              <text class="ri-time">{{ formatTime(record.createdAt || record.created_at) }}</text>
+              <view class="ri-actions">
+                <text class="ri-action" @click="startEdit(record)">编辑</text>
+                <text class="ri-action danger" @click="onDelete(record)">删除</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- Add another -->
+          <view
+            v-if="!showInput"
+            class="add-another"
+            @click="openInput"
+          >
+            <text>+ 再记一条</text>
+          </view>
+        </view>
+
+        <!-- Empty prompt when no record yet -->
+        <view
+          v-if="!observationStore.todayRecorded && !showInput && !observationStore.submitting"
+          class="empty-today fade-in"
+          @click="openInput"
+        >
+          <view class="empty-today-icon">
+            <text>📝</text>
+          </view>
+          <text class="empty-today-title">记录今天的一个瞬间</text>
+          <text class="empty-today-desc">一句话就好，孩子的成长值得被看见</text>
         </view>
       </view>
 
-      <!-- History Timeline -->
-      <view v-if="challengeStore.history.length > 0" class="history-section">
+      <!-- History Section -->
+      <view v-if="observationStore.groupedByDate.length > 0" class="history-section">
         <view class="history-title-row">
           <text class="history-dot" />
-          <text class="timeline-title">历史挑战</text>
+          <text class="timeline-title">历史记录</text>
         </view>
 
         <view class="timeline-track">
           <view
-            v-for="(item, idx) in challengeStore.history"
-            :key="item.id"
-            class="timeline-item"
-            :class="{ 'timeline-first': idx === 0, 'timeline-last': idx === challengeStore.history.length - 1 }"
-            @click="openChallengeDetail(item)"
+            v-for="group in observationStore.groupedByDate"
+            :key="group.date"
+            class="timeline-group"
           >
-            <view class="ti-node">
-              <view class="ti-node-inner" />
+            <!-- Date header -->
+            <view class="tg-header">
+              <text class="tg-date">{{ formatGroupDate(group.date) }}</text>
+              <text class="tg-count">{{ group.items.length }} 条</text>
             </view>
-            <view class="ti-card">
-              <view class="ti-card-top">
-                <text class="ti-week">第{{ item.week }}周 · {{ item.year }}年</text>
-                <view class="ti-badge" :class="rateBadgeClass(item.completionRate)">
-                  {{ item.completionRate }}/7
+
+            <!-- Records -->
+            <view
+              v-for="record in group.items"
+              :key="record.id"
+              class="timeline-item"
+            >
+              <view class="ti-node">
+                <view class="ti-node-inner" />
+              </view>
+              <view class="ti-card">
+                <view class="ti-card-top">
+                  <text v-if="record.mood" class="ti-mood">{{ moodEmoji(record.mood) }}</text>
+                  <text v-if="childName(record.childProfileId)" class="ti-child">
+                    {{ childName(record.childProfileId) }}
+                  </text>
+                  <text class="ti-time">{{ formatTime(record.createdAt || record.created_at) }}</text>
+                </view>
+                <text class="ti-content">{{ record.content }}</text>
+                <image
+                  v-if="record.thumbUrl || record.thumb_url"
+                  class="ti-thumb"
+                  :src="fullUrl(record.thumbUrl || record.thumb_url)"
+                  mode="aspectFill"
+                  @click.stop="previewPhoto(fullUrl(record.imageUrl || record.image_url))"
+                />
+                <view class="ti-actions">
+                  <text class="ti-action" @click="startEdit(record)">编辑</text>
+                  <text class="ti-action danger" @click="onDelete(record)">删除</text>
                 </view>
               </view>
-              <text class="ti-title">{{ item.title }}</text>
-              <text class="ti-review">{{ item.review }}</text>
             </view>
           </view>
         </view>
       </view>
 
-      <!-- Start new challenge button -->
-      <view
-        v-if="challengeStore.currentChallenge"
-        class="new-challenge-btn"
-        @click="challengeStore.openEnrollModal()"
-      >
-        <text>🎯 开始新挑战</text>
+      <!-- Empty history state -->
+      <view v-if="!observationStore.loading && observationStore.totalCount === 0 && observationStore.todayRecorded" class="empty-history">
+        <text class="empty-history-text">还没有历史记录</text>
       </view>
     </scroll-view>
-
-    <!-- Challenge Selection Modal -->
-    <view
-      class="challenge-modal-overlay"
-      :class="{ show: challengeStore.showEnrollModal }"
-      @click="challengeStore.closeEnrollModal()"
-    >
-      <view
-        class="challenge-modal-content"
-        @click.stop
-      >
-        <view class="modal-handle" />
-        <text class="cm-title">选择本周挑战</text>
-        <text class="cm-sub">根据你的情况为你推荐以下挑战</text>
-
-        <view
-          v-for="tmpl in challengeStore.templates"
-          :key="tmpl.id"
-          class="cm-template"
-          :class="{ selected: challengeStore.selectedTemplate?.id === tmpl.id }"
-          @click="challengeStore.selectTemplate(tmpl)"
-        >
-          <view class="cmt-left">
-            <image class="cmt-icon-img" :src="tmpl.categoryIcon" mode="aspectFit" />
-          </view>
-          <view class="cmt-body">
-            <view class="cmt-top-row">
-              <text class="cmt-title">{{ tmpl.title }}</text>
-              <text class="cmt-cat">{{ tmpl.category }}</text>
-            </view>
-            <text class="cmt-desc">{{ tmpl.desc }}</text>
-            <text class="cmt-meta">{{ difficultyLabel(tmpl.difficulty) }} · {{ tmpl.duration }}</text>
-          </view>
-          <view v-if="challengeStore.selectedTemplate?.id === tmpl.id" class="cmt-check">
-            <text>✓</text>
-          </view>
-        </view>
-
-        <button
-          class="cm-start-btn"
-          :disabled="!challengeStore.selectedTemplate"
-          @click="onEnroll"
-          hover-class="none"
-        >
-          开始本周挑战
-        </button>
-      </view>
-    </view>
   </view>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
-import { useChallengeStore } from '@/store/challenge'
+import { useObservationStore } from '@/store/observation'
 import { useUserStore } from '@/store/user'
-import ChallengeCard from '@/components/challenge-card/challenge-card.vue'
 
-
-const challengeStore = useChallengeStore()
+const observationStore = useObservationStore()
 const userStore = useUserStore()
 
-onShareAppMessage(() => {
-  return {
-    title: '每日家晤，让爱清晰',
-    path: '/pages/moment/moment',
-    imageUrl: 'https://fm.demo-dev.cn/static/share-logo.png'
-  }
-})
+const moods = [
+  { value: '开心', emoji: '😊' },
+  { value: '感动', emoji: '🥹' },
+  { value: '担忧', emoji: '😟' },
+  { value: '生气', emoji: '😤' },
+  { value: '平常', emoji: '😌' }
+]
 
-onShareTimeline(() => {
-  return {
-    title: '每日家晤，让爱清晰',
-    imageUrl: 'https://fm.demo-dev.cn/static/share-logo.png'
-  }
-})
+function moodEmoji(mood) {
+  const m = moods.find(x => x.value === mood)
+  return m ? m.emoji : ''
+}
 
-const checkinNote = ref('')
+const IMG_BASE = 'https://fm.demo-dev.cn'
 
-const showEncouragement = ref(false)
-const encouragementText = ref('')
+function fullUrl(path) {
+  if (!path) return ''
+  if (path.startsWith('http')) return path
+  if (path.startsWith('wxfile://')) return path
+  return IMG_BASE + path
+}
 
-// ── Computed ──
+// ── Input State ──
+const showInput = ref(false)
+const autoFocus = ref(false)
+const inputContent = ref('')
+const inputMood = ref('')
+const selectedChildId = ref(null)
+const editingId = ref(null)
+const selectedImage = ref('')
+const pendingImageUrl = ref('')
+const pendingThumbUrl = ref('')
+const uploading = ref(false)
+
 const todayDateStr = computed(() => {
   const d = new Date()
   const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
   return `${d.getMonth() + 1}月${d.getDate()}日 · ${weekDays[d.getDay()]}`
 })
 
-const challengeDayLabel = computed(() => {
-  const now = new Date()
-  const start = challengeStore.currentChallenge?.startDate
-  if (!start) return '挑战中'
-  const startD = new Date(start)
-  const diff = Math.floor((now - startD) / 86400000) + 1
-  return `挑战第 ${Math.min(diff, 7)} 天`
-})
+function childName(childProfileId) {
+  if (!childProfileId || !userStore.children.length) return null
+  const child = userStore.children.find(c => c.id === childProfileId)
+  return child ? child.name : null
+}
 
-const currentWeekLabel = computed(() => {
-  const c = challengeStore.currentChallenge
-  if (!c) return ''
-  return `${c.year}年 · 第${c.week}周 · ${c.startDate?.replace(/-/g, '.')} - ${c.endDate?.replace(/-/g, '.')}`
-})
+function formatTime(ts) {
+  if (!ts) return ''
+  const d = new Date(ts)
+  const pad = n => String(n).padStart(2, '0')
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+function formatGroupDate(dateStr) {
+  if (!dateStr) return ''
+  const d = new Date(dateStr)
+  const now = new Date()
+  const yesterday = new Date(now)
+  yesterday.setDate(yesterday.getDate() - 1)
+
+  const month = d.getMonth() + 1
+  const day = d.getDate()
+  const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+
+  if (dateStr === now.toISOString().split('T')[0]) return '今天'
+  if (dateStr === yesterday.toISOString().split('T')[0]) return '昨天'
+
+  return `${month}月${day}日 · ${weekDays[d.getDay()]}`
+}
+
+// ── Share ──
+onShareAppMessage(() => ({
+  title: '每日家晤，让爱清晰',
+  path: '/pages/moment/moment',
+  imageUrl: 'https://fm.demo-dev.cn/static/share-logo.png'
+}))
+
+onShareTimeline(() => ({
+  title: '每日家晤，让爱清晰',
+  imageUrl: 'https://fm.demo-dev.cn/static/share-logo.png'
+}))
 
 // ── Init ──
 onMounted(async () => {
   if (!userStore.isInitialized) {
     userStore.restoreFromStorage()
   }
-  await Promise.all([
-    challengeStore.fetchCurrent(),
-    challengeStore.fetchHistory(),
-    challengeStore.fetchTemplates()
-  ])
+  observationStore.fetchAll()
+  await observationStore.checkToday()
+  if (observationStore.todayRecorded) {
+    observationStore.fetchToday()
+  }
 })
 
 // ── Methods ──
-function doCheckin(status) {
-  if (challengeStore.todayCheckin === status) {
-    challengeStore.todayCheckin = null
-    showEncouragement.value = false
-    return
-  }
+async function choosePhoto() {
+  try {
+    const res = await uni.chooseImage({
+      count: 1,
+      sizeType: ['compressed'],
+      sourceType: ['album', 'camera']
+    })
+    const filePath = res.tempFilePaths[0]
+    selectedImage.value = filePath
+    uploading.value = true
 
-  challengeStore.checkin(status, checkinNote.value)
-
-
-  if (status === 'done') {
-    encouragementText.value = getRandomEncouragement()
-    showEncouragement.value = true
-  } else if (status === 'miss') {
-    encouragementText.value = '没关系，明天又是新的一天。成长不是一条直线，重要的是你一直在路上。'
-    showEncouragement.value = true
-  }
-}
-
-function getRandomEncouragement() {
-  const encouragements = [
-    '你在有意识地发现孩子的闪光点，这本身就是一种了不起的坚持。每句具体的表扬，都在帮孩子建立自信的基石。',
-    '了不起的坚持！注意到孩子闪光点的同时，你也在用行动告诉孩子：用心观察，真诚表达。',
-    '今天你有意识地运用了正面管教的技巧。记住，每次小小的实践都在重塑你们的亲子关系。',
-    '你不仅是孩子的父母，更是他成长路上的教练。今天的行动让你离理想的亲子关系又近了一步。'
-  ]
-  return encouragements[Math.floor(Math.random() * encouragements.length)]
-}
-
-function difficultyLabel(d) {
-  const map = { easy: '简单', medium: '中等', hard: '挑战', '简单': '简单', '中等': '中等', '挑战': '挑战' }
-  return map[d] || d || '中等'
-}
-
-function rateBadgeClass(rate) {
-  if (rate >= 6) return 'badge-high'
-  if (rate >= 4) return 'badge-mid'
-  return 'badge-low'
-}
-
-async function onEnroll() {
-  const success = await challengeStore.enroll()
-  if (success) {
-    uni.showToast({ title: '挑战已开始！', icon: 'success' })
-    checkinNote.value = ''
-    showEncouragement.value = false
+    try {
+      const urls = await observationStore.uploadImage(filePath)
+      pendingImageUrl.value = urls.imageUrl
+      pendingThumbUrl.value = urls.thumbUrl
+    } catch (e) {
+      uni.showToast({ title: '照片上传失败', icon: 'none' })
+      selectedImage.value = ''
+    } finally {
+      uploading.value = false
+    }
+  } catch (e) {
+    // user cancelled
   }
 }
 
-function openChallengeDetail(item) {
-  uni.navigateTo({
-    url: `/subpackages/moment/challenge-detail?week=${item.week}&title=${item.title}&rate=${item.completionRate}&review=${encodeURIComponent(item.review)}&highlights=${encodeURIComponent(item.highlights || '')}&trend=${encodeURIComponent(item.trend || '')}`
+function removePhoto() {
+  selectedImage.value = ''
+  pendingImageUrl.value = ''
+  pendingThumbUrl.value = ''
+}
+
+function previewPhoto(url) {
+  if (!url) return
+  const full = fullUrl(url)
+  uni.previewImage({
+    urls: [full],
+    current: full
+  })
+}
+
+function openInput() {
+  showInput.value = true
+  autoFocus.value = true
+}
+
+function cancelEdit() {
+  showInput.value = false
+  editingId.value = null
+  inputContent.value = ''
+  inputMood.value = ''
+  selectedChildId.value = null
+  removePhoto()
+  if (observationStore.todayRecords.length === 0) {
+    observationStore.todayRecorded = false
+  }
+}
+
+async function onSubmit() {
+  const content = inputContent.value.trim()
+  if (!content) return
+
+  try {
+    const imgUrl = pendingImageUrl.value || null
+    const thumbUrl = pendingThumbUrl.value || null
+    if (editingId.value) {
+      await observationStore.editRecord(editingId.value, content, inputMood.value || null, selectedChildId.value, imgUrl, thumbUrl)
+    } else {
+      await observationStore.submit(content, inputMood.value || null, selectedChildId.value, imgUrl, thumbUrl)
+    }
+    inputContent.value = ''
+    inputMood.value = ''
+    selectedChildId.value = null
+    editingId.value = null
+    removePhoto()
+    showInput.value = false
+    uni.showToast({ title: '已记录', icon: 'success', duration: 1200 })
+  } catch (e) {
+    uni.showToast({ title: '记录失败，请重试', icon: 'none' })
+  }
+}
+
+function startEdit(record) {
+  editingId.value = record.id
+  inputContent.value = record.content || ''
+  inputMood.value = record.mood || ''
+  selectedChildId.value = record.childProfileId || record.child_profile_id || null
+  const thumb = record.thumbUrl || record.thumb_url || ''
+  const img = record.imageUrl || record.image_url || ''
+  selectedImage.value = thumb
+  pendingImageUrl.value = img
+  pendingThumbUrl.value = thumb
+  showInput.value = true
+  autoFocus.value = false
+  // scroll to top
+  uni.pageScrollTo({ scrollTop: 0, duration: 200 })
+}
+
+function onDelete(record) {
+  uni.showModal({
+    title: '删除记录',
+    content: '确定要删除这条观察记录吗？',
+    success: async (res) => {
+      if (res.confirm) {
+        try {
+          await observationStore.deleteRecord(record.id)
+          uni.showToast({ title: '已删除', icon: 'success', duration: 1200 })
+        } catch (e) {
+          uni.showToast({ title: '删除失败', icon: 'none' })
+        }
+      }
+    }
   })
 }
 </script>
@@ -318,10 +466,22 @@ function openChallengeDetail(item) {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 12rpx;
 }
 
 .moment-header .header-title {
   color: var(--color-primary-dark);
+  font-size: var(--font-xl);
+  font-weight: 700;
+}
+
+.header-count {
+  font-size: var(--font-xs);
+  color: var(--color-primary);
+  background: var(--color-primary-50);
+  padding: 4rpx 16rpx;
+  border-radius: var(--radius-full);
+  font-weight: 500;
 }
 
 /* ── Content ── */
@@ -332,240 +492,290 @@ function openChallengeDetail(item) {
   padding-bottom: var(--space-3xl);
 }
 
-/* ── No Challenge State ── */
-.no-challenge-card {
-  text-align: center;
-  padding: 80rpx 48rpx 64rpx;
-  background: linear-gradient(160deg, #FFFFFF 0%, #FFFBF7 100%);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-lg);
-  border: 2rpx solid var(--border-card);
-  margin-bottom: var(--space-lg);
-  position: relative;
-  overflow: hidden;
-}
-
-.no-challenge-glow {
-  position: absolute;
-  top: -80rpx;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 300rpx;
-  height: 300rpx;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 107, 91, 0.08) 0%, transparent 70%);
-}
-
-.no-challenge-icon {
-  width: 136rpx;
-  height: 136rpx;
-  border-radius: 34rpx;
-  background: linear-gradient(135deg, var(--color-primary-50), var(--color-primary-100));
+/* ── Section Label ── */
+.section-label {
   display: flex;
   align-items: center;
-  justify-content: center;
-  margin: 0 auto 28rpx;
-  font-size: 60rpx;
-  position: relative;
-  z-index: 1;
-  box-shadow: 0 4px 20px rgba(255, 107, 91, 0.12);
-  animation: float 3s ease-in-out infinite;
-}
-
-.no-challenge-title {
-  font-size: var(--font-xl);
-  font-weight: 700;
-  color: var(--text-primary);
-  display: block;
-  margin-bottom: 12rpx;
-  position: relative;
-  z-index: 1;
-}
-
-.no-challenge-desc {
-  font-size: var(--font-base);
-  color: var(--text-tertiary);
-  display: block;
-  white-space: pre-line;
-  margin-bottom: 44rpx;
-  line-height: 1.7;
-  position: relative;
-  z-index: 1;
-}
-
-.start-challenge-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 12rpx;
-  padding: 28rpx 56rpx;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
-  color: #FFFFFF;
-  border-radius: var(--radius-full);
-  font-size: var(--font-lg);
-  font-weight: 700;
-  box-shadow: 0 4px 24px rgba(255, 107, 91, 0.32);
-  position: relative;
-  z-index: 1;
-  transition: all 0.2s ease;
-  animation: pulse-glow 2.5s ease-in-out infinite;
-}
-
-.start-challenge-btn:active {
-  opacity: 0.88;
-  transform: scale(0.96);
-  box-shadow: 0 2px 12px rgba(255, 107, 91, 0.2);
-}
-
-.sc-btn-arrow {
-  font-size: var(--font-lg);
-  transition: transform 0.2s;
-}
-
-.start-challenge-btn:active .sc-btn-arrow {
-  transform: translateX(4rpx);
-}
-
-/* ── Check-in Section ── */
-.checkin-section {
-  position: relative;
-  margin-bottom: var(--space-lg);
-}
-
-.section-accent {
-  position: absolute;
-  top: 20rpx;
-  left: var(--space-md);
-  width: 4rpx;
-  height: 56rpx;
-  border-radius: 2rpx;
-  background: var(--gradient-warm);
-  z-index: 2;
-}
-
-.checkin-card {
-  background: linear-gradient(155deg, #FFFFFF 0%, #FFFCF8 100%);
-  border-radius: var(--radius-lg);
-  padding: 36rpx;
-  box-shadow: var(--shadow-md);
-  border: 2rpx solid var(--border-card);
-  border-left: 6rpx solid var(--color-primary);
-}
-
-.cc-header {
-  margin-bottom: 28rpx;
-}
-
-.cc-title {
-  font-size: var(--font-lg);
-  font-weight: 700;
-  color: var(--text-primary);
-  display: block;
-  margin-bottom: 6rpx;
-}
-
-.cc-date {
-  font-size: var(--font-sm);
-  color: var(--text-tertiary);
-  font-weight: 500;
-}
-
-.checkin-toggle {
-  display: flex;
-  gap: 16rpx;
-  margin-bottom: 24rpx;
-}
-
-.toggle-btn {
-  flex: 1;
-  padding: 24rpx 16rpx;
-  border-radius: var(--radius-md);
-  border: 2rpx solid var(--border-card);
-  background: var(--bg-warm);
-  font-size: var(--font-base);
-  font-weight: 600;
-  transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   gap: 8rpx;
-  color: var(--text-secondary);
-}
-
-.toggle-icon {
   font-size: var(--font-md);
   font-weight: 700;
-}
-
-.toggle-btn.done {
-  border-color: var(--success);
-  color: var(--success-dark);
-  background: linear-gradient(135deg, var(--success-light), #E8F5EE);
-}
-
-.toggle-btn.done.active {
-  background: linear-gradient(135deg, var(--success), var(--success-dark));
-  color: #FFFFFF;
-  border-color: transparent;
-  box-shadow: 0 6px 24px rgba(76, 175, 124, 0.35);
-}
-
-.toggle-btn.miss {
-  border-color: var(--border-card);
-  color: var(--text-secondary);
-  background: linear-gradient(135deg, var(--bg-warm), #F5F2EC);
-}
-
-.toggle-btn.miss.active {
-  background: var(--bg-warm);
   color: var(--text-primary);
-  border-color: var(--text-tertiary);
-  box-shadow: 0 2px 8px rgba(28, 25, 23, 0.08);
+  margin-bottom: 20rpx;
 }
 
-.checkin-note {
+.section-label-dot {
+  width: 8rpx;
+  height: 8rpx;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.section-label-date {
+  font-size: var(--font-sm);
+  font-weight: 400;
+  color: var(--text-tertiary);
+  margin-left: 4rpx;
+}
+
+/* ── Input Card ── */
+.observation-card {
+  background: linear-gradient(155deg, #FFFFFF 0%, #FFFCF8 100%);
+  border-radius: var(--radius-lg);
+  padding: 32rpx;
+  box-shadow: var(--shadow-md);
+  border: 2rpx solid var(--border-card);
+}
+
+.child-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-bottom: 20rpx;
+  flex-wrap: wrap;
+}
+
+.child-picker-label {
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
+  margin-right: 4rpx;
+}
+
+.child-chip {
+  padding: 8rpx 20rpx;
+  border-radius: var(--radius-full);
+  font-size: 22rpx;
+  font-weight: 500;
+  background: var(--bg);
+  color: var(--text-tertiary);
+  border: 2rpx solid var(--border-card);
+  transition: all 0.15s;
+}
+
+.child-chip.active {
+  background: var(--color-primary-50);
+  color: var(--color-primary-dark);
+  border-color: var(--color-primary);
+  font-weight: 600;
+}
+
+.obs-textarea {
   width: 100%;
-  min-height: 120rpx;
+  min-height: 140rpx;
   border: 2rpx solid var(--border-card);
   border-radius: var(--radius-md);
   padding: 20rpx 24rpx;
-  font-size: var(--font-sm);
+  font-size: var(--font-base);
   background: var(--bg);
-  margin-bottom: 16rpx;
   box-sizing: border-box;
+  line-height: 1.7;
   transition: border-color 0.2s, background 0.2s;
-  line-height: 1.6;
+  margin-bottom: 20rpx;
 }
 
-.checkin-note:focus {
+.obs-textarea:focus {
   border-color: var(--color-primary-light);
   background: #FFFFFF;
   box-shadow: 0 0 0 4rpx rgba(255, 107, 91, 0.06);
 }
 
-.ai-encourage {
-  background: linear-gradient(135deg, var(--color-primary-50), var(--color-fun-50, #FFFCF0));
-  border-radius: var(--radius-md);
-  padding: 24rpx;
-  font-size: var(--font-sm);
-  color: var(--color-primary-dark);
-  line-height: 1.7;
-  border: 2rpx solid var(--color-fun-100, #FFF8D6);
-  display: none;
+.input-bottom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
-.ai-encourage.animated {
+.mood-picker {
+  display: flex;
+  gap: 8rpx;
+}
+
+.mood-chip {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32rpx;
+  background: var(--bg);
+  border: 2rpx solid var(--border-card);
+  transition: all 0.15s;
+}
+
+.mood-chip.active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-50);
+  transform: scale(1.12);
+}
+
+.input-actions {
+  display: flex;
+  gap: 12rpx;
+}
+
+.obs-btn {
+  padding: 16rpx 32rpx;
+  border-radius: var(--radius-full);
+  border: none;
+  font-size: var(--font-base);
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.cancel-btn {
+  background: var(--bg);
+  color: var(--text-tertiary);
+  border: 2rpx solid var(--border-card);
+}
+
+.submit-btn {
+  background: #DDD9D2;
+  color: #FFFFFF;
+}
+
+.submit-btn.active {
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+  box-shadow: 0 4px 16px rgba(255, 107, 91, 0.30);
+}
+
+.submit-btn.active:active {
+  opacity: 0.85;
+  transform: scale(0.96);
+}
+
+/* ── Empty Today ── */
+.empty-today {
+  text-align: center;
+  padding: 60rpx 48rpx;
+  background: linear-gradient(160deg, #FFFFFF 0%, #FFFBF7 100%);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+  border: 2rpx dashed var(--color-primary-200);
+  transition: all 0.15s;
+}
+
+.empty-today:active {
+  background: var(--color-primary-50);
+  border-color: var(--color-primary);
+}
+
+.empty-today-icon {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 30rpx;
+  background: linear-gradient(135deg, var(--color-primary-50), var(--color-primary-100));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 24rpx;
+  font-size: 56rpx;
+}
+
+.empty-today-title {
+  font-size: var(--font-lg);
+  font-weight: 700;
+  color: var(--text-primary);
   display: block;
-  animation: fadeInUp 0.35s ease-out;
+  margin-bottom: 10rpx;
 }
 
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(16rpx); }
-  to { opacity: 1; transform: translateY(0); }
+.empty-today-desc {
+  font-size: var(--font-sm);
+  color: var(--text-tertiary);
+  display: block;
+}
+
+/* ── Today Records ── */
+.today-records {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.record-item {
+  background: linear-gradient(155deg, #FFFFFF 0%, #FFFCF8 100%);
+  border-radius: var(--radius-md);
+  padding: 28rpx 32rpx;
+  box-shadow: var(--shadow-sm);
+  border: 2rpx solid var(--border-card);
+  border-left: 6rpx solid var(--color-primary);
+}
+
+.ri-content {
+  display: flex;
+  gap: 10rpx;
+  align-items: flex-start;
+  margin-bottom: 16rpx;
+}
+
+.ri-mood {
+  font-size: 36rpx;
+  flex-shrink: 0;
+  margin-top: -2rpx;
+}
+
+.ri-text {
+  font-size: var(--font-base);
+  color: var(--text-primary);
+  line-height: 1.7;
+  flex: 1;
+}
+
+.ri-footer {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.ri-child {
+  font-size: var(--font-xs);
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.ri-time {
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
+  flex: 1;
+}
+
+.ri-actions {
+  display: flex;
+  gap: 20rpx;
+}
+
+.ri-action {
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
+}
+
+.ri-action:active {
+  color: var(--color-primary);
+}
+
+.ri-action.danger:active {
+  color: #E53E3E;
+}
+
+.add-another {
+  text-align: center;
+  padding: 24rpx;
+  color: var(--color-primary);
+  font-size: var(--font-sm);
+  font-weight: 600;
+  border: 2rpx dashed var(--color-primary-200);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-50);
+  transition: all 0.15s;
+}
+
+.add-another:active {
+  background: var(--color-primary-100);
 }
 
 /* ── History Section ── */
 .history-section {
-  margin-top: 12rpx;
+  margin-top: 48rpx;
 }
 
 .history-title-row {
@@ -590,7 +800,7 @@ function openChallengeDetail(item) {
 
 .timeline-track {
   position: relative;
-  padding-left: 32rpx;
+  padding-left: 28rpx;
 }
 
 .timeline-track::before {
@@ -603,17 +813,38 @@ function openChallengeDetail(item) {
   background: linear-gradient(180deg, var(--border-card) 0%, var(--border-card) 85%, transparent 100%);
 }
 
+.timeline-group {
+  margin-bottom: 36rpx;
+}
+
+.tg-header {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 16rpx;
+}
+
+.tg-date {
+  font-size: var(--font-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.tg-count {
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
+}
+
 .timeline-item {
   position: relative;
-  margin-bottom: 20rpx;
+  margin-bottom: 16rpx;
   display: flex;
-  gap: 24rpx;
-  align-items: flex-start;
+  gap: 20rpx;
 }
 
 .ti-node {
   position: absolute;
-  left: -23rpx;
+  left: -19rpx;
   top: 24rpx;
   width: 16rpx;
   height: 16rpx;
@@ -633,279 +864,160 @@ function openChallengeDetail(item) {
   background: var(--color-primary);
 }
 
-.timeline-first .ti-node {
-  background: var(--color-primary-100);
-  border-color: var(--color-primary-50);
-}
-
 .ti-card {
   flex: 1;
   background: linear-gradient(155deg, #FFFFFF 0%, #FFFCF8 100%);
   border-radius: var(--radius-md);
-  padding: 28rpx 32rpx;
+  padding: 24rpx 28rpx;
   box-shadow: var(--shadow-sm);
   border: 2rpx solid var(--border-card);
-  transition: all 0.15s ease;
-}
-
-.ti-card:active {
-  background: var(--bg-warm);
-  transform: scale(0.985);
-  box-shadow: var(--shadow-xs);
 }
 
 .ti-card-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8rpx;
+  gap: 10rpx;
+  margin-bottom: 10rpx;
 }
 
-.ti-week {
+.ti-mood {
+  font-size: 28rpx;
+}
+
+.ti-child {
   font-size: var(--font-xs);
-  color: var(--text-tertiary);
+  color: var(--color-primary);
   font-weight: 500;
 }
 
-.ti-badge {
-  font-size: 20rpx;
-  font-weight: 700;
-  padding: 4rpx 14rpx;
-  border-radius: var(--radius-full);
+.ti-time {
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
+  flex: 1;
+  text-align: right;
 }
 
-.ti-badge.badge-high {
-  background: var(--success-light);
-  color: var(--success-dark);
-}
-
-.ti-badge.badge-mid {
-  background: var(--warning-light);
-  color: var(--warning-dark);
-}
-
-.ti-badge.badge-low {
-  background: var(--danger-light);
-  color: var(--danger-dark);
-}
-
-.ti-title {
-  font-size: var(--font-md);
-  font-weight: 700;
-  color: var(--text-primary);
-  display: block;
-  margin-bottom: 10rpx;
-  line-height: 1.4;
-}
-
-.ti-review {
+.ti-content {
   font-size: var(--font-sm);
-  color: var(--text-secondary);
-  line-height: 1.6;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  color: var(--text-primary);
+  line-height: 1.65;
+  display: block;
+  margin-bottom: 12rpx;
+}
+
+.ti-actions {
+  display: flex;
+  gap: 20rpx;
+}
+
+.ti-action {
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
+}
+
+.ti-action:active {
+  color: var(--color-primary);
+}
+
+.ti-action.danger:active {
+  color: #E53E3E;
+}
+
+/* ── Photo ── */
+.photo-row {
+  margin-bottom: 20rpx;
+}
+
+.photo-add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  padding: 24rpx;
+  border: 2rpx dashed var(--color-primary-200);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-50);
+  transition: all 0.15s;
+}
+
+.photo-add-btn:active {
+  background: var(--color-primary-100);
+  border-color: var(--color-primary);
+}
+
+.photo-add-icon {
+  font-size: 36rpx;
+}
+
+.photo-add-text {
+  font-size: var(--font-sm);
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
+.photo-preview-row {
+  position: relative;
+  display: inline-block;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
-/* ── New Challenge Button ── */
-.new-challenge-btn {
-  width: 100%;
-  padding: 32rpx;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
-  color: #FFFFFF;
-  border-radius: var(--radius-lg);
-  font-size: var(--font-md);
-  font-weight: 700;
-  text-align: center;
-  margin-top: var(--space-lg);
-  box-shadow: 0 4px 24px rgba(255, 107, 91, 0.28);
-  transition: all 0.2s ease;
-}
-
-.new-challenge-btn:active {
-  opacity: 0.88;
-  transform: scale(0.98);
-  box-shadow: 0 2px 12px rgba(255, 107, 91, 0.18);
-}
-
-/* ── Modal ── */
-.challenge-modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.50);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  z-index: 100;
-  display: none;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-.challenge-modal-overlay.show {
-  display: flex;
-  animation: fadeIn 0.2s ease;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-.challenge-modal-content {
-  background: #FFFFFF;
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  width: 100%;
-  max-height: 72%;
-  overflow-y: auto;
-  padding: 28rpx 36rpx 80rpx;
-}
-
-.modal-handle {
-  width: 60rpx;
-  height: 6rpx;
-  border-radius: 3rpx;
-  background: #DDD8D0;
-  margin: 0 auto 32rpx;
-}
-
-.cm-title {
-  font-size: var(--font-xl);
-  font-weight: 700;
-  color: var(--text-primary);
-  text-align: center;
-  display: block;
-  margin-bottom: 8rpx;
-}
-
-.cm-sub {
-  font-size: var(--font-sm);
-  color: var(--text-tertiary);
-  text-align: center;
-  display: block;
-  margin-bottom: 36rpx;
-}
-
-.cm-template {
-  padding: 28rpx;
+.photo-preview {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: var(--radius-md);
   border: 2rpx solid var(--border-card);
-  border-radius: var(--radius-md);
-  margin-bottom: 16rpx;
-  transition: all 0.2s ease;
-  display: flex;
-  gap: 20rpx;
-  align-items: flex-start;
-  background: linear-gradient(155deg, #FFFFFF 0%, #FFFCF8 100%);
 }
 
-.cm-template:active {
-  background: var(--bg-warm);
-  transform: scale(0.985);
-}
-
-.cm-template.selected {
-  border-color: var(--color-primary);
-  background: linear-gradient(135deg, var(--color-primary-50), #FFF7F0);
-  box-shadow: 0 2px 16px rgba(255, 107, 91, 0.10);
-}
-
-.cmt-left {
-  width: 72rpx;
-  height: 72rpx;
-  border-radius: 18rpx;
-  background: linear-gradient(135deg, var(--color-primary-50), var(--color-primary-100));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.cmt-icon-img {
-  width: 48rpx;
-  height: 48rpx;
-}
-
-.cmt-body {
-  flex: 1;
-  min-width: 0;
-}
-
-.cmt-top-row {
-  display: flex;
-  align-items: center;
-  gap: 12rpx;
-  margin-bottom: 6rpx;
-}
-
-.cmt-title {
-  font-size: var(--font-md);
-  font-weight: 700;
-  color: var(--text-primary);
-  flex: 1;
-}
-
-.cmt-cat {
-  font-size: var(--font-xs);
-  color: var(--color-primary);
-  font-weight: 600;
-  background: var(--color-primary-50);
-  padding: 4rpx 12rpx;
-  border-radius: var(--radius-full);
-}
-
-.cmt-desc {
-  font-size: var(--font-sm);
-  color: var(--text-secondary);
-  display: block;
-  margin-bottom: 8rpx;
-  line-height: 1.5;
-}
-
-.cmt-meta {
-  font-size: var(--font-xs);
-  color: var(--text-tertiary);
-}
-
-.cmt-check {
-  width: 44rpx;
-  height: 44rpx;
+.photo-preview-overlay {
+  position: absolute;
+  top: 6rpx;
+  right: 6rpx;
+  width: 40rpx;
+  height: 40rpx;
   border-radius: 50%;
-  background: var(--color-primary);
-  color: #FFFFFF;
+  background: rgba(0, 0, 0, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24rpx;
-  font-weight: 700;
-  flex-shrink: 0;
-  align-self: center;
 }
 
-.cm-start-btn {
-  width: 100%;
-  padding: 32rpx;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+.photo-remove-icon {
   color: #FFFFFF;
-  border: none;
-  border-radius: var(--radius-md);
-  font-size: var(--font-lg);
+  font-size: 22rpx;
   font-weight: 700;
-  margin-top: 24rpx;
-  box-shadow: 0 4px 24px rgba(255, 107, 91, 0.28);
-  transition: all 0.2s ease;
 }
 
-.cm-start-btn:active {
-  opacity: 0.9;
-  transform: scale(0.98);
+.ri-text-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
 }
 
-.cm-start-btn:disabled {
-  background: var(--border-light, #E4DFD6);
-  color: var(--text-placeholder, #B0A9A2);
-  box-shadow: none;
+.ri-thumb {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: var(--radius-sm);
+  border: 2rpx solid var(--border-card);
+}
+
+.ti-thumb {
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: var(--radius-sm);
+  border: 2rpx solid var(--border-card);
+  margin-bottom: 12rpx;
+}
+
+/* ── Empty History ── */
+.empty-history {
+  text-align: center;
+  padding: 64rpx 32rpx;
+}
+
+.empty-history-text {
+  font-size: var(--font-sm);
+  color: var(--text-tertiary);
 }
 </style>

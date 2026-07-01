@@ -25,3 +25,19 @@
   待后续迭代：
   - 中长期记忆（对话摘要 + 向量 RAG）
   - 画像准确性优化（用户反馈纠偏机制）
+
+2026-07-01
+✅ 「一刻」重大改版：家长挑战 → 家长观察记录
+  - 核心方向：从"每周挑战打卡"转变为"每日观察记录"（一句话记录孩子日常瞬间）
+  - 数据库：新增 fm_child_observations 表（user_id + child_profile_id + content + mood + observed_at）
+  - 后端：ObservationController + ObservationService + Mapper（完整 CRUD API，/v1/observations）
+  - 小程序：重写 moment.vue（观察输入框 + 心情选择 + 孩子关联 + 历史时间线）
+  - AI 联动：buildSystemPrompt 自动注入近7天观察记录，AI 回复关联家长真实记录的场景
+  - 设计决策：观察通过 child_profile_id（FK → fm_child_profiles.id）关联孩子，避免跨家庭同名问题
+  - 原挑战系统保留不动，后续评估是否 soft-deprecate
+  - ✅ 照片功能：观察记录支持可选照片上传
+    - 数据库：V8__observation_image.sql — fm_child_observations 加 image_url + thumb_url 字段
+    - 后端：ObservationService.uploadImage() + POST /v1/observations/upload-image
+    - 缩略图：Thumbnailator 200×200 等比缩放
+    - 存储路径：{profile}/observations/{userId}/{yyyyMMdd}/{uuid}.jpg（通过 /profile/ 映射访问）
+    - 小程序：moment.vue — 输入区照片选择按钮 + 预览 + 删除，记录列表缩略图展示 + 点击预览原图

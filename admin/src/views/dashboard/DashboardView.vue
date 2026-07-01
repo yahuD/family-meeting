@@ -64,11 +64,11 @@
         <t-card :bordered="false" class="stat-card-inner">
           <div class="stat-item">
             <div class="stat-icon" style="background: linear-gradient(135deg, #FFF5F3, #FFE8E4);">
-              <t-icon name="chart-bar" size="26px" style="color: #E55A4A;" />
+              <t-icon name="calendar" size="26px" style="color: #E55A4A;" />
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ loading ? '-' : stats.weeklyChallenges.toLocaleString() }}</div>
-              <div class="stat-label">本周挑战参与数</div>
+              <div class="stat-value">{{ loading ? '-' : stats.weeklyObservations.toLocaleString() }}</div>
+              <div class="stat-label">本周观察记录</div>
             </div>
           </div>
         </t-card>
@@ -78,11 +78,11 @@
         <t-card :bordered="false" class="stat-card-inner">
           <div class="stat-item">
             <div class="stat-icon" style="background: linear-gradient(135deg, #FDECEE, #F9D7DA);">
-              <t-icon name="task" size="26px" style="color: #D54941;" />
+              <t-icon name="browse" size="26px" style="color: #D54941;" />
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ loading ? '-' : stats.totalTemplates.toLocaleString() }}</div>
-              <div class="stat-label">总挑战模板数</div>
+              <div class="stat-value">{{ loading ? '-' : stats.totalObservations.toLocaleString() }}</div>
+              <div class="stat-label">总观察记录</div>
             </div>
           </div>
         </t-card>
@@ -98,7 +98,7 @@
       </div>
 
       <div class="chart-card chart-card--doughnut">
-        <t-card :bordered="false" title="挑战模板使用分布">
+        <t-card :bordered="false" title="观察记录心情分布">
           <div ref="doughnutChartRef" class="chart-box"></div>
         </t-card>
       </div>
@@ -107,7 +107,7 @@
     <!-- Second Charts Row -->
     <div class="charts-row">
       <div class="chart-card chart-card--bar">
-        <t-card :bordered="false" title="本周每日打卡统计">
+        <t-card :bordered="false" title="近7天每日观察记录">
           <div ref="barChartRef" class="chart-box"></div>
         </t-card>
       </div>
@@ -150,8 +150,8 @@ import { getWechatUsers } from '@/api/user'
 const stats = reactive({
   totalUsers: 0,
   todayChats: 0,
-  weeklyChallenges: 0,
-  totalTemplates: 0
+  weeklyObservations: 0,
+  totalObservations: 0
 })
 
 const recentConversations = ref([])
@@ -267,15 +267,17 @@ function initLineChart(dailyConversations, todayActiveUsers) {
   })
 }
 
-function initDoughnutChart(templateDistribution) {
+const MOOD_EMOJI = { '开心': '😊', '感动': '🥹', '担忧': '😟', '生气': '😤', '平常': '😌' }
+
+function initDoughnutChart(moodDistribution) {
   if (!doughnutChartRef.value) return
   if (doughnutChart) doughnutChart.dispose()
   doughnutChart = echarts.init(doughnutChartRef.value)
 
-  const data = (templateDistribution && templateDistribution.length > 0)
-    ? templateDistribution.map((item, i) => ({
+  const data = (moodDistribution && moodDistribution.length > 0)
+    ? moodDistribution.map((item, i) => ({
         value: item.count,
-        name: item.name,
+        name: (MOOD_EMOJI[item.name] || '') + ' ' + item.name,
         itemStyle: { color: CHART_COLORS[i % CHART_COLORS.length] }
       }))
     : [{ value: 0, name: '暂无数据', itemStyle: { color: '#E0E0E0' } }]
@@ -295,18 +297,18 @@ function initDoughnutChart(templateDistribution) {
   })
 }
 
-function initBarChart(dailyCheckins) {
+function initBarChart(dailyObservations) {
   if (!barChartRef.value) return
   if (barChart) barChart.dispose()
   barChart = echarts.init(barChartRef.value)
 
-  const dateMap = build7DayDateMap(dailyCheckins)
+  const dateMap = build7DayDateMap(dailyObservations)
   const dates = Object.keys(dateMap).map(d => dayjs(d).format('MM/DD'))
-  const checkinValues = Object.values(dateMap)
+  const obsValues = Object.values(dateMap)
 
   barChart.setOption({
     tooltip: { trigger: 'axis' },
-    legend: { data: ['已打卡'], bottom: 0 },
+    legend: { data: ['观察记录'], bottom: 0 },
     grid: { top: 20, right: 20, bottom: 40, left: 50 },
     xAxis: {
       type: 'category',
@@ -318,10 +320,10 @@ function initBarChart(dailyCheckins) {
       splitLine: { lineStyle: { color: '#F3F3F3' } }
     },
     series: [{
-      name: '已打卡',
+      name: '观察记录',
       type: 'bar',
       barWidth: 16,
-      data: checkinValues,
+      data: obsValues,
       itemStyle: {
         color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
           { offset: 0, color: '#4DB8FF' },
@@ -349,8 +351,8 @@ async function fetchDashboardData() {
     const data = statsRes?.data || statsRes
     stats.totalUsers = data.totalUsers || 0
     stats.todayChats = data.todayChats || 0
-    stats.weeklyChallenges = data.weeklyChallenges || 0
-    stats.totalTemplates = data.totalTemplates || 0
+    stats.weeklyObservations = data.weeklyObservations || 0
+    stats.totalObservations = data.totalObservations || 0
 
     // Build user name map
     let userList = []
@@ -379,8 +381,8 @@ async function fetchDashboardData() {
 
     // Init charts with real data
     initLineChart(data.dailyConversations, data.todayActiveUsers)
-    initDoughnutChart(data.templateDistribution)
-    initBarChart(data.dailyCheckins)
+    initDoughnutChart(data.moodDistribution)
+    initBarChart(data.dailyObservations)
   } catch (e) {
     console.error('获取仪表盘数据失败:', e)
   } finally {

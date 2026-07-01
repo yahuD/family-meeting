@@ -18,16 +18,10 @@ const routes = [
     meta: { title: '仪表盘', icon: 'dashboard' },
   },
   {
-    path: '/challenges/templates',
-    name: 'ChallengeTemplates',
-    component: () => import('@/views/challenges/TemplateManagement.vue'),
-    meta: { title: '挑战模板管理', icon: 'task' },
-  },
-  {
-    path: '/challenges/records',
-    name: 'ChallengeRecords',
-    component: () => import('@/views/challenges/RecordManagement.vue'),
-    meta: { title: '挑战记录', icon: 'chart-bar' },
+    path: '/observations',
+    name: 'ObservationRecords',
+    component: () => import('@/views/observations/RecordManagement.vue'),
+    meta: { title: '观察记录管理', icon: 'browse' },
   },
   {
     path: '/chats',

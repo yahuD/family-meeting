@@ -30,12 +30,11 @@ cd server
 ./mvnw clean package -pl admin -DskipTests                # 仅构建 admin 模块
 ```
 
-### Docker
+### 部署（宝塔面板）
 ```bash
-cd server && ./mvnw clean package -DskipTests && cd ..    # 先构建 JAR
-cd docker && docker-compose up -d                         # 启动全部服务
-docker-compose -f docker-compose.prod.yml up -d           # 生产环境
-docker-compose down                                       # 停止
+./mvnw clean package -pl admin -DskipTests                   # 构建 JAR
+# 将 admin/target/family-meeting-admin.jar 上传至服务器
+# 宝塔 → Java 项目 → 重启项目
 ```
 
 ## 架构
@@ -48,7 +47,7 @@ family-meeting/
 ├── admin/       # Vue3 + Vite + TDesign Vue → 管理后台
 ├── server/      # Spring Boot 若依多模块 → REST API + AI 引擎
 ├── legacy/      # 旧版微信原生小程序 → 迁移参考（勿直接修改）
-├── docker/      # Dockerfile + Nginx 配置
+├── docker/      # Dockerfile + Nginx 配置（历史遗留，已不使用）
 ├── docs/        # project.md（核心文档）、memo.md（需求备忘录）
 └── scripts/     # 数据迁移/部署脚本
 ```

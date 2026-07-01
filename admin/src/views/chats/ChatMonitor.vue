@@ -1,120 +1,84 @@
 <template>
-  <div class="page-container table-page">
+  <div class="page-container">
     <div class="page-header">
       <h2 class="page-header__title">对话监控</h2>
-      <p class="page-header__description">监控所有用户的 AI 咨询对话，查看对话内容和质量</p>
+      <p class="page-header__description">按用户查看 AI 对话，点击头像查看该用户的对话历史</p>
     </div>
 
-    <!-- Filter Bar -->
-    <t-card :bordered="false" class="mb-16">
-      <t-form layout="inline" label-width="0">
-        <t-form-item>
-          <t-input
-            v-model="filterKeyword"
-            placeholder="搜索用户或关键词..."
-            clearable
-            style="width: 240px"
-            @change="handleFilter"
-          >
-            <template #prefix-icon><t-icon name="search" /></template>
-          </t-input>
-        </t-form-item>
-        <t-form-item>
-          <t-select
-            v-model="filterStatus"
-            placeholder="选择状态"
-            clearable
-            style="width: 140px"
-            @change="handleFilter"
-          >
-            <t-option value="all" label="全部状态" />
-            <t-option value="active" label="活跃中" />
-            <t-option value="ended" label="已结束" />
-          </t-select>
-        </t-form-item>
-      </t-form>
-    </t-card>
-
-    <!-- Table -->
-    <t-card :bordered="false">
-      <t-table
-        :data="filteredConversations"
-        :columns="columns"
-        row-key="id"
-        hover
-        :loading="loading"
-        :empty="'暂无对话记录'"
-      >
-        <template #user="{ row }">
-          <div class="user-cell">
-            <t-avatar :image="row.avatar" size="small">{{ row.user.charAt(0) }}</t-avatar>
-            <span>{{ row.user }}</span>
-          </div>
-        </template>
-        <template #status="{ row }">
-          <t-tag
-            :theme="row.status === 'active' ? 'success' : 'default'"
-            variant="light"
-          >
-            {{ row.status === 'active' ? '活跃中' : '已结束' }}
-          </t-tag>
-        </template>
-        <template #childMode="{ row }">
-          <t-tag variant="light" :theme="row.childName ? 'primary' : 'default'">
-            {{ row.childName || '通用模式' }}
-          </t-tag>
-        </template>
-        <template #lastMessageTime="{ row }">
-          {{ formatTime(row.lastMessageTime) }}
-        </template>
-        <template #operation="{ row }">
-          <t-link theme="primary" @click="openDetail(row)">查看详情</t-link>
-        </template>
-      </t-table>
-
-      <!-- Pagination -->
-      <div class="pagination-wrapper">
-        <t-pagination
-          v-model="currentPage"
-          :total="totalCount"
-          :page-size="pageSize"
-          @change="handlePageChange"
-        />
+    <!-- User Cards Grid -->
+    <t-loading :loading="loading" text="加载中...">
+      <div v-if="!loading && userCards.length === 0" class="empty-state">
+        <t-icon name="chat" size="48px" style="color: var(--td-text-color-placeholder)" />
+        <p>暂无对话数据</p>
       </div>
-    </t-card>
 
-    <!-- Detail Drawer -->
+      <div v-else class="user-card-grid">
+        <t-card
+          v-for="user in userCards"
+          :key="user.userId"
+          :bordered="false"
+          class="user-card"
+          hover-shadow
+          @click="openUserConversations(user)"
+        >
+          <div class="user-card-inner">
+            <t-avatar
+              :image="user.avatarUrl"
+              size="56px"
+              class="user-avatar"
+            >
+              {{ user.nickname?.charAt(0) || '用' }}
+            </t-avatar>
+            <div class="user-name">{{ user.nickname || '用户' + user.userId }}</div>
+            <div class="user-meta">
+              <t-tag theme="primary" variant="light" size="small">
+                {{ user.conversationCount }} 个对话
+              </t-tag>
+            </div>
+            <div class="user-last-time">{{ formatRelative(user.lastMessageTime) }}</div>
+          </div>
+        </t-card>
+      </div>
+    </t-loading>
+
+    <!-- Drawer: User's Conversations / Message Detail -->
     <t-drawer
       v-model:visible="drawerVisible"
-      header="对话详情"
+      :header="drawerTitle"
       size="580px"
       :footer="false"
       :close-btn="true"
+      @close="onDrawerClose"
     >
-      <div v-if="currentConversation" class="chat-detail">
-        <!-- Meta -->
-        <div class="chat-detail-header">
-          <div class="chat-meta-item">
-            <span class="label">用户</span>
-            <span class="value">{{ currentConversation.user }}</span>
+      <!-- Level 1: Conversation list for a user -->
+      <div v-if="drawerMode === 'conversations'" class="drawer-conversations">
+        <t-loading v-if="convListLoading" text="加载中..." />
+        <div v-else-if="convList.length === 0" class="empty-small">该用户暂无对话</div>
+        <div
+          v-for="conv in convList"
+          :key="conv.id"
+          class="conv-item"
+          @click="openMessageDetail(conv)"
+        >
+          <div class="conv-item-top">
+            <span class="conv-title">{{ conv.title || '未命名对话' }}</span>
+            <t-tag variant="light" :theme="conv.childName ? 'primary' : 'default'" size="small">
+              {{ conv.childName || '通用模式' }}
+            </t-tag>
           </div>
-          <div class="chat-meta-item">
-            <span class="label">标题</span>
-            <span class="value">{{ currentConversation.title }}</span>
-          </div>
-          <div class="chat-meta-item">
-            <span class="label">消息数</span>
-            <span class="value">{{ currentConversation.messageCount }}</span>
-          </div>
-          <div class="chat-meta-item">
-            <span class="label">时间</span>
-            <span class="value">{{ formatTime(currentConversation.lastMessageTime) }}</span>
+          <div class="conv-item-bottom">
+            <span class="conv-msg-count">{{ conv.messageCount || 0 }} 条消息</span>
+            <span class="conv-time">{{ formatTime(conv.lastMessageTime) }}</span>
           </div>
         </div>
+      </div>
 
-        <t-divider />
+      <!-- Level 2: Message detail for a conversation -->
+      <div v-else-if="drawerMode === 'messages'" class="drawer-messages">
+        <div class="msg-back" @click="backToConversations">
+          <t-icon name="chevron-left" /> 返回对话列表
+        </div>
 
-        <!-- Messages -->
         <div class="chat-messages">
           <div
             v-for="msg in currentMessages"
@@ -165,7 +129,6 @@
           <div v-else class="profile-empty">暂无画像数据</div>
         </div>
       </div>
-      <t-loading v-else text="加载中..." />
     </t-drawer>
   </div>
 </template>
@@ -176,119 +139,127 @@ import dayjs from 'dayjs'
 import { getConversations, getConversationMessages, getUserProfile } from '@/api/chat'
 import { getWechatUsers } from '@/api/user'
 
-const conversations = ref([])
 const loading = ref(false)
-const userMap = ref({})
+const userCards = ref([])
 
-const filterKeyword = ref('')
-const filterStatus = ref('all')
-
-const currentPage = ref(1)
-const pageSize = ref(10)
-const totalCount = ref(0)
-
-const columns = [
-  { colKey: 'user', title: '用户', width: 110, cell: 'user' },
-  { colKey: 'title', title: '对话标题', ellipsis: true },
-  { colKey: 'childMode', title: '对话模式', width: 100, align: 'center', cell: 'childMode' },
-  { colKey: 'messageCount', title: '消息数', width: 80, align: 'center' },
-  { colKey: 'lastMessageTime', title: '最后消息时间', width: 170, cell: 'lastMessageTime' },
-  { colKey: 'status', title: '状态', width: 90, align: 'center', cell: 'status' },
-  { colKey: 'operation', title: '操作', width: 100, align: 'center', cell: 'operation' }
-]
-
-const filteredConversations = computed(() => {
-  let data = conversations.value
-  if (filterKeyword.value) {
-    const kw = filterKeyword.value.toLowerCase()
-    data = data.filter(item =>
-      (item.user || '').toLowerCase().includes(kw) ||
-      (item.title || '').toLowerCase().includes(kw)
-    )
-  }
-  return data
-})
-
-async function fetchConversations() {
-  loading.value = true
-  try {
-    const res = await getConversations({ page: currentPage.value, pageSize: pageSize.value })
-    let list = []
-    let total = 0
-    if (res.data && res.data.list) {
-      list = res.data.list
-      total = res.data.total || 0
-    } else if (res.data && res.data.rows) {
-      list = res.data.rows
-      total = res.data.total || 0
-    } else if (Array.isArray(res.data)) {
-      list = res.data
-      total = list.length
-    }
-    conversations.value = list.map(c => {
-      const u = userMap.value[c.userId]
-      return {
-        id: c.id,
-        userId: c.userId,
-        user: u ? u.nickname : `用户${c.userId}`,
-        avatar: u?.avatarUrl || '',
-        title: c.title || '未命名对话',
-        childName: c.childName || c.child_name || null,
-        messageCount: c.messageCount || 0,
-        lastMessageTime: c.updatedAt || c.updated_at || c.createdAt,
-        status: c.isDeleted ? 'ended' : 'active'
-      }
-    })
-    totalCount.value = total
-  } catch (e) {
-    console.error('获取对话列表失败:', e)
-  } finally {
-    loading.value = false
-  }
-}
-
-async function fetchUsers() {
-  try {
-    const res = await getWechatUsers({ page: 1, pageSize: 1000 })
-    let list = []
-    if (res.data && res.data.list) {
-      list = res.data.list
-    } else if (res.data && res.data.rows) {
-      list = res.data.rows
-    } else if (Array.isArray(res.data)) {
-      list = res.data
-    }
-    const map = {}
-    list.forEach(u => {
-      map[u.id] = { nickname: u.nickname || '', avatarUrl: u.avatarUrl || '' }
-    })
-    userMap.value = map
-  } catch (e) {
-    console.error('获取用户列表失败:', e)
-  }
-}
-
-function handleFilter() {}
-function handlePageChange() {
-  fetchConversations()
-}
-
-// Drawer
 const drawerVisible = ref(false)
-const currentConversation = ref(null)
+const drawerMode = ref('conversations')
+const drawerTitle = ref('')
+const currentUser = ref(null)
+
+const convList = ref([])
+const convListLoading = ref(false)
+
 const currentMessages = ref([])
 const profileLoading = ref(false)
 const userProfileData = ref(null)
 const hasChildren = ref(false)
 
-async function openDetail(row) {
-  currentConversation.value = row
-  currentMessages.value = []
+async function fetchData() {
+  loading.value = true
+  try {
+    const [convRes, usersRes] = await Promise.all([
+      getConversations({ page: 1, pageSize: 1000 }),
+      getWechatUsers({ page: 1, pageSize: 1000 })
+    ])
+
+    // Build user map
+    let userList = []
+    if (usersRes.data?.list) userList = usersRes.data.list
+    else if (usersRes.data?.rows) userList = usersRes.data.rows
+    else if (Array.isArray(usersRes.data)) userList = usersRes.data
+    const userMap = {}
+    userList.forEach(u => {
+      userMap[u.id] = { nickname: u.nickname || '', avatarUrl: u.avatarUrl || '' }
+    })
+
+    // Build conversation list
+    let convList = []
+    if (convRes.data?.list) convList = convRes.data.list
+    else if (convRes.data?.rows) convList = convRes.data.rows
+    else if (Array.isArray(convRes.data)) convList = convRes.data
+
+    // Group by userId
+    const grouped = {}
+    convList.forEach(c => {
+      if (!grouped[c.userId]) {
+        grouped[c.userId] = {
+          userId: c.userId,
+          conversationCount: 0,
+          lastMessageTime: null
+        }
+      }
+      grouped[c.userId].conversationCount++
+      const t = c.updatedAt || c.updated_at || c.createdAt
+      if (!grouped[c.userId].lastMessageTime || t > grouped[c.userId].lastMessageTime) {
+        grouped[c.userId].lastMessageTime = t
+      }
+    })
+
+    // Convert to cards with user info, sorted by lastMessageTime desc
+    userCards.value = Object.values(grouped)
+      .map(g => ({
+        userId: g.userId,
+        nickname: userMap[g.userId]?.nickname || '',
+        avatarUrl: userMap[g.userId]?.avatarUrl || '',
+        conversationCount: g.conversationCount,
+        lastMessageTime: g.lastMessageTime
+      }))
+      .sort((a, b) => {
+        const ta = a.lastMessageTime || ''
+        const tb = b.lastMessageTime || ''
+        return tb.localeCompare(ta)
+      })
+  } catch (e) {
+    console.error('加载对话数据失败:', e)
+  } finally {
+    loading.value = false
+  }
+}
+
+async function openUserConversations(user) {
+  currentUser.value = user
+  drawerTitle.value = (user.nickname || '用户' + user.userId) + ' 的对话'
+  drawerMode.value = 'conversations'
   drawerVisible.value = true
 
+  convListLoading.value = true
   try {
-    const res = await getConversationMessages(row.id)
-    const list = Array.isArray(res.data) ? res.data : []
+    const res = await getConversations({ page: 1, pageSize: 50 })
+    let list = []
+    if (res.data?.list) list = res.data.list
+    else if (res.data?.rows) list = res.data.rows
+    else if (Array.isArray(res.data)) list = res.data
+
+    convList.value = list
+      .filter(c => c.userId === user.userId)
+      .sort((a, b) => {
+        const ta = a.updatedAt || a.updated_at || a.createdAt || ''
+        const tb = b.updatedAt || b.updated_at || b.createdAt || ''
+        return tb.localeCompare(ta)
+      })
+      .map(c => ({
+        id: c.id,
+        title: c.title,
+        childName: c.childName || c.child_name || null,
+        messageCount: c.messageCount || 0,
+        lastMessageTime: c.updatedAt || c.updated_at || c.createdAt
+      }))
+  } catch (e) {
+    console.error('获取用户对话列表失败:', e)
+  } finally {
+    convListLoading.value = false
+  }
+}
+
+async function openMessageDetail(conv) {
+  drawerMode.value = 'messages'
+  drawerTitle.value = conv.title || '对话详情'
+  currentMessages.value = []
+
+  try {
+    const res = await getConversationMessages(conv.id)
+    const list = Array.isArray(res.data) ? res.data : (res.data?.list || res.data?.rows || [])
     currentMessages.value = list.map(m => ({
       id: m.id,
       role: m.role,
@@ -299,12 +270,12 @@ async function openDetail(row) {
     console.error('获取对话消息失败:', e)
   }
 
-  // 加载用户画像
+  // Load user profile
   profileLoading.value = true
   userProfileData.value = null
   hasChildren.value = false
   try {
-    const profileRes = await getUserProfile(row.userId)
+    const profileRes = await getUserProfile(currentUser.value.userId)
     const profile = profileRes.data
     if (profile && profile.profileJson) {
       const parsed = typeof profile.profileJson === 'string'
@@ -321,9 +292,28 @@ async function openDetail(row) {
   }
 }
 
+function backToConversations() {
+  drawerMode.value = 'conversations'
+  drawerTitle.value = (currentUser.value?.nickname || '用户' + currentUser.value?.userId) + ' 的对话'
+}
+
+function onDrawerClose() {
+  drawerMode.value = 'conversations'
+  currentMessages.value = []
+}
+
 function formatTime(date) {
   if (!date) return '-'
   return dayjs(date).format('YYYY-MM-DD HH:mm')
+}
+
+function formatRelative(date) {
+  if (!date) return '-'
+  const d = dayjs(date)
+  const now = dayjs()
+  if (d.isSame(now, 'day')) return '今天 ' + d.format('HH:mm')
+  if (d.isSame(now.subtract(1, 'day'), 'day')) return '昨天 ' + d.format('HH:mm')
+  return d.format('MM-DD HH:mm')
 }
 
 function formatChildren(children) {
@@ -338,55 +328,152 @@ function formatChildren(children) {
 }
 
 onMounted(async () => {
-  await fetchUsers()
-  fetchConversations()
+  fetchData()
 })
 </script>
 
 <style lang="scss" scoped>
 @use '@/styles/variables.scss' as *;
 
-.user-cell {
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 0;
+  color: var(--td-text-color-placeholder);
+  gap: 12px;
+  font-size: 14px;
+}
+
+/* ── User Card Grid ── */
+.user-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 16px;
+}
+
+.user-card {
+  cursor: pointer;
+  border-radius: $radius-lg;
+  border: 1px solid $color-border-light;
+  transition: all 0.2s ease;
+
+  &:hover {
+    border-color: var(--td-brand-color);
+  }
+
+  :deep(.t-card__body) {
+    padding: 24px 16px;
+  }
+}
+
+.user-card-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.user-avatar {
+  flex-shrink: 0;
+}
+
+.user-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--td-text-color-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.user-meta {
+  display: flex;
+  gap: 6px;
+}
+
+.user-last-time {
+  font-size: 12px;
+  color: var(--td-text-color-placeholder);
+}
+
+/* ── Drawer ── */
+.drawer-conversations {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.empty-small {
+  text-align: center;
+  padding: 40px 0;
+  color: var(--td-text-color-placeholder);
+  font-size: 13px;
+}
+
+.conv-item {
+  padding: 16px;
+  border-radius: $radius-md;
+  cursor: pointer;
+  transition: background 0.15s;
+  border: 1px solid transparent;
+
+  &:hover {
+    background: var(--td-bg-color-container-hover);
+    border-color: var(--td-border-level-1-color);
+  }
+}
+
+.conv-item-top {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
+  margin-bottom: 8px;
 }
 
-.pagination-wrapper {
+.conv-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--td-text-color-primary);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conv-item-bottom {
   display: flex;
-  justify-content: flex-end;
-  margin-top: 16px;
+  align-items: center;
+  justify-content: space-between;
 }
 
-/* ── Filter Card ── */
-.mb-16 {
-  :deep(.t-card) {
-    border-radius: $radius-lg;
-    border: 1px solid $color-border-light;
-  }
+.conv-msg-count {
+  font-size: 12px;
+  color: var(--td-text-color-secondary);
 }
 
-.chat-detail {
-  &-header {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    padding: 8px 0;
-  }
+.conv-time {
+  font-size: 12px;
+  color: var(--td-text-color-placeholder);
+}
 
-  .chat-meta-item {
-    .label {
-      font-size: 12px;
-      color: var(--color-text-tertiary);
-      display: block;
-      margin-bottom: 2px;
-      font-weight: 500;
-    }
-    .value {
-      font-size: 14px;
-      color: var(--color-text-primary);
-      font-weight: 500;
-    }
+/* ── Message Detail ── */
+.msg-back {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--td-brand-color);
+  cursor: pointer;
+  margin-bottom: 16px;
+  font-weight: 500;
+
+  &:hover {
+    opacity: 0.8;
   }
 }
 
@@ -407,9 +494,7 @@ onMounted(async () => {
     background: $color-bg-secondary;
     border-bottom-left-radius: $radius-xs;
 
-    .message-text {
-      color: var(--color-text-primary);
-    }
+    .message-text { color: var(--td-text-color-primary); }
   }
 
   &.message-ai {
@@ -417,11 +502,8 @@ onMounted(async () => {
     background: linear-gradient(135deg, $brand-primary-50, $brand-primary-100);
     border: 1px solid $brand-primary-100;
     border-bottom-right-radius: $radius-xs;
-    box-shadow: 0 1px 3px rgba(255, 140, 66, 0.06);
 
-    .message-text {
-      color: var(--color-text-primary);
-    }
+    .message-text { color: var(--td-text-color-primary); }
   }
 
   .message-role {
@@ -433,7 +515,7 @@ onMounted(async () => {
 
   .message-time {
     font-size: 11px;
-    color: var(--color-text-tertiary);
+    color: var(--td-text-color-placeholder);
   }
 
   .message-text {
@@ -447,7 +529,6 @@ onMounted(async () => {
   &-title {
     font-size: 14px;
     font-weight: 600;
-    color: var(--color-text-primary);
     margin-bottom: 12px;
   }
 
@@ -462,25 +543,25 @@ onMounted(async () => {
     align-items: flex-start;
     gap: 8px;
     padding: 6px 0;
-    border-bottom: 1px solid var(--color-border-light);
+    border-bottom: 1px solid var(--td-border-level-1-color);
 
     .pf-label {
       font-size: 12px;
-      color: var(--color-text-tertiary);
+      color: var(--td-text-color-placeholder);
       min-width: 72px;
       flex-shrink: 0;
     }
 
     .pf-value {
       font-size: 13px;
-      color: var(--color-text-primary);
+      color: var(--td-text-color-primary);
       line-height: 1.5;
     }
   }
 
   .profile-empty {
     font-size: 13px;
-    color: var(--color-text-tertiary);
+    color: var(--td-text-color-placeholder);
     padding: 8px 0;
   }
 }

@@ -3,6 +3,7 @@ package com.familymeeting.service;
 import com.familymeeting.web.config.AiConfig;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import com.familymeeting.web.domain.FmChildObservation;
 import com.familymeeting.web.domain.FmConversation;
 import com.familymeeting.web.domain.FmMessage;
 import com.familymeeting.web.domain.FmUser;
@@ -159,6 +160,9 @@ public class AiChatService {
 
     @Autowired
     private UserProfileService userProfileService;
+
+    @Autowired
+    private ObservationService observationService;
 
     private static final String CONFIG_KEY_DAILY_LIMIT = "familymeeting.chat.dailyLimit";
     private static final String CONFIG_KEY_SHARE_REWARD = "familymeeting.share.rewardCount";
@@ -917,6 +921,27 @@ public class AiChatService {
             }
         } else if (childAge != null && childAge > 0) {
             prompt.append("\n\n这位家长的孩子年龄为").append(childAge).append("岁。请根据该年龄段的发展特点给出建议。");
+        }
+
+        // 附加近期观察记录（家长在"一刻"中的记录）
+        try {
+            List<FmChildObservation> recentObs = observationService.listRecent(userId, 7);
+            if (recentObs != null && !recentObs.isEmpty()) {
+                StringBuilder obsBuilder = new StringBuilder();
+                obsBuilder.append("\n\n# 家长近期对孩子日常的观察记录\n");
+                obsBuilder.append("以下是家长最近7天内记录的孩子日常观察，这些信息可以帮助你更准确地理解孩子的真实生活场景：\n");
+                for (FmChildObservation obs : recentObs) {
+                    obsBuilder.append("- ").append(obs.getObservedAt());
+                    if (obs.getMood() != null) {
+                        obsBuilder.append(" · ").append(obs.getMood());
+                    }
+                    obsBuilder.append("：").append(obs.getContent()).append("\n");
+                }
+                obsBuilder.append("\n请结合以上观察信息，在回应时自然地关联家长已记录的真实场景。如果家长记录中明显表达了情绪（担忧、生气、感动等），请先回应这些情绪。");
+                prompt.append(obsBuilder.toString());
+            }
+        } catch (Exception e) {
+            log.warn("获取近期观察记录失败: userId={}", userId, e);
         }
 
         // 附加用户画像（从历史对话中提取的）

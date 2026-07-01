@@ -30,17 +30,12 @@
             仪表盘
           </t-menu-item>
 
-          <t-submenu value="challenges" title="挑战管理">
+          <t-menu-item value="observations" @click="$router.push('/observations')">
             <template #icon>
-              <t-icon name="task" />
+              <t-icon name="browse" />
             </template>
-            <t-menu-item value="challenge-templates" @click="$router.push('/challenges/templates')">
-              挑战模板管理
-            </t-menu-item>
-            <t-menu-item value="challenge-records" @click="$router.push('/challenges/records')">
-              挑战记录
-            </t-menu-item>
-          </t-submenu>
+            一刻管理
+          </t-menu-item>
 
           <t-menu-item value="chats" @click="$router.push('/chats')">
             <template #icon>
@@ -151,8 +146,7 @@ watch(
   () => route.path,
   (path) => {
     if (path.includes('/dashboard')) appStore.setActiveMenu('dashboard')
-    else if (path.includes('/challenges/templates')) appStore.setActiveMenu('challenge-templates')
-    else if (path.includes('/challenges/records')) appStore.setActiveMenu('challenge-records')
+    else if (path.includes('/observations')) appStore.setActiveMenu('observations')
     else if (path.includes('/chats')) appStore.setActiveMenu('chats')
     else if (path.includes('/users')) appStore.setActiveMenu('users')
     else if (path.includes('/settings')) appStore.setActiveMenu('settings')

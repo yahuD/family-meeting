@@ -121,7 +121,7 @@
 | **数据库** | MySQL 8.0 | 关系型数据库，支持事务和关联查询 |
 | **缓存** | Redis 7.x | Token 管理、频率限制、AI 上下文缓存 |
 | **AI 服务** | Spring Boot 集成 AI SDK | 教育专家身份 Prompt 工程 + SSE 流式 |
-| **容器化** | Docker + Docker Compose | 标准化部署 |
+| **部署** | 宝塔面板 + Nginx | Java 项目托管 + 反向代理 |
 | **云平台** | 腾讯云 CloudBase | 混合架构部署 |
 
 > 管理后台（Vue3 + TDesign Vue）延后实施。若依框架内置的用户/角色/菜单管理已满足初期后台需求。
@@ -177,22 +177,25 @@
 └──────────────────┘
 ```
 
-### 3.3 Docker 部署架构
+### 3.3 部署架构（宝塔面板）
 
 ```
-┌─────────────────────────────────────────┐
-│        Docker: family-meeting            │
-│                                          │
-│  ┌────────┐ ┌────────┐ ┌─────────────┐ │
-│  │ Nginx  │ │ JAR    │ │ Config/Env   │ │
-│  │ :80    │ │ :8080  │ │              │ │
-│  └────────┘ └────────┘ └─────────────┘ │
-│                                          │
-│  依赖（外部或 Sidecar）：                   │
-│  ┌────────┐ ┌────────┐                  │
-│  │ MySQL  │ │ Redis  │                  │
-│  └────────┘ └────────┘                  │
-└─────────────────────────────────────────┘
+                          ┌── Nginx (宝塔) ──┐
+                          │  :80/:443         │
+                          │  反向代理 + HTTPS  │
+                          └────────┬──────────┘
+                                   │
+                          ┌────────▼──────────┐
+                          │  Java 项目 (JAR)   │
+                          │  :8080             │
+                          │  Spring Boot       │
+                          └────────┬──────────┘
+                                   │
+                    ┌──────────────┼──────────────┐
+                    │              │              │
+              ┌─────▼─────┐ ┌─────▼─────┐ ┌─────▼─────┐
+              │ MySQL 8.0  │ │ Redis 7.x  │ │ 静态文件    │
+              └───────────┘ └───────────┘ └───────────┘
 ```
 
 ---
@@ -212,31 +215,22 @@
 | 结构化洞察 | AI 回复中内嵌：共情确认、情绪分析、分步沟通脚本（含话术）、避坑指南 | 🚧 待实现 |
 | 对话上下文 | 保留最近 20 条消息作为上下文，支持多轮深入讨论 | 🚧 待实现 |
 
-#### 一刻（Tab 2：一刻）—— 用户留存钩子
+#### 一刻（Tab 2：一刻）—— 观察记录
 
-育儿挑战打卡是本应用的**核心留存机制**。通过"每周一个小目标 → 每日打卡 → AI 即时鼓励 → 每周回顾"的闭环，让用户有持续回访的动力。
+**当前实现（2026-07-01 改版）**：家长每日观察记录模式。家长用一句话记录孩子日常的某个瞬间，积累为全年成长记录。观察内容自动注入 AI 对话上下文，使 AI 建议更贴合孩子真实生活场景。
 
 | 功能 | 描述 | 状态 |
 |------|------|------|
-| 每周挑战 | AI 根据聊天历史 + 孩子年龄推荐 3 个挑战，用户选一个或自定义 | 🚧 待实现 |
-| 每日打卡 | 完成/未完成切换 + 可选文字/语音记录当日心得 | 🚧 待实现 |
-| AI 即时鼓励 | 打卡后 AI 给一句简短温暖的回应（非长篇分析） | 🚧 待实现 |
-| 每周回顾 | AI 生成周挑战总结：完成率、趋势观察、与往周对比、下周建议 | 🚧 待实现 |
-| 连续周数 | 轻量 streak 展示，不惩罚断签但激励持续参与 | 🚧 待实现 |
-| 历史时间线 | 按时间浏览过往所有挑战和回顾 | 🚧 待实现 |
+| 每日观察记录 | 一句话记录孩子日常瞬间，可选心情（😊😟等）+ 关联孩子 | ✅ 已实现 |
+| 历史时间线 | 按日期分组展示所有观察记录，支持编辑/删除 | ✅ 已实现 |
+| AI 上下文联动 | 近7天观察记录自动注入 system prompt，AI 回复关联真实场景 | ✅ 已实现 |
+| 全年成长记录 | 基于观察记录生成年度成长报告 | 🔮 远期规划 |
 
-**预设挑战模板**（8 个，可通过管理后台扩展）：
+**原挑战系统**（fm_user_challenges / fm_challenge_checkins / fm_challenge_templates）保留不动，待后续评估是否清理。
 
-| 挑战名 | 分类 | 描述 |
-|--------|------|------|
-| 每日具体表扬 | 沟通 | 每天给孩子一个具体的行为表扬（不是"你真棒"而是描述具体行为） |
-| 不吼不叫 | 情绪 | 本周每次想发火时，先深呼吸三次再说话 |
-| 专注陪伴 | 习惯 | 每天放下手机，专注陪伴孩子至少 15 分钟 |
-| 每日倾听 | 沟通 | 每天问孩子一个开放性问题，认真听 ta 的回答 |
-| 情绪命名 | 情绪 | 当孩子有情绪时，帮 ta 说出情绪的名字（你看起来很生气/难过…） |
-| 发现闪光点 | 习惯 | 每天记录孩子做得好的三件事 |
-| 共情练习 | 沟通 | 每次纠正孩子前，先说一句共情的话再表达期望 |
-| 睡前感恩 | 联结 | 睡前和孩子一起说一件今天感恩的事 |
+**观察记录数据表**：`fm_child_observations`（V7__child_observations.sql）
+- `child_profile_id` FK → `fm_child_profiles.id`（可空，空=通用记录）
+- API 路径：`/v1/observations`（CRUD + 今日检查）
 
 #### 个人（Tab 3：我的）
 
@@ -771,7 +765,7 @@ DELETE /api/v1/chat/admin/profile/{userId}     # 删除用户画像
 ```
 阶段〇：项目重组（✅ 已完成）
 ├── ✅ 0.1 旧代码移入 legacy/（git mv 保留历史）
-├── ✅ 0.2 创建 miniapp/ admin/ server/ docker/ 目录骨架
+├── ✅ 0.2 创建 miniapp/ admin/ server/ 目录骨架
 └── ✅ 0.3 产品重定位、project.md 更新
 
 阶段一：后端基础设施（1 周）
@@ -802,8 +796,8 @@ DELETE /api/v1/chat/admin/profile/{userId}     # 删除用户画像
 
 阶段四：部署上线（1 周）
 ├── 4.1 端到端测试（聊天流、语音、历史记录）
-├── 4.2 Docker 镜像构建
-├── 4.3 CloudBase 部署
+├── 4.2 宝塔面板部署（JAR 包 + Nginx 反向代理）
+├── 4.3 上线验证
 └── 4.4 微信小程序审核提交
 ```
 
@@ -822,54 +816,26 @@ DELETE /api/v1/chat/admin/profile/{userId}     # 删除用户画像
 
 ## 10. 部署方案
 
-### 10.1 Docker 镜像结构
+### 10.1 宝塔面板部署
 
-```dockerfile
-FROM openjdk:17-slim
-WORKDIR /app
-COPY target/family-meeting.jar app.jar
-COPY docker-resources/ entrypoint.sh /
-RUN chmod +x /entrypoint.sh
-EXPOSE 8080
-ENTRYPOINT ["/entrypoint.sh"]
+生产环境使用宝塔面板管理，典型部署流程：
+
+```bash
+# 1. 构建 JAR
+cd server && ./mvnw clean package -pl admin -DskipTests
+
+# 2. 上传 admin/target/family-meeting-admin.jar 至服务器
+
+# 3. 宝塔面板操作：
+#    - 网站 → Java 项目 → 添加 Java 项目
+#    - 选择 JAR 路径，端口 8080
+#    - Nginx 反向代理：宝塔网站 → 添加站点 → 反向代理到 127.0.0.1:8080
+#    - SSL：宝塔 → 网站 → SSL 证书（Let's Encrypt 一键申请）
 ```
 
-### 10.2 CloudBase 部署配置
+> `docker/` 目录为历史遗留，保留作容器化参考，当前生产不使用。
 
-```yaml
-# cloudbaserc.json
-{
-  "envId": "family-meeting-1gqrg61m913ef94c",
-  "framework": {
-    "name": "family-meeting",
-    "plugins": {
-      "container": {
-        "use": "builtin",
-        "inputs": {
-          "serviceName": "family-meeting",
-          "servicePath": "/",
-          "image": "family-meeting:latest",
-          "containerPort": 8080,
-          "cpu": 1,
-          "mem": 2,
-          "minNum": 1,
-          "maxNum": 5,
-          "envVariables": {
-            "DB_HOST": "xxx.mysql.tencentcdb.com",
-            "DB_PORT": "3306",
-            "DB_NAME": "family_meeting",
-            "REDIS_HOST": "xxx.redis.tencentcdb.com",
-            "REDIS_PORT": "6379",
-            "AI_API_KEY": "${AI_API_KEY}"
-          }
-        }
-      }
-    }
-  }
-}
-```
-
-### 10.3 环境变量
+### 10.2 环境变量
 
 | 变量名 | 说明 | 示例 |
 |--------|------|------|
@@ -979,7 +945,7 @@ family-meeting/
 │   │       └── V6__user_profile.sql  # AI 用户画像 + 对话模式字段 (NEW)
 │   └── 模块：common, framework, system, quartz（保持）
 │
-├── docker/                           # Docker 部署
+├── docker/                           # 历史遗留（Docker 配置参考）
 │   ├── nginx/                        # Nginx 配置
 │   └── docker-compose.yml
 │
