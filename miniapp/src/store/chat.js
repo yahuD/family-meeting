@@ -10,6 +10,7 @@ export const useChatStore = defineStore('chat', () => {
   const isInChat = ref(false)
   const currentChildContext = ref(null)
   const currentScenario = ref('')
+  const activeStreamTask = ref(null) // 当前活跃的流式请求
 
   // ── Getters ──
   const hasMessages = computed(() => messages.value.length > 0)
@@ -28,13 +29,14 @@ export const useChatStore = defineStore('chat', () => {
       time: Date.now()
     })
 
-    // 添加占位消息（显示"正在总结"）
+    // 添加占位消息（显示"正在总结" + 三点动画）
     const aiMsgId = `msg-${Date.now()}-ai`
     messages.value.push({
       id: aiMsgId,
       role: 'ai',
       content: '',
       isThinking: true,
+      isStreaming: true,
       insights: null,
       time: Date.now()
     })
@@ -42,8 +44,65 @@ export const useChatStore = defineStore('chat', () => {
     isLoading.value = true
 
     const ctx = currentChildContext.value
-    console.log('[ChatStore] sendMessage childContext:', ctx ? `name=${ctx.name}, age=${ctx.age}, gender=${ctx.gender}` : 'null')
 
+    try {
+      activeStreamTask.value = chatApi.sendMessageStream(
+        {
+          message: text,
+          conversationId: currentConversationId.value || undefined,
+          childContext: ctx
+        },
+        {
+          onInsights(insightsData) {
+            const msg = messages.value.find(m => m.id === aiMsgId)
+            if (msg) {
+              msg.insights = insightsData
+              msg.isThinking = false
+              // 卡片立即可见，但文字还在流式输出中
+            }
+          },
+          onText(chunk) {
+            const msg = messages.value.find(m => m.id === aiMsgId)
+            if (msg) {
+              msg.content += chunk
+            }
+          },
+          onDone(doneData) {
+            const msg = messages.value.find(m => m.id === aiMsgId)
+            if (msg) {
+              msg.isStreaming = false
+              msg.messageId = doneData.messageId
+              // done 中可能也带有 insights（兜底），优先使用
+              if (!msg.insights && doneData.insights) {
+                msg.insights = doneData.insights
+                msg.isThinking = false
+              }
+            }
+            if (doneData.conversationId) {
+              currentConversationId.value = doneData.conversationId
+            } else if (!currentConversationId.value) {
+              currentConversationId.value = `conv-${Date.now()}`
+            }
+            isLoading.value = false
+            activeStreamTask.value = null
+          },
+          onError(err) {
+            console.error('[ChatStore] 流式请求失败，降级到非流式:', err?.message || err)
+            // 降级：使用非流式接口
+            sendMessageFallback(text, aiMsgId, ctx)
+          }
+        }
+      )
+    } catch (err) {
+      console.error('[ChatStore] 发送消息失败:', err?.message || err)
+      messages.value = messages.value.filter(m => m.id !== aiMsgId)
+      isLoading.value = false
+      activeStreamTask.value = null
+    }
+  }
+
+  /** 降级：使用非流式接口 */
+  async function sendMessageFallback(text, aiMsgId, ctx) {
     try {
       const result = await chatApi.sendMessage({
         message: text,
@@ -56,6 +115,7 @@ export const useChatStore = defineStore('chat', () => {
         msg.content = result.content
         msg.insights = result.insights || null
         msg.isThinking = false
+        msg.isStreaming = false
       }
 
       if (result.conversationId) {
@@ -63,15 +123,21 @@ export const useChatStore = defineStore('chat', () => {
       } else if (!currentConversationId.value) {
         currentConversationId.value = `conv-${Date.now()}`
       }
-    } catch (err) {
-      console.error('[ChatStore] 发送消息失败:', err?.message || err)
+    } catch (err2) {
+      console.error('[ChatStore] 降级请求也失败了:', err2?.message || err2)
       messages.value = messages.value.filter(m => m.id !== aiMsgId)
     } finally {
       isLoading.value = false
+      activeStreamTask.value = null
     }
   }
 
   function startNewChat(scenario = '', message = '', childContext = null) {
+    // 中止之前的流式请求
+    if (activeStreamTask.value && activeStreamTask.value.abort) {
+      activeStreamTask.value.abort()
+      activeStreamTask.value = null
+    }
     messages.value = []
     currentConversationId.value = ''
     currentScenario.value = scenario
@@ -84,6 +150,10 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   function startFreeChat() {
+    if (activeStreamTask.value && activeStreamTask.value.abort) {
+      activeStreamTask.value.abort()
+      activeStreamTask.value = null
+    }
     messages.value = []
     currentConversationId.value = ''
     currentScenario.value = ''
@@ -97,6 +167,10 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   function clearMessages() {
+    if (activeStreamTask.value && activeStreamTask.value.abort) {
+      activeStreamTask.value.abort()
+      activeStreamTask.value = null
+    }
     messages.value = []
     currentConversationId.value = ''
     currentScenario.value = ''

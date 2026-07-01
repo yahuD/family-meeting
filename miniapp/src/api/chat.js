@@ -104,4 +104,166 @@ export async function sendMessage(data) {
   }
 }
 
-export default { getPrompts, sendMessage }
+/**
+ * 流式发送消息获取 AI 回复。
+ * 使用 enableChunked 逐块接收 JSONL 格式的流式响应。
+ *
+ * @param {Object} data - { message, conversationId, childContext }
+ * @param {Object} callbacks - { onInsights, onText, onDone, onError }
+ * @returns {Object} { abort() } 用于取消请求
+ */
+export function sendMessageStream(data, callbacks) {
+  const userStore = useUserStore()
+  const { onInsights, onText, onDone, onError } = callbacks
+
+  const conversationId = (data.conversationId && !String(data.conversationId).startsWith('conv-'))
+    ? data.conversationId
+    : undefined
+
+  // JSONL 行缓冲区：chunk 边界不一定对齐行尾
+  let lineBuffer = ''
+  let aborted = false
+
+  const requestTask = uni.request({
+    url: `${BASE_URL}/api/v1/chat/stream`,
+    method: 'POST',
+    data: {
+      message: data.message,
+      conversationId,
+      childContext: data.childContext
+    },
+    header: {
+      'Content-Type': 'application/json',
+      'Authorization': userStore.token ? `Bearer ${userStore.token}` : ''
+    },
+    enableChunked: true,
+    responseType: 'text',
+    timeout: 120000,
+    success: (res) => {
+      // 流完成后 success 也会触发，此时所有 chunk 已处理完毕
+    },
+    fail: (err) => {
+      if (!aborted && onError) {
+        onError(err)
+      }
+    }
+  })
+
+  // 注册 chunk 接收回调
+  if (requestTask && requestTask.onChunkReceived) {
+    requestTask.onChunkReceived((res) => {
+      if (aborted) return
+      try {
+        let text = ''
+        if (typeof res.data === 'string') {
+          text = res.data
+        } else if (res.data instanceof ArrayBuffer) {
+          const uint8 = new Uint8Array(res.data)
+          // 优先尝试原生 TextDecoder（基础库 2.0+ 支持）
+          if (typeof TextDecoder !== 'undefined') {
+            text = new TextDecoder('utf-8').decode(uint8)
+          } else {
+            // 降级：手动 UTF-8 → 字符串
+            text = utf8Decode(uint8)
+          }
+        } else {
+          return
+        }
+
+        lineBuffer += text
+
+        // 按 \n 分割行，最后一段可能是不完整的行
+        const lines = lineBuffer.split('\n')
+        lineBuffer = lines.pop() || ''
+
+        for (const line of lines) {
+          if (!line.trim()) continue
+          try {
+            const msg = JSON.parse(line)
+
+            switch (msg.type) {
+              case 'insights':
+                if (onInsights) onInsights(msg.data)
+                break
+              case 'text':
+                if (onText) onText(msg.content)
+                break
+              case 'done':
+                if (onDone) onDone(msg)
+                break
+            }
+          } catch (e) {
+            // 非 JSON 行，跳过
+          }
+        }
+      } catch (e) {
+        // 解析异常，忽略单条数据
+      }
+    })
+  } else {
+    // 降级：环境不支持 enableChunked，使用非流式接口
+    sendMessage(data).then((result) => {
+      if (onInsights && result.insights) {
+        onInsights(result.insights)
+      }
+      if (onText && result.content) {
+        onText(result.content)
+      }
+      if (onDone) {
+        onDone({
+          type: 'done',
+          conversationId: result.conversationId,
+          messageId: result.messageId,
+          insights: result.insights || null
+        })
+      }
+    }).catch((err) => {
+      if (onError) onError(err)
+    })
+  }
+
+  return {
+    abort() {
+      aborted = true
+      if (requestTask && requestTask.abort) {
+        requestTask.abort()
+      }
+    }
+  }
+}
+
+/**
+ * 手动 UTF-8 解码（无 TextDecoder 时的降级方案）
+ */
+function utf8Decode(uint8) {
+  let str = ''
+  let i = 0
+  while (i < uint8.length) {
+    const b = uint8[i]
+    let codePoint
+    let bytes
+    if (b < 0x80) {
+      codePoint = b
+      bytes = 1
+    } else if (b < 0xE0) {
+      codePoint = ((b & 0x1F) << 6) | (uint8[i + 1] & 0x3F)
+      bytes = 2
+    } else if (b < 0xF0) {
+      codePoint = ((b & 0x0F) << 12) | ((uint8[i + 1] & 0x3F) << 6) | (uint8[i + 2] & 0x3F)
+      bytes = 3
+    } else {
+      codePoint = ((b & 0x07) << 18) | ((uint8[i + 1] & 0x3F) << 12) | ((uint8[i + 2] & 0x3F) << 6) | (uint8[i + 3] & 0x3F)
+      bytes = 4
+    }
+    if (codePoint > 0xFFFF) {
+      str += String.fromCharCode(0xD800 + ((codePoint - 0x10000) >> 10))
+      str += String.fromCharCode(0xDC00 + ((codePoint - 0x10000) & 0x3FF))
+    } else {
+      str += String.fromCharCode(codePoint)
+    }
+    i += bytes
+  }
+  return str
+}
+
+export default { getPrompts, sendMessage, sendMessageStream }

@@ -108,9 +108,12 @@ public class AiChatService {
             "🌱 延伸思考（可选）：如果对话已经比较深入，可以抛出一个让家长反思的问题，帮助TA建立更长远的养育视角。";
 
     private static final String INSIGHTS_INSTRUCTION =
-            "\n\n# 输出格式要求\n" +
-            "在你的回复正文末尾，必须附加一个 ```insights 代码块，包含 JSON 格式的结构化数据，" +
-            "用于前端渲染结构化卡片。格式如下：\n\n" +
+            "\n\n# 输出格式要求（重要：严格按此顺序输出）\n" +
+            "你的回复必须严格按照以下两段结构输出，不可颠倒顺序：\n\n" +
+            "## 第一段：结构化数据（先输出）\n" +
+            "在回复的最开头，直接输出一个 ```insights 代码块，包含 JSON 格式的结构化数据，" +
+            "用于前端渲染结构化卡片。输出完 insights 块后，再开始写正文。" +
+            "格式如下：\n\n" +
             "```insights\n" +
             "{\n" +
             "  \"emotions\": [{\"label\": \"焦虑\", \"color\": \"#FFF5F3\", \"textColor\": \"#E55A4A\"}],\n" +
@@ -120,6 +123,9 @@ public class AiChatService {
             "  \"principle\": \"先连接情感，再纠正行为\"\n" +
             "}\n" +
             "```\n\n" +
+            "## 第二段：完整回复正文（后输出）\n" +
+            "在 insights 块之后再写正文。正文中不需要重复 insights 中的内容，" +
+            "而是对每个部分的详细展开说明。\n\n" +
             "注意：\n" +
             "- emotions 字段在家长情绪强烈时提供，color 和 textColor 使用 Hex 颜色值\n" +
             "- scripts 字段在提供沟通话术时必填，每步包含 step（序号）、goal（目标）、content（话术内容）\n" +
@@ -127,7 +133,8 @@ public class AiChatService {
             "- methodology 字段简要说明依据的专业方法论\n" +
             "- principle 字段用一句话概括核心原则\n" +
             "- 根据实际回复内容选择需要的字段，不需要的字段可以省略\n" +
-            "- JSON 必须是合法可解析的，属性名用双引号";
+            "- JSON 必须是合法可解析的，属性名用双引号\n" +
+            "- 务必先输出 ```insights 块，再输出正文，顺序不可颠倒";
 
     private static final String DEEPSEEK_API_URL = "https://api.deepseek.com/v1/chat/completions";
 
@@ -619,8 +626,8 @@ public class AiChatService {
     }
 
     /**
-     * 流式对话 — 直接写 HttpServletResponse 输出流
-     * 每发送一个字符 flush 一次，兼容微信小程序 enableChunked 机制
+     * 流式对话 — JSONL 格式输出（insights 优先，正文流式追加）。
+     * 格式: {"type":"insights","data":{...}}\n{"type":"text","content":"..."}\n...{"type":"done",...}\n
      */
     public void chatStream(Long userId, ChatStreamRequest request, HttpServletResponse response) throws IOException {
         // 1. 构建系统提示词（含用户画像）
@@ -643,39 +650,35 @@ public class AiChatService {
 
         // 5. 调用 DeepSeek API 生成流式 AI 回复
         OutputStream out = response.getOutputStream();
-        StringBuilder aiResponseBuilder = new StringBuilder();
+        StreamContext streamCtx;
 
         try {
-            callDeepSeekApi(systemPrompt, priorMessages, request.getMessage(), out, aiResponseBuilder);
+            streamCtx = callDeepSeekApi(systemPrompt, priorMessages, request.getMessage(), out);
         } catch (Exception e) {
             log.error("DeepSeek API 调用失败，使用 Mock 回复", e);
             String mockResponse = generateMockResponse(request.getMessage(), request.getChildAge());
-            aiResponseBuilder.append(mockResponse);
-            // 分块输出 mock 回复
-            char[] chars = mockResponse.toCharArray();
-            int i = 0;
-            while (i < chars.length) {
-                int size = Math.min(2 + (int) (Math.random() * 3), chars.length - i);
-                String chunk = new String(chars, i, size);
-                out.write(chunk.getBytes(StandardCharsets.UTF_8));
-                out.flush();
-                i += size;
-                try {
-                    Thread.sleep(40);
-                } catch (InterruptedException ex) {
-                    Thread.currentThread().interrupt();
-                    break;
-                }
-            }
+            writeJsonLine(out, "text", mockResponse);
+            out.flush();
+            streamCtx = new StreamContext();
+            streamCtx.responseBuilder = new StringBuilder(mockResponse);
         }
 
-        String rawResponse = aiResponseBuilder.toString();
+        String rawResponse = streamCtx.responseBuilder.toString();
 
-        // 提取结构化 insights 并清洗正文
-        Map<String, Object> extracted = extractInsights(rawResponse);
-        String cleanContent = (String) extracted.get("content");
-        @SuppressWarnings("unchecked")
-        Map<String, Object> insights = (Map<String, Object>) extracted.get("insights");
+        // 提取结构化 insights（优先使用流式过程中已提取的）
+        Map<String, Object> insights = streamCtx.insights;
+        String cleanContent = streamCtx.cleanContent;
+        if (cleanContent == null || insights == null) {
+            Map<String, Object> extracted = extractInsights(rawResponse);
+            if (cleanContent == null) {
+                cleanContent = (String) extracted.get("content");
+            }
+            if (insights == null) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> extractedInsights = (Map<String, Object>) extracted.get("insights");
+                insights = extractedInsights;
+            }
+        }
 
         // 6. 保存AI回复（存储原始回复，含 insights 块供历史解析）
         FmMessage aiMessage = new FmMessage();
@@ -687,20 +690,20 @@ public class AiChatService {
         messageMapper.insert(aiMessage);
 
         // 7. 更新对话
-        conversation.setLastMessage(cleanContent.length() > 100
+        conversation.setLastMessage(cleanContent != null && cleanContent.length() > 100
                 ? cleanContent.substring(0, 100) + "..."
                 : cleanContent);
         conversation.setMessageCount(
                 (conversation.getMessageCount() == null ? 0 : conversation.getMessageCount()) + 2);
         conversationMapper.update(conversation);
 
-        // 8. 发送完成标记（含 insights）
+        // 8. 发送完成标记
         String insightsJson = "null";
         if (insights != null) {
             insightsJson = objectMapper.writeValueAsString(insights);
         }
         String doneJson = String.format(
-                "\n{\"type\":\"done\",\"conversationId\":%d,\"messageId\":%d,\"insights\":%s}",
+                "{\"type\":\"done\",\"conversationId\":%d,\"messageId\":%d,\"insights\":%s}\n",
                 conversation.getId(), aiMessage.getId(), insightsJson);
         out.write(doneJson.getBytes(StandardCharsets.UTF_8));
         out.flush();
@@ -717,12 +720,19 @@ public class AiChatService {
         }
     }
 
+    // 流式输出的上下文
+    private static class StreamContext {
+        StringBuilder responseBuilder = new StringBuilder();
+        Map<String, Object> insights;
+        String cleanContent;
+    }
+
     /**
-     * 调用 DeepSeek API 流式对话
+     * 调用 DeepSeek API 流式对话，状态机提前检测 insights 块并优先发送。
+     * 状态: 0=WAITING_INSIGHTS → 1=IN_INSIGHTS → 2=PASSTHROUGH
      */
-    private void callDeepSeekApi(String systemPrompt, List<Map<String, String>> priorMessages,
-                                  String userMessage, OutputStream out,
-                                  StringBuilder responseBuilder) throws IOException {
+    private StreamContext callDeepSeekApi(String systemPrompt, List<Map<String, String>> priorMessages,
+                                          String userMessage, OutputStream out) throws IOException {
         Map<String, Object> requestBody = new LinkedHashMap<>();
         requestBody.put("model", aiConfig.getModel());
         requestBody.put("stream", true);
@@ -760,6 +770,12 @@ public class AiChatService {
             throw new IOException("DeepSeek API 返回错误 " + statusCode + ": " + errorBody);
         }
 
+        StreamContext ctx = new StreamContext();
+        int state = 0; // 0=WAITING_INSIGHTS, 1=IN_INSIGHTS, 2=PASSTHROUGH
+        StringBuilder buffer = new StringBuilder();
+        StringBuilder insightsJsonBuf = new StringBuilder();
+        String prefixText = "";
+
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(httpResponse.body(), StandardCharsets.UTF_8))) {
             String line;
@@ -777,9 +793,58 @@ public class AiChatService {
                                 JsonNode content = delta.get("content");
                                 if (content != null && !content.isNull()) {
                                     String text = content.asText();
-                                    out.write(text.getBytes(StandardCharsets.UTF_8));
-                                    out.flush();
-                                    responseBuilder.append(text);
+                                    ctx.responseBuilder.append(text);
+
+                                    if (state == 2) {
+                                        writeJsonLine(out, "text", text);
+                                    } else {
+                                        buffer.append(text);
+
+                                        if (state == 0) {
+                                            String bufStr = buffer.toString();
+                                            int idx = bufStr.indexOf("```insights");
+                                            if (idx == -1) idx = bufStr.indexOf("```json");
+                                            if (idx >= 0) {
+                                                prefixText = bufStr.substring(0, idx);
+                                                int nl = bufStr.indexOf('\n', idx);
+                                                String afterMarker = (nl >= 0) ? bufStr.substring(nl + 1) : "";
+                                                buffer = new StringBuilder(afterMarker);
+                                                state = 1;
+                                            }
+                                        }
+
+                                        if (state == 1) {
+                                            String bufStr = buffer.toString();
+                                            int end = bufStr.indexOf("\n```");
+                                            int skipLen = 4; // \n + ```
+                                            if (end == -1) {
+                                                end = bufStr.indexOf("```");
+                                                skipLen = 3;
+                                            }
+                                            if (end >= 0) {
+                                                insightsJsonBuf.append(bufStr, 0, end);
+                                                String afterBlock = end + skipLen < bufStr.length()
+                                                        ? bufStr.substring(end + skipLen) : "";
+                                                // 尝试解析 insights JSON 并发送
+                                                Map<String, Object> parsed = tryParseJson(insightsJsonBuf.toString().trim());
+                                                if (parsed != null) {
+                                                    ctx.insights = parsed;
+                                                    String jsonLine = "{\"type\":\"insights\",\"data\":" +
+                                                            objectMapper.writeValueAsString(parsed) + "}\n";
+                                                    out.write(jsonLine.getBytes(StandardCharsets.UTF_8));
+                                                    out.flush();
+                                                }
+                                                // 发送 insights 之前的前缀文本 + 之后的残留文本
+                                                String remaining = (prefixText + afterBlock).replaceFirst("^```\\w*\\s*", "");
+                                                if (!remaining.isEmpty()) {
+                                                    writeJsonLine(out, "text", remaining);
+                                                }
+                                                ctx.cleanContent = remaining;
+                                                state = 2;
+                                                buffer = null;
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -789,6 +854,39 @@ public class AiChatService {
                 }
             }
         }
+
+        // 兜底：AI 未遵循格式，insights 未提取到时发送剩余缓冲文本
+        if (state < 2 && buffer != null && buffer.length() > 0) {
+            writeJsonLine(out, "text", buffer.toString());
+        }
+
+        return ctx;
+    }
+
+    /** 写入一行 JSONL 文本 */
+    private void writeJsonLine(OutputStream out, String type, String text) throws IOException {
+        String escaped = escapeJson(text);
+        String line = "{\"type\":\"" + type + "\",\"content\":\"" + escaped + "\"}\n";
+        out.write(line.getBytes(StandardCharsets.UTF_8));
+        out.flush();
+    }
+
+    /** 对 JSON 字符串值进行转义 */
+    private String escapeJson(String s) {
+        if (s == null) return "";
+        StringBuilder sb = new StringBuilder(s.length() + 20);
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case '"':  sb.append("\\\""); break;
+                case '\\': sb.append("\\\\"); break;
+                case '\n': sb.append("\\n"); break;
+                case '\r': sb.append("\\r"); break;
+                case '\t': sb.append("\\t"); break;
+                default:   sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 
     /**

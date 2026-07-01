@@ -7,11 +7,15 @@
         :insights="message.insights || {}"
         :fullText="message.content"
         :isThinking="message.isThinking || false"
+        :streaming="message.isStreaming || false"
         @favorite="onFavorite"
         @copy="onCopy"
       />
 
-      <!-- 纯文本（用户消息 / AI 无卡片且非加载态） -->
+      <!-- 流式中无 insights 时显示纯文本 -->
+      <text v-else-if="isAiMsg && message.isStreaming">{{ message.content }}</text>
+
+      <!-- 纯文本（用户消息 / AI 无卡片） -->
       <text v-else>{{ message.content }}</text>
     </view>
     <text v-if="!message.isThinking" class="msg-time">{{ formatTime(message.time) }}</text>

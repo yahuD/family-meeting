@@ -157,7 +157,8 @@ import { ref, computed } from 'vue'
 const props = defineProps({
   insights: { type: Object, default: () => ({}) },
   fullText: { type: String, default: '' },
-  isThinking: { type: Boolean, default: false }
+  isThinking: { type: Boolean, default: false },
+  streaming: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['favorite', 'copy'])
