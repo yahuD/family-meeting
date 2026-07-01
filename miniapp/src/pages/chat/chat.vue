@@ -1,5 +1,10 @@
 <template>
   <view class="chat-page">
+    <!-- Network offline banner -->
+    <view v-if="isOffline" class="offline-banner" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <text class="offline-text">当前网络不可用</text>
+    </view>
+
     <!-- Header -->
     <view class="chat-header" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="chat-header-bar">
@@ -139,6 +144,26 @@
           @favorite="onFavoriteInsight"
           @copy="onCopyScript"
         />
+
+        <!-- Message actions: regenerate / retry -->
+        <view v-if="lastAiMsg && !lastAiMsg.isStreaming" class="msg-actions fade-in">
+          <button
+            v-if="lastAiMsg.isError"
+            class="msg-action-btn retry"
+            @click="chatStore.retryMessage(lastAiMsg.messageId || lastAiMsg.id)"
+            hover-class="none"
+          >
+            🔄 重试发送
+          </button>
+          <button
+            v-else
+            class="msg-action-btn regenerate"
+            @click="chatStore.regenerateLast()"
+            hover-class="none"
+          >
+            🔄 重新生成
+          </button>
+        </view>
       </view>
 
       <view id="chat-bottom" style="height: 16rpx;"></view>
@@ -167,9 +192,18 @@
           @blur="onInputBlur"
         />
         <button
+          v-if="chatStore.isLoading"
+          class="stop-btn"
+          @click="chatStore.abortStream()"
+          hover-class="none"
+        >
+          停止
+        </button>
+        <button
+          v-else
           class="send-btn"
           :class="{ active: inputText.trim() }"
-          :disabled="!inputText.trim() || chatStore.isLoading"
+          :disabled="!inputText.trim()"
           @click="onSend"
           hover-class="none"
         >
@@ -227,6 +261,20 @@ const coldSelectedChild = ref(null)
 const statusBarHeight = ref(0)
 const inputBarHeight = ref(108)
 const keyboardHeight = ref(0)
+const isOffline = ref(false)
+
+const lastAiMsg = computed(() => {
+  const msgs = chatStore.messages
+  if (msgs.length === 0) return null
+  const last = msgs[msgs.length - 1]
+  if (last.role === 'ai') return last
+  // 如果最后一条是用户消息，找倒数第二条
+  if (msgs.length >= 2) {
+    const prev = msgs[msgs.length - 2]
+    if (prev.role === 'ai') return prev
+  }
+  return null
+})
 
 // ── Book Flip State ──
 const currentCardIndex = ref(0)
@@ -315,6 +363,11 @@ onMounted(() => {
   coldSelectedChild.value = userStore.children[0] || null
   const sysInfo = uni.getSystemInfoSync()
   statusBarHeight.value = sysInfo.statusBarHeight || 20
+
+  uni.getNetworkType({ success: (res) => { isOffline.value = !res.networkType || res.networkType === 'none' } })
+  uni.onNetworkStatusChange((res) => {
+    isOffline.value = !res.isConnected
+  })
 })
 
 // 当用户孩子数据异步加载完成后，自动补填 coldSelectedChild
@@ -1120,5 +1173,81 @@ function onCopyScript(text) {
 .send-btn.active:active {
   opacity: 0.85;
   transform: scale(0.96);
+}
+
+/* ── Stop Button ── */
+.stop-btn {
+  padding: 16rpx 32rpx;
+  border-radius: var(--radius-full);
+  border: none;
+  background: linear-gradient(135deg, #E53E3E, #C53030);
+  color: #FFFFFF;
+  font-size: var(--font-base);
+  font-weight: 700;
+  flex-shrink: 0;
+  box-shadow: 0 4px 16px rgba(229, 62, 62, 0.35);
+  transition: all 0.2s ease;
+  animation: pulseStop 1.8s ease-in-out infinite;
+}
+
+@keyframes pulseStop {
+  0%, 100% { box-shadow: 0 4px 16px rgba(229, 62, 62, 0.35); }
+  50% { box-shadow: 0 4px 24px rgba(229, 62, 62, 0.55); }
+}
+
+.stop-btn:active {
+  opacity: 0.85;
+  transform: scale(0.96);
+}
+
+/* ── Offline Banner ── */
+.offline-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 300;
+  background: linear-gradient(135deg, #FC8181, #E53E3E);
+  text-align: center;
+  padding: 16rpx 32rpx 12rpx;
+}
+
+.offline-text {
+  color: #FFFFFF;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+/* ── Message Actions ── */
+.msg-actions {
+  display: flex;
+  justify-content: flex-start;
+  padding: 0 0 24rpx 0;
+}
+
+.msg-action-btn {
+  padding: 14rpx 28rpx;
+  border-radius: var(--radius-full);
+  border: 2rpx solid var(--border-card);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 24rpx;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+.msg-action-btn:active {
+  background: var(--color-primary-50);
+  border-color: var(--color-primary-200);
+}
+
+.msg-action-btn.retry {
+  border-color: #FC8181;
+  color: #E53E3E;
+  background: #FFF5F5;
+}
+
+.msg-action-btn.retry:active {
+  background: #FED7D7;
 }
 </style>

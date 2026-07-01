@@ -95,7 +95,12 @@ export const useChatStore = defineStore('chat', () => {
       )
     } catch (err) {
       console.error('[ChatStore] 发送消息失败:', err?.message || err)
-      messages.value = messages.value.filter(m => m.id !== aiMsgId)
+      const msg = messages.value.find(m => m.id === aiMsgId)
+      if (msg) {
+        msg.isError = true
+        msg.isStreaming = false
+        msg.isThinking = false
+      }
       isLoading.value = false
       activeStreamTask.value = null
     }
@@ -125,7 +130,12 @@ export const useChatStore = defineStore('chat', () => {
       }
     } catch (err2) {
       console.error('[ChatStore] 降级请求也失败了:', err2?.message || err2)
-      messages.value = messages.value.filter(m => m.id !== aiMsgId)
+      const msg = messages.value.find(m => m.id === aiMsgId)
+      if (msg) {
+        msg.isError = true
+        msg.isStreaming = false
+        msg.isThinking = false
+      }
     } finally {
       isLoading.value = false
       activeStreamTask.value = null
@@ -186,6 +196,46 @@ export const useChatStore = defineStore('chat', () => {
     currentChildContext.value = child
   }
 
+  function abortStream() {
+    if (activeStreamTask.value && activeStreamTask.value.abort) {
+      activeStreamTask.value.abort()
+      activeStreamTask.value = null
+    }
+    const aiMsg = [...messages.value].reverse().find(m => m.role === 'ai')
+    if (aiMsg) {
+      aiMsg.isStreaming = false
+      aiMsg.isThinking = false
+    }
+    isLoading.value = false
+  }
+
+  function regenerateLast() {
+    const aiIdx = messages.value.length - 1
+    const userMsg = aiIdx > 0 ? messages.value[aiIdx - 1] : null
+    if (!userMsg || userMsg.role !== 'user') return
+
+    abortStream()
+    messages.value.pop()
+    const text = userMsg.content
+    messages.value.pop()
+    sendMessage(text)
+  }
+
+  function retryMessage(msgId) {
+    const msgIdx = messages.value.findIndex(m => m.id === msgId || m.messageId === msgId)
+    if (msgIdx < 0) return
+
+    const aiMsg = messages.value[msgIdx]
+    const userMsg = msgIdx > 0 ? messages.value[msgIdx - 1] : null
+    if (!userMsg || userMsg.role !== 'user') return
+
+    abortStream()
+    messages.value.splice(msgIdx, 1)
+    const text = userMsg.content
+    messages.value.splice(msgIdx - 1, 1)
+    sendMessage(text)
+  }
+
   return {
     currentConversationId,
     messages,
@@ -199,6 +249,9 @@ export const useChatStore = defineStore('chat', () => {
     startFreeChat,
     loadConversation,
     clearMessages,
-    setChildContext
+    setChildContext,
+    abortStream,
+    regenerateLast,
+    retryMessage
   }
 })
