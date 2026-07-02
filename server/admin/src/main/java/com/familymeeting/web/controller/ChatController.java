@@ -11,6 +11,8 @@ import com.familymeeting.system.mapper.SysConfigMapper;
 import com.familymeeting.system.service.ISysConfigService;
 import com.familymeeting.web.config.AiConfig;
 import com.familymeeting.web.domain.AiUserProfile;
+import com.familymeeting.web.domain.FmMessageFeedback;
+import com.familymeeting.web.mapper.FmMessageFeedbackMapper;
 import com.familymeeting.web.model.ChatStreamRequest;
 import com.familymeeting.web.model.PromptCardResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -58,6 +60,9 @@ public class ChatController extends BaseController {
 
     @Autowired
     private WechatService wechatService;
+
+    @Autowired
+    private FmMessageFeedbackMapper messageFeedbackMapper;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -355,6 +360,107 @@ public class ChatController extends BaseController {
     public AjaxResult deleteUserProfile(@PathVariable Long userId) {
         boolean deleted = userProfileService.deleteProfile(userId);
         return deleted ? success("已删除") : error("删除失败");
+    }
+
+    /**
+     * AI 消息反馈 (PRD P0-1)
+     */
+    @PostMapping("/feedback")
+    public AjaxResult submitFeedback(@RequestBody Map<String, Object> body) {
+        Long userId = getUserId();
+        Long messageId = body.get("messageId") != null
+                ? ((Number) body.get("messageId")).longValue() : null;
+        String feedback = (String) body.get("feedback");
+        String reason = (String) body.get("reason");
+
+        if (messageId == null || feedback == null) {
+            return error("messageId 和 feedback 不能为空");
+        }
+        if (!"positive".equals(feedback) && !"negative".equals(feedback)) {
+            return error("feedback 必须为 positive 或 negative");
+        }
+
+        FmMessageFeedback fb = new FmMessageFeedback();
+        fb.setMessageId(messageId);
+        fb.setUserId(userId);
+        fb.setFeedback(feedback);
+        fb.setReason(feedback.equals("negative") ? reason : null);
+
+        messageFeedbackMapper.upsert(fb);
+        return success("感谢反馈");
+    }
+
+    /**
+     * 删除某条消息的反馈（toggle off）
+     */
+    @DeleteMapping("/feedback")
+    public AjaxResult deleteFeedback(@RequestBody Map<String, Object> body) {
+        Long userId = getUserId();
+        Long messageId = body.get("messageId") != null
+                ? ((Number) body.get("messageId")).longValue() : null;
+
+        if (messageId == null) {
+            return error("messageId 不能为空");
+        }
+
+        messageFeedbackMapper.delete(messageId, userId);
+        return success();
+    }
+
+    /**
+     * 获取反馈统计数据 (PRD P0-1 管理端)
+     */
+    @GetMapping("/feedback/stats")
+    public AjaxResult getFeedbackStats(@RequestParam(defaultValue = "30") int days) {
+        List<Map<String, Object>> counts = messageFeedbackMapper.countByFeedback(days);
+        List<Map<String, Object>> reasons = messageFeedbackMapper.countNegativeReasons(days);
+
+        Map<String, Object> result = new HashMap<>();
+        long positive = 0, negative = 0;
+        for (Map<String, Object> row : counts) {
+            String fb = (String) row.get("feedback");
+            long cnt = ((Number) row.get("cnt")).longValue();
+            if ("positive".equals(fb)) positive = cnt;
+            else if ("negative".equals(fb)) negative = cnt;
+        }
+        result.put("positive", positive);
+        result.put("negative", negative);
+
+        Map<String, Long> reasonMap = new HashMap<>();
+        for (Map<String, Object> row : reasons) {
+            reasonMap.put((String) row.get("reason"), ((Number) row.get("cnt")).longValue());
+        }
+        result.put("reasons", reasonMap);
+        return success(result);
+    }
+
+    /**
+     * 批量查询消息反馈状态 (管理端用)
+     */
+    @GetMapping("/feedback/batch")
+    public AjaxResult getFeedbackBatch(@RequestParam("ids") String idsStr) {
+        String[] parts = idsStr.split(",");
+        List<Long> messageIds = new ArrayList<>();
+        for (String part : parts) {
+            try {
+                messageIds.add(Long.parseLong(part.trim()));
+            } catch (NumberFormatException ignored) {}
+        }
+        if (messageIds.isEmpty()) return success(new HashMap<Long, Object>());
+
+        List<FmMessageFeedback> feedbacks = messageFeedbackMapper.findByMessageIds(messageIds);
+        Map<Long, Object> result = new HashMap<>();
+        for (FmMessageFeedback fb : feedbacks) {
+            Map<String, String> info = new HashMap<>();
+            info.put("feedback", fb.getFeedback());
+            if (fb.getReason() != null) info.put("reason", fb.getReason());
+            result.put(fb.getMessageId(), info);
+        }
+        // 没反馈的消息标记为 null
+        for (Long id : messageIds) {
+            result.putIfAbsent(id, null);
+        }
+        return success(result);
     }
 
     private PromptCardResponse buildCard(Long id, String title, String description, String promptText, String icon) {

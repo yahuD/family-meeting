@@ -6,9 +6,11 @@ import tools.jackson.databind.ObjectMapper;
 import com.familymeeting.web.domain.FmChildObservation;
 import com.familymeeting.web.domain.FmConversation;
 import com.familymeeting.web.domain.FmMessage;
+import com.familymeeting.web.domain.FmMessageObservationRef;
 import com.familymeeting.web.domain.FmUser;
 import com.familymeeting.web.mapper.FmConversationMapper;
 import com.familymeeting.web.mapper.FmMessageMapper;
+import com.familymeeting.web.mapper.FmMessageObservationRefMapper;
 import com.familymeeting.web.mapper.FmUserMapper;
 import com.familymeeting.web.model.ChatStreamRequest;
 import com.familymeeting.system.service.ISysConfigService;
@@ -158,6 +160,9 @@ public class AiChatService {
     @Autowired
     private ObservationService observationService;
 
+    @Autowired
+    private FmMessageObservationRefMapper observationRefMapper;
+
     private static final String CONFIG_KEY_DAILY_LIMIT = "familymeeting.chat.dailyLimit";
     private static final String CONFIG_KEY_SHARE_REWARD = "familymeeting.share.rewardCount";
     private static final int DEFAULT_DAILY_LIMIT = 2;
@@ -272,6 +277,9 @@ public class AiChatService {
 
         log.info("AI对话完成: userId={}, conversationId={}, hasInsights={}",
                 userId, conversation.getId(), insights != null);
+
+        // 解析并保存观察引用关系 (PRD P1-2)
+        parseAndSaveObservationRefs(aiMessage.getId(), rawResponse);
 
         // 异步提取用户画像（fire-and-forget）
         try {
@@ -761,6 +769,9 @@ public class AiChatService {
         log.info("AI流式对话完成: userId={}, conversationId={}, hasInsights={}",
                 userId, conversation.getId(), insights != null);
 
+        // 解析并保存观察引用关系 (PRD P1-2)
+        parseAndSaveObservationRefs(aiMessage.getId(), rawResponse);
+
         // 9. 异步提取用户画像（fire-and-forget）
         try {
             userProfileService.extractAndMergeProfile(
@@ -994,13 +1005,18 @@ public class AiChatService {
                 obsBuilder.append("\n\n# 家长近期对孩子日常的观察记录\n");
                 obsBuilder.append("以下是家长最近7天内记录的孩子日常观察，这些信息可以帮助你更准确地理解孩子的真实生活场景：\n");
                 for (FmChildObservation obs : recentObs) {
-                    obsBuilder.append("- ").append(obs.getObservedAt());
+                    obsBuilder.append("- [id:").append(obs.getId()).append("] ");
+                    obsBuilder.append(obs.getObservedAt());
                     if (obs.getMood() != null) {
                         obsBuilder.append(" · ").append(obs.getMood());
                     }
                     obsBuilder.append("：").append(obs.getContent()).append("\n");
                 }
-                obsBuilder.append("\n请结合以上观察信息，在回应时自然地关联家长已记录的真实场景。如果家长记录中明显表达了情绪（担忧、生气、感动等），请先回应这些情绪。");
+                obsBuilder.append("\n请结合以上观察信息，在回应时自然地关联家长已记录的真实场景。如果家长记录中明显表达了情绪（担忧、生气、感动等），请先回应这些情绪。\n");
+                obsBuilder.append("\n如果你在回复中引用了某条观察记录，请用以下格式标注来源：\n");
+                obsBuilder.append("[ref:ID]观察内容摘要[/ref]\n");
+                obsBuilder.append("例如：\"[ref:42]你周二记录的'小明主动收拾了书包'[/ref]说明他的自理能力在提升\"\n");
+                obsBuilder.append("其中 ID 使用上面列出的 [id:...] 编号。如果没有引用观察记录，则不需要使用此标记。");
                 prompt.append(obsBuilder.toString());
             }
         } catch (Exception e) {
@@ -1094,6 +1110,33 @@ public class AiChatService {
             log.warn("读取系统提示词文件失败: {}", aiConfig.getSystemPromptPath(), e);
         }
         return null;
+    }
+
+    /**
+     * 解析 AI 回复中的 [ref:ID]...[/ref] 标记，保存观察引用关系 (PRD P1-2)
+     */
+    private void parseAndSaveObservationRefs(Long messageId, String rawResponse) {
+        if (rawResponse == null || rawResponse.isEmpty()) return;
+
+        java.util.regex.Pattern refPattern = java.util.regex.Pattern.compile("\\[ref:(\\d+)\\](.*?)\\[/ref\\]");
+        java.util.regex.Matcher matcher = refPattern.matcher(rawResponse);
+
+        int count = 0;
+        while (matcher.find()) {
+            try {
+                Long observationId = Long.parseLong(matcher.group(1));
+                FmMessageObservationRef ref = new FmMessageObservationRef();
+                ref.setMessageId(messageId);
+                ref.setObservationId(observationId);
+                observationRefMapper.insert(ref);
+                count++;
+            } catch (NumberFormatException e) {
+                log.warn("无效的观察引用ID: {}", matcher.group(1));
+            }
+        }
+        if (count > 0) {
+            log.info("保存观察引用: messageId={}, count={}", messageId, count);
+        }
     }
 
     /**

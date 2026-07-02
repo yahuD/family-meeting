@@ -32,7 +32,8 @@
     {
       "root": "subpackages/moment",
       "pages": [
-        { "path": "challenge-detail" }
+        { "path": "challenge-detail" },
+        { "path": "weekly-report" }
       ]
     },
     {
@@ -43,7 +44,8 @@
         { "path": "about" },
         { "path": "conversation-history" },
         { "path": "my-favorites" },
-        { "path": "ai-profile" }
+        { "path": "ai-profile" },
+        { "path": "weekly-reports" }
       ]
     }
   ],

@@ -59,3 +59,11 @@ export function uploadSystemPrompt(file) {
   formData.append('file', file)
   return post('/v1/chat/admin/system-prompt/upload', formData)
 }
+
+/**
+ * 批量获取消息反馈状态
+ * @param {number[]} messageIds
+ */
+export function getFeedbackBatch(messageIds) {
+  return get('/v1/chat/feedback/batch', { ids: messageIds.join(',') })
+}

@@ -132,6 +132,15 @@
           <text>💬 直接说说我的困扰</text>
           <text class="free-chat-arrow">→</text>
         </view>
+
+        <!-- 平台亮点卡片 -->
+        <view class="platform-value-card fade-in">
+          <view class="pv-icon-row">
+            <text class="pv-icon">🌱</text>
+          </view>
+          <text class="pv-title">每一次记录，都是看见</text>
+          <text class="pv-desc">聊得越多、记得越多，我们越能陪你走出亲子关系的困局。你的每一条记录，都在帮我们更懂你和孩子。</text>
+        </view>
       </view>
 
       <!-- Chat Messages State -->
@@ -212,6 +221,94 @@
       </view>
     </view>
 
+    <!-- Onboarding Overlay (全屏遮罩 + 居中卡片) -->
+    <view v-if="showOnboarding" class="ob-overlay" @click.stop="() => {}">
+      <view class="ob-mask" />
+      <view class="ob-card">
+        <!-- Close / Skip at top-right -->
+        <text class="ob-close" @click="skipOnboarding">跳过</text>
+
+        <swiper
+          class="ob-swiper"
+          :current="onboardingStep"
+          @change="onOnboardingChange"
+          :indicator-dots="false"
+          :touchable="true"
+        >
+          <!-- Step 1: 价值主张 -->
+          <swiper-item>
+            <view class="ob-slide">
+              <view class="ob-icon">🧸</view>
+              <text class="ob-title">你好，我是你的\nAI 亲子沟通教练</text>
+              <view class="ob-features">
+                <text class="ob-feat">分析孩子的情绪和行为</text>
+                <text class="ob-feat">给出分步骤的沟通话术</text>
+                <text class="ob-feat">提醒常见的育儿误区</text>
+                <text class="ob-feat">越来越了解你的家庭情况</text>
+              </view>
+            </view>
+          </swiper-item>
+
+          <!-- Step 2: 设置孩子信息 -->
+          <swiper-item>
+            <view class="ob-slide">
+              <view class="ob-icon">👶</view>
+              <text class="ob-title">设置孩子年龄\n我会给出更匹配的建议</text>
+              <view class="ob-child-form">
+                <input
+                  class="ob-input"
+                  v-model="obChildName"
+                  placeholder="孩子昵称（选填）"
+                  @click.stop
+                />
+                <input
+                  class="ob-input"
+                  v-model="obChildAge"
+                  type="number"
+                  placeholder="年龄"
+                  @click.stop
+                />
+                <view class="ob-gender-row">
+                  <view
+                    class="ob-gender-chip"
+                    :class="{ active: obChildGender === 'boy' }"
+                    @click="obChildGender = 'boy'"
+                  >男孩</view>
+                  <view
+                    class="ob-gender-chip"
+                    :class="{ active: obChildGender === 'girl' }"
+                    @click="obChildGender = 'girl'"
+                  >女孩</view>
+                </view>
+              </view>
+            </view>
+          </swiper-item>
+
+          <!-- Step 3: 准备对话 -->
+          <swiper-item>
+            <view class="ob-slide">
+              <view class="ob-icon">✨</view>
+              <text class="ob-title">准备好了吗？</text>
+              <text class="ob-desc">试试告诉我你的困扰，\n或者点击下方卡片选择常见场景</text>
+              <text class="ob-hint-text">不用担心问得不好——\n你越具体，我能帮得越到位</text>
+            </view>
+          </swiper-item>
+        </swiper>
+
+        <!-- Dots -->
+        <view class="ob-dots">
+          <view v-for="s in 3" :key="s" class="ob-dot" :class="{ active: onboardingStep === s - 1 }" />
+        </view>
+
+        <!-- Bottom button -->
+        <view class="ob-btn-row">
+          <view class="ob-btn" @click="onboardingNext">
+            <text>{{ onboardingStep === 2 ? '开始对话' : '下一步' }}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
     <!-- Picker Overlay (bottom sheet) -->
     <view v-if="showPicker" class="picker-overlay" @click="closePicker">
       <view class="picker-sheet" @click.stop>
@@ -243,6 +340,7 @@ import { onHide, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { useChatStore } from '@/store/chat'
 import { useUserStore } from '@/store/user'
 import { useAppStore } from '@/store/app'
+import { addChild } from '@/api/profile'
 import MessageBubble from '@/components/message-bubble/message-bubble.vue'
 import insightApi from '@/api/insight'
 
@@ -262,6 +360,91 @@ const statusBarHeight = ref(0)
 const inputBarHeight = ref(108)
 const keyboardHeight = ref(0)
 const isOffline = ref(false)
+
+// ── Onboarding State (PRD P0-2) ──
+const showOnboarding = ref(false)
+const onboardingStep = ref(0)
+const obChildName = ref('')
+const obChildAge = ref('')
+const obChildGender = ref('')
+
+async function checkOnboarding() {
+  // 1. 优先从服务器获取最新数据，确保清缓存后仍能正确判断
+  try {
+    await userStore.fetchProfile()
+    if (userStore.children && userStore.children.length > 0) {
+      // 服务器确认用户已维护孩子信息，跳过引导
+      uni.setStorageSync('onboarding_completed', true)
+      showOnboarding.value = false
+      return
+    }
+  } catch (e) {
+    // 网络异常：如果缓存标记存在则跳过，否则继续走后续逻辑
+    try {
+      if (uni.getStorageSync('onboarding_completed')) {
+        showOnboarding.value = false
+        return
+      }
+    } catch (_) {}
+  }
+
+  // 2. 服务器无孩子数据，检查本地标记
+  try {
+    const completed = uni.getStorageSync('onboarding_completed')
+    showOnboarding.value = !completed
+  } catch (e) {
+    showOnboarding.value = true
+  }
+}
+
+function onOnboardingChange(e) {
+  onboardingStep.value = e.detail.current
+}
+
+async function onboardingNext() {
+  if (onboardingStep.value === 1) {
+    // 校验年龄
+    const ageVal = obChildAge.value ? obChildAge.value.trim() : ''
+    if (!ageVal) {
+      uni.showToast({ title: '请填写孩子年龄', icon: 'none' })
+      return
+    }
+    const ageNum = parseInt(ageVal, 10)
+    if (isNaN(ageNum) || ageNum < 1 || ageNum > 18 || String(ageNum) !== ageVal) {
+      uni.showToast({ title: '请填写正确的年龄（1-18岁）', icon: 'none' })
+      return
+    }
+
+    // 保存孩子信息
+    try {
+      await addChild({
+        name: obChildName.value || '我的孩子',
+        age: ageNum,
+        gender: obChildGender.value || 'boy'
+      })
+      await userStore.fetchProfile()
+      uni.showToast({ title: '孩子信息已保存', icon: 'success' })
+    } catch (e) {
+      uni.showToast({ title: '保存失败，请稍后重试', icon: 'none' })
+      return
+    }
+  }
+
+  if (onboardingStep.value < 2) {
+    onboardingStep.value++
+  } else {
+    finishOnboarding()
+  }
+}
+
+function skipOnboarding() {
+  finishOnboarding()
+}
+
+function finishOnboarding() {
+  showOnboarding.value = false
+  uni.setStorageSync('onboarding_completed', true)
+}
 
 const lastAiMsg = computed(() => {
   const msgs = chatStore.messages
@@ -361,6 +544,7 @@ onMounted(() => {
     userStore.restoreFromStorage()
   }
   coldSelectedChild.value = userStore.children[0] || null
+  checkOnboarding()
   const sysInfo = uni.getSystemInfoSync()
   statusBarHeight.value = sysInfo.statusBarHeight || 20
 
@@ -1097,6 +1281,39 @@ function onCopyScript(text) {
   transform: translateX(4rpx);
 }
 
+/* ── 平台亮点卡片 ── */
+.platform-value-card {
+  margin-top: 32rpx;
+  padding: 32rpx 36rpx;
+  background: linear-gradient(155deg, #F8F6FF 0%, #FFFFFF 40%, #FFFCF5 100%);
+  border-radius: var(--radius-lg);
+  border: 1rpx solid #E8E0F0;
+  text-align: center;
+}
+
+.pv-icon-row {
+  margin-bottom: 12rpx;
+}
+
+.pv-icon {
+  font-size: 44rpx;
+}
+
+.pv-title {
+  font-size: var(--font-md);
+  font-weight: 700;
+  color: var(--text-primary);
+  display: block;
+  margin-bottom: 10rpx;
+}
+
+.pv-desc {
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+  line-height: 1.75;
+  display: block;
+}
+
 /* ── Chat Area ── */
 .chat-area {
   padding: 32rpx;
@@ -1216,6 +1433,203 @@ function onCopyScript(text) {
   color: #FFFFFF;
   font-size: 24rpx;
   font-weight: 600;
+}
+
+/* ── Onboarding Overlay (全屏遮罩) ── */
+.ob-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ob-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.55);
+  /* backdrop-filter disabled for WeChat mini-program compatibility */
+}
+
+.ob-card {
+  position: relative;
+  width: 640rpx;
+  background: #FFFFFF;
+  border-radius: 32rpx;
+  padding: 48rpx 36rpx 36rpx;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
+  animation: obFadeIn 0.35s ease;
+}
+
+@keyframes obFadeIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.ob-close {
+  position: absolute;
+  top: 20rpx;
+  right: 28rpx;
+  font-size: 26rpx;
+  color: var(--text-tertiary);
+  z-index: 1;
+  padding: 8rpx 12rpx;
+}
+
+.ob-swiper {
+  height: 560rpx;
+}
+
+.ob-slide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+  padding: 20rpx 16rpx;
+}
+
+.ob-icon {
+  font-size: 96rpx;
+  margin-bottom: 24rpx;
+}
+
+.ob-title {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: pre-line;
+  line-height: 1.5;
+  display: block;
+  margin-bottom: 32rpx;
+}
+
+.ob-desc {
+  font-size: var(--font-base);
+  color: var(--text-secondary);
+  white-space: pre-line;
+  line-height: 1.6;
+  display: block;
+  margin-bottom: 16rpx;
+}
+
+.ob-hint-text {
+  font-size: var(--font-sm);
+  color: var(--text-tertiary);
+  white-space: pre-line;
+  line-height: 1.5;
+  display: block;
+}
+
+.ob-features {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+  align-items: flex-start;
+}
+
+.ob-feat {
+  font-size: var(--font-base);
+  color: var(--text-secondary);
+  padding: 10rpx 24rpx;
+  background: var(--color-primary-50);
+  border-radius: var(--radius-full);
+  line-height: 1.5;
+}
+
+.ob-child-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.ob-input {
+  width: 100%;
+  height: 76rpx;
+  border: 2rpx solid var(--border-card);
+  border-radius: var(--radius-md);
+  padding: 0 24rpx;
+  font-size: var(--font-base);
+  background: var(--bg);
+  box-sizing: border-box;
+}
+
+.ob-gender-row {
+  display: flex;
+  gap: 16rpx;
+  justify-content: center;
+}
+
+.ob-gender-chip {
+  padding: 14rpx 36rpx;
+  border-radius: var(--radius-full);
+  font-size: var(--font-base);
+  background: var(--bg);
+  border: 2rpx solid var(--border-card);
+  color: var(--text-tertiary);
+  transition: all 0.15s;
+}
+
+.ob-gender-chip.active {
+  background: var(--color-primary-50);
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+
+.ob-dots {
+  display: flex;
+  gap: 12rpx;
+  justify-content: center;
+  margin: 24rpx 0;
+}
+
+.ob-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: var(--border);
+  transition: all 0.3s;
+}
+
+.ob-dot.active {
+  background: var(--color-primary);
+  width: 28rpx;
+  border-radius: 6rpx;
+}
+
+.ob-btn-row {
+  display: flex;
+  justify-content: center;
+  padding-top: 8rpx;
+}
+
+.ob-btn {
+  padding: 20rpx 72rpx;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+  border-radius: var(--radius-full);
+  box-shadow: 0 6px 20px rgba(255, 107, 91, 0.35);
+  transition: all 0.2s;
+
+  &:active {
+    transform: scale(0.96);
+    opacity: 0.9;
+  }
+}
+
+.ob-btn text {
+  color: #FFFFFF;
+  font-size: 30rpx;
+  font-weight: 700;
 }
 
 /* ── Message Actions ── */

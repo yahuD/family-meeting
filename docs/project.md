@@ -117,7 +117,7 @@
 | 层面 | 技术选型 | 说明 |
 |------|----------|------|
 | **小程序** | Uni-app (Vue3) | 跨端能力，一套代码多端运行 |
-| **后端服务** | Java Spring Boot 3.x（若依框架） | RESTful API + SSE 流式响应 |
+| **后端服务** | Java Spring Boot 3.x（若依框架） | RESTful API + JSONL 流式响应 |
 | **数据库** | MySQL 8.0 | 关系型数据库，支持事务和关联查询 |
 | **缓存** | Redis 7.x | Token 管理、频率限制、AI 上下文缓存 |
 | **AI 服务** | Spring Boot 集成 AI SDK | 教育专家身份 Prompt 工程 + SSE 流式 |
@@ -208,40 +208,46 @@
 
 | 功能 | 描述 | 状态 |
 |------|------|------|
-| 对话式聊天 | 自然语言输入育儿困扰，AI 以教育心理学家身份对话回应 | 🚧 待实现 |
-| SSE 流式回复 | AI 回复逐字流式展示，降低等待感 | 🚧 待实现 |
-| 快捷场景卡片 | 预设 8-12 个常见场景（不听话/情绪/手机/学习…），点击即发起对话 | 🚧 待实现 |
+| 对话式聊天 | 自然语言输入育儿困扰，AI 以教育心理学家身份对话回应 | ✅ 已实现 |
+| SSE 流式回复 | AI 回复逐字流式展示，降低等待感 | ✅ 已实现 |
+| 快捷场景卡片 | 预设 8 个常见场景（不听话/情绪/手机/学习…），点击即发起对话 | ✅ 已实现 |
+| Markdown 渲染 | AI 回复支持加粗、斜体、列表、标题、分隔线格式化展示 (P0-3) | ✅ 已实现 |
+| 结构化洞察 | AI 回复中内嵌：共情确认、情绪分析、分步沟通脚本（含话术）、避坑指南 | ✅ 已实现 |
+| 对话上下文 | 保留最近 20 条消息作为上下文，支持多轮深入讨论 | ✅ 已实现 |
+| AI 反馈按钮 | 每条 AI 消息支持 👍/👎 反馈 + 👎 原因选择 (P0-1) | ✅ 已实现 |
+| 冷启动新手引导 | 新用户 3 步引导 swiper（产品价值 → 孩子信息 → 开始对话）(P0-2) | ✅ 已实现 |
 | 语音输入 | 录音 → 上传 → 转写 → 进入聊天管道 | 🚧 待实现 |
-| 结构化洞察 | AI 回复中内嵌：共情确认、情绪分析、分步沟通脚本（含话术）、避坑指南 | 🚧 待实现 |
-| 对话上下文 | 保留最近 20 条消息作为上下文，支持多轮深入讨论 | 🚧 待实现 |
 
 #### 一刻（Tab 2：一刻）—— 观察记录
 
-**当前实现（2026-07-01 改版）**：家长每日观察记录模式。家长用一句话记录孩子日常的某个瞬间，积累为全年成长记录。观察内容自动注入 AI 对话上下文，使 AI 建议更贴合孩子真实生活场景。
+**当前实现（2026-07-02 更新）**：家长每日观察记录模式。家长用一句话记录孩子日常的某个瞬间，积累为全年成长记录。观察内容自动注入 AI 对话上下文，使 AI 建议更贴合孩子真实生活场景。
 
 | 功能 | 描述 | 状态 |
 |------|------|------|
-| 每日观察记录 | 一句话记录孩子日常瞬间，可选心情（😊😟等）+ 关联孩子 | ✅ 已实现 |
+| 每日观察记录 | 一句话记录孩子日常瞬间，可选心情（😊😟等）+ 关联孩子 + 照片 | ✅ 已实现 |
 | 历史时间线 | 按日期分组展示所有观察记录，支持编辑/删除 | ✅ 已实现 |
 | AI 上下文联动 | 近7天观察记录自动注入 system prompt，AI 回复关联真实场景 | ✅ 已实现 |
+| 观察↔对话联动 | AI 回复中 `[ref:ID]` 标注引用来源 + 观察记录"被AI引用"状态 + "聊聊"快捷入口 (P1-2) | ✅ 已实现 |
+| 成长周报 | 每周日自动生成 AI 周报（关键词/关注/观察/洞察/建议），moment 顶部卡片 + 详情页 (P1-1) | ✅ 已实现 |
 | 全年成长记录 | 基于观察记录生成年度成长报告 | 🔮 远期规划 |
 
 **原挑战系统**（fm_user_challenges / fm_challenge_checkins / fm_challenge_templates）保留不动，待后续评估是否清理。
 
 **观察记录数据表**：`fm_child_observations`（V7__child_observations.sql）
 - `child_profile_id` FK → `fm_child_profiles.id`（可空，空=通用记录）
-- API 路径：`/v1/observations`（CRUD + 今日检查）
+- API 路径：`/v1/observations`（CRUD + 今日检查 + 引用状态）
 
 #### 个人（Tab 3：我的）
 
 | 功能 | 描述 | 状态 |
 |------|------|------|
-| 微信自动登录 | wx.login → 后端获取 JWT Token | 🚧 待实现 |
-| 头像/昵称 | 修改个人信息 | 🚧 待实现 |
-| 孩子资料 | 添加/编辑孩子年龄和性别，用于 AI 个性化建议 | 🚧 待实现 |
-| 对话历史 | 按时间浏览过往 AI 对话，搜索、删除 | 🚧 待实现 |
-| 收藏洞察 | 查看已保存的 AI 回复洞察片段 | 🚧 待实现 |
-| 系统设置 | 清理缓存、隐私政策、关于 | 🚧 待实现 |
+| 微信自动登录 | wx.login → 后端获取 JWT Token | ✅ 已实现 |
+| 头像/昵称 | 修改个人信息 | ✅ 已实现 |
+| 孩子资料 | 添加/编辑孩子年龄和性别，用于 AI 个性化建议 | ✅ 已实现 |
+| 对话历史 | 按时间浏览过往 AI 对话，搜索、删除 | ✅ 已实现 |
+| 收藏洞察 | 查看已保存的 AI 回复洞察片段 | ✅ 已实现 |
+| AI 了解的我 | 查看 AI 提取的用户画像（孩子信息/育儿关注点/家庭结构等） | ✅ 已实现 |
+| 系统设置 | 清理缓存、隐私政策、关于 | ✅ 已实现 |
 
 ### 4.2 明确移除的功能
 
@@ -420,6 +426,55 @@ CREATE TABLE ai_user_profile (
 
 **对话模式感知**：`child_name` 列确保不同模式（通用/针对特定孩子）的对话相互隔离。切换孩子上下文时，后端 `getOrCreateConversation()` 会校验 `child_name` 匹配，不匹配则创建新对话。小程序 `chatStore.setChildContext()` 同时清除 `currentConversationId`，确保前端也开启新会话。
 
+### 5.4 P0-P1 新增表（2026-07-02 上线）
+
+**AI 消息反馈表（V9__message_feedback.sql）**：
+```sql
+CREATE TABLE fm_message_feedback (
+    id           BIGINT PRIMARY KEY AUTO_INCREMENT,
+    message_id   BIGINT NOT NULL,
+    user_id      BIGINT NOT NULL,
+    feedback     VARCHAR(8) NOT NULL COMMENT 'positive / negative',
+    reason       VARCHAR(64) NULL COMMENT '太笼统 / 不适用我的情况 / 建议不合适',
+    created_at   DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_msg_user (message_id, user_id),
+    INDEX idx_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI消息反馈表';
+```
+
+**消息↔观察引用关系表（V10__observation_refs.sql）**：
+```sql
+CREATE TABLE fm_message_observation_refs (
+    id               BIGINT PRIMARY KEY AUTO_INCREMENT,
+    message_id       BIGINT NOT NULL,
+    observation_id   BIGINT NOT NULL,
+    created_at       DATETIME DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_message (message_id),
+    INDEX idx_observation (observation_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='消息观察引用关系表';
+```
+
+**成长周报表（V11__weekly_reports.sql）**：
+```sql
+CREATE TABLE fm_weekly_reports (
+    id                  BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id             BIGINT NOT NULL,
+    week_start          DATE NOT NULL,
+    week_end            DATE NOT NULL,
+    keywords            JSON NULL COMMENT '["情绪管理","学习习惯"]',
+    concerns_summary    TEXT NULL COMMENT '你关注了什么',
+    observations_summary TEXT NULL COMMENT '你观察到了什么',
+    ai_insight          TEXT NULL COMMENT 'AI的观察',
+    weekly_tip          TEXT NULL COMMENT '下周一个小建议',
+    full_content        TEXT NULL COMMENT '完整周报文本',
+    activity_count      INT DEFAULT 0,
+    is_manual           TINYINT DEFAULT 0 COMMENT '0=自动生成 1=手动触发',
+    created_at          DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_user_week (user_id, week_start),
+    INDEX idx_user_created (user_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='成长周报表';
+```
+
 ---
 
 ## 6. AI 能力
@@ -506,9 +561,11 @@ AiChatService
   │     + 调用语音转文字 API
   │     + 将转写文本送入聊天管道
   │
-  └── 流式响应生成器 (SSE via SseEmitter)
-        + 逐 token 推送，降低用户等待感
-        + 结构化输出：共情→情绪分析→沟通脚本→避坑指南
+  └── 流式响应优化器 (Stream Optimizer)
+        + 2KB 初始填充：冲开微信 enableChunked 客户端内部缓冲（避免首字节延迟）
+        + 骨架卡片 (pre_insights)：msgSecCheck 通过后立即用关键词分析预测卡片结构
+        + 紧凑 JSON 提示词：单行格式 + 字段长度约束，insights JSON 生成从 ~300 token 降至 ~80
+        + 状态机解析：等 ``` 结束标记后一次性解析 JSON，避免渐进式解析的噪音
 ```
 
 ### 6.4 系统提示词设计
@@ -619,11 +676,22 @@ POST   /api/v1/chat/stream
     childAge: number | null,
     childContext: { name: string, age: number, grade: string, gender: string } | null
   }
-  Response: text/event-stream (SSE)
-    data: {"type":"token","content":"你"}     // 逐 token 流式
-    data: {"type":"token","content":"的"}
-    ...
-    data: {"type":"done","conversationId":42,"messageId":87,"insights":{...}}
+  Response: text/plain (JSONL 流式，兼容微信 enableChunked)
+
+  响应时序（优化后）：
+    0ms:  {"type":"stream_started"}           // 2KB 填充后立即发送，冲开微信客户端缓冲
+    ~2s:  {"type":"pre_insights","sections":["emotions","scripts","pitfalls","principle"]}
+                                              // 关键词预测骨架卡片，前端即时渲染 shimmer
+    ~5s:  {"type":"insights","data":{...}}     // AI 生成的结构化数据，填充骨架卡片
+          {"type":"text","content":"..."}       // 对话正文流式输出（逐 token）
+          {"type":"text","content":"..."}
+          ...
+          {"type":"done","conversationId":42,"messageId":87,"insights":{...}}
+                                              // 兜底：done 中携带 insights（如之前未发送）
+
+  错误事件：
+    {"type":"error","code":400,"msg":"内容含违规信息，请修改后重新发送"}
+    {"type":"error","code":429,"msg":"当日对话超出最大次数（2次），请明日再使用"}
 
 GET    /api/v1/chat/prompts
   Response: { cards: [{ id, title, description, promptText, icon }] }
@@ -779,6 +847,61 @@ https://servicewechat.com/{appid}/{version}/page-frame.html
 }
 ```
 
+### 8.11 AI 消息反馈（P0-1）
+
+```
+POST   /api/v1/chat/feedback
+  Body:   { messageId: 87, feedback: "positive" }
+  Response: { code: 200 }
+
+POST   /api/v1/chat/feedback
+  Body:   { messageId: 87, feedback: "negative", reason: "太笼统" }
+  Response: { code: 200 }
+
+DELETE /api/v1/chat/feedback
+  Body:   { messageId: 87 }
+  Response: { code: 200 }   // 取消反馈（toggle off）
+
+GET    /api/v1/chat/feedback/stats
+  Query:  ?days=30
+  Response: { positive: 120, negative: 40, reasons: { "太笼统": 15, "不适用我的情况": 18, "建议不合适": 7 } }
+```
+
+### 8.12 成长周报（P1-1）
+
+```
+GET    /api/v1/weekly-report/current
+  Query:  ?weekStart=2026-06-29  (默认本周一)
+  Response: {
+    report: { id, keywords, concernsSummary, observationsSummary, aiInsight, weeklyTip, fullContent, createdAt } | null,
+    activityCount: 5
+  }
+
+POST   /api/v1/weekly-report/generate
+  Body:   { weekStart: "2026-06-29" }  (可选，默认本周一)
+  Response: { report: {...} }
+  Note:   如果已有周报则覆盖；activityCount < 2 时返回 null
+
+GET    /api/v1/weekly-report/history
+  Query:  ?page=1&pageSize=10
+  Response: { list: [...], total: 10 }
+
+GET    /api/v1/weekly-report/{id}
+  Response: { report: {...} }
+```
+
+**定时任务**：每周日 08:00 自动生成。通过若依 `sys_job` 表配置：
+- 任务名称：`成长周报自动生成`
+- 调用目标字符串：`weeklyReportTask.generateWeeklyReports()`
+- Cron 表达式：`0 0 8 ? * SUN`
+
+### 8.13 观察引用状态（P1-2）
+
+```
+GET    /api/v1/observations/referenced-ids
+  Response: [42, 87, 103]  // 当前用户被 AI 引用过的观察记录 ID 列表
+```
+
 ---
 
 ## 9. 迁移计划
@@ -802,7 +925,7 @@ https://servicewechat.com/{appid}/{version}/page-frame.html
 
 阶段二：AI 核心引擎（1.5 周）
 ├── ✅ 2.1 设计并实现系统提示词（含孩子年龄注入 + 用户画像注入）
-├── ✅ 2.2 实现 SSE 流式聊天端点（SseEmitter）
+├── ✅ 2.2 实现 SSE 流式聊天端点（SseEmitter）+ 流式响应优化（2KB 填充/骨架卡片/紧凑 JSON）
 ├── ✅ 2.3 实现对话上下文管理（短期记忆：最近 N 条消息 + Token 截断）
 ├── ✅ 2.4 实现快捷场景卡片接口
 ├── ✅ 2.5 AI 用户画像系统（异步提取 + 增量深合并 + system prompt 注入）

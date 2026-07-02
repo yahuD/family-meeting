@@ -90,7 +90,12 @@
               <t-tag size="small" :theme="msg.role === 'user' ? 'primary' : 'success'" variant="light">
                 {{ msg.role === 'user' ? '用户' : 'AI 教练' }}
               </t-tag>
-              <span class="message-time">{{ formatTime(msg.time) }}</span>
+              <div class="message-role-right">
+                <t-tag v-if="getFeedbackBadge(msg.id)" size="small" :theme="getFeedbackBadge(msg.id).theme" variant="light">
+                  {{ getFeedbackBadge(msg.id).label }}
+                </t-tag>
+                <span class="message-time">{{ formatTime(msg.time) }}</span>
+              </div>
             </div>
             <div class="message-text">{{ msg.content }}</div>
           </div>
@@ -136,7 +141,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import dayjs from 'dayjs'
-import { getConversations, getConversationMessages, getUserProfile } from '@/api/chat'
+import { getConversations, getConversationMessages, getUserProfile, getFeedbackBatch } from '@/api/chat'
 import { getWechatUsers } from '@/api/user'
 
 const loading = ref(false)
@@ -151,6 +156,7 @@ const convList = ref([])
 const convListLoading = ref(false)
 
 const currentMessages = ref([])
+const feedbackMap = ref({})
 const profileLoading = ref(false)
 const userProfileData = ref(null)
 const hasChildren = ref(false)
@@ -270,6 +276,9 @@ async function openMessageDetail(conv) {
     console.error('获取对话消息失败:', e)
   }
 
+  // Load feedback for AI messages
+  fetchFeedbackForMessages()
+
   // Load user profile
   profileLoading.value = true
   userProfileData.value = null
@@ -292,6 +301,28 @@ async function openMessageDetail(conv) {
   }
 }
 
+async function fetchFeedbackForMessages() {
+  const aiMsgIds = currentMessages.value
+    .filter(m => m.role === 'ai' || m.role === 'assistant')
+    .map(m => m.id)
+  if (aiMsgIds.length === 0) return
+
+  try {
+    const res = await getFeedbackBatch(aiMsgIds)
+    feedbackMap.value = res.data || res || {}
+  } catch (e) {
+    console.error('获取反馈状态失败:', e)
+  }
+}
+
+function getFeedbackBadge(msgId) {
+  const fb = feedbackMap.value[msgId]
+  if (!fb) return null
+  if (fb.feedback === 'positive') return { label: '有帮助 👍', theme: 'success' }
+  if (fb.feedback === 'negative') return { label: '不太对 👎', theme: 'danger' }
+  return null
+}
+
 function backToConversations() {
   drawerMode.value = 'conversations'
   drawerTitle.value = (currentUser.value?.nickname || '用户' + currentUser.value?.userId) + ' 的对话'
@@ -300,6 +331,7 @@ function backToConversations() {
 function onDrawerClose() {
   drawerMode.value = 'conversations'
   currentMessages.value = []
+  feedbackMap.value = {}
 }
 
 function formatTime(date) {
@@ -511,6 +543,12 @@ onMounted(async () => {
     align-items: center;
     justify-content: space-between;
     margin-bottom: 8px;
+  }
+
+  .message-role-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
   .message-time {

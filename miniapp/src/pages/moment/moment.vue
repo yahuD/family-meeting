@@ -7,6 +7,50 @@
     </view>
 
     <scroll-view class="moment-content" scroll-y>
+      <!-- Weekly Report Card (PRD P1-1) -->
+      <!-- State 1: 周报已生成 -->
+      <view v-if="weekReport && weekReport.status !== 'PENDING'" class="wr-card wr-card-ready fade-in" @click="openWeeklyReport">
+        <view class="wr-card-top">
+          <text class="wr-ready-icon">📊</text>
+          <view class="wr-ready-info">
+            <text class="wr-ready-title">本周成长周报</text>
+            <text class="wr-ready-date">{{ weekDateRange }}</text>
+          </view>
+          <text class="wr-ready-arrow">→</text>
+        </view>
+        <view v-if="weekTags.length > 0" class="wr-tags">
+          <text v-for="tag in weekTags" :key="tag" class="wr-tag">{{ tag }}</text>
+        </view>
+        <text class="wr-preview">{{ weekPreview }}</text>
+      </view>
+
+      <!-- State 2: 生成中 -->
+      <view v-else-if="weekGenerating || (weekReport && weekReport.status === 'PENDING')" class="wr-card wr-card-generating fade-in">
+        <view class="wr-generating-dots">
+          <view class="wr-dot" />
+          <view class="wr-dot" />
+          <view class="wr-dot" />
+        </view>
+        <text class="wr-generating-title">正在为你生成周报</text>
+        <text class="wr-generating-sub">综合本周的对话和观察记录，提炼成长洞察</text>
+      </view>
+
+      <!-- State 3: 数据够了，引导生成 -->
+      <view v-else-if="weekActivityCount >= 2" class="wr-card wr-card-cta fade-in">
+        <text class="wr-cta-icon">📊</text>
+        <text class="wr-cta-title">本周已记录 {{ weekActivityCount }} 个成长瞬间</text>
+        <text class="wr-cta-desc">这些记录里，藏着孩子这一周的成长故事</text>
+        <view class="wr-cta-btn" @click.stop="generateWeekReport">
+          <text>生成成长周报</text>
+        </view>
+      </view>
+
+      <!-- State 4: 数据不足 -->
+      <view v-else-if="weekActivityCount > 0" class="wr-card wr-card-dim">
+        <text class="wr-dim-icon">🪴</text>
+        <text class="wr-dim-text">再记录几个瞬间，就能生成周报啦</text>
+      </view>
+
       <!-- Today's Observation -->
       <view class="today-section fade-in">
         <view class="section-label">
@@ -130,8 +174,10 @@
               <text v-if="childName(record.childProfileId)" class="ri-child">
                 🎯 {{ childName(record.childProfileId) }}
               </text>
+              <text v-if="isReferenced(record)" class="ri-ref-indicator">🔗 已关联</text>
               <text class="ri-time">{{ formatTime(record.createdAt || record.created_at) }}</text>
               <view class="ri-actions">
+                <text class="ri-action" @click="talkAbout(record)">💬 聊聊</text>
                 <text class="ri-action" @click="startEdit(record)">编辑</text>
                 <text class="ri-action danger" @click="onDelete(record)">删除</text>
               </view>
@@ -196,6 +242,7 @@
                   <text v-if="childName(record.childProfileId)" class="ti-child">
                     {{ childName(record.childProfileId) }}
                   </text>
+                  <text v-if="isReferenced(record)" class="ti-ref-indicator">🔗 已关联</text>
                   <text class="ti-time">{{ formatTime(record.createdAt || record.created_at) }}</text>
                 </view>
                 <text class="ti-content">{{ record.content }}</text>
@@ -207,6 +254,7 @@
                   @click.stop="previewPhoto(fullUrl(record.imageUrl || record.image_url))"
                 />
                 <view class="ti-actions">
+                  <text class="ti-action" @click="talkAbout(record)">💬 聊聊</text>
                   <text class="ti-action" @click="startEdit(record)">编辑</text>
                   <text class="ti-action danger" @click="onDelete(record)">删除</text>
                 </view>
@@ -225,13 +273,17 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { useObservationStore } from '@/store/observation'
 import { useUserStore } from '@/store/user'
+import { useChatStore } from '@/store/chat'
+import chatApi from '@/api/chat'
+const { getCurrentReport, generateReport: genReport } = chatApi
 
 const observationStore = useObservationStore()
 const userStore = useUserStore()
+const chatStore = useChatStore()
 
 const moods = [
   { value: '开心', emoji: '😊' },
@@ -267,11 +319,147 @@ const pendingImageUrl = ref('')
 const pendingThumbUrl = ref('')
 const uploading = ref(false)
 
+// ── Weekly Report (PRD P1-1) ──
+const weekReport = ref(null)
+const weekActivityCount = ref(0)
+const weekTags = ref([])
+const weekGenerating = ref(false)
+let pollTimer = null
+
+const weekPreview = computed(() => {
+  if (!weekReport.value) return ''
+  const summary = weekReport.value.concernsSummary || weekReport.value.aiInsight || ''
+  return summary.length > 80 ? summary.substring(0, 80) + '...' : summary
+})
+
+const weekDateRange = computed(() => {
+  if (!weekReport.value || !weekReport.value.weekStart) return ''
+  const s = weekReport.value.weekStart
+  const e = weekReport.value.weekEnd
+  const fmt = (d) => {
+    if (!d) return ''
+    const date = new Date(d)
+    return (date.getMonth() + 1) + '月' + date.getDate() + '日'
+  }
+  return fmt(s) + ' — ' + fmt(e)
+})
+
+async function fetchWeekReport() {
+  try {
+    const res = await getCurrentReport()
+    const data = res.data || res
+    if (data) {
+      const rpt = data.report || null
+      weekActivityCount.value = data.activityCount || 0
+
+      if (rpt && rpt.status === 'PENDING') {
+        weekReport.value = rpt
+        weekGenerating.value = true
+        startPolling()
+      } else if (rpt && (rpt.status === 'READY' || !rpt.status)) {
+        weekReport.value = rpt
+        weekGenerating.value = false
+        stopPolling()
+        if (rpt.keywords) {
+          try {
+            weekTags.value = JSON.parse(rpt.keywords)
+          } catch (e) {
+            weekTags.value = []
+          }
+        }
+      } else {
+        weekReport.value = null
+        weekGenerating.value = false
+      }
+    }
+  } catch (e) {
+    console.error('[周报] 获取失败:', e)
+  }
+}
+
+function startPolling() {
+  stopPolling()
+  pollTimer = setInterval(async () => {
+    try {
+      const res = await getCurrentReport()
+      const data = res.data || res
+      const rpt = data && data.report ? data.report : null
+      if (rpt && rpt.status === 'READY') {
+        weekReport.value = rpt
+        weekGenerating.value = false
+        stopPolling()
+        if (rpt.keywords) {
+          try {
+            weekTags.value = JSON.parse(rpt.keywords)
+          } catch (e) {
+            weekTags.value = []
+          }
+        }
+        uni.showToast({ title: '周报已生成', icon: 'success' })
+      } else if (rpt && rpt.status === 'FAILED') {
+        weekReport.value = null
+        weekGenerating.value = false
+        stopPolling()
+        uni.showToast({ title: '生成失败，请稍后重试', icon: 'none' })
+      }
+    } catch (e) {
+      // 轮询静默失败
+    }
+  }, 3000)
+}
+
+function stopPolling() {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
+
+async function generateWeekReport() {
+  weekGenerating.value = true
+  try {
+    const res = await genReport()
+    const data = res.data || res
+    if (data && data.report) {
+      weekReport.value = data.report
+      weekActivityCount.value = data.report.activityCount || weekActivityCount.value
+      if (data.report.status === 'PENDING') {
+        startPolling()
+      } else if (data.report.status === 'READY' || !data.report.status) {
+        weekGenerating.value = false
+        uni.showToast({ title: '周报已生成', icon: 'success' })
+        await fetchWeekReport()
+      }
+    } else {
+      weekGenerating.value = false
+      uni.showToast({ title: data.msg || '生成失败', icon: 'none' })
+    }
+  } catch (e) {
+    weekGenerating.value = false
+    uni.showToast({ title: '生成失败', icon: 'none' })
+  }
+}
+
+function openWeeklyReport() {
+  uni.navigateTo({ url: '/subpackages/moment/weekly-report' })
+}
+
+// ── "聊聊这个" (PRD P1-2) ──
+function talkAbout(record) {
+  const message = `我记录了「${record.content}」，能帮我分析一下这意味着什么吗？`
+  chatStore.startNewChat('观察回顾', message, null)
+  uni.switchTab({ url: '/pages/chat/chat' })
+}
+
 const todayDateStr = computed(() => {
   const d = new Date()
   const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
   return `${d.getMonth() + 1}月${d.getDate()}日 · ${weekDays[d.getDay()]}`
 })
+
+function isReferenced(record) {
+  return observationStore.referencedIds.includes(record.id)
+}
 
 function childName(childProfileId) {
   if (!childProfileId || !userStore.children.length) return null
@@ -325,6 +513,12 @@ onMounted(async () => {
   if (observationStore.todayRecorded) {
     observationStore.fetchToday()
   }
+  fetchWeekReport()
+  observationStore.fetchReferencedIds()
+})
+
+onUnmounted(() => {
+  stopPolling()
 })
 
 // ── Methods ──
@@ -490,6 +684,209 @@ function onDelete(record) {
   overflow-y: auto;
   padding: var(--space-md);
   padding-bottom: var(--space-3xl);
+}
+
+/* ── Weekly Report Card (PRD P1-1) ── */
+.wr-card {
+  border-radius: var(--radius-xl);
+  padding: 36rpx 32rpx;
+  margin-bottom: 32rpx;
+  box-shadow: var(--shadow-md);
+}
+
+/* State 1: 已生成 */
+.wr-card-ready {
+  background: linear-gradient(135deg, #FFFBF0, #FFFFFF, #FFFCF8);
+  border: 2rpx solid #F0D78C;
+  position: relative;
+  overflow: hidden;
+}
+
+.wr-card-ready::before {
+  content: '';
+  position: absolute;
+  top: -20rpx;
+  right: -20rpx;
+  width: 100rpx;
+  height: 100rpx;
+  background: radial-gradient(circle, rgba(240, 215, 140, 0.25) 0%, transparent 70%);
+  border-radius: 50%;
+}
+
+.wr-card-top {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 16rpx;
+}
+
+.wr-ready-icon {
+  font-size: 44rpx;
+}
+
+.wr-ready-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.wr-ready-title {
+  font-size: var(--font-md);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.wr-ready-date {
+  font-size: var(--font-xs);
+  color: var(--text-tertiary);
+}
+
+.wr-ready-arrow {
+  font-size: 32rpx;
+  color: #D4A84B;
+  font-weight: 700;
+}
+
+.wr-tags {
+  display: flex;
+  gap: 10rpx;
+  flex-wrap: wrap;
+  margin-bottom: 12rpx;
+}
+
+.wr-tag {
+  padding: 6rpx 18rpx;
+  background: #FFF8E1;
+  color: #B8860B;
+  border-radius: var(--radius-full);
+  font-size: var(--font-xs);
+  font-weight: 600;
+}
+
+.wr-preview {
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+  line-height: 1.7;
+  display: block;
+}
+
+/* State 2: 生成中 */
+.wr-card-generating {
+  background: linear-gradient(135deg, #F8F6FF, #FFFFFF, #F8F4FF);
+  border: 2rpx solid #D4C5F0;
+  text-align: center;
+  padding: 44rpx 32rpx;
+}
+
+.wr-generating-dots {
+  display: flex;
+  justify-content: center;
+  gap: 12rpx;
+  margin-bottom: 20rpx;
+}
+
+.wr-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #B8A0E0;
+  animation: wrDotPulse 1.4s ease-in-out infinite;
+}
+
+.wr-dot:nth-child(2) { animation-delay: 0.2s; }
+.wr-dot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes wrDotPulse {
+  0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1); }
+}
+
+.wr-generating-title {
+  font-size: var(--font-md);
+  font-weight: 700;
+  color: var(--text-primary);
+  display: block;
+  margin-bottom: 8rpx;
+}
+
+.wr-generating-sub {
+  font-size: var(--font-sm);
+  color: var(--text-tertiary);
+  display: block;
+}
+
+/* State 3: 引导生成 */
+.wr-card-cta {
+  background: linear-gradient(155deg, #FFFFFF 0%, #FFFBF7 100%);
+  border: 2rpx solid var(--color-primary-200);
+  text-align: center;
+  padding: 40rpx 32rpx 36rpx;
+}
+
+.wr-cta-icon {
+  font-size: 56rpx;
+  display: block;
+  margin-bottom: 16rpx;
+}
+
+.wr-cta-title {
+  font-size: var(--font-lg);
+  font-weight: 700;
+  color: var(--text-primary);
+  display: block;
+  margin-bottom: 8rpx;
+}
+
+.wr-cta-desc {
+  font-size: var(--font-sm);
+  color: var(--text-tertiary);
+  display: block;
+  margin-bottom: 24rpx;
+  line-height: 1.5;
+}
+
+.wr-cta-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 88rpx;
+  background: linear-gradient(135deg, var(--color-primary), #FF8A7A);
+  border-radius: var(--radius-full);
+  box-shadow: 0 8rpx 28rpx rgba(255, 107, 91, 0.30);
+  transition: all 0.15s;
+}
+
+.wr-cta-btn:active {
+  opacity: 0.88;
+  transform: scale(0.97);
+}
+
+.wr-cta-btn text {
+  color: #FFFFFF;
+  font-size: var(--font-lg);
+  font-weight: 700;
+  letter-spacing: 2rpx;
+}
+
+/* State 4: 数据不足 */
+.wr-card-dim {
+  background: var(--bg-card);
+  border: 2rpx solid var(--border-card);
+  text-align: center;
+  padding: 36rpx 32rpx;
+}
+
+.wr-dim-icon {
+  font-size: 40rpx;
+  display: block;
+  margin-bottom: 10rpx;
+}
+
+.wr-dim-text {
+  font-size: var(--font-sm);
+  color: var(--text-tertiary);
+  line-height: 1.6;
 }
 
 /* ── Section Label ── */
@@ -730,6 +1127,18 @@ function onDelete(record) {
 .ri-child {
   font-size: var(--font-xs);
   color: var(--color-primary);
+  font-weight: 500;
+}
+
+.ri-ref-indicator {
+  font-size: var(--font-xs);
+  color: var(--color-secondary, #F59E4B);
+  font-weight: 500;
+}
+
+.ti-ref-indicator {
+  font-size: var(--font-xs);
+  color: var(--color-secondary, #F59E4B);
   font-weight: 500;
 }
 

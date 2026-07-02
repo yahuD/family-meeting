@@ -72,6 +72,15 @@
           <text class="mi-arrow">›</text>
         </view>
 
+        <!-- 成长周报 -->
+        <view class="menu-item" @click="goToPage('/subpackages/profile/weekly-reports')">
+          <view class="mi-left">
+            <text class="mi-icon">📊</text>
+            <text class="mi-label">成长周报</text>
+          </view>
+          <text class="mi-arrow">›</text>
+        </view>
+
         <!-- 我的收藏 -->
         <view class="menu-item menu-item-stacked" @click="goToPage('/subpackages/profile/my-favorites')">
           <view class="mi-main-row">

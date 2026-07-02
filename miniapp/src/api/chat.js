@@ -1,7 +1,7 @@
 /**
  * AI 对话 API
  */
-import { get } from './request'
+import { get, post, del } from './request'
 import { useUserStore } from '@/store/user'
 
 const BASE_URL = 'https://fm.demo-dev.cn'
@@ -274,4 +274,37 @@ function utf8Decode(uint8) {
   return str
 }
 
-export default { getPrompts, sendMessage, sendMessageStream }
+/**
+ * 提交消息反馈 (PRD P0-1)
+ * @param {number} messageId
+ * @param {string} feedback - 'positive' | 'negative'
+ * @param {string} reason - 差评原因（可选）
+ */
+export function submitFeedback(messageId, feedback, reason) {
+  return post('/api/v1/chat/feedback', { messageId, feedback, reason })
+}
+
+/**
+ * 取消消息反馈 (PRD P0-1)
+ * @param {number} messageId
+ */
+export function deleteFeedback(messageId) {
+  return del('/api/v1/chat/feedback', { messageId })
+}
+
+// ── 成长周报 (PRD P1-1) ──
+export function getCurrentReport(weekStart) {
+  const params = weekStart ? { weekStart } : {}
+  return get('/api/v1/weekly-report/current', params)
+}
+
+export function generateReport(weekStart) {
+  const data = weekStart ? { weekStart } : {}
+  return post('/api/v1/weekly-report/generate', data)
+}
+
+export function getReportHistory(page, pageSize) {
+  return get('/api/v1/weekly-report/history', { page, pageSize })
+}
+
+export default { getPrompts, sendMessage, sendMessageStream, submitFeedback, deleteFeedback, getCurrentReport, generateReport, getReportHistory }

@@ -56,6 +56,17 @@ public interface FmChildObservationMapper {
     })
     List<FmChildObservation> findRecentByUserId(@Param("userId") Long userId, @Param("since") LocalDate since);
 
+    @Select("SELECT id, user_id, child_profile_id, content, mood, observed_at, image_url, thumb_url, created_at FROM fm_child_observations WHERE user_id = #{userId} AND observed_at >= #{start} AND observed_at <= #{end} ORDER BY observed_at ASC, created_at ASC")
+    @Results({
+        @Result(column = "user_id", property = "userId"),
+        @Result(column = "child_profile_id", property = "childProfileId"),
+        @Result(column = "observed_at", property = "observedAt"),
+        @Result(column = "image_url", property = "imageUrl"),
+        @Result(column = "thumb_url", property = "thumbUrl"),
+        @Result(column = "created_at", property = "createdAt")
+    })
+    List<FmChildObservation> findBetween(@Param("userId") Long userId, @Param("start") LocalDate start, @Param("end") LocalDate end);
+
     @Insert("INSERT INTO fm_child_observations (user_id, child_profile_id, content, mood, observed_at, image_url, thumb_url) VALUES (#{userId}, #{childProfileId}, #{content}, #{mood}, #{observedAt}, #{imageUrl}, #{thumbUrl})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(FmChildObservation observation);

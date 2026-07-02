@@ -27,6 +27,9 @@ public class DashboardService {
     @Autowired
     private FmChildObservationMapper fmChildObservationMapper;
 
+    @Autowired
+    private com.familymeeting.web.mapper.FmMessageFeedbackMapper fmMessageFeedbackMapper;
+
     public Map<String, Object> getStats() {
         Map<String, Object> stats = new LinkedHashMap<>();
 
@@ -34,7 +37,6 @@ public class DashboardService {
         stats.put("totalUsers", fmUserMapper.countAll());
         stats.put("todayChats", fmConversationMapper.countTodayActive());
         stats.put("weeklyObservations", fmChildObservationMapper.countThisWeek());
-        stats.put("totalObservations", fmChildObservationMapper.countAll());
 
         // 近7天对话趋势
         List<DailyCount> dailyConversations = fmConversationMapper.countDailyForLast7Days();
@@ -47,6 +49,21 @@ public class DashboardService {
         // 近7天每日观察记录
         List<DailyCount> dailyObservations = fmChildObservationMapper.countDailyForLast7Days();
         stats.put("dailyObservations", dailyObservations);
+
+        // AI 反馈统计 (PRD P0-1 管理端)
+        List<Map<String, Object>> feedbackCounts = fmMessageFeedbackMapper.countByFeedback(30);
+        long positive = 0, negative = 0;
+        for (Map<String, Object> row : feedbackCounts) {
+            String fb = (String) row.get("feedback");
+            long cnt = ((Number) row.get("cnt")).longValue();
+            if ("positive".equals(fb)) positive = cnt;
+            else if ("negative".equals(fb)) negative = cnt;
+        }
+        Map<String, Object> feedbackStats = new LinkedHashMap<>();
+        feedbackStats.put("positive", positive);
+        feedbackStats.put("negative", negative);
+        feedbackStats.put("total", positive + negative);
+        stats.put("feedbackStats", feedbackStats);
 
         return stats;
     }

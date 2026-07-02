@@ -6,6 +6,7 @@ import com.familymeeting.framework.config.ServerConfig;
 import com.familymeeting.service.ObservationService;
 import com.familymeeting.service.WechatService;
 import com.familymeeting.web.domain.FmChildObservation;
+import com.familymeeting.web.mapper.FmMessageObservationRefMapper;
 import com.familymeeting.web.model.ObservationRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,6 +36,9 @@ public class ObservationController extends BaseController {
 
     @Autowired
     private WechatService wechatService;
+
+    @Autowired
+    private FmMessageObservationRefMapper observationRefMapper;
 
     /**
      * 创建观察记录
@@ -116,6 +120,16 @@ public class ObservationController extends BaseController {
         Long userId = getUserId();
         boolean hasRecord = observationService.hasTodayRecord(userId);
         return success(hasRecord);
+    }
+
+    /**
+     * 获取当前用户被 AI 引用过的观察记录 ID 列表
+     */
+    @GetMapping("/referenced-ids")
+    public AjaxResult getReferencedIds() {
+        Long userId = getUserId();
+        List<Long> ids = observationRefMapper.findReferencedObservationIds(userId);
+        return success(ids);
     }
 
     /**

@@ -11,6 +11,7 @@ export const useObservationStore = defineStore('observation', () => {
   const todayRecorded = ref(false)
   const loading = ref(false)
   const submitting = ref(false)
+  const referencedIds = ref([])
 
   const groupedByDate = computed(() => {
     const map = {}
@@ -103,6 +104,15 @@ export const useObservationStore = defineStore('observation', () => {
     }
   }
 
+  async function fetchReferencedIds() {
+    try {
+      const res = await observationApi.getReferencedIds()
+      referencedIds.value = (res.data || res) || []
+    } catch (e) {
+      // ignore
+    }
+  }
+
   async function deleteRecord(id) {
     try {
       await observationApi.remove(id)
@@ -122,12 +132,14 @@ export const useObservationStore = defineStore('observation', () => {
     submitting,
     groupedByDate,
     totalCount,
+    referencedIds,
     fetchAll,
     checkToday,
     fetchToday,
     uploadImage,
     submit,
     editRecord,
-    deleteRecord
+    deleteRecord,
+    fetchReferencedIds
   }
 })

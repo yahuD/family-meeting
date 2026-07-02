@@ -74,15 +74,21 @@
         </t-card>
       </div>
 
-      <div class="stat-card">
+      <!-- AI 反馈概览 (PRD P0-1) -->
+      <div class="stat-card stat-card--feedback">
         <t-card :bordered="false" class="stat-card-inner">
           <div class="stat-item">
-            <div class="stat-icon" style="background: linear-gradient(135deg, #FDECEE, #F9D7DA);">
-              <t-icon name="browse" size="26px" style="color: #D54941;" />
+            <div class="stat-icon" style="background: linear-gradient(135deg, #EDF4FC, #D6EBFF);">
+              <t-icon name="thumb-up" size="26px" style="color: #4A90D9;" />
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ loading ? '-' : stats.totalObservations.toLocaleString() }}</div>
-              <div class="stat-label">总观察记录</div>
+              <div class="stat-value">{{ loading ? '-' : stats.feedbackTotal.toLocaleString() }}</div>
+              <div class="stat-label flex-between">
+                <span>AI 反馈总数</span>
+                <span class="feedback-rate" v-if="stats.feedbackTotal > 0">
+                  👍 {{ stats.feedbackPositive }} / 👎 {{ stats.feedbackNegative }}
+                </span>
+              </div>
             </div>
           </div>
         </t-card>
@@ -151,7 +157,9 @@ const stats = reactive({
   totalUsers: 0,
   todayChats: 0,
   weeklyObservations: 0,
-  totalObservations: 0
+  feedbackPositive: 0,
+  feedbackNegative: 0,
+  feedbackTotal: 0
 })
 
 const recentConversations = ref([])
@@ -352,7 +360,12 @@ async function fetchDashboardData() {
     stats.totalUsers = data.totalUsers || 0
     stats.todayChats = data.todayChats || 0
     stats.weeklyObservations = data.weeklyObservations || 0
-    stats.totalObservations = data.totalObservations || 0
+
+    // Feedback stats (PRD P0-1)
+    const fb = data.feedbackStats || {}
+    stats.feedbackPositive = fb.positive || 0
+    stats.feedbackNegative = fb.negative || 0
+    stats.feedbackTotal = fb.total || 0
 
     // Build user name map
     let userList = []
@@ -467,11 +480,12 @@ onBeforeUnmount(() => {
 /* ── Stats Row ── */
 .stats-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 20px;
   margin-bottom: 24px;
 
-  @media (max-width: 1200px) { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 1400px) { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 1024px) { grid-template-columns: repeat(2, 1fr); }
   @media (max-width: 768px) { grid-template-columns: 1fr; }
 }
 
@@ -535,6 +549,19 @@ onBeforeUnmount(() => {
   color: var(--color-text-tertiary);
   margin-top: 2px;
   font-weight: 500;
+}
+
+.flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.feedback-rate {
+  font-size: 12px;
+  color: var(--brand-primary);
+  font-weight: 600;
 }
 
 /* ── Charts ── */

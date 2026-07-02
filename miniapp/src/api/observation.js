@@ -28,4 +28,8 @@ export function uploadImage(filePath) {
   return upload('/api/v1/observations/upload-image', filePath)
 }
 
-export default { create, list, update, remove, hasTodayRecord, uploadImage }
+export function getReferencedIds() {
+  return get('/api/v1/observations/referenced-ids')
+}
+
+export default { create, list, update, remove, hasTodayRecord, uploadImage, getReferencedIds }

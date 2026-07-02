@@ -113,6 +113,13 @@ public class ObservationService {
     }
 
     /**
+     * 查询指定日期范围内的观察记录
+     */
+    public List<FmChildObservation> listBetween(Long userId, LocalDate start, LocalDate end) {
+        return observationMapper.findBetween(userId, start, end);
+    }
+
+    /**
      * 检查指定日期是否已有记录（用于前端判断"今日已记录"）
      */
     public boolean hasTodayRecord(Long userId) {
