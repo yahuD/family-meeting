@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -64,7 +65,12 @@ public class ChatController extends BaseController {
     private static final String CONFIG_KEY_MAX_CONTEXT = "familymeeting.chat.maxContextMessages";
 
     /**
-     * 流式对话 — 直接写响应输出流，兼容微信小程序 enableChunked
+     * 流式对话 — 直接写响应输出流，兼容微信小程序 enableChunked。
+     *
+     * 响应时序（优化后）：
+     *   0ms: 2KB padding + stream_started（冲开微信缓冲区）
+     *   ~2s: pre_insights 骨架卡片（msgSecCheck 通过后立即发送）
+     *   ~5s: insights 真实数据 + text 流式输出 + done
      */
     @PostMapping("/stream")
     public void chatStream(@RequestBody ChatStreamRequest request, HttpServletResponse response) throws IOException {
@@ -80,21 +86,37 @@ public class ChatController extends BaseController {
             return;
         }
 
-        // 内容安全检测
-        String openid = getLoginUser().getUsername();
-        if (!wechatService.msgSecCheck(openid, request.getMessage(), 2)) {
-            response.setContentType("text/plain; charset=UTF-8");
-            response.setStatus(HttpServletResponse.SC_OK);
-            java.io.OutputStream errOut = response.getOutputStream();
-            errOut.write("{\"type\":\"error\",\"code\":400,\"msg\":\"内容含违规信息，请修改后重新发送\"}\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            errOut.flush();
-            return;
-        }
-
+        // 1. 立即设置响应头 + 发送 2KB 填充，冲开微信 enableChunked 客户端缓冲区
         response.setContentType("text/plain; charset=UTF-8");
         response.setHeader("X-Accel-Buffering", "no");
         response.setHeader("Cache-Control", "no-cache");
         response.setStatus(HttpServletResponse.SC_OK);
+
+        OutputStream out = response.getOutputStream();
+        byte[] padding = new byte[2048];
+        java.util.Arrays.fill(padding, (byte) ' ');
+        out.write(padding);
+        out.write('\n');
+        out.write("{\"type\":\"stream_started\"}\n".getBytes(StandardCharsets.UTF_8));
+        out.flush();
+
+        // 2. 内容安全检测（padding 已发送，检测失败则追加 error 事件）
+        String openid = getLoginUser().getUsername();
+        if (!wechatService.msgSecCheck(openid, request.getMessage(), 2)) {
+            out.write("{\"type\":\"error\",\"code\":400,\"msg\":\"内容含违规信息，请修改后重新发送\"}\n"
+                    .getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            return;
+        }
+
+        // 3. 发送骨架卡片预测（根据消息关键词预判卡片结构，前端即时渲染 shimmer）
+        List<String> sections = aiChatService.predictInsightSections(request.getMessage());
+        String preInsightsJson = "{\"type\":\"pre_insights\",\"sections\":" +
+                objectMapper.writeValueAsString(sections) + "}\n";
+        out.write(preInsightsJson.getBytes(StandardCharsets.UTF_8));
+        out.flush();
+
+        // 4. AI 流式对话（insights → text → done）
         aiChatService.chatStream(userId, request, response);
     }
 

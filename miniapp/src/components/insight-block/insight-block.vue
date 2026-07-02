@@ -1,6 +1,44 @@
 ﻿<template>
-  <!-- 加载态：单卡片只显示"查看完整回复" -->
-  <view v-if="isThinking" class="insight-card">
+  <!-- 骨架态：pre_insights 已到达，真实 insights 尚未完成 -->
+  <view v-if="isThinking && preSections && preSections.length > 0" class="insight-card skeleton-card">
+    <view v-for="section in preSections" :key="section" class="section">
+      <view class="section-header">
+        <view class="section-header-left">
+          <view class="accent" :class="'accent-' + section" />
+          <view class="skeleton-icon" />
+          <view class="skeleton-text skeleton-text-title" />
+          <view v-if="section === 'scripts' || section === 'pitfalls'" class="skeleton-badge" />
+        </view>
+        <view class="skeleton-arrow" />
+      </view>
+      <view class="section-body">
+        <!-- Emotions skeleton -->
+        <view v-if="section === 'emotions'" class="emotion-tags">
+          <view class="skeleton-tag" v-for="i in 2" :key="i" />
+        </view>
+        <!-- Scripts skeleton -->
+        <view v-if="section === 'scripts'" class="skeleton-script-card" v-for="i in 2" :key="i">
+          <view class="skeleton-script-header">
+            <view class="skeleton-step-badge" />
+            <view class="skeleton-text skeleton-text-goal" />
+          </view>
+          <view class="skeleton-text skeleton-text-content" />
+        </view>
+        <!-- Pitfalls skeleton -->
+        <view v-if="section === 'pitfalls'" v-for="i in 2" :key="i" class="pitfall-row">
+          <view class="pitfall-marker" />
+          <view class="skeleton-text skeleton-text-pitfall" />
+        </view>
+        <!-- Methodology skeleton -->
+        <view v-if="section === 'methodology'" class="skeleton-text skeleton-text-methodology" />
+        <!-- Principle skeleton -->
+        <view v-if="section === 'principle'" class="skeleton-text skeleton-text-principle" />
+      </view>
+    </view>
+  </view>
+
+  <!-- 加载态：无骨架信息，显示传统等待动画 -->
+  <view v-else-if="isThinking" class="insight-card">
     <view class="section section-fulltext">
       <view class="section-header">
         <view class="section-header-left">
@@ -158,7 +196,8 @@ const props = defineProps({
   insights: { type: Object, default: () => ({}) },
   fullText: { type: String, default: '' },
   isThinking: { type: Boolean, default: false },
-  streaming: { type: Boolean, default: false }
+  streaming: { type: Boolean, default: false },
+  preSections: { type: Array, default: () => [] }
 })
 
 const emit = defineEmits(['favorite', 'copy'])
@@ -479,5 +518,84 @@ function copyScript(text) {
 .thinking-label {
   font-size: 26rpx;
   color: var(--text-tertiary);
+}
+
+/* ── Skeleton / Shimmer ── */
+.skeleton-card .section-header {
+  opacity: 0.7;
+}
+
+.skeleton-icon {
+  width: 28rpx;
+  height: 28rpx;
+  border-radius: 6rpx;
+  background: var(--shimmer-base, #E8ECF1);
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+.skeleton-text {
+  height: 24rpx;
+  border-radius: 6rpx;
+  background: var(--shimmer-base, #E8ECF1);
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+.skeleton-text-title { width: 120rpx; }
+.skeleton-text-goal { width: 100rpx; }
+.skeleton-text-content { width: 100%; height: 48rpx; margin-top: 12rpx; }
+.skeleton-text-pitfall { flex: 1; height: 28rpx; }
+.skeleton-text-methodology { width: 240rpx; height: 28rpx; }
+.skeleton-text-principle { width: 200rpx; height: 32rpx; }
+
+.skeleton-badge {
+  width: 60rpx;
+  height: 24rpx;
+  border-radius: 20rpx;
+  background: var(--shimmer-base, #E8ECF1);
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+.skeleton-arrow {
+  width: 18rpx;
+  height: 18rpx;
+  border-radius: 4rpx;
+  background: var(--shimmer-base, #E8ECF1);
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+.skeleton-tag {
+  width: 100rpx;
+  height: 44rpx;
+  border-radius: 24rpx;
+  background: var(--shimmer-base, #E8ECF1);
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+.skeleton-script-card {
+  background: var(--shimmer-base, #E8ECF1);
+  border-radius: 16rpx;
+  padding: 20rpx 24rpx;
+  margin-bottom: 14rpx;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+.skeleton-script-header {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  margin-bottom: 12rpx;
+}
+
+.skeleton-step-badge {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  background: var(--shimmer-bar, #DDE2E8);
+}
+
+@keyframes shimmer {
+  0% { opacity: 0.5; }
+  50% { opacity: 1; }
+  100% { opacity: 0.5; }
 }
 </style>

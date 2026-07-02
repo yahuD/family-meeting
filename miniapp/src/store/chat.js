@@ -53,12 +53,19 @@ export const useChatStore = defineStore('chat', () => {
           childContext: ctx
         },
         {
+          onPreInsights(sections) {
+            const msg = messages.value.find(m => m.id === aiMsgId)
+            if (msg) {
+              msg.preInsightSections = sections
+              // 骨架卡片立即可见，等真实 insights 到达后替换
+            }
+          },
           onInsights(insightsData) {
             const msg = messages.value.find(m => m.id === aiMsgId)
             if (msg) {
               msg.insights = insightsData
               msg.isThinking = false
-              // 卡片立即可见，但文字还在流式输出中
+              msg.preInsightSections = null
             }
           },
           onText(chunk) {

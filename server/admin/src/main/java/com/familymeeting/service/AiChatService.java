@@ -111,28 +111,22 @@ public class AiChatService {
     private static final String INSIGHTS_INSTRUCTION =
             "\n\n# 输出格式要求（重要：严格按此顺序输出）\n" +
             "你的回复必须严格按照以下两段结构输出，不可颠倒顺序：\n\n" +
-            "## 第一段：结构化数据（先输出）\n" +
-            "在回复的最开头，直接输出一个 ```insights 代码块，包含 JSON 格式的结构化数据，" +
-            "用于前端渲染结构化卡片。输出完 insights 块后，再开始写正文。" +
+            "## 第一段：结构化数据（先输出，紧凑格式）\n" +
+            "在回复的最开头，输出一个 ```insights 代码块。必须使用紧凑的单行 JSON 格式" +
+            "（不要换行、不要缩进），用于前端快速渲染卡片。输出完 insights 块后，再开始写正文。" +
             "格式如下：\n\n" +
             "```insights\n" +
-            "{\n" +
-            "  \"emotions\": [{\"label\": \"焦虑\", \"color\": \"#FFF5F3\", \"textColor\": \"#E55A4A\"}],\n" +
-            "  \"scripts\": [{\"step\": 1, \"goal\": \"先共情\", \"content\": \"妈妈看到你很难过...\"}],\n" +
-            "  \"pitfalls\": [\"不要说'别哭了'\", \"不要讲大道理\"],\n" +
-            "  \"methodology\": \"基于PET父母效能训练的积极倾听法\",\n" +
-            "  \"principle\": \"先连接情感，再纠正行为\"\n" +
-            "}\n" +
+            "{\"emotions\":[{\"label\":\"焦虑\",\"color\":\"#FFF5F3\",\"textColor\":\"#E55A4A\"}],\"scripts\":[{\"step\":1,\"goal\":\"先共情\",\"content\":\"妈妈看到你很难过...\"}],\"pitfalls\":[\"不要说'别哭了'\"],\"methodology\":\"PET积极倾听法\",\"principle\":\"先连接情感，再纠正行为\"}\n" +
             "```\n\n" +
             "## 第二段：完整回复正文（后输出）\n" +
-            "在 insights 块之后再写正文。正文中不需要重复 insights 中的内容，" +
-            "而是对每个部分的详细展开说明。\n\n" +
-            "注意：\n" +
-            "- emotions 字段在家长情绪强烈时提供，color 和 textColor 使用 Hex 颜色值\n" +
-            "- scripts 字段在提供沟通话术时必填，每步包含 step（序号）、goal（目标）、content（话术内容）\n" +
-            "- pitfalls 字段列出家长应避免的常见误区\n" +
-            "- methodology 字段简要说明依据的专业方法论\n" +
-            "- principle 字段用一句话概括核心原则\n" +
+            "在 insights 块之后再写正文。正文中对每个部分详细展开说明。\n\n" +
+            "重要约束（减少卡片生成耗时）：\n" +
+            "- 整个 JSON 必须是紧凑单行格式，不要换行缩进，以最小化 token 数量\n" +
+            "- emotions 字段在家长情绪强烈时提供，最多 3 个，color 和 textColor 使用 Hex 颜色值\n" +
+            "- scripts 最多 2 个，content 字段只写 15 字以内的精简摘要，完整话术在正文中展开\n" +
+            "- pitfalls 最多 2 条，每条 10 字以内\n" +
+            "- methodology 用 8 字以内的缩写（如「PET积极倾听法」「正面管教」）\n" +
+            "- principle 用 12 字以内的短句\n" +
             "- 根据实际回复内容选择需要的字段，不需要的字段可以省略\n" +
             "- JSON 必须是合法可解析的，属性名用双引号\n" +
             "- 务必先输出 ```insights 块，再输出正文，顺序不可颠倒";
@@ -834,6 +828,10 @@ public class AiChatService {
             throw new IOException("DeepSeek API 返回错误 " + statusCode + ": " + errorBody);
         }
 
+        // 立即通知前端流已建立，减少"死等"感知
+        out.write("{\"type\":\"stream_started\"}\n".getBytes(StandardCharsets.UTF_8));
+        out.flush();
+
         StreamContext ctx = new StreamContext();
         int state = 0; // 0=WAITING_INSIGHTS, 1=IN_INSIGHTS, 2=PASSTHROUGH
         StringBuilder buffer = new StringBuilder();
@@ -1038,6 +1036,49 @@ public class AiChatService {
      */
     public String getDefaultSystemPrompt() {
         return SYSTEM_PROMPT + STRUCTURE_HINT + INSIGHTS_INSTRUCTION;
+    }
+
+    /**
+     * 根据用户消息关键词快速预测 insights 卡片结构，用于前端骨架渲染。
+     * 在 msgSecCheck 通过后、AI 生成完成前发送，让用户立即看到卡片框架。
+     *
+     * @return 预判的 section 名称列表，如 ["emotions","scripts","pitfalls","principle"]
+     */
+    public List<String> predictInsightSections(String message) {
+        List<String> sections = new ArrayList<>();
+        if (message == null || message.isEmpty()) return sections;
+
+        // 情绪关键词 → 情绪分析卡片
+        if (containsAny(message, "哭", "生气", "焦虑", "崩溃", "累了", "无助",
+                "烦躁", "难过", "担心", "害怕", "委屈", "沮丧", "伤心", "愤怒", "压力")) {
+            sections.add("emotions");
+        }
+
+        // 沟通/行为关键词 → 沟通脚本卡片
+        if (containsAny(message, "怎么说", "沟通", "交流", "拒绝", "不理",
+                "不听话", "顶嘴", "撒谎", "打人", "拖延", "手机", "游戏",
+                "吵架", "怎么办", "处理", "应对", "管教", "引导", "说服")) {
+            sections.add("scripts");
+        }
+
+        // 误区关键词 → 常见误区卡片
+        if (containsAny(message, "不要", "避免", "误区", "错误", "怎么办",
+                "处理", "应对", "不听话", "顶嘴")) {
+            sections.add("pitfalls");
+        }
+
+        // 方法论和原则几乎每次都有，始终包含
+        sections.add("methodology");
+        sections.add("principle");
+
+        return sections;
+    }
+
+    private boolean containsAny(String text, String... keywords) {
+        for (String kw : keywords) {
+            if (text.contains(kw)) return true;
+        }
+        return false;
     }
 
     /**

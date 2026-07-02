@@ -8,6 +8,7 @@
         :fullText="message.content"
         :isThinking="message.isThinking || false"
         :streaming="message.isStreaming || false"
+        :preSections="message.preInsightSections || []"
         @favorite="onFavorite"
         @copy="onCopy"
       />

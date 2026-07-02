@@ -109,12 +109,12 @@ export async function sendMessage(data) {
  * 使用 enableChunked 逐块接收 JSONL 格式的流式响应。
  *
  * @param {Object} data - { message, conversationId, childContext }
- * @param {Object} callbacks - { onInsights, onText, onDone, onError }
+ * @param {Object} callbacks - { onPreInsights, onInsights, onText, onDone, onError }
  * @returns {Object} { abort() } 用于取消请求
  */
 export function sendMessageStream(data, callbacks) {
   const userStore = useUserStore()
-  const { onInsights, onText, onDone, onError } = callbacks
+  const { onPreInsights, onInsights, onText, onDone, onError } = callbacks
 
   const conversationId = (data.conversationId && !String(data.conversationId).startsWith('conv-'))
     ? data.conversationId
@@ -182,6 +182,9 @@ export function sendMessageStream(data, callbacks) {
             const msg = JSON.parse(line)
 
             switch (msg.type) {
+              case 'pre_insights':
+                if (onPreInsights) onPreInsights(msg.sections || [])
+                break
               case 'insights':
                 if (onInsights) onInsights(msg.data)
                 break
