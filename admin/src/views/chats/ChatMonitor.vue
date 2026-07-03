@@ -350,12 +350,14 @@ function formatRelative(date) {
 
 function formatChildren(children) {
   if (!children || typeof children !== 'object') return '-'
+  const genericNames = ['child', '孩子', '宝宝', '小朋友', '儿子', '女儿', 'kid', 'baby']
   return Object.entries(children).map(([name, info]) => {
     const parts = []
     if (info.age) parts.push(info.age + '岁')
     if (info.grade) parts.push(info.grade)
     if (info.gender) parts.push(info.gender === 'boy' ? '男' : info.gender === 'girl' ? '女' : '')
-    return name + (parts.length ? '（' + parts.join(' · ') + '）' : '')
+    const displayName = genericNames.includes(name.toLowerCase()) ? '未知孩子' : name
+    return displayName + (parts.length ? '（' + parts.join(' · ') + '）' : '')
   }).join('；')
 }
 

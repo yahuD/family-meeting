@@ -268,6 +268,7 @@ public class UserProfileService {
         sb.append("- 已有画像中已存在的字段如果本次对话未涉及，输出 null（不要覆盖已有数据）\n");
         sb.append("- 对于数组字段（如 parentingConcerns），只输出本次新发现的关注点\n");
         sb.append("- children 字段按孩子名索引，如涉及多个孩子请分别记录\n");
+        sb.append("- 【重要】children 的 key 必须是孩子真实名字。优先使用\"当前讨论的孩子\"中给出的名称；如果家长在对话中提到了孩子名字，就用那个名字；如果完全不知道孩子叫什么，则不要输出 children 字段，禁止使用 \"child\"、\"孩子\"、\"宝宝\" 等泛称作为 key\n");
         sb.append("- 如果对话中没有可提取的任何新信息，返回 {}\n");
 
         return sb.toString();
