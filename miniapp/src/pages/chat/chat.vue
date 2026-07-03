@@ -133,13 +133,18 @@
           <text class="free-chat-arrow">→</text>
         </view>
 
-        <!-- 平台亮点卡片 -->
-        <view class="platform-value-card fade-in">
-          <view class="pv-icon-row">
-            <text class="pv-icon">🌱</text>
+        <!-- 双卡片区域 -->
+        <view class="dual-cards fade-in">
+          <view class="dual-card">
+            <text class="dual-card-icon">🌱</text>
+            <text class="dual-card-title">你留下的，都会被看见</text>
+            <text class="dual-card-desc">每次对话与记录，都在帮你把模糊的焦虑，变成清晰的答案。</text>
           </view>
-          <text class="pv-title">每一次记录，都是看见</text>
-          <text class="pv-desc">聊得越多、记得越多，我们越能陪你走出亲子关系的困局。你的每一条记录，都在帮我们更懂你和孩子。</text>
+          <view class="dual-card" @click="goToWeeklyReports">
+            <text class="dual-card-icon">📊</text>
+            <text class="dual-card-title">每周日，成长自动归档</text>
+            <text class="dual-card-desc">一周记录 2 次以上，自动生成专属周报，把散落的日常串成清晰的成长脉络。</text>
+          </view>
         </view>
       </view>
 
@@ -388,13 +393,11 @@ async function checkOnboarding() {
     } catch (_) {}
   }
 
-  // 2. 服务器无孩子数据，检查本地标记
+  // 2. 服务器无孩子数据，清除过期标记后显示引导
   try {
-    const completed = uni.getStorageSync('onboarding_completed')
-    showOnboarding.value = !completed
-  } catch (e) {
-    showOnboarding.value = true
-  }
+    uni.removeStorageSync('onboarding_completed')
+  } catch (_) {}
+  showOnboarding.value = true
 }
 
 function onOnboardingChange(e) {
@@ -469,14 +472,14 @@ const touchStartY = ref(0)
 
 // ── Scenario Cards Data ──
 const scenarioCards = ref([
-  { id: 1, emoji: '😤', title: '孩子不听话', desc: '说了很多遍还是不改' },
-  { id: 2, emoji: '😭', title: '情绪爆发', desc: '动不动就大哭大闹' },
-  { id: 3, emoji: '📱', title: '手机/游戏沉迷', desc: '回家就抱着手机不放' },
-  { id: 4, emoji: '📚', title: '学习动力不足', desc: '不愿写作业、拖延' },
-  { id: 5, emoji: '🥊', title: '兄弟姐妹冲突', desc: '天天吵架争抢' },
-  { id: 6, emoji: '😴', title: '睡眠问题', desc: '晚上不肯睡、入睡困难' },
-  { id: 7, emoji: '🫣', title: '社交困难', desc: '不敢交朋友、内向' },
-  { id: 8, emoji: '🤥', title: '撒谎问题', desc: '孩子开始撒谎' }
+  { id: 1, emoji: '😤', title: '孩子不听话', desc: '说了一百遍，像没听见一样' },
+  { id: 2, emoji: '😭', title: '情绪爆发', desc: '我也想冷静，可每次都忍不住吼' },
+  { id: 3, emoji: '📱', title: '手机/游戏沉迷', desc: '抢走手机会恨我，不抢又怕害了他' },
+  { id: 4, emoji: '📚', title: '学习动力不足', desc: '陪写作业陪到心累，他比我还痛苦' },
+  { id: 5, emoji: '🥊', title: '兄弟姐妹冲突', desc: '每天都当裁判，哪个都舍不得委屈' },
+  { id: 6, emoji: '😴', title: '睡眠问题', desc: '哄了两小时还没睡，我先崩溃了' },
+  { id: 7, emoji: '🫣', title: '社交困难', desc: '看别的小朋友一起玩，替 ta 心疼' },
+  { id: 8, emoji: '🤥', title: '撒谎问题', desc: '不是气他撒谎，是担心他为什么不敢说' }
 ])
 
 const currentCard = computed(() => scenarioCards.value[currentCardIndex.value])
@@ -559,6 +562,10 @@ watch(() => userStore.children, (newChildren) => {
   if (!coldSelectedChild.value && newChildren && newChildren.length > 0) {
     coldSelectedChild.value = newChildren[0]
   }
+  // 服务端数据清空后，本地的 coldSelectedChild 也应同步清除
+  if (!newChildren || newChildren.length === 0) {
+    coldSelectedChild.value = null
+  }
 }, { immediate: false })
 
 onHide(() => {
@@ -636,7 +643,7 @@ function onScenarioSelect(card) {
     '学习动力不足': '孩子对学习完全提不起兴趣，每天作业都拖到很晚...',
     '兄弟姐妹冲突': '家里两个孩子总是因为小事争吵，我该怎么处理？',
     '睡眠问题': '孩子每天晚上都要折腾很久才肯睡觉...',
-    '社交困难': '孩子在幼儿园不太敢和其他小朋友玩...',
+    '社交困难': '孩子不太敢和其他小朋友玩...',
     '撒谎问题': '发现孩子最近总是撒谎，我不知道该怎么处理...'
   }
 
@@ -671,6 +678,10 @@ function goHome() {
 
   coldSelectedChild.value = userStore.children[0] || null
   uni.showTabBar({ animation: false })
+}
+
+function goToWeeklyReports() {
+  uni.navigateTo({ url: '/subpackages/profile/weekly-reports' })
 }
 
 function handleNewChat() {
@@ -1281,36 +1292,49 @@ function onCopyScript(text) {
   transform: translateX(4rpx);
 }
 
-/* ── 平台亮点卡片 ── */
-.platform-value-card {
+/* ── 双卡片区域 ── */
+.dual-cards {
+  display: flex;
+  gap: 20rpx;
   margin-top: 32rpx;
-  padding: 32rpx 36rpx;
-  background: linear-gradient(155deg, #F8F6FF 0%, #FFFFFF 40%, #FFFCF5 100%);
+}
+
+.dual-card {
+  flex: 1;
+  min-width: 0;
+  padding: 28rpx 24rpx;
+  background: #FFFFFF;
   border-radius: var(--radius-lg);
-  border: 1rpx solid #E8E0F0;
+  border: 1rpx solid var(--border-light);
+  box-shadow: var(--shadow-sm);
   text-align: center;
+  transition: all 0.15s;
 }
 
-.pv-icon-row {
-  margin-bottom: 12rpx;
+.dual-card:active {
+  background: var(--bg-warm, #FFFBF7);
+  transform: scale(0.97);
 }
 
-.pv-icon {
-  font-size: 44rpx;
-}
-
-.pv-title {
-  font-size: var(--font-md);
-  font-weight: 700;
-  color: var(--text-primary);
+.dual-card-icon {
+  font-size: 40rpx;
   display: block;
   margin-bottom: 10rpx;
 }
 
-.pv-desc {
-  font-size: var(--font-sm);
-  color: var(--text-secondary);
-  line-height: 1.75;
+.dual-card-title {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: block;
+  margin-bottom: 8rpx;
+  line-height: 1.4;
+}
+
+.dual-card-desc {
+  font-size: 22rpx;
+  color: var(--text-tertiary);
+  line-height: 1.6;
   display: block;
 }
 

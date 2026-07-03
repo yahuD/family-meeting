@@ -12,20 +12,21 @@
           <image v-if="userStore.userInfo.avatarUrl" class="avatar-image" :src="userStore.userInfo.avatarUrl" mode="aspectFill" />
           <text v-else class="avatar-text">{{ avatarEmoji }}</text>
         </button>
-        <text class="profile-name" @click="showNicknamePopup = true">{{ userStore.userInfo.nickname || '家晤用户' }}</text>
+        <text class="profile-name" @click="showNicknamePopup = true">{{ userStore.userInfo.nickname || '家晤用户' }}<text class="name-edit-icon"> ✎</text></text>
         <text class="profile-id">每日家晤，让爱清晰</text>
       </view>
 
       <!-- Nickname Popup -->
       <view class="popup-mask" v-if="showNicknamePopup" @click="showNicknamePopup = false">
         <view class="popup-box" @click.stop>
-          <text class="popup-title">设置昵称</text>
+          <text class="popup-title">修改昵称</text>
           <input
             class="nickname-input"
+            type="nickname"
             :value="userStore.userInfo.nickname"
             @blur="onNicknameBlur"
             @confirm="onNicknameConfirm"
-            placeholder="请输入微信昵称"
+            placeholder="输入昵称"
             focus
           />
           <view class="popup-actions">
@@ -432,6 +433,12 @@ async function handleLogout() {
   margin-bottom: 6rpx;
   position: relative;
   z-index: 1;
+}
+
+.name-edit-icon {
+  font-size: 26rpx;
+  opacity: 0.5;
+  font-weight: 400;
 }
 
 .profile-id {

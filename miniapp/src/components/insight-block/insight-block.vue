@@ -43,7 +43,7 @@
       <view class="section-header">
         <view class="section-header-left">
           <text class="section-icon">📄</text>
-          <text class="section-title muted">查看完整回复</text>
+          <text class="section-title">AI 正在生成回复...</text>
         </view>
       </view>
       <view class="section-body">
@@ -173,18 +173,29 @@
     </view>
 
     <!-- 查看完整回复 -->
-    <view v-if="fullText" class="section section-fulltext" :class="{ 'is-open': activeSection === 'fullText' }">
+    <view v-if="fullText" class="section section-fulltext fulltext-highlight" :class="{ 'is-open': activeSection === 'fullText' }">
       <view class="section-header" @click="toggle('fullText')">
         <view class="section-header-left">
           <view class="accent accent-fulltext" />
           <text class="section-icon">📄</text>
-          <text class="section-title muted">查看完整回复</text>
+          <text class="section-title fulltext-title">查看完整回复</text>
+          <view class="fulltext-dot" />
         </view>
         <text class="section-arrow" :class="{ open: activeSection === 'fullText' }">▼</text>
       </view>
       <view class="section-body" v-show="activeSection === 'fullText'">
         <text class="fulltext-content">{{ fullText }}</text>
       </view>
+    </view>
+
+    <!-- Streaming 提示：卡片已展示，完整回复仍在生成中 -->
+    <view v-if="streaming" class="streaming-bar">
+      <view class="streaming-dots">
+        <view class="sdot" />
+        <view class="sdot" />
+        <view class="sdot" />
+      </view>
+      <text class="streaming-label">正在生成完整回复...</text>
     </view>
   </view>
 </template>
@@ -474,8 +485,66 @@ function copyScript(text) {
 }
 
 /* ── Full Text ── */
+.section-fulltext.fulltext-highlight {
+  background: linear-gradient(180deg, #FFFBF5 0%, #FAFBFF 100%);
+  border: 2rpx solid var(--color-primary-100, #FFE8E4);
+  border-radius: 16rpx;
+  margin: 8rpx 12rpx 12rpx;
+}
+
+.fulltext-title {
+  color: var(--color-primary-dark, #D43D2E) !important;
+  font-weight: 700 !important;
+}
+
+.fulltext-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: var(--color-primary, #FF6B5B);
+  animation: fulltextPulse 2s ease-in-out infinite;
+}
+
+@keyframes fulltextPulse {
+  0%, 100% { opacity: 0.3; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
 .section-fulltext .section-body {
   padding-left: 56rpx;
+}
+
+/* ── Streaming Bar ── */
+.streaming-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14rpx;
+  padding: 20rpx 28rpx;
+  background: linear-gradient(90deg, rgba(255, 107, 91, 0.04), rgba(255, 107, 91, 0.08), rgba(255, 107, 91, 0.04));
+  border-top: 1rpx solid rgba(255, 107, 91, 0.12);
+}
+
+.streaming-dots {
+  display: flex;
+  gap: 8rpx;
+}
+
+.sdot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: var(--color-primary, #FF6B5B);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.sdot:nth-child(2) { animation-delay: 0.2s; }
+.sdot:nth-child(3) { animation-delay: 0.4s; }
+
+.streaming-label {
+  font-size: 24rpx;
+  color: var(--color-primary, #FF6B5B);
+  font-weight: 500;
 }
 
 .fulltext-content {
