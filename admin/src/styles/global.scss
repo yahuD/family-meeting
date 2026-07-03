@@ -95,6 +95,54 @@ img {
   max-width: 1400px;
 }
 
+@media (max-width: 768px) {
+  .page-container {
+    padding: 16px;
+  }
+
+  .page-header {
+    margin-bottom: 16px;
+
+    &__title {
+      font-size: 18px;
+    }
+  }
+
+  // Force tables to scroll horizontally on mobile
+  .table-page {
+    :deep(.t-table) {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    :deep(.t-table__content) {
+      min-width: 600px;
+    }
+  }
+
+  // Inline forms wrap on mobile
+  :deep(.t-form.t-form-inline) {
+    flex-wrap: wrap;
+    gap: 8px;
+
+    .t-form__item {
+      margin-right: 0;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .page-container {
+    padding: 12px;
+  }
+
+  .page-header {
+    &__title {
+      font-size: 16px;
+    }
+  }
+}
+
 // ── Page Header ──
 .page-header {
   margin-bottom: $spacing-xl;

@@ -366,4 +366,49 @@ onBeforeUnmount(() => {
     line-height: 1.5;
   }
 }
+
+/* ── Mobile Responsive ── */
+@media (max-width: 768px) {
+  .settings-layout {
+    max-width: 100%;
+  }
+
+  .settings-card :deep(.t-form__item) {
+    margin-bottom: 16px;
+  }
+
+  .settings-card :deep(.t-form__label) {
+    width: 100px !important;
+  }
+
+  .system-info-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .danger-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+
+    p {
+      font-size: 12px;
+    }
+  }
+
+  .prompt-file-actions {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 480px) {
+  .settings-card :deep(.t-form__label) {
+    width: 80px !important;
+    font-size: 13px;
+  }
+
+  .settings-card :deep(.t-card__body) {
+    padding: 14px 12px;
+  }
+}
 </style>

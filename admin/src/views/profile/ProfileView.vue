@@ -229,4 +229,39 @@ onMounted(() => {
     margin-top: 8px;
   }
 }
+
+/* ── Mobile Responsive ── */
+@media (max-width: 768px) {
+  .profile-page {
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .info-card :deep(.t-descriptions) {
+    font-size: 13px;
+  }
+
+  :deep(.t-input) {
+    width: 100% !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .profile-page {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  :deep(.t-descriptions) {
+    display: block;
+
+    .t-descriptions__item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--td-border-level-1-color);
+    }
+  }
+}
 </style>

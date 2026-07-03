@@ -275,4 +275,23 @@ onMounted(() => {
   overflow: hidden;
   max-width: 300px;
 }
+
+/* ── Mobile Responsive ── */
+@media (max-width: 768px) {
+  .stat-card {
+    padding: 4px 0;
+  }
+
+  .stat-value {
+    font-size: 22px;
+  }
+
+  .content-preview {
+    max-width: 160px;
+  }
+
+  :deep(.t-col) {
+    width: 100% !important;
+  }
+}
 </style>

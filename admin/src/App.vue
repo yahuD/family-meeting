@@ -5,8 +5,19 @@
 
     <!-- Main layout with sidebar -->
     <t-layout v-else class="app-layout">
+      <!-- Mobile overlay -->
+      <div
+        class="sidebar-overlay"
+        :class="{ visible: mobileSidebarOpen }"
+        @click="closeMobileSidebar"
+      />
+
       <!-- Sidebar -->
-      <t-aside :width="sidebarCollapsed ? '64px' : '232px'" class="app-aside">
+      <t-aside
+        :width="sidebarCollapsed ? '64px' : '232px'"
+        class="app-aside"
+        :class="{ 'mobile-open': mobileSidebarOpen }"
+      >
         <div class="logo-container" @click="$router.push('/dashboard')">
           <div class="logo-icon">
             <t-icon name="home" size="20px" style="color: #fff;" />
@@ -104,7 +115,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAppStore } from '@/store/app'
 import { useUserStore } from '@/store/user'
@@ -116,6 +127,8 @@ const userStore = useUserStore()
 
 const sidebarCollapsed = computed(() => appStore.sidebarCollapsed)
 const activeMenu = computed(() => appStore.activeMenu)
+const mobileSidebarOpen = ref(false)
+const isMobile = ref(window.innerWidth < 768)
 
 const currentTitle = computed(() => route.meta?.title || '')
 
@@ -125,7 +138,15 @@ const userDropdownOptions = [
 ]
 
 function toggleSidebar() {
-  appStore.toggleSidebar()
+  if (isMobile.value) {
+    mobileSidebarOpen.value = !mobileSidebarOpen.value
+  } else {
+    appStore.toggleSidebar()
+  }
+}
+
+function closeMobileSidebar() {
+  mobileSidebarOpen.value = false
 }
 
 function handleMenuChange(value) {
@@ -154,11 +175,23 @@ watch(
   { immediate: true }
 )
 
+function onResize() {
+  isMobile.value = window.innerWidth < 768
+  if (!isMobile.value) {
+    mobileSidebarOpen.value = false
+  }
+}
+
 onMounted(() => {
   // Load user info
   if (userStore.token) {
     userStore.getInfo()
   }
+  window.addEventListener('resize', onResize)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', onResize)
 })
 </script>
 
@@ -374,5 +407,62 @@ onMounted(() => {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+/* ── Mobile Responsive ── */
+@media (max-width: 768px) {
+  .app-aside {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 1000;
+    width: 232px !important;
+    transform: translateX(-100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+    &.mobile-open {
+      transform: translateX(0);
+      box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3);
+    }
+  }
+
+  /* overlay backdrop */
+  .sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+
+    &.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+  .app-header {
+    padding: 0 12px;
+  }
+
+  .header-breadcrumb {
+    display: none;
+  }
+
+  .user-info .user-name {
+    display: none;
+  }
+
+  .logo-container {
+    padding: 0 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .user-info {
+    padding: 6px 8px;
+  }
 }
 </style>

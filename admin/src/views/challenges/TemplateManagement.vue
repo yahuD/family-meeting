@@ -382,4 +382,12 @@ onMounted(() => {
 :deep(.t-table) {
   border-radius: $radius-lg;
 }
+
+/* ── Mobile Responsive ── */
+@media (max-width: 768px) {
+  :deep(.t-dialog) {
+    width: 95% !important;
+    max-width: 95vw !important;
+  }
+}
 </style>

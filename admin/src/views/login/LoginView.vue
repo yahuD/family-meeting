@@ -312,4 +312,32 @@ async function handleLogin() {
   padding-top: 20px;
   border-top: 1px solid $color-border-light;
 }
+
+/* ── Mobile Responsive ── */
+@media (max-width: 480px) {
+  .login-page {
+    padding: 16px;
+  }
+
+  .login-card {
+    width: 100%;
+    padding: 32px 24px 28px;
+    border-radius: $radius-xl;
+  }
+
+  .login-logo {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+  }
+
+  .login-title {
+    font-size: 20px;
+  }
+
+  .captcha-img {
+    width: 100px;
+    height: 40px;
+  }
+}
 </style>

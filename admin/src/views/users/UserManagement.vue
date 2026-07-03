@@ -6,8 +6,8 @@
     </div>
 
     <!-- Share Config Card -->
-    <t-card :bordered="false" class="mb-16">
-      <div style="display: flex; align-items: center; justify-content: space-between;">
+    <t-card :bordered="false" class="mb-16 share-config-card">
+      <div class="share-config-row">
         <div>
           <span style="font-weight: 600; font-size: 14px;">分享奖励配置</span>
           <span style="margin-left: 12px; color: var(--color-text-tertiary); font-size: 13px;">
@@ -43,7 +43,7 @@
     </t-card>
 
     <!-- Filter Bar -->
-    <t-card :bordered="false" class="mb-16">
+    <t-card :bordered="false" class="mb-16 filter-card">
       <t-form layout="inline" label-width="0">
         <t-form-item>
           <t-input
@@ -178,27 +178,6 @@
             <template #time="{ row: c }">{{ formatTime(c.time) }}</template>
           </t-table>
         </t-card>
-
-        <t-card title="挑战历史" :bordered="true" size="small" class="detail-section">
-          <t-table
-            :data="currentChallenges"
-            :columns="challengeHistoryColumns"
-            row-key="id"
-            size="small"
-            :pagination="false"
-            :empty="'暂无挑战记录'"
-            max-height="200"
-          >
-            <template #completion="{ row: c }">
-              <t-progress
-                :percentage="Math.round((c.completed / c.total) * 100)"
-                :label="`${c.completed}/${c.total}`"
-                size="small"
-                :color="c.completed === c.total ? { from: '#2BA471', to: '#56D18C' } : undefined"
-              />
-            </template>
-          </t-table>
-        </t-card>
       </div>
       <t-loading v-else text="加载中..." />
     </t-dialog>
@@ -209,7 +188,7 @@
 import { ref, computed, onMounted } from 'vue'
 import dayjs from 'dayjs'
 import { MessagePlugin } from 'tdesign-vue-next'
-import { getWechatUsers, getWechatUserChildren, getUserConversations, getUserChallenges, getShareConfig, updateShareConfig } from '@/api/user'
+import { getWechatUsers, getWechatUserChildren, getUserConversations, getShareConfig, updateShareConfig } from '@/api/user'
 
 const users = ref([])
 const loading = ref(false)
@@ -309,8 +288,6 @@ const detailVisible = ref(false)
 const currentUser = ref(null)
 const currentChildren = ref([])
 const currentConversations = ref([])
-const currentChallenges = ref([])
-
 const childrenColumns = [
   { colKey: 'name', title: '名字', width: 100 },
   { colKey: 'age', title: '年龄', width: 60, align: 'center' },
@@ -323,24 +300,16 @@ const detailChatColumns = [
   { colKey: 'time', title: '时间', width: 150, cell: 'time' }
 ]
 
-const challengeHistoryColumns = [
-  { colKey: 'title', title: '挑战名称', ellipsis: true },
-  { colKey: 'weekRange', title: '周期', width: 170 },
-  { colKey: 'completion', title: '完成情况', width: 150, cell: 'completion' }
-]
-
 async function openDetail(row) {
   currentUser.value = row
   currentChildren.value = []
   currentConversations.value = []
-  currentChallenges.value = []
   detailVisible.value = true
 
   try {
-    const [childrenRes, convosRes, challengesRes] = await Promise.all([
+    const [childrenRes, convosRes] = await Promise.all([
       getWechatUserChildren(row.userId),
-      getUserConversations(row.userId, { page: 1, pageSize: 5 }),
-      getUserChallenges(row.userId, { page: 1, pageSize: 5 })
+      getUserConversations(row.userId, { page: 1, pageSize: 5 })
     ])
     currentChildren.value = childrenRes.data || childrenRes || []
     if (convosRes.data && convosRes.data.list) {
@@ -349,11 +318,6 @@ async function openDetail(row) {
       }))
     } else if (Array.isArray(convosRes.data)) {
       currentConversations.value = convosRes.data
-    }
-    if (challengesRes.data && challengesRes.data.list) {
-      currentChallenges.value = challengesRes.data.list
-    } else if (Array.isArray(challengesRes.data)) {
-      currentChallenges.value = challengesRes.data
     }
   } catch (e) {
     // 详情数据加载失败不影响基本信息展示
@@ -394,6 +358,12 @@ onMounted(() => {
 
 <style lang="scss" scoped>
 @use '@/styles/variables.scss' as *;
+
+.share-config-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 
 .pagination-wrapper {
   display: flex;
@@ -460,6 +430,70 @@ onMounted(() => {
       color: var(--color-text-secondary);
       word-break: break-all;
     }
+  }
+}
+
+/* ── Mobile Responsive ── */
+@media (max-width: 768px) {
+  .share-config-card :deep(.t-card__body) {
+    padding: 14px 16px;
+  }
+
+  .share-config-row {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 10px;
+  }
+
+  .filter-card :deep(.t-card__body) {
+    padding: 12px;
+  }
+
+  .filter-card :deep(.t-form-inline) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .filter-card :deep(.t-form__item) {
+    margin-right: 0;
+  }
+
+  .filter-card :deep(.t-input) {
+    width: 100% !important;
+    max-width: 240px;
+  }
+
+  .info-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  :deep(.t-dialog) {
+    width: 95vw !important;
+    max-width: 95vw !important;
+  }
+
+  :deep(.t-dialog__wrapper) {
+    width: 95vw !important;
+  }
+
+  .detail-section :deep(.t-card__body) {
+    padding: 12px;
+  }
+
+  .pagination-wrapper {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .filter-card :deep(.t-input),
+  .filter-card :deep(.t-select) {
+    max-width: 100%;
+  }
+
+  .share-config-card :deep(.t-card__body) {
+    padding: 12px;
   }
 }
 </style>

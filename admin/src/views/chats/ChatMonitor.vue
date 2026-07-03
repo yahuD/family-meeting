@@ -603,4 +603,67 @@ onMounted(async () => {
     padding: 8px 0;
   }
 }
+
+/* ── Mobile Responsive ── */
+@media (max-width: 768px) {
+  .user-card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 12px;
+  }
+
+  .user-card :deep(.t-card__body) {
+    padding: 18px 12px;
+  }
+
+  .user-avatar {
+    width: 44px;
+    height: 44px;
+  }
+
+  .user-name {
+    font-size: 13px;
+  }
+
+  .message-bubble {
+    max-width: 95%;
+  }
+
+  // TDesign drawer: width is set as inline style on __content-wrapper
+  :deep(.t-drawer__content-wrapper) {
+    width: 100vw !important;
+  }
+
+  :deep(.t-drawer) {
+    max-width: 100vw;
+  }
+
+  .chat-messages {
+    gap: 12px;
+    padding: 2px 0;
+  }
+
+  .message-bubble {
+    padding: 14px;
+  }
+
+  .message-role {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .message-role-right {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .user-card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 8px;
+  }
+
+  .message-text {
+    font-size: 13px;
+  }
+}
 </style>
