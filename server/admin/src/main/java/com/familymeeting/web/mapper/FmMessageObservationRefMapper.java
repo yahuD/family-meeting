@@ -43,4 +43,7 @@ public interface FmMessageObservationRefMapper {
 
     @Select("SELECT DISTINCT r.observation_id FROM fm_message_observation_refs r JOIN fm_child_observations o ON r.observation_id = o.id WHERE o.user_id = #{userId}")
     List<Long> findReferencedObservationIds(@Param("userId") Long userId);
+
+    @Delete("<script>DELETE FROM fm_message_observation_refs WHERE message_id IN <foreach collection='messageIds' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")
+    int deleteByMessageIds(@Param("messageIds") List<Long> messageIds);
 }

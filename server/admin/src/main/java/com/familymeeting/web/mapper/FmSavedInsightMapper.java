@@ -35,4 +35,7 @@ public interface FmSavedInsightMapper {
 
     @Delete("DELETE FROM fm_saved_insights WHERE id = #{id}")
     int delete(@Param("id") Long id);
+
+    @Delete("DELETE FROM fm_saved_insights WHERE user_id = #{userId}")
+    int deleteByUserId(@Param("userId") Long userId);
 }

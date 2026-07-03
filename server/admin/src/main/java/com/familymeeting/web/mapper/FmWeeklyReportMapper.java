@@ -58,4 +58,7 @@ public interface FmWeeklyReportMapper {
 
     @Select("SELECT id FROM fm_weekly_reports WHERE id = #{id}")
     FmWeeklyReport findById(@Param("id") Long id);
+
+    @Delete("DELETE FROM fm_weekly_reports WHERE user_id = #{userId}")
+    int deleteByUserId(@Param("userId") Long userId);
 }

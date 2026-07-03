@@ -45,4 +45,7 @@ public interface FmMessageFeedbackMapper {
         @Result(column = "created_at", property = "createdAt")
     })
     List<FmMessageFeedback> findByMessageIds(@Param("messageIds") List<Long> messageIds);
+
+    @Delete("DELETE FROM fm_message_feedback WHERE user_id = #{userId}")
+    int deleteByUserId(@Param("userId") Long userId);
 }

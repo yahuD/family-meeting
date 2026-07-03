@@ -81,11 +81,11 @@ Vue3 管理后台 ──►          │                    ├──► Redis 7
 
 | 路径前缀 | 说明 |
 |----------|------|
-| `/api/v1/users` | 用户认证、资料 |
-| `/api/v1/families` | 家庭创建/加入/管理 |
-| `/api/v1/meetings` | 计划/会议 CRUD |
-| `/api/v1/activities` | 活动库、参与记录 |
-| `/api/v1/points` | 积分记录 |
+| `/api/v1/profile` | 小程序用户资料、AI 画像、管理端用户列表 |
+| `/api/v1/conversations` | AI 对话会话与消息 |
+| `/api/v1/observations` | 孩子观察记录 |
+| `/api/v1/challenges` | 挑战模板与打卡记录 |
+| `/api/v1/shares` | 分享奖励配置与记录 |
 | `/api/v1/ai` | AI 教育咨询、推荐、沟通分析 |
 | `/system/*` | 系统管理（用户/角色/菜单，复用若依） |
 | `/monitor/*` | 监控（在线用户/日志，复用若依） |
@@ -112,9 +112,19 @@ AI 通过三层记忆机制"越来越懂用户"：
 **管理后台入口**：
 - 系统设置 → AI 引擎配置 → 上下文消息数
 - 对话监控 → 对话列表（含"对话模式"列）→ 查看详情 → AI 用户画像
+- 用户管理 → 详情 → 危险操作 → 一键清空用户业务数据
 - API：`/v1/chat/admin/max-context-messages`、`/v1/chat/admin/profile/{userId}`
 
 **小程序入口**：我的 → AI 了解的我（`/subpackages/profile/ai-profile`）
+
+#### 用户数据清空（2026-07-03）
+
+管理后台用户详情页支持一键清空指定用户的所有业务数据。需要输入"确认清空"进行二次确认。
+
+- **API**: `DELETE /v1/profile/admin/users/{userId}/data`
+- **Service**: `ProfileService.clearUserBusinessData(userId)` [@Transactional]
+- **保留**: 用户账号（`fm_users` 记录、openid、昵称、头像）
+- **清空**: 对话/消息/收藏洞察/挑战打卡/观察记录/周报/AI 画像/孩子资料，重置分享计数
 
 **数据库迁移**：`V6__user_profile.sql`（新增 `ai_user_profile` 表 + `fm_conversations.child_name` 列）
 

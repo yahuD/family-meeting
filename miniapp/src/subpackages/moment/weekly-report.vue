@@ -33,18 +33,18 @@
 
       <view class="wr-section" v-if="report.aiInsight">
         <text class="wr-section-label">智能观察</text>
-        <text class="wr-section-body">{{ report.aiInsight }}</text>
+        <rich-text :nodes="mdToHtml(report.aiInsight)" class="wr-section-body"></rich-text>
       </view>
 
       <view class="wr-section" v-if="report.weeklyTip">
         <text class="wr-section-label">下周一个小建议</text>
-        <text class="wr-section-body highlight">{{ report.weeklyTip }}</text>
+        <rich-text :nodes="mdToHtml(report.weeklyTip)" class="wr-section-body wr-highlight"></rich-text>
       </view>
 
       <!-- Full content -->
       <view class="wr-section" v-if="report.fullContent">
         <text class="wr-section-label">完整周报</text>
-        <text class="wr-section-body">{{ report.fullContent }}</text>
+        <rich-text :nodes="mdToHtml(report.fullContent)" class="wr-section-body"></rich-text>
       </view>
 
       <view class="wr-bottom-space" />
@@ -102,6 +102,38 @@ async function loadReport(weekStart) {
   } catch (e) {
     uni.showToast({ title: '加载失败', icon: 'none' })
   }
+}
+
+function mdToHtml(md) {
+  if (!md) return ''
+  let text = md.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const blocks = text.split(/\n{2,}/)
+  const htmlBlocks = []
+  for (const rawBlock of blocks) {
+    const block = rawBlock.trim()
+    if (!block) continue
+    if (/^[\-\*]\s/.test(block)) {
+      const items = block.split(/\n/).filter(l => /^[\-\*]\s/.test(l.trim()))
+      htmlBlocks.push('<ul>' + items.map(li => '<li>' + _mdInline(li.replace(/^[\-\*]\s+/, '')) + '</li>').join('') + '</ul>')
+      continue
+    }
+    if (/^\d+\.\s/.test(block)) {
+      const items = block.split(/\n/).filter(l => /^\d+\.\s/.test(l.trim()))
+      htmlBlocks.push('<ol>' + items.map(li => '<li>' + _mdInline(li.replace(/^\d+\.\s+/, '')) + '</li>').join('') + '</ol>')
+      continue
+    }
+    const hm = block.match(/^(#{1,3})\s+(.+)$/m)
+    if (hm && block.indexOf('\n') === -1) {
+      htmlBlocks.push('<h' + hm[1].length + '>' + _mdInline(hm[2]) + '</h' + hm[1].length + '>')
+      continue
+    }
+    htmlBlocks.push('<p>' + _mdInline(block) + '</p>')
+  }
+  return htmlBlocks.join('')
+}
+
+function _mdInline(str) {
+  return str.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>')
 }
 
 function formatDate(dateStr) {
@@ -218,11 +250,12 @@ onShareAppMessage(() => ({
   display: block;
 }
 
-.wr-section-body.highlight {
+.wr-highlight {
   background: var(--color-primary-50);
   padding: 16rpx 20rpx;
   border-radius: var(--radius-md);
   border-left: 4rpx solid var(--color-primary);
+  display: block;
 }
 
 .wr-bottom-space { height: 80rpx; }

@@ -178,8 +178,47 @@
             <template #time="{ row: c }">{{ formatTime(c.time) }}</template>
           </t-table>
         </t-card>
+
+        <t-card title="危险操作" :bordered="true" size="small" class="detail-section danger-zone">
+          <div class="danger-row">
+            <div>
+              <span class="danger-title">清空用户业务数据</span>
+              <span class="danger-desc">将删除该用户的所有对话、消息、打卡、观察记录、周报、AI画像、孩子资料。用户账号保留。</span>
+            </div>
+            <t-button theme="danger" size="small" @click="showClearDialog = true">清空数据</t-button>
+          </div>
+        </t-card>
       </div>
       <t-loading v-else text="加载中..." />
+    </t-dialog>
+
+    <!-- Clear Data Confirmation Dialog -->
+    <t-dialog
+      v-model:visible="showClearDialog"
+      header="确认清空用户数据"
+      :close-btn="true"
+      :confirm-btn="null"
+      :cancel-btn="null"
+      width="440px"
+    >
+      <div class="clear-confirm">
+        <t-alert theme="error" message="此操作不可恢复！将删除该用户的全部业务数据。" style="margin-bottom: 16px" />
+        <p class="clear-confirm-text">请输入 <strong>确认清空</strong> 以继续：</p>
+        <t-input
+          v-model="clearConfirmText"
+          placeholder="确认清空"
+          style="margin-top: 8px"
+        />
+        <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px">
+          <t-button theme="default" @click="cancelClear">取消</t-button>
+          <t-button
+            theme="danger"
+            :disabled="clearConfirmText !== '确认清空'"
+            :loading="clearingData"
+            @click="executeClear"
+          >确认清空</t-button>
+        </div>
+      </div>
     </t-dialog>
   </div>
 </template>
@@ -188,7 +227,7 @@
 import { ref, computed, onMounted } from 'vue'
 import dayjs from 'dayjs'
 import { MessagePlugin } from 'tdesign-vue-next'
-import { getWechatUsers, getWechatUserChildren, getUserConversations, getShareConfig, updateShareConfig } from '@/api/user'
+import { getWechatUsers, getWechatUserChildren, getUserConversations, getShareConfig, updateShareConfig, clearUserData } from '@/api/user'
 
 const users = ref([])
 const loading = ref(false)
@@ -198,6 +237,9 @@ const pageSize = ref(10)
 const totalCount = ref(0)
 const shareRewardCount = ref(5)
 const shareRewardEditable = ref(false)
+const showClearDialog = ref(false)
+const clearConfirmText = ref('')
+const clearingData = ref(false)
 
 const columns = [
   { colKey: 'avatar', title: '头像', width: 70, cell: 'avatar' },
@@ -350,6 +392,26 @@ async function saveShareReward() {
   }
 }
 
+function cancelClear() {
+  showClearDialog.value = false
+  clearConfirmText.value = ''
+}
+
+async function executeClear() {
+  if (clearConfirmText.value !== '确认清空' || !currentUser.value) return
+  clearingData.value = true
+  try {
+    await clearUserData(currentUser.value.userId)
+    showClearDialog.value = false
+    clearConfirmText.value = ''
+    MessagePlugin.success('用户业务数据已清空')
+  } catch (e) {
+    MessagePlugin.error('清空失败，请重试')
+  } finally {
+    clearingData.value = false
+  }
+}
+
 onMounted(() => {
   fetchUsers()
   fetchShareConfig()
@@ -494,6 +556,50 @@ onMounted(() => {
 
   .share-config-card :deep(.t-card__body) {
     padding: 12px;
+  }
+}
+
+/* ── Danger Zone ── */
+.danger-zone {
+  border-color: var(--td-error-color-3) !important;
+
+  :deep(.t-card__header) {
+    background: var(--td-error-color-1) !important;
+    color: var(--td-error-color-7) !important;
+  }
+}
+
+.danger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.danger-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--td-error-color-7);
+  display: block;
+}
+
+.danger-desc {
+  font-size: 12px;
+  color: var(--td-text-color-secondary);
+  margin-top: 4px;
+  display: block;
+}
+
+.clear-confirm-text {
+  font-size: 14px;
+  color: var(--td-text-color-primary);
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  .danger-row {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 </style>

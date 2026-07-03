@@ -123,4 +123,7 @@ public interface FmChildObservationMapper {
     @Select("SELECT mood AS `name`, COUNT(*) AS `count` FROM fm_child_observations " +
         "WHERE mood IS NOT NULL AND mood != '' GROUP BY mood ORDER BY count DESC")
     List<com.familymeeting.web.model.CategoryCount> countByMood();
+
+    @Delete("DELETE FROM fm_child_observations WHERE user_id = #{userId}")
+    int deleteByUserId(@Param("userId") Long userId);
 }

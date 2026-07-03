@@ -70,6 +70,15 @@ public class ProfileController extends BaseController {
         return success(children);
     }
 
+    /**
+     * 一键清空指定用户的所有业务数据（管理端）
+     */
+    @DeleteMapping("/admin/users/{userId}/data")
+    public AjaxResult clearUserBusinessData(@PathVariable Long userId) {
+        Map<String, Integer> counts = profileService.clearUserBusinessData(userId);
+        return success(counts);
+    }
+
     @PutMapping
     public AjaxResult updateProfile(@RequestBody Map<String, String> body) {
         Long userId = getUserId();

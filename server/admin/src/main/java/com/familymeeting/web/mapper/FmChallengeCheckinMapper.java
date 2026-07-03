@@ -49,4 +49,7 @@ public interface FmChallengeCheckinMapper {
         @Result(column = "cnt", property = "count")
     })
     List<DailyCount> countDailyForLast7Days();
+
+    @Delete("DELETE FROM fm_challenge_checkins WHERE user_id = #{userId}")
+    int deleteByUserId(@Param("userId") Long userId);
 }

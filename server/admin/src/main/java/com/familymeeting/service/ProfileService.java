@@ -1,14 +1,28 @@
 package com.familymeeting.service;
 
 import com.familymeeting.web.domain.FmChildProfile;
+import com.familymeeting.web.domain.FmConversation;
+import com.familymeeting.web.domain.FmMessage;
 import com.familymeeting.web.domain.FmUser;
+import com.familymeeting.web.mapper.AiUserProfileMapper;
+import com.familymeeting.web.mapper.FmChallengeCheckinMapper;
+import com.familymeeting.web.mapper.FmChildObservationMapper;
 import com.familymeeting.web.mapper.FmChildProfileMapper;
+import com.familymeeting.web.mapper.FmConversationMapper;
+import com.familymeeting.web.mapper.FmMessageFeedbackMapper;
+import com.familymeeting.web.mapper.FmMessageMapper;
+import com.familymeeting.web.mapper.FmMessageObservationRefMapper;
+import com.familymeeting.web.mapper.FmSavedInsightMapper;
+import com.familymeeting.web.mapper.FmUserChallengeMapper;
 import com.familymeeting.web.mapper.FmUserMapper;
+import com.familymeeting.web.mapper.FmWeeklyReportMapper;
 import com.familymeeting.web.model.ChildProfileRequest;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashMap;
 import java.util.List;
@@ -28,6 +42,36 @@ public class ProfileService {
 
     @Autowired
     private FmChildProfileMapper childProfileMapper;
+
+    @Autowired
+    private FmConversationMapper conversationMapper;
+
+    @Autowired
+    private FmMessageMapper messageMapper;
+
+    @Autowired
+    private FmSavedInsightMapper savedInsightMapper;
+
+    @Autowired
+    private FmUserChallengeMapper userChallengeMapper;
+
+    @Autowired
+    private FmChallengeCheckinMapper challengeCheckinMapper;
+
+    @Autowired
+    private FmChildObservationMapper childObservationMapper;
+
+    @Autowired
+    private FmWeeklyReportMapper weeklyReportMapper;
+
+    @Autowired
+    private FmMessageFeedbackMapper messageFeedbackMapper;
+
+    @Autowired
+    private FmMessageObservationRefMapper messageObservationRefMapper;
+
+    @Autowired
+    private AiUserProfileMapper aiUserProfileMapper;
 
     /**
      * 获取用户完整资料（用户信息 + 孩子列表）
@@ -130,5 +174,74 @@ public class ProfileService {
      */
     public List<FmChildProfile> getUserChildren(Long userId) {
         return childProfileMapper.findByUserId(userId);
+    }
+
+    /**
+     * 一键清空指定用户的所有业务数据（管理端）
+     * 保留用户账号，删除对话/消息/打卡/观察/周报/画像/孩子等全部业务数据
+     */
+    @Transactional
+    public Map<String, Integer> clearUserBusinessData(Long userId) {
+        Map<String, Integer> counts = new HashMap<>();
+
+        // 1. 获取该用户所有对话ID和消息ID，用于级联清理
+        List<FmConversation> conversations =
+            conversationMapper.findByUserId(userId);
+        List<Long> conversationIds = conversations.stream()
+            .map(FmConversation::getId)
+            .collect(java.util.stream.Collectors.toList());
+
+        List<Long> messageIds = new java.util.ArrayList<>();
+        if (!conversationIds.isEmpty()) {
+            messageIds = conversationIds.stream()
+                .flatMap(cid -> messageMapper.findByConversationId(cid).stream())
+                .map(m -> m.getId())
+                .collect(java.util.stream.Collectors.toList());
+        }
+
+        // 1a. 删除消息-观察引用
+        if (!messageIds.isEmpty()) {
+            counts.put("messageObservationRefs",
+                messageObservationRefMapper.deleteByMessageIds(messageIds));
+        }
+
+        // 1b. 删除消息反馈
+        counts.put("messageFeedback", messageFeedbackMapper.deleteByUserId(userId));
+
+        // 1c. 删除消息
+        int msgCount = 0;
+        for (Long cid : conversationIds) {
+            msgCount += messageMapper.deleteByConversationId(cid);
+        }
+        counts.put("messages", msgCount);
+
+        // 1d. 删除对话
+        counts.put("conversations", conversationMapper.deleteByUserId(userId));
+
+        // 2. 收藏洞察
+        counts.put("savedInsights", savedInsightMapper.deleteByUserId(userId));
+
+        // 3. 挑战打卡
+        counts.put("challengeCheckins", challengeCheckinMapper.deleteByUserId(userId));
+
+        // 4. 用户挑战
+        counts.put("userChallenges", userChallengeMapper.deleteByUserId(userId));
+
+        // 5. 孩子观察
+        counts.put("childObservations", childObservationMapper.deleteByUserId(userId));
+
+        // 6. 周报
+        counts.put("weeklyReports", weeklyReportMapper.deleteByUserId(userId));
+
+        // 7. AI 用户画像
+        counts.put("aiUserProfile", aiUserProfileMapper.deleteByUserId(userId));
+
+        // 8. 孩子资料
+        counts.put("childProfiles", childProfileMapper.deleteByUserId(userId));
+
+        // 9. 重置用户分享计数
+        userMapper.resetShareCount(userId);
+
+        return counts;
     }
 }

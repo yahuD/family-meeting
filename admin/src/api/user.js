@@ -38,3 +38,8 @@ export function getShareConfig() {
 export function updateShareConfig(data) {
   return put('/v1/shares/admin/config', data)
 }
+
+// ── 数据清理 ──
+export function clearUserData(userId) {
+  return del(`/v1/profile/admin/users/${userId}/data`)
+}

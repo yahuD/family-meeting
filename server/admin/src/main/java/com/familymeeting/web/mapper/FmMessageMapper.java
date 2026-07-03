@@ -66,4 +66,7 @@ public interface FmMessageMapper {
 
     @Select("SELECT DISTINCT c.user_id FROM fm_messages m JOIN fm_conversations c ON m.conversation_id = c.id WHERE m.role = 'user' AND DATE(m.created_at) >= #{weekStart} AND DATE(m.created_at) <= #{weekEnd}")
     List<Long> findActiveUserIdsBetween(@Param("weekStart") java.time.LocalDate weekStart, @Param("weekEnd") java.time.LocalDate weekEnd);
+
+    @Delete("DELETE FROM fm_messages WHERE conversation_id = #{conversationId}")
+    int deleteByConversationId(@Param("conversationId") Long conversationId);
 }

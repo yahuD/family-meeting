@@ -75,4 +75,7 @@ public interface FmConversationMapper {
 
     @Select("SELECT COUNT(DISTINCT user_id) FROM fm_conversations WHERE is_deleted = 0 AND DATE(updated_at) = CURDATE()")
     long countTodayActiveUsers();
+
+    @Delete("DELETE FROM fm_conversations WHERE user_id = #{userId}")
+    int deleteByUserId(@Param("userId") Long userId);
 }

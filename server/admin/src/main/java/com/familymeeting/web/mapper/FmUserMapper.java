@@ -73,4 +73,7 @@ public interface FmUserMapper {
 
     @Select("SELECT COUNT(*) FROM fm_users")
     long countAll();
+
+    @Update("UPDATE fm_users SET share_count = 0, last_share_date = NULL WHERE id = #{userId}")
+    int resetShareCount(@Param("userId") Long userId);
 }

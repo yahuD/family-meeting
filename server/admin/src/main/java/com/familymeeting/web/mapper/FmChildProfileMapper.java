@@ -38,4 +38,7 @@ public interface FmChildProfileMapper {
 
     @Delete("DELETE FROM fm_child_profiles WHERE id = #{id}")
     int delete(@Param("id") Long id);
+
+    @Delete("DELETE FROM fm_child_profiles WHERE user_id = #{userId}")
+    int deleteByUserId(@Param("userId") Long userId);
 }

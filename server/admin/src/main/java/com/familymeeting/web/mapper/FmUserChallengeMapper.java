@@ -74,6 +74,9 @@ public interface FmUserChallengeMapper {
     })
     List<FmUserChallenge> findAll();
 
+    @Delete("DELETE FROM fm_user_challenges WHERE user_id = #{userId}")
+    int deleteByUserId(@Param("userId") Long userId);
+
     @Select("SELECT COUNT(*) FROM fm_user_challenges WHERE week_start <= CURDATE() AND week_end >= CURDATE()")
     long countThisWeek();
 
