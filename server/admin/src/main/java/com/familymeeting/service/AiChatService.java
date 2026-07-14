@@ -140,8 +140,6 @@ public class AiChatService {
             "- JSON 必须是合法可解析的，属性名用双引号\n" +
             "- 务必先输出 ```insights 块，再输出正文，顺序不可颠倒";
 
-    private static final String DEEPSEEK_API_URL = "https://api.deepseek.com/v1/chat/completions";
-
     private final HttpClient httpClient = HttpClient.newHttpClient();
 
     @Autowired
@@ -172,6 +170,9 @@ public class AiChatService {
 
     private static final String CONFIG_KEY_DAILY_LIMIT = "familymeeting.chat.dailyLimit";
     private static final String CONFIG_KEY_SHARE_REWARD = "familymeeting.share.rewardCount";
+    private static final String CONFIG_KEY_AI_MODEL = "familymeeting.chat.model";
+    private static final String CONFIG_KEY_AI_API_KEY = "familymeeting.chat.apiKey";
+    private static final String CONFIG_KEY_AI_API_URL = "familymeeting.chat.apiUrl";
     private static final int DEFAULT_DAILY_LIMIT = 2;
     private static final int DEFAULT_SHARE_REWARD = 5;
 
@@ -313,7 +314,7 @@ public class AiChatService {
                                              List<Map<String, String>> priorMessages,
                                              String userMessage) throws IOException {
         Map<String, Object> requestBody = new LinkedHashMap<>();
-        requestBody.put("model", aiConfig.getModel());
+        requestBody.put("model", getEffectiveModel());
         requestBody.put("stream", false);
 
         List<Map<String, String>> messages = new ArrayList<>();
@@ -327,9 +328,9 @@ public class AiChatService {
         String jsonBody = objectMapper.writeValueAsString(requestBody);
 
         HttpRequest httpRequest = HttpRequest.newBuilder()
-                .uri(URI.create(DEEPSEEK_API_URL))
+                .uri(URI.create(getEffectiveApiUrl()))
                 .header("Content-Type", "application/json")
-                .header("Authorization", "Bearer " + aiConfig.getApiKey())
+                .header("Authorization", "Bearer " + getEffectiveApiKey())
                 .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                 .build();
 
@@ -674,6 +675,30 @@ public class AiChatService {
         return DEFAULT_DAILY_LIMIT;
     }
 
+    private String getEffectiveModel() {
+        try {
+            String v = sysConfigService.selectConfigByKey(CONFIG_KEY_AI_MODEL);
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { log.warn("读取AI模型配置失败", e); }
+        return aiConfig.getModel();
+    }
+
+    private String getEffectiveApiKey() {
+        try {
+            String v = sysConfigService.selectConfigByKey(CONFIG_KEY_AI_API_KEY);
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { log.warn("读取API Key配置失败", e); }
+        return aiConfig.getApiKey();
+    }
+
+    private String getEffectiveApiUrl() {
+        try {
+            String v = sysConfigService.selectConfigByKey(CONFIG_KEY_AI_API_URL);
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { log.warn("读取API URL配置失败", e); }
+        return aiConfig.getApiUrl();
+    }
+
     /**
      * 流式对话 — JSONL 格式输出（insights 优先，正文流式追加）。
      * 格式: {"type":"insights","data":{...}}\n{"type":"text","content":"..."}\n...{"type":"done",...}\n
@@ -810,7 +835,7 @@ public class AiChatService {
     private StreamContext callDeepSeekApi(String systemPrompt, List<Map<String, String>> priorMessages,
                                           String userMessage, OutputStream out) throws IOException {
         Map<String, Object> requestBody = new LinkedHashMap<>();
-        requestBody.put("model", aiConfig.getModel());
+        requestBody.put("model", getEffectiveModel());
         requestBody.put("stream", true);
 
         List<Map<String, String>> messages = new ArrayList<>();
@@ -824,9 +849,9 @@ public class AiChatService {
         String jsonBody = objectMapper.writeValueAsString(requestBody);
 
         HttpRequest httpRequest = HttpRequest.newBuilder()
-                .uri(URI.create(DEEPSEEK_API_URL))
+                .uri(URI.create(getEffectiveApiUrl()))
                 .header("Content-Type", "application/json")
-                .header("Authorization", "Bearer " + aiConfig.getApiKey())
+                .header("Authorization", "Bearer " + getEffectiveApiKey())
                 .header("Accept", "text/event-stream")
                 .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                 .build();

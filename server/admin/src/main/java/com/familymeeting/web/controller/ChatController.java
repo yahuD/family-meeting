@@ -68,6 +68,9 @@ public class ChatController extends BaseController {
 
     private static final String CONFIG_KEY_DAILY_LIMIT = "familymeeting.chat.dailyLimit";
     private static final String CONFIG_KEY_MAX_CONTEXT = "familymeeting.chat.maxContextMessages";
+    private static final String CONFIG_KEY_AI_MODEL = "familymeeting.chat.model";
+    private static final String CONFIG_KEY_AI_API_KEY = "familymeeting.chat.apiKey";
+    private static final String CONFIG_KEY_AI_API_URL = "familymeeting.chat.apiUrl";
 
     /**
      * 流式对话 — 直接写响应输出流，兼容微信小程序 enableChunked。
@@ -219,6 +222,74 @@ public class ChatController extends BaseController {
         sysConfigService.resetConfigCache();
 
         return result > 0 ? success() : error("保存失败");
+    }
+
+    /**
+     * 获取 AI 核心配置（管理端）— model / apiKey / apiUrl
+     */
+    @GetMapping("/admin/ai-config")
+    public AjaxResult getAiConfig() {
+        Map<String, Object> data = new HashMap<>();
+
+        String model = sysConfigService.selectConfigByKey(CONFIG_KEY_AI_MODEL);
+        data.put("model", (model != null && !model.isEmpty()) ? model : aiConfig.getModel());
+
+        String apiKey = sysConfigService.selectConfigByKey(CONFIG_KEY_AI_API_KEY);
+        data.put("apiKey", (apiKey != null && !apiKey.isEmpty()) ? apiKey : aiConfig.getApiKey());
+
+        String apiUrl = sysConfigService.selectConfigByKey(CONFIG_KEY_AI_API_URL);
+        data.put("apiUrl", (apiUrl != null && !apiUrl.isEmpty()) ? apiUrl : aiConfig.getApiUrl());
+
+        return success(data);
+    }
+
+    /**
+     * 保存 AI 核心配置（管理端）— model / apiKey / apiUrl
+     */
+    @PutMapping("/admin/ai-config")
+    public AjaxResult setAiConfig(@RequestBody Map<String, String> body) {
+        String model = body.get("model");
+        String apiKey = body.get("apiKey");
+        String apiUrl = body.get("apiUrl");
+
+        if (model == null && apiKey == null && apiUrl == null) {
+            return error("至少需要提供一个配置项");
+        }
+
+        // 逐个 upsert
+        if (model != null) {
+            upsertConfig(CONFIG_KEY_AI_MODEL, "AI模型名称", model);
+        }
+        if (apiKey != null) {
+            upsertConfig(CONFIG_KEY_AI_API_KEY, "AI API密钥", apiKey);
+        }
+        if (apiUrl != null) {
+            upsertConfig(CONFIG_KEY_AI_API_URL, "AI API地址", apiUrl);
+        }
+
+        sysConfigService.resetConfigCache();
+        return success();
+    }
+
+    private void upsertConfig(String key, String name, String value) {
+        SysConfig query = new SysConfig();
+        query.setConfigKey(key);
+        SysConfig existing = sysConfigMapper.selectConfig(query);
+
+        SysConfig config = new SysConfig();
+        config.setConfigKey(key);
+        config.setConfigValue(value);
+        config.setUpdateBy(getUsername());
+
+        if (existing != null) {
+            config.setConfigId(existing.getConfigId());
+            sysConfigService.updateConfig(config);
+        } else {
+            config.setConfigName(name);
+            config.setConfigType("Y");
+            config.setCreateBy(getUsername());
+            sysConfigService.insertConfig(config);
+        }
     }
 
     /**

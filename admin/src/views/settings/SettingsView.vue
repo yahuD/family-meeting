@@ -66,6 +66,9 @@
           <t-form-item label="API Key">
             <t-input v-model="aiSettings.apiKey" type="password" placeholder="••••••••••••" />
           </t-form-item>
+          <t-form-item label="API URL">
+            <t-input v-model="aiSettings.apiUrl" placeholder="https://api.deepseek.com/v1/chat/completions" />
+          </t-form-item>
           <t-form-item label="温度 (Temperature)">
             <t-slider v-model="aiSettings.temperature" :min="0" :max="1" :step="0.1" :label="`${aiSettings.temperature}`" />
           </t-form-item>
@@ -170,7 +173,7 @@
 import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { MessagePlugin } from 'tdesign-vue-next'
 import dayjs from 'dayjs'
-import { getDailyLimit, setDailyLimit, getMaxContextMessages, setMaxContextMessages, downloadSystemPrompt, uploadSystemPrompt } from '@/api/chat'
+import { getDailyLimit, setDailyLimit, getMaxContextMessages, setMaxContextMessages, getAiConfig, setAiConfig, downloadSystemPrompt, uploadSystemPrompt } from '@/api/chat'
 
 // Basic settings
 const basicSettings = reactive({
@@ -185,6 +188,7 @@ const aiSettings = reactive({
   maxContextMessages: 20,
   model: 'deepseek-v4-flash',
   apiKey: '',
+  apiUrl: '',
   temperature: 0.7,
   maxTokens: 2000
 })
@@ -205,6 +209,7 @@ async function saveAiSettings() {
   try {
     await setDailyLimit(aiSettings.dailyLimit)
     await setMaxContextMessages(aiSettings.maxContextMessages)
+    await setAiConfig({ model: aiSettings.model, apiKey: aiSettings.apiKey, apiUrl: aiSettings.apiUrl })
     MessagePlugin.success('AI 配置已保存')
   } catch (e) {
     MessagePlugin.error('保存失败：' + (e.message || '未知错误'))
@@ -224,6 +229,12 @@ async function loadAiSettings() {
     if (ctxData.maxContextMessages !== undefined) {
       aiSettings.maxContextMessages = ctxData.maxContextMessages
     }
+
+    const aiRes = await getAiConfig()
+    const aiData = aiRes.data || aiRes
+    if (aiData.model) aiSettings.model = aiData.model
+    if (aiData.apiKey) aiSettings.apiKey = aiData.apiKey
+    if (aiData.apiUrl) aiSettings.apiUrl = aiData.apiUrl
   } catch (e) {
     console.error('加载AI配置失败:', e)
   }

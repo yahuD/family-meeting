@@ -1,5 +1,6 @@
 package com.familymeeting.service;
 
+import com.familymeeting.system.service.ISysConfigService;
 import com.familymeeting.web.config.AiConfig;
 import com.familymeeting.web.domain.AiUserProfile;
 import com.familymeeting.web.mapper.AiUserProfileMapper;
@@ -37,8 +38,6 @@ public class UserProfileService {
 
     private static final Logger log = LoggerFactory.getLogger(UserProfileService.class);
 
-    private static final String DEEPSEEK_API_URL = "https://api.deepseek.com/v1/chat/completions";
-
     private final HttpClient httpClient = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -47,6 +46,9 @@ public class UserProfileService {
 
     @Autowired
     private AiConfig aiConfig;
+
+    @Autowired
+    private ISysConfigService sysConfigService;
 
     // ── System Prompt 集成 ──
 
@@ -274,6 +276,30 @@ public class UserProfileService {
         return sb.toString();
     }
 
+    private String getEffectiveModel() {
+        try {
+            String v = sysConfigService.selectConfigByKey("familymeeting.chat.model");
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { /* fallback */ }
+        return aiConfig.getModel();
+    }
+
+    private String getEffectiveApiKey() {
+        try {
+            String v = sysConfigService.selectConfigByKey("familymeeting.chat.apiKey");
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { /* fallback */ }
+        return aiConfig.getApiKey();
+    }
+
+    private String getEffectiveApiUrl() {
+        try {
+            String v = sysConfigService.selectConfigByKey("familymeeting.chat.apiUrl");
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { /* fallback */ }
+        return aiConfig.getApiUrl();
+    }
+
     /**
      * 调用 DeepSeek API 进行信息提取。
      */
@@ -281,7 +307,7 @@ public class UserProfileService {
         String systemPrompt = "你是一个信息提取助手。只输出 JSON，不要加任何解释或 markdown 格式。";
 
         Map<String, Object> requestBody = new LinkedHashMap<>();
-        requestBody.put("model", aiConfig.getModel());
+        requestBody.put("model", getEffectiveModel());
         requestBody.put("stream", false);
         requestBody.put("temperature", 0.3);
         requestBody.put("max_tokens", 1500);
@@ -292,9 +318,9 @@ public class UserProfileService {
 
         String jsonBody = objectMapper.writeValueAsString(requestBody);
         HttpRequest httpRequest = HttpRequest.newBuilder()
-                .uri(URI.create(DEEPSEEK_API_URL))
+                .uri(URI.create(getEffectiveApiUrl()))
                 .header("Content-Type", "application/json")
-                .header("Authorization", "Bearer " + aiConfig.getApiKey())
+                .header("Authorization", "Bearer " + getEffectiveApiKey())
                 .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                 .timeout(Duration.ofSeconds(30))
                 .build();

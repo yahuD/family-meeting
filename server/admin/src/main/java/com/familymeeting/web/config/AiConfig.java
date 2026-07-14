@@ -18,6 +18,9 @@ public class AiConfig {
     /** API 密钥 */
     private String apiKey = "sk-36fbad02928449b39ceb0e781f9ac612";
 
+    /** API 请求地址 */
+    private String apiUrl = "https://api.deepseek.com/v1/chat/completions";
+
     /** 最大上下文消息数 */
     private int maxContextMessages = 20;
 
@@ -29,6 +32,9 @@ public class AiConfig {
 
     public String getApiKey() { return apiKey; }
     public void setApiKey(String apiKey) { this.apiKey = apiKey; }
+
+    public String getApiUrl() { return apiUrl; }
+    public void setApiUrl(String apiUrl) { this.apiUrl = apiUrl; }
 
     public int getMaxContextMessages() { return maxContextMessages; }
     public void setMaxContextMessages(int maxContextMessages) { this.maxContextMessages = maxContextMessages; }

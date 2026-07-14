@@ -64,6 +64,14 @@ export function uploadSystemPrompt(file) {
  * 批量获取消息反馈状态
  * @param {number[]} messageIds
  */
+export function getAiConfig() {
+  return get('/v1/chat/admin/ai-config')
+}
+
+export function setAiConfig(data) {
+  return put('/v1/chat/admin/ai-config', data)
+}
+
 export function getFeedbackBatch(messageIds) {
   return get('/v1/chat/feedback/batch', { ids: messageIds.join(',') })
 }

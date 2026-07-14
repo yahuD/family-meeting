@@ -1,5 +1,6 @@
 package com.familymeeting.service;
 
+import com.familymeeting.system.service.ISysConfigService;
 import com.familymeeting.web.config.AiConfig;
 import com.familymeeting.web.domain.FmChildObservation;
 import com.familymeeting.web.domain.FmMessage;
@@ -35,7 +36,6 @@ public class WeeklyReportService {
 
     private static final Logger log = LoggerFactory.getLogger(WeeklyReportService.class);
 
-    private static final String DEEPSEEK_API_URL = "https://api.deepseek.com/v1/chat/completions";
     private static final int MIN_ACTIVITY_COUNT = 2;
 
     public static final String STATUS_PENDING = "PENDING";
@@ -70,6 +70,9 @@ public class WeeklyReportService {
 
     @Autowired
     private AiConfig aiConfig;
+
+    @Autowired
+    private ISysConfigService sysConfigService;
 
     @Autowired
     private FmWeeklyReportMapper reportMapper;
@@ -221,12 +224,36 @@ public class WeeklyReportService {
         return LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 
+    private String getEffectiveModel() {
+        try {
+            String v = sysConfigService.selectConfigByKey("familymeeting.chat.model");
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { /* fallback */ }
+        return aiConfig.getModel();
+    }
+
+    private String getEffectiveApiKey() {
+        try {
+            String v = sysConfigService.selectConfigByKey("familymeeting.chat.apiKey");
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { /* fallback */ }
+        return aiConfig.getApiKey();
+    }
+
+    private String getEffectiveApiUrl() {
+        try {
+            String v = sysConfigService.selectConfigByKey("familymeeting.chat.apiUrl");
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { /* fallback */ }
+        return aiConfig.getApiUrl();
+    }
+
     /**
      * 调用 DeepSeek API
      */
     private String callDeepSeek(String prompt) throws IOException {
         Map<String, Object> requestBody = new LinkedHashMap<>();
-        requestBody.put("model", aiConfig.getModel());
+        requestBody.put("model", getEffectiveModel());
         requestBody.put("stream", false);
         requestBody.put("temperature", 0.7);
         requestBody.put("max_tokens", 800);
@@ -238,9 +265,9 @@ public class WeeklyReportService {
         String jsonBody = objectMapper.writeValueAsString(requestBody);
 
         HttpRequest httpRequest = HttpRequest.newBuilder()
-                .uri(URI.create(DEEPSEEK_API_URL))
+                .uri(URI.create(getEffectiveApiUrl()))
                 .header("Content-Type", "application/json")
-                .header("Authorization", "Bearer " + aiConfig.getApiKey())
+                .header("Authorization", "Bearer " + getEffectiveApiKey())
                 .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                 .build();
 
