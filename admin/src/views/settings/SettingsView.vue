@@ -55,19 +55,15 @@
           </t-form-item>
           <t-form-item label="AI 模型">
             <t-select v-model="aiSettings.model" placeholder="选择模型">
-              <t-option value="deepseek-v4-flash" label="DeepSeek V4 Flash（推荐）" />
-              <t-option value="deepseek-chat" label="DeepSeek Chat" />
-              <t-option value="deepseek-reasoner" label="DeepSeek Reasoner" />
-              <t-option value="claude-3-haiku" label="Claude 3 Haiku" />
-              <t-option value="claude-3-sonnet" label="Claude 3 Sonnet" />
-              <t-option value="claude-4-opus" label="Claude 4 Opus" />
+              <t-option value="deepseek-v4-flash-260425" label="DeepSeek V4 Flash（豆包）" />
+              <t-option value="doubao-seed-2-0-mini-260428" label="DouBao Seed 2.0 Mini（豆包）" />
             </t-select>
           </t-form-item>
           <t-form-item label="API Key">
             <t-input v-model="aiSettings.apiKey" type="password" placeholder="••••••••••••" />
           </t-form-item>
           <t-form-item label="API URL">
-            <t-input v-model="aiSettings.apiUrl" placeholder="https://api.deepseek.com/v1/chat/completions" />
+            <t-input v-model="aiSettings.apiUrl" placeholder="https://ark.cn-beijing.volces.com/api/v3/chat/completions" />
           </t-form-item>
           <t-form-item label="温度 (Temperature)">
             <t-slider v-model="aiSettings.temperature" :min="0" :max="1" :step="0.1" :label="`${aiSettings.temperature}`" />

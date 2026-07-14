@@ -115,11 +115,18 @@ public class WechatService {
                 return true;
             }
 
-            // errcode 87014 = 内容违规 (risky)
-            String label = result.getOrDefault("result", Map.of()).toString();
-            log.warn("内容安全检测不通过: openid={}, scene={}, errcode={}, label={}, content={}",
-                openid, scene, errcode, label, truncate(content, 80));
-            return false;
+            // 87014 = 内容确实违规，其他错误码（token过期、频率限制等）应放行
+            if (errcode == 87014) {
+                String label = result.getOrDefault("result", Map.of()).toString();
+                log.warn("内容安全检测不通过（内容违规）: openid={}, scene={}, errcode={}, label={}, content={}",
+                    openid, scene, errcode, label, truncate(content, 80));
+                return false;
+            }
+
+            // API 自身错误（40001 token无效、45011 频率限制等）— 放行，不阻塞用户
+            log.warn("内容安全检测 API 返回非违规错误码: openid={}, scene={}, errcode={}, result={}",
+                openid, scene, errcode, result);
+            return true;
         } catch (Exception e) {
             log.error("内容安全检测异常", e);
             return true; // 异常时放行，避免阻塞正常功能

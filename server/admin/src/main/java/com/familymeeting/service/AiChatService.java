@@ -250,7 +250,7 @@ public class AiChatService {
         try {
             rawResponse = callDeepSeekApiNonStream(systemPrompt, priorMessages, request.getMessage());
         } catch (Exception e) {
-            log.error("DeepSeek API 调用失败，使用默认回复", e);
+            log.error("AI API 调用失败，使用默认回复", e);
             rawResponse = "非常抱歉，AI 服务暂时不可用，请稍后再试。";
         }
 
@@ -308,7 +308,7 @@ public class AiChatService {
     }
 
     /**
-     * 调用 DeepSeek API（非流式）
+     * 调用 AI API（非流式）
      */
     private String callDeepSeekApiNonStream(String systemPrompt,
                                              List<Map<String, String>> priorMessages,
@@ -326,6 +326,11 @@ public class AiChatService {
         requestBody.put("messages", messages);
 
         String jsonBody = objectMapper.writeValueAsString(requestBody);
+        log.info("AI API (non-stream) request URL: {} | model: {}", getEffectiveApiUrl(), getEffectiveModel());
+        if (log.isDebugEnabled()) {
+            log.debug("AI API (non-stream) request body head (300): {}",
+                    jsonBody.length() > 300 ? jsonBody.substring(0, 300) : jsonBody);
+        }
 
         HttpRequest httpRequest = HttpRequest.newBuilder()
                 .uri(URI.create(getEffectiveApiUrl()))
@@ -339,12 +344,12 @@ public class AiChatService {
             httpResponse = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IOException("DeepSeek API 请求被中断", e);
+            throw new IOException("AI API 请求被中断", e);
         }
 
         int statusCode = httpResponse.statusCode();
         if (statusCode != 200) {
-            throw new IOException("DeepSeek API 返回错误 " + statusCode + ": " + httpResponse.body());
+            throw new IOException("AI API 返回错误 " + statusCode + ": " + httpResponse.body());
         }
 
         JsonNode root = objectMapper.readTree(httpResponse.body());
@@ -358,7 +363,7 @@ public class AiChatService {
                 }
             }
         }
-        throw new IOException("DeepSeek API 返回格式异常: " + httpResponse.body());
+        throw new IOException("AI API 返回格式异常: " + httpResponse.body());
     }
 
     /**
@@ -722,14 +727,14 @@ public class AiChatService {
         // 4. 获取历史上下文
         List<Map<String, String>> priorMessages = buildPriorMessages(conversation.getId());
 
-        // 5. 调用 DeepSeek API 生成流式 AI 回复
+        // 5. 调用 AI API 生成流式 AI 回复
         OutputStream out = response.getOutputStream();
         StreamContext streamCtx;
 
         try {
             streamCtx = callDeepSeekApi(systemPrompt, priorMessages, request.getMessage(), out);
         } catch (Exception e) {
-            log.error("DeepSeek API 调用失败，使用 Mock 回复", e);
+            log.error("AI API 调用失败，使用 Mock 回复", e);
             streamCtx = new StreamContext();
             streamCtx.responseBuilder = new StringBuilder();
             if (!isOutputDead(e)) {
@@ -829,7 +834,7 @@ public class AiChatService {
     }
 
     /**
-     * 调用 DeepSeek API 流式对话，状态机提前检测 insights 块并优先发送。
+     * 调用 AI API 流式对话，状态机提前检测 insights 块并优先发送。
      * 状态: 0=WAITING_INSIGHTS → 1=IN_INSIGHTS → 2=PASSTHROUGH
      */
     private StreamContext callDeepSeekApi(String systemPrompt, List<Map<String, String>> priorMessages,
@@ -848,8 +853,15 @@ public class AiChatService {
 
         String jsonBody = objectMapper.writeValueAsString(requestBody);
 
+        String effectiveUrl = getEffectiveApiUrl();
+        log.info("AI API request URL: {} | model: {}", effectiveUrl, getEffectiveModel());
+        if (log.isDebugEnabled()) {
+            log.debug("AI API request body (first 300 chars): {}",
+                    jsonBody.length() > 300 ? jsonBody.substring(0, 300) : jsonBody);
+        }
+
         HttpRequest httpRequest = HttpRequest.newBuilder()
-                .uri(URI.create(getEffectiveApiUrl()))
+                .uri(URI.create(effectiveUrl))
                 .header("Content-Type", "application/json")
                 .header("Authorization", "Bearer " + getEffectiveApiKey())
                 .header("Accept", "text/event-stream")
@@ -862,13 +874,13 @@ public class AiChatService {
                     HttpResponse.BodyHandlers.ofInputStream());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IOException("DeepSeek API 请求被中断", e);
+            throw new IOException("AI API 请求被中断", e);
         }
 
         int statusCode = httpResponse.statusCode();
         if (statusCode != 200) {
             String errorBody = new String(httpResponse.body().readAllBytes(), StandardCharsets.UTF_8);
-            throw new IOException("DeepSeek API 返回错误 " + statusCode + ": " + errorBody);
+            throw new IOException("AI API 返回错误 " + statusCode + ": " + errorBody);
         }
 
         // 立即通知前端流已建立，减少"死等"感知
