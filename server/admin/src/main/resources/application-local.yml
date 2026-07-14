@@ -1,0 +1,100 @@
+# ============================================================
+# 本地开发环境配置
+# 激活方式: spring.profiles.active=local
+# 通过 .env 文件注入环境变量，脚本一键启动
+# ============================================================
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+  tomcat:
+    uri-encoding: UTF-8
+
+spring:
+  devtools:
+    restart:
+      enabled: true
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    driverClassName: com.mysql.cj.jdbc.Driver
+    druid:
+      master:
+        url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:family_meeting}?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=GMT%2B8&allowPublicKeyRetrieval=true
+        username: ${DB_USER:root}
+        password: ${DB_PASSWORD}
+      slave:
+        enabled: false
+      initialSize: 5
+      minIdle: 5
+      maxActive: 20
+      maxWait: 60000
+      connectTimeout: 30000
+      socketTimeout: 60000
+      timeBetweenEvictionRunsMillis: 60000
+      minEvictableIdleTimeMillis: 300000
+      maxEvictableIdleTimeMillis: 900000
+      validationQuery: SELECT 1 FROM DUAL
+      testWhileIdle: true
+      testOnBorrow: false
+      testOnReturn: false
+      webStatFilter:
+        enabled: true
+      statViewServlet:
+        enabled: true
+        url-pattern: /druid/*
+        login-username: admin
+        login-password: admin123
+      filter:
+        stat:
+          enabled: true
+          log-slow-sql: true
+          slow-sql-millis: 1000
+        wall:
+          config:
+            multi-statement-allow: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      database: 0
+      password: ${REDIS_PASSWORD:}
+      timeout: 10s
+      lettuce:
+        pool:
+          min-idle: 0
+          max-idle: 8
+          max-active: 8
+          max-wait: -1ms
+
+token:
+  secret: ${JWT_SECRET:abcdefghijklmnopqrstuvwxyz}
+  expireTime: 30
+
+family-meeting:
+  profile: D:/Dev/family-meeting/uploadPath
+  domain: http://localhost:8080
+  ai:
+    model: ${AI_MODEL:deepseek-v4-flash}
+    api-key: ${AI_API_KEY}
+    max-context-messages: 20
+  addressEnabled: false
+  captchaType: math
+
+wechat:
+  miniapp:
+    appid: ${WX_APPID}
+    secret: ${WX_SECRET}
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    tags-sorter: alpha
+
+logging:
+  level:
+    com.familymeeting: debug
+    org.springframework: warn
