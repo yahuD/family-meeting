@@ -84,16 +84,6 @@ public class ChatController extends BaseController {
     public void chatStream(@RequestBody ChatStreamRequest request, HttpServletResponse response) throws IOException {
         Long userId = getUserId();
 
-        if (aiChatService.isDailyLimitExceeded(userId)) {
-            int limit = aiChatService.getDailyLimit();
-            response.setContentType("application/json; charset=UTF-8");
-            response.setStatus(429);
-            response.getWriter().write(String.format(
-                "{\"code\":429,\"msg\":\"当日对话超出最大次数（%d次），请明日再使用\"}", limit));
-            response.getWriter().flush();
-            return;
-        }
-
         // 1. 立即设置响应头 + 发送 2KB 填充，冲开微信 enableChunked 客户端缓冲区
         response.setContentType("text/plain; charset=UTF-8");
         response.setHeader("X-Accel-Buffering", "no");
@@ -108,7 +98,18 @@ public class ChatController extends BaseController {
         out.write("{\"type\":\"stream_started\"}\n".getBytes(StandardCharsets.UTF_8));
         out.flush();
 
-        // 2. 内容安全检测（padding 已发送，检测失败则追加 error 事件）
+        // 2. 每日限额检查（padding 已发送，超限则追加 error 事件而非返回 429 状态码，
+        //    避免客户端将非 2xx 视为网络失败而触发降级重试）
+        if (aiChatService.isDailyLimitExceeded(userId)) {
+            int limit = aiChatService.getEffectiveDailyLimit(userId);
+            out.write(String.format(
+                "{\"type\":\"error\",\"code\":429,\"msg\":\"今日对话次数已用完（%d次），分享可获额外次数，或明日再来\"}\n",
+                limit).getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            return;
+        }
+
+        // 3. 内容安全检测
         String openid = getLoginUser().getUsername();
         if (!wechatService.msgSecCheck(openid, request.getMessage(), 2)) {
             out.write("{\"type\":\"error\",\"code\":400,\"msg\":\"内容含违规信息，请修改后重新发送\"}\n"
@@ -117,14 +118,14 @@ public class ChatController extends BaseController {
             return;
         }
 
-        // 3. 发送骨架卡片预测（根据消息关键词预判卡片结构，前端即时渲染 shimmer）
+        // 4. 发送骨架卡片预测（根据消息关键词预判卡片结构，前端即时渲染 shimmer）
         List<String> sections = aiChatService.predictInsightSections(request.getMessage());
         String preInsightsJson = "{\"type\":\"pre_insights\",\"sections\":" +
                 objectMapper.writeValueAsString(sections) + "}\n";
         out.write(preInsightsJson.getBytes(StandardCharsets.UTF_8));
         out.flush();
 
-        // 4. AI 流式对话（insights → text → done）
+        // 5. AI 流式对话（insights → text → done）
         aiChatService.chatStream(userId, request, response);
     }
 
@@ -136,8 +137,8 @@ public class ChatController extends BaseController {
         Long userId = getUserId();
 
         if (aiChatService.isDailyLimitExceeded(userId)) {
-            int limit = aiChatService.getDailyLimit();
-            return AjaxResult.error("当日对话超出最大次数（" + limit + "次），请明日再使用");
+            int limit = aiChatService.getEffectiveDailyLimit(userId);
+            return AjaxResult.error("今日对话次数已用完（" + limit + "次），分享可获额外次数，或明日再来");
         }
 
         // 内容安全检测

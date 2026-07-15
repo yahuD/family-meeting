@@ -193,6 +193,9 @@
       :style="{ bottom: keyboardHeight + 'px' }"
     >
       <view class="chat-input-bar">
+        <text class="quota-hint" v-if="chatStore.isInChat && quotaRemaining <= 3">
+          剩余{{ quotaRemaining }}次
+        </text>
         <input
           class="chat-input"
           v-model="inputText"
@@ -341,11 +344,12 @@
 
 <script setup>
 import { ref, computed, watch, nextTick, onMounted } from 'vue'
-import { onHide, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
+import { onHide, onShow, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { useChatStore } from '@/store/chat'
 import { useUserStore } from '@/store/user'
 import { useAppStore } from '@/store/app'
 import { addChild } from '@/api/profile'
+import shareApi from '@/api/share'
 import MessageBubble from '@/components/message-bubble/message-bubble.vue'
 import insightApi from '@/api/insight'
 
@@ -364,6 +368,7 @@ const coldSelectedChild = ref(null)
 const statusBarHeight = ref(0)
 const inputBarHeight = ref(108)
 const keyboardHeight = ref(0)
+const quotaRemaining = ref(99) // 今日剩余对话次数，大值避免初始闪烁
 const isOffline = ref(false)
 
 // ── Onboarding State (PRD P0-2) ──
@@ -548,6 +553,7 @@ onMounted(() => {
   }
   coldSelectedChild.value = userStore.children[0] || null
   checkOnboarding()
+  fetchQuota()
   const sysInfo = uni.getSystemInfoSync()
   statusBarHeight.value = sysInfo.statusBarHeight || 20
 
@@ -568,11 +574,23 @@ watch(() => userStore.children, (newChildren) => {
   }
 }, { immediate: false })
 
+// AI 回复完成后刷新配额
+watch(() => chatStore.isLoading, (loading, prevLoading) => {
+  if (prevLoading && !loading) {
+    setTimeout(() => fetchQuota(), 500)
+  }
+})
+
 onHide(() => {
   if (chatStore.isInChat) {
     chatStore.clearMessages()
     uni.showTabBar({ animation: false })
   }
+})
+
+onShow(() => {
+  // 从其他页面返回时刷新配额（如分享后返回）
+  fetchQuota()
 })
 
 onShareAppMessage(() => {
@@ -670,6 +688,17 @@ function onSend() {
   if (!text || chatStore.isLoading) return
   chatStore.sendMessage(text)
   inputText.value = ''
+  // 发送后异步刷新配额
+  setTimeout(() => fetchQuota(), 1000)
+}
+
+async function fetchQuota() {
+  try {
+    const res = await shareApi.getShareStatus()
+    if (res && res.data) {
+      quotaRemaining.value = res.data.remaining
+    }
+  } catch (e) { /* 静默失败 */ }
 }
 
 function goHome() {
@@ -1366,6 +1395,14 @@ function onCopyScript(text) {
 .chat-input-wrapper.visible {
   transform: translateY(0);
   border-top-color: var(--border-card);
+}
+
+.quota-hint {
+  font-size: 22rpx;
+  color: var(--color-warning, #f59e0b);
+  margin-right: 12rpx;
+  white-space: nowrap;
+  align-self: center;
 }
 
 .chat-input-bar {

@@ -197,6 +197,20 @@ public class AiChatService {
     }
 
     /**
+     * 获取用户当日有效限额（基础限额 + 分享奖励）
+     */
+    public int getEffectiveDailyLimit(Long userId) {
+        int baseLimit = getDailyLimit();
+        if (baseLimit <= 0) return 0;
+        FmUser user = userMapper.findById(userId);
+        if (user != null && userMapper.hasSharedToday(userId)) {
+            int reward = user.getLastShareReward() != null ? user.getLastShareReward() : getShareRewardCount();
+            return baseLimit + reward;
+        }
+        return baseLimit;
+    }
+
+    /**
      * 获取用户当日已用对话次数
      */
     public int getTodayUsedCount(Long userId) {

@@ -197,7 +197,9 @@ export function sendMessageStream(data, callbacks) {
               case 'error':
                 aborted = true
                 if (requestTask && requestTask.abort) requestTask.abort()
-                if (onError) onError(new Error(msg.msg || '内容含违规信息'))
+                const err = new Error(msg.msg || '内容含违规信息')
+                err.code = msg.code || 0
+                if (onError) onError(err)
                 return
             }
           } catch (e) {

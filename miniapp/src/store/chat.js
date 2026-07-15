@@ -94,8 +94,20 @@ export const useChatStore = defineStore('chat', () => {
             activeStreamTask.value = null
           },
           onError(err) {
-            console.error('[ChatStore] 流式请求失败，降级到非流式:', err?.message || err)
-            // 降级：使用非流式接口
+            console.error('[ChatStore] 流式请求失败:', err?.message || err)
+            // 429 限额超限属于正常业务拒绝，不降级重试
+            if (err && err.code === 429) {
+              const msg = messages.value.find(m => m.id === aiMsgId)
+              if (msg) {
+                msg.isError = true
+                msg.isStreaming = false
+                msg.isThinking = false
+              }
+              isLoading.value = false
+              activeStreamTask.value = null
+              return
+            }
+            // 其他错误降级到非流式
             sendMessageFallback(text, aiMsgId, ctx)
           }
         }

@@ -2,6 +2,33 @@
   - 1.小程序聚焦于家庭亲子关系的成长，提供一个简单的界面，所有小程序上实现的功能都要聚焦围绕这个目标展开。
   - 2.小程序依赖服务端，服务端负责提供AI能力，AI能力的核心是通过专业的教育专家身份，为用户提供专业的教育建议和日常沟通指导。
 
+2026-07-15 — 审核资质解决 & 每日限额/分享奖励 Bug 修复
+
+## Bug 修复：每日限额 & 分享奖励
+
+### Bug 1: 限额错误消息显示错误数字（ChatController）
+- 问题：isDailyLimitExceeded 返回 true 时，错误消息中显示的限额来自 getDailyLimit()（基础限额），
+  而非 effectiveLimit（基础+分享奖励）。用户分享后获得 5 次额外次数（共 7 次），
+  用满 7 次被拒时却看到"超出 2 次"，造成困惑。
+- 修复：
+  1. AiChatService 新增 getEffectiveDailyLimit(userId) 方法，计算含分享奖励的有效限额
+  2. ChatController.chatStream() 和 chatSend() 两处改用 getEffectiveDailyLimit()
+  3. 错误消息优化为"今日对话次数已用完（7次），分享可获额外次数，或明日再来"
+
+### Bug 2: 流式接口 429 返回触发降级重试导致重复 toast
+- 问题：chatStream 超限时返回 HTTP 429 + JSON，uni.request 将非 2xx 视为请求失败
+  → fail 回调 → onError → sendMessageFallback → sendMessage 同样超限 → 两次 toast
+- 修复：
+  1. chatStream 限额检查移到 2KB padding 之后，通过 chunk error 事件返回而非 HTTP 429
+  2. chat.js sendMessageStream 在 error 事件中附带 err.code
+  3. chat.js store onError 对 code===429 直接标记 isError 不触发降级
+
+### 改进：聊天页显示剩余对话次数
+- 聊天输入栏左侧新增"剩余N次"提示（剩余 ≤3 次时显示）
+- 页面 onMounted / onShow / 消息发送后 / isLoading 变化后 自动刷新配额
+
+---
+
 2026-07-15 — 审核资质解决 & 月报/推送产品规划
 
 ## 微信小程序审核 — 资质问题已解决
