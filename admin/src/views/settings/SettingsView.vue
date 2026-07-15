@@ -56,7 +56,7 @@
           <t-form-item label="AI 模型">
             <t-select v-model="aiSettings.model" placeholder="选择模型">
               <t-option value="deepseek-v4-flash-260425" label="DeepSeek V4 Flash（豆包）" />
-              <t-option value="doubao-seed-2-0-mini-260428" label="DouBao Seed 2.0 Mini（豆包）" />
+              <t-option value="ep-20260714174422-9zj2h" label="专用接入点" />
             </t-select>
           </t-form-item>
           <t-form-item label="API Key">
