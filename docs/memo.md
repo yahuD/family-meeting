@@ -2,6 +2,50 @@
   - 1.小程序聚焦于家庭亲子关系的成长，提供一个简单的界面，所有小程序上实现的功能都要聚焦围绕这个目标展开。
   - 2.小程序依赖服务端，服务端负责提供AI能力，AI能力的核心是通过专业的教育专家身份，为用户提供专业的教育建议和日常沟通指导。
 
+2026-07-16 — 聊天等待体验优化 & baseLimit=0 修复
+
+## baseLimit=0 显示修复
+- 问题：服务端 baseLimit=0（无限制）时，ShareController 返回 remaining=0，小程序误显示"剩余0次"
+- 修复：
+  1. ShareController.shareStatus()：dailyLimit<=0 时返回 remaining=-1 哨兵值
+  2. chat.vue：显示条件增加 && quotaRemaining >= 0，过滤 -1
+
+## 聊天等待体验 P0/P1 优化（详见 docs/chat-ux-optimization.md）
+
+### P0-1: 前端本地骨架屏
+- chat.js sendMessage()：AI 占位消息预设 preInsightSections 默认 5 个板块
+- 发送后 <100ms 立即渲染骨架卡片，不等服务端 pre_insights 事件
+- onPreInsights 回调：服务端返回非空 sections 时替换默认骨架
+
+### P0-2: msgSecCheck 异步化
+- WechatService：新增 @Async msgSecCheckAsync() 方法，乐观通过策略
+- ChatController.chatStream() + chatSend()：同步调用改为异步，不再阻塞主流程
+- 审核不通过时记录日志，后续可扩展为标记消息
+
+### P1-1: 进度步骤条
+- insight-block.vue：新增 4 步进度指示器
+- 步骤：理解你的问题 → 查阅育儿知识库 → 结合孩子情况分析 → 生成个性化建议
+- 前端定时器模拟步骤推进（1.5s / 3.5s / 6s），isThinking=false 时全部标记完成
+
+### P1-2: 场景卡片秒开缓存
+- 新增 ScenarioCacheService：按 scenarioId + ageBucket 缓存 AI 回复到 Redis
+- 年龄桶：0=通用, 1=0-2岁, 2=3-5岁, 3=6-8岁, 4=9-12岁, 5=13+岁
+- ChatStreamRequest 新增 scenarioId 字段
+- chat.js：新增 currentScenarioId 状态，startNewChat() 接受 scenarioId 参数
+- 缓存键格式：scenario:cache:{scenarioId}:{ageBucket}，TTL 7 天
+
+### P1-2 修复（同日）：缓存完整性问题
+- **Bug 1 — scenarioId 未传递**：chat.js API 层 sendMessageStream / sendMessage 请求体漏掉了 scenarioId 和 childAge，后端始终收到 null。修复：显式传递两个字段。
+- **Bug 2 — 缓存命中时消息未持久化**：ChatController 缓存命中后直接裸写 SSE 返回，跳过了对话/消息的 DB 保存。修复：新增 AiChatService.replayCachedResponse() 完整执行持久化+SSE；chatFromCache() 覆盖非流式降级路径；buildCachedRawResponse() 重构原始 AI 回复格式使历史记录可解析。
+- **Bug 3 — cleanContent 为空**：流式状态机 PASSTHROUGH 阶段只 writeJsonLine 未追加到 ctx.cleanContent；extractInsights() 三种策略都只取 insights 块之前的文本，丢弃块之后的正文。修复：状态机 state 2 追加 ctx.cleanContent += text；extractInsights 各策略改为 前置文本 + 后置文本 拼接。
+- **Bug 4 — 同一用户重复命中缓存**：缓存条件只看 scenarioId + conversationId，回访用户再次点同一卡片也会命中缓存，无法获取个性化回复。修复：三重条件 — scenarioId 匹配 + conversationId 为空 + hasConversationHistory(userId)==false（纯新用户才走缓存）。新增 FmConversationMapper.countByUserId() + AiChatService.hasConversationHistory()。
+- **验证**：修复后需清除 Redis 旧缓存（`KEYS scenario:cache:* | xargs DEL`），第一次实时 AI 写入正确缓存后第二次可验证。
+
+### 文档
+- 新增 docs/chat-ux-optimization.md（完整产品方案，含 P2-P3 远期规划）
+
+---
+
 2026-07-15 — 审核资质解决 & 每日限额/分享奖励 Bug 修复
 
 ## Bug 修复：每日限额 & 分享奖励

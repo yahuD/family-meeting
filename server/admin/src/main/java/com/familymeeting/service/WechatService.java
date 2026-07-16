@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -130,6 +131,18 @@ public class WechatService {
         } catch (Exception e) {
             log.error("内容安全检测异常", e);
             return true; // 异常时放行，避免阻塞正常功能
+        }
+    }
+
+    /**
+     * 异步内容安全检测 — 乐观通过策略，不阻塞主流程。
+     * 审核不通过时记录日志，后续可扩展为标记消息/通知管理员。
+     */
+    @Async
+    public void msgSecCheckAsync(String openid, String content, int scene) {
+        if (!msgSecCheck(openid, content, scene)) {
+            log.warn("异步内容安全检测不通过: openid={}, scene={}, content={}",
+                openid, scene, truncate(content, 80));
         }
     }
 

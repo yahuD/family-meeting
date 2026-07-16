@@ -10,6 +10,7 @@ export const useChatStore = defineStore('chat', () => {
   const isInChat = ref(false)
   const currentChildContext = ref(null)
   const currentScenario = ref('')
+  const currentScenarioId = ref(null) // 场景卡片 ID，用于命中缓存
   const activeStreamTask = ref(null) // 当前活跃的流式请求
 
   // ── Getters ──
@@ -29,7 +30,7 @@ export const useChatStore = defineStore('chat', () => {
       time: Date.now()
     })
 
-    // 添加占位消息（显示"正在总结" + 三点动画）
+    // 添加占位消息，预设默认骨架屏立即渲染（不等服务端 pre_insights 事件）
     const aiMsgId = `msg-${Date.now()}-ai`
     messages.value.push({
       id: aiMsgId,
@@ -38,6 +39,7 @@ export const useChatStore = defineStore('chat', () => {
       isThinking: true,
       isStreaming: true,
       insights: null,
+      preInsightSections: ['emotions', 'scripts', 'pitfalls', 'methodology', 'principle'],
       time: Date.now()
     })
 
@@ -50,14 +52,15 @@ export const useChatStore = defineStore('chat', () => {
         {
           message: text,
           conversationId: currentConversationId.value || undefined,
-          childContext: ctx
+          childContext: ctx,
+          scenarioId: currentScenarioId.value || undefined
         },
         {
           onPreInsights(sections) {
             const msg = messages.value.find(m => m.id === aiMsgId)
-            if (msg) {
+            // 服务端可能返回更精准的骨架板块，非空时替换默认骨架
+            if (msg && sections && sections.length > 0) {
               msg.preInsightSections = sections
-              // 骨架卡片立即可见，等真实 insights 到达后替换
             }
           },
           onInsights(insightsData) {
@@ -131,7 +134,8 @@ export const useChatStore = defineStore('chat', () => {
       const result = await chatApi.sendMessage({
         message: text,
         conversationId: currentConversationId.value || undefined,
-        childContext: ctx
+        childContext: ctx,
+        scenarioId: currentScenarioId.value || undefined
       })
 
       const msg = messages.value.find(m => m.id === aiMsgId)
@@ -161,7 +165,7 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
-  function startNewChat(scenario = '', message = '', childContext = null) {
+  function startNewChat(scenario = '', message = '', childContext = null, scenarioId = null) {
     // 中止之前的流式请求
     if (activeStreamTask.value && activeStreamTask.value.abort) {
       activeStreamTask.value.abort()
@@ -170,6 +174,7 @@ export const useChatStore = defineStore('chat', () => {
     messages.value = []
     currentConversationId.value = ''
     currentScenario.value = scenario
+    currentScenarioId.value = scenarioId
     currentChildContext.value = childContext
     isInChat.value = true
 
@@ -186,6 +191,7 @@ export const useChatStore = defineStore('chat', () => {
     messages.value = []
     currentConversationId.value = ''
     currentScenario.value = ''
+    currentScenarioId.value = null
     isInChat.value = true
   }
 

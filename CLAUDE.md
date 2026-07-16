@@ -105,9 +105,36 @@ AI 通过三层记忆机制"越来越懂用户"：
 | **用户画像** | 从对话中异步提取关键信息（孩子年龄/性格、育儿关注点、家庭结构、沟通风格等），JSON 深合并增量更新，拼入 system prompt 以提供个性化回应 | `ai_user_profile` 表 | `UserProfileService.extractAndMergeProfile()` [@Async] |
 
 **关键配置项（`sys_config` 表）**：
-- `familymeeting.chat.dailyLimit` — 每日对话限制次数（默认 2）
+- `familymeeting.chat.dailyLimit` — 每日对话限制次数（默认 2，0=不限制）
 - `familymeeting.chat.maxContextMessages` — 上下文消息数（默认 20）
 - `familymeeting.share.rewardCount` — 分享奖励次数（默认 5）
+
+#### 聊天体验优化（2026-07-16 上线，2026-07-16 修复缓存完整性问题）
+
+针对用户反馈"聊天等待太慢"的四项 P0/P1 改进：
+
+| 改进 | 说明 | 效果 |
+|------|------|------|
+| **本地骨架屏** | 发送消息后前端立即渲染默认骨架卡片，不等服务端 pre_insights 事件 | 首反馈从 T+3s → <100ms |
+| **msgSecCheck 异步化** | 微信内容安全审核改为 @Async 乐观通过策略，不阻塞主流程 | 消除 100~500ms 同步等待 |
+| **进度步骤条** | insight-block 展示 4 步进度指示器（理解问题→查阅知识库→分析情况→生成建议） | 等待可理解，焦虑感降低 |
+| **场景卡片缓存** | 8 个场景 × 5 个年龄桶 = 40 条预生成缓存，首次 AI 回复自动回写 Redis（7 天 TTL） | 新用户首次 <1s 秒开 |
+
+**缓存命中条件（三重判断）**：
+1. `scenarioId != null` — 场景卡片触发
+2. `conversationId` 为空 — 新对话首条消息
+3. `!hasConversationHistory(userId)` — 用户无对话历史（纯新用户）
+
+回访用户（有对话历史）始终走实时 AI 获取个性化回复，不使用通用缓存。
+
+**缓存回放流程**：`AiChatService.replayCachedResponse()` 完整执行对话创建 → 用户/AI 消息持久化 → SSE 事件（insights + text 分块 + done），行为与实时 AI 流程完全一致。非流式降级路径通过 `chatFromCache()` 同步覆盖。
+
+**cleanContent 修复**：流式状态机 PASSTHROUGH 阶段追加正文到 `ctx.cleanContent`（之前只赋值一次）；`extractInsights()` 三种策略均改为同时捕获 insights 块之前和之后的正文。
+
+**新增服务**：`ScenarioCacheService` — Redis 缓存管理，`scenario:cache:{scenarioId}:{ageBucket}` 键模式
+**baseLimit=0 语义**：`GET /v1/shares/status` 返回 `remaining=-1`（哨兵值，表示无限制），小程序不显示"剩余X次"
+
+**前端 API 修复**：`miniapp/src/api/chat.js` 的 `sendMessageStream` / `sendMessage` 请求体需显式传递 `scenarioId` 和 `childAge`（之前 store 传了但 API 层漏掉了）。
 
 **管理后台入口**：
 - 系统设置 → AI 引擎配置 → 上下文消息数
@@ -133,12 +160,11 @@ AI 通过三层记忆机制"越来越懂用户"：
 项目处于 **V2 功能完整，早期运营与迭代阶段**。四个迁移阶段基本完成（阶段一~四），核心功能已上线：AI 对话引擎（流式+记忆系统）、一刻观察记录（含照片）、成长周报、冷启动引导、反馈闭环。管理后台（Vue3 + TDesign Vue）已完成仪表盘、对话监控、用户管理、AI 配置等功能。
 
 **待完成**：
-- P1-3 限额策略优化（每日 2 次 → 5 次 + 激励奖励）
 - P2-1 语音输入（接口已预留，STT 集成待实现）
 - P2-2 微信服务通知推送（依赖订阅消息模板申请）
-- **微信小程序审核**：被驳回（个人主体不支持社交-笔记类目），需解决主体资质问题
+- **微信小程序审核**：已解决（企业主体切换完成），可重新提交
 
-**下一步重点**：接入埋点数据、优化限额策略、解决审核问题。
+**下一步重点**：接入埋点数据、观察聊天体验优化效果、解决审核问题。
 
 ### 关键环境信息
 

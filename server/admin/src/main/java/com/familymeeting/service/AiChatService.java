@@ -166,6 +166,9 @@ public class AiChatService {
     private ObservationService observationService;
 
     @Autowired
+    private ScenarioCacheService scenarioCacheService;
+
+    @Autowired
     private FmMessageObservationRefMapper observationRefMapper;
 
     private static final String CONFIG_KEY_DAILY_LIMIT = "familymeeting.chat.dailyLimit";
@@ -237,6 +240,13 @@ public class AiChatService {
      */
     public String getShareRewardConfigKey() {
         return CONFIG_KEY_SHARE_REWARD;
+    }
+
+    /**
+     * 用户是否有过对话历史。回访用户应走实时 AI 获取个性化回复，而非使用通用缓存。
+     */
+    public boolean hasConversationHistory(Long userId) {
+        return conversationMapper.countByUserId(userId) > 0;
     }
 
     /**
@@ -426,7 +436,10 @@ public class AiChatService {
 
             if (end >= 0) {
                 String jsonStr = rawResponse.substring(jsonStart, end).trim();
-                String cleanContent = rawResponse.substring(0, start).trim();
+                // 正文 = 代码块之前 + 代码块之后
+                String afterBlock = rawResponse.substring(end + 3).trim();
+                String cleanContent = (rawResponse.substring(0, start).trim()
+                        + (afterBlock.isEmpty() ? "" : "\n" + afterBlock)).trim();
 
                 Map<String, Object> insights = tryParseJson(jsonStr);
                 if (insights != null) {
@@ -451,7 +464,10 @@ public class AiChatService {
                 if (jsonStart == -1 || jsonStart > lastTriple) jsonStart = openStart;
                 jsonStart = Math.min(jsonStart + 1, lastTriple);
                 String jsonStr = rawResponse.substring(jsonStart, lastTriple).trim();
-                String cleanContent = rawResponse.substring(0, openStart).trim();
+                // 正文 = 代码块之前 + 代码块之后
+                String afterBlock = rawResponse.substring(lastTriple + 3).trim();
+                String cleanContent = (rawResponse.substring(0, openStart).trim()
+                        + (afterBlock.isEmpty() ? "" : "\n" + afterBlock)).trim();
 
                 Map<String, Object> insights = tryParseJson(jsonStr);
                 if (insights != null) {
@@ -475,7 +491,10 @@ public class AiChatService {
                 String candidate = rawResponse.substring(lastBrace, closeBrace + 1).trim();
                 Map<String, Object> insights = tryParseJson(candidate);
                 if (insights != null) {
-                    String cleanContent = rawResponse.substring(0, lastBrace).trim();
+                    // 正文 = JSON 之前 + JSON 之后
+                    String afterJson = rawResponse.substring(closeBrace + 1).trim();
+                    String cleanContent = (rawResponse.substring(0, lastBrace).trim()
+                            + (afterJson.isEmpty() ? "" : "\n" + afterJson)).trim();
                     result.put("content", cleanContent);
                     result.put("insights", insights);
                     return result;
@@ -823,13 +842,162 @@ public class AiChatService {
         // 解析并保存观察引用关系 (PRD P1-2)
         parseAndSaveObservationRefs(aiMessage.getId(), rawResponse);
 
-        // 9. 异步提取用户画像（fire-and-forget）
+        // 9. 场景缓存回写（后台异步保存，不影响响应）
+        if (request.getScenarioId() != null && insights != null) {
+            try {
+                int ageBucket = scenarioCacheService.getAgeBucket(request.getChildAge());
+                scenarioCacheService.cacheResponse(request.getScenarioId(), ageBucket, insights, cleanContent);
+            } catch (Exception e) {
+                log.warn("场景缓存回写失败: scenarioId={}", request.getScenarioId(), e);
+            }
+        }
+
+        // 10. 异步提取用户画像（fire-and-forget）
         try {
             userProfileService.extractAndMergeProfile(
                     userId, request.getMessage(), cleanContent, request.getChildContext());
         } catch (Exception e) {
             log.warn("触发画像提取失败: userId={}", userId, e);
         }
+    }
+
+    /**
+     * 从缓存回放 AI 回复。保存对话和消息到数据库后发送 SSE 事件，
+     * 使缓存命中时的行为与实时 AI 流式对话完全一致。
+     */
+    public void replayCachedResponse(Long userId, ChatStreamRequest request,
+                                      Map<String, Object> cachedInsights, String cachedContent,
+                                      HttpServletResponse response) throws IOException {
+        // 1. 获取或创建对话
+        FmConversation conversation = getOrCreateConversation(userId, request);
+
+        // 2. 保存用户消息
+        FmMessage userMessage = new FmMessage();
+        userMessage.setConversationId(conversation.getId());
+        userMessage.setRole("user");
+        userMessage.setContent(request.getMessage());
+        userMessage.setContentType("text");
+        userMessage.setTokensUsed(0);
+        messageMapper.insert(userMessage);
+
+        // 3. 重构原始 AI 回复格式（含 insights 代码块），使历史记录可正确解析
+        String rawResponse = buildCachedRawResponse(cachedInsights, cachedContent);
+
+        // 4. 保存 AI 消息
+        FmMessage aiMessage = new FmMessage();
+        aiMessage.setConversationId(conversation.getId());
+        aiMessage.setRole("assistant");
+        aiMessage.setContent(rawResponse);
+        aiMessage.setContentType("text");
+        aiMessage.setTokensUsed(estimateTokens(rawResponse));
+        messageMapper.insert(aiMessage);
+
+        // 5. 更新对话
+        String lastMsg = cachedContent != null && cachedContent.length() > 100
+                ? cachedContent.substring(0, 100) + "..."
+                : cachedContent;
+        conversation.setLastMessage(lastMsg);
+        conversation.setMessageCount(
+                (conversation.getMessageCount() == null ? 0 : conversation.getMessageCount()) + 2);
+        conversationMapper.update(conversation);
+
+        // 6. 发送 SSE 事件
+        OutputStream out = response.getOutputStream();
+
+        // 6a. insights 结构化数据
+        String insightsJson = objectMapper.writeValueAsString(cachedInsights);
+        out.write(("{\"type\":\"insights\",\"data\":" + insightsJson + "}\n")
+                .getBytes(StandardCharsets.UTF_8));
+
+        // 6b. 流式发送正文
+        if (cachedContent != null && !cachedContent.isEmpty()) {
+            int chunkSize = 10;
+            for (int i = 0; i < cachedContent.length(); i += chunkSize) {
+                int end = Math.min(i + chunkSize, cachedContent.length());
+                String chunk = cachedContent.substring(i, end);
+                out.write(("{\"type\":\"text\",\"content\":" +
+                        objectMapper.writeValueAsString(chunk) + "}\n")
+                        .getBytes(StandardCharsets.UTF_8));
+            }
+        }
+
+        // 6c. done 事件（含 conversationId 和 messageId）
+        String doneJson = String.format(
+                "{\"type\":\"done\",\"conversationId\":%d,\"messageId\":%d,\"insights\":%s}\n",
+                conversation.getId(), aiMessage.getId(), insightsJson);
+        out.write(doneJson.getBytes(StandardCharsets.UTF_8));
+        out.flush();
+
+        log.info("缓存回放完成: userId={}, conversationId={}, scenarioId={}, ageBucket={}",
+                userId, conversation.getId(), request.getScenarioId(),
+                scenarioCacheService.getAgeBucket(request.getChildAge()));
+    }
+
+    /**
+     * 将缓存的 insights + content 重构为原始 AI 回复格式，
+     * 使历史记录解析（extractInsights）可正确工作。
+     */
+    private String buildCachedRawResponse(Map<String, Object> insights, String content) {
+        StringBuilder sb = new StringBuilder();
+        if (content != null && !content.isEmpty()) {
+            sb.append(content).append("\n\n");
+        }
+        if (insights != null && !insights.isEmpty()) {
+            sb.append("```insights\n");
+            try {
+                sb.append(objectMapper.writeValueAsString(insights));
+            } catch (Exception e) {
+                sb.append("{}");
+            }
+            sb.append("\n```");
+        }
+        return sb.toString();
+    }
+
+    /**
+     * 从缓存返回非流式对话结果。保存对话和消息到数据库，
+     * 行为与 {@link #chat} 完全一致，仅跳过 AI API 调用。
+     */
+    public Map<String, Object> chatFromCache(Long userId, ChatStreamRequest request,
+                                              Map<String, Object> cachedInsights, String cachedContent) {
+        // 1. 获取或创建对话
+        FmConversation conversation = getOrCreateConversation(userId, request);
+
+        // 2. 保存用户消息
+        FmMessage userMessage = new FmMessage();
+        userMessage.setConversationId(conversation.getId());
+        userMessage.setRole("user");
+        userMessage.setContent(request.getMessage());
+        userMessage.setContentType("text");
+        userMessage.setTokensUsed(0);
+        messageMapper.insert(userMessage);
+
+        // 3. 重构原始 AI 回复 + 保存
+        String rawResponse = buildCachedRawResponse(cachedInsights, cachedContent);
+        FmMessage aiMessage = new FmMessage();
+        aiMessage.setConversationId(conversation.getId());
+        aiMessage.setRole("assistant");
+        aiMessage.setContent(rawResponse);
+        aiMessage.setContentType("text");
+        aiMessage.setTokensUsed(estimateTokens(rawResponse));
+        messageMapper.insert(aiMessage);
+
+        // 4. 更新对话
+        String lastMsg = cachedContent != null && cachedContent.length() > 100
+                ? cachedContent.substring(0, 100) + "..."
+                : cachedContent;
+        conversation.setLastMessage(lastMsg);
+        conversation.setMessageCount(
+                (conversation.getMessageCount() == null ? 0 : conversation.getMessageCount()) + 2);
+        conversationMapper.update(conversation);
+
+        // 5. 返回结果
+        Map<String, Object> result = new HashMap<>();
+        result.put("content", cachedContent != null ? cachedContent : "");
+        result.put("conversationId", conversation.getId());
+        result.put("messageId", aiMessage.getId());
+        result.put("insights", cachedInsights);
+        return result;
     }
 
     // 流式输出的上下文
@@ -928,6 +1096,7 @@ public class AiChatService {
 
                                     if (state == 2) {
                                         writeJsonLine(out, "text", text);
+                                        ctx.cleanContent = (ctx.cleanContent != null ? ctx.cleanContent : "") + text;
                                     } else {
                                         buffer.append(text);
 

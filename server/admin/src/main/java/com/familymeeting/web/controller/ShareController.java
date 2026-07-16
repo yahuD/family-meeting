@@ -87,7 +87,12 @@ public class ShareController extends BaseController {
             effectiveLimit += storedReward;
         }
         int todayUsed = aiChatService.getTodayUsedCount(userId);
-        int remaining = Math.max(0, effectiveLimit - todayUsed);
+        int remaining;
+        if (dailyLimit <= 0) {
+            remaining = -1; // sentinel: 无每日限制
+        } else {
+            remaining = Math.max(0, effectiveLimit - todayUsed);
+        }
 
         Map<String, Object> data = new HashMap<>();
         data.put("sharedToday", sharedToday);

@@ -5,6 +5,7 @@ import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.service.AiChatService;
 import com.familymeeting.service.UserProfileService;
+import com.familymeeting.service.ScenarioCacheService;
 import com.familymeeting.service.WechatService;
 import com.familymeeting.system.domain.SysConfig;
 import com.familymeeting.system.mapper.SysConfigMapper;
@@ -62,6 +63,9 @@ public class ChatController extends BaseController {
     private WechatService wechatService;
 
     @Autowired
+    private ScenarioCacheService scenarioCacheService;
+
+    @Autowired
     private FmMessageFeedbackMapper messageFeedbackMapper;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -77,8 +81,8 @@ public class ChatController extends BaseController {
      *
      * 响应时序（优化后）：
      *   0ms: 2KB padding + stream_started（冲开微信缓冲区）
-     *   ~2s: pre_insights 骨架卡片（msgSecCheck 通过后立即发送）
-     *   ~5s: insights 真实数据 + text 流式输出 + done
+     *   立即: pre_insights 骨架卡片（msgSecCheck 已改为异步，不阻塞）
+     *   ~3s: insights 真实数据 + text 流式输出 + done
      */
     @PostMapping("/stream")
     public void chatStream(@RequestBody ChatStreamRequest request, HttpServletResponse response) throws IOException {
@@ -109,14 +113,9 @@ public class ChatController extends BaseController {
             return;
         }
 
-        // 3. 内容安全检测
+        // 3. 内容安全检测（异步，乐观通过策略：不阻塞主流程，审核不通过时记日志）
         String openid = getLoginUser().getUsername();
-        if (!wechatService.msgSecCheck(openid, request.getMessage(), 2)) {
-            out.write("{\"type\":\"error\",\"code\":400,\"msg\":\"内容含违规信息，请修改后重新发送\"}\n"
-                    .getBytes(StandardCharsets.UTF_8));
-            out.flush();
-            return;
-        }
+        wechatService.msgSecCheckAsync(openid, request.getMessage(), 2);
 
         // 4. 发送骨架卡片预测（根据消息关键词预判卡片结构，前端即时渲染 shimmer）
         List<String> sections = aiChatService.predictInsightSections(request.getMessage());
@@ -125,7 +124,26 @@ public class ChatController extends BaseController {
         out.write(preInsightsJson.getBytes(StandardCharsets.UTF_8));
         out.flush();
 
-        // 5. AI 流式对话（insights → text → done）
+        // 5. 场景卡片缓存检查：仅首条消息 + 新用户（无对话历史）命中缓存
+        //    回访用户走实时 AI，结合用户画像和上下文给出个性化回复
+        Map<String, Object> cachedResponse = null;
+        if (request.getScenarioId() != null
+                && (request.getConversationId() == null || request.getConversationId() <= 0)
+                && !aiChatService.hasConversationHistory(userId)) {
+            int ageBucket = scenarioCacheService.getAgeBucket(request.getChildAge());
+            cachedResponse = scenarioCacheService.getCachedResponse(request.getScenarioId(), ageBucket);
+        }
+
+        if (cachedResponse != null) {
+            // 缓存命中：通过 AiChatService 回放（含消息持久化、对话历史、正确 ID）
+            @SuppressWarnings("unchecked")
+            Map<String, Object> cachedInsights = (Map<String, Object>) cachedResponse.get("insights");
+            String cachedContent = (String) cachedResponse.get("content");
+            aiChatService.replayCachedResponse(userId, request, cachedInsights, cachedContent, response);
+            return;
+        }
+
+        // 6. AI 流式对话（insights → text → done）
         aiChatService.chatStream(userId, request, response);
     }
 
@@ -141,10 +159,22 @@ public class ChatController extends BaseController {
             return AjaxResult.error("今日对话次数已用完（" + limit + "次），分享可获额外次数，或明日再来");
         }
 
-        // 内容安全检测
+        // 内容安全检测（异步，乐观通过策略）
         String openid = getLoginUser().getUsername();
-        if (!wechatService.msgSecCheck(openid, request.getMessage(), 2)) {
-            return AjaxResult.error("内容含违规信息，请修改后重新发送");
+        wechatService.msgSecCheckAsync(openid, request.getMessage(), 2);
+
+        // 场景卡片缓存检查：仅首条消息 + 新用户命中
+        if (request.getScenarioId() != null
+                && (request.getConversationId() == null || request.getConversationId() <= 0)
+                && !aiChatService.hasConversationHistory(userId)) {
+            int ageBucket = scenarioCacheService.getAgeBucket(request.getChildAge());
+            Map<String, Object> cached = scenarioCacheService.getCachedResponse(request.getScenarioId(), ageBucket);
+            if (cached != null) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> cachedInsights = (Map<String, Object>) cached.get("insights");
+                String cachedContent = (String) cached.get("content");
+                return success(aiChatService.chatFromCache(userId, request, cachedInsights, cachedContent));
+            }
         }
 
         Map<String, Object> result = aiChatService.chat(userId, request);

@@ -298,7 +298,7 @@ function moodEmoji(mood) {
   return m ? m.emoji : ''
 }
 
-const IMG_BASE = 'https://fm.demo-dev.cn'
+const IMG_BASE = import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'
 
 function fullUrl(path) {
   if (!path) return ''
@@ -495,12 +495,12 @@ function formatGroupDate(dateStr) {
 onShareAppMessage(() => ({
   title: '每日家晤，让爱清晰',
   path: '/pages/moment/moment',
-  imageUrl: 'https://fm.demo-dev.cn/static/share-logo.png'
+  imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/share-logo.png`
 }))
 
 onShareTimeline(() => ({
   title: '每日家晤，让爱清晰',
-  imageUrl: 'https://fm.demo-dev.cn/static/share-logo.png'
+  imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/share-logo.png`
 }))
 
 // ── Init ──

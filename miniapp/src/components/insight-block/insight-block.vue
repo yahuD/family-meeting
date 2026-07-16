@@ -1,4 +1,16 @@
 ﻿<template>
+  <!-- 进度步骤条：让用户知道 AI 正在做什么 -->
+  <view v-if="isThinking" class="progress-steps">
+    <view v-for="(step, idx) in progressSteps" :key="idx" class="progress-step">
+      <view class="step-indicator" :class="{ done: idx < currentStep, active: idx === currentStep }">
+        <text v-if="idx < currentStep" class="step-check">✓</text>
+        <view v-else class="step-dot" />
+      </view>
+      <text class="step-label" :class="{ active: idx <= currentStep, muted: idx > currentStep }">{{ step }}</text>
+      <view v-if="idx < progressSteps.length - 1" class="step-connector" :class="{ done: idx < currentStep }" />
+    </view>
+  </view>
+
   <!-- 骨架态：pre_insights 已到达，真实 insights 尚未完成 -->
   <view v-if="isThinking && preSections && preSections.length > 0" class="insight-card skeleton-card">
     <view v-for="section in preSections" :key="section" class="section">
@@ -201,7 +213,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 
 const props = defineProps({
   insights: { type: Object, default: () => ({}) },
@@ -225,6 +237,44 @@ const hasAnySection = computed(() => {
     i.methodology ||
     i.principle ||
     props.fullText
+})
+
+// ── 进度步骤条 ──
+const progressSteps = ['理解你的问题', '查阅育儿知识库', '结合孩子情况分析', '生成个性化建议']
+const currentStep = ref(0)
+let stepTimer = null
+
+function startProgressTimer() {
+  stopProgressTimer()
+  currentStep.value = 0
+  // 模拟步骤推进：T+0=步骤0, T+1.5s=步骤1, T+3.5s=步骤2, T+6s=步骤3
+  const delays = [1500, 3500, 6000]
+  stepTimer = delays.map((delay, idx) => {
+    return setTimeout(() => {
+      currentStep.value = idx + 1
+    }, delay)
+  })
+}
+
+function stopProgressTimer() {
+  if (stepTimer) {
+    stepTimer.forEach(t => clearTimeout(t))
+    stepTimer = null
+  }
+}
+
+watch(() => props.isThinking, (thinking) => {
+  if (thinking) {
+    startProgressTimer()
+  } else {
+    // AI 回复完成时，所有步骤标记完成
+    currentStep.value = progressSteps.length
+    stopProgressTimer()
+  }
+}, { immediate: true })
+
+onUnmounted(() => {
+  stopProgressTimer()
 })
 
 function toggle(key) {
@@ -666,5 +716,92 @@ function copyScript(text) {
   0% { opacity: 0.5; }
   50% { opacity: 1; }
   100% { opacity: 0.5; }
+}
+
+/* ── Progress Steps ── */
+.progress-steps {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 16rpx 24rpx 8rpx;
+  gap: 0;
+}
+
+.progress-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  position: relative;
+}
+
+.step-indicator {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20rpx;
+  font-weight: 600;
+  background: rgba(0, 0, 0, 0.04);
+  color: var(--text-tertiary);
+  transition: all 0.3s ease;
+}
+
+.step-indicator.active {
+  background: linear-gradient(135deg, var(--color-primary, #FF6B5B), var(--color-primary-dark, #E55A4A));
+  color: #FFF;
+  box-shadow: 0 2rpx 12rpx rgba(255, 107, 91, 0.3);
+}
+
+.step-indicator.done {
+  background: var(--color-primary, #FF6B5B);
+  color: #FFF;
+}
+
+.step-check {
+  font-size: 18rpx;
+  font-weight: 700;
+}
+
+.step-dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.step-label {
+  font-size: 18rpx;
+  margin-top: 8rpx;
+  text-align: center;
+  line-height: 1.3;
+  max-width: 100rpx;
+  word-break: break-all;
+  transition: color 0.3s ease;
+}
+
+.step-label.active {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.step-label.muted {
+  color: var(--text-quaternary, #B0B0B0);
+}
+
+.step-connector {
+  position: absolute;
+  top: 20rpx;
+  left: calc(50% + 28rpx);
+  width: calc(100% - 56rpx);
+  height: 2rpx;
+  background: rgba(0, 0, 0, 0.06);
+  transition: background 0.3s ease;
+}
+
+.step-connector.done {
+  background: var(--color-primary, #FF6B5B);
 }
 </style>

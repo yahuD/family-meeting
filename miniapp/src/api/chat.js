@@ -4,7 +4,7 @@
 import { get, post, del } from './request'
 import { useUserStore } from '@/store/user'
 
-const BASE_URL = 'https://fm.demo-dev.cn'
+const BASE_URL = import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'
 
 /**
  * 获取场景提示词列表
@@ -33,7 +33,9 @@ export async function sendMessage(data) {
         data: {
           message: data.message,
           conversationId,
-          childContext: data.childContext
+          childContext: data.childContext,
+          childAge: data.childAge,
+          scenarioId: data.scenarioId
         },
         header: {
           'Content-Type': 'application/json',
@@ -130,7 +132,9 @@ export function sendMessageStream(data, callbacks) {
     data: {
       message: data.message,
       conversationId,
-      childContext: data.childContext
+      childContext: data.childContext,
+      childAge: data.childAge,
+      scenarioId: data.scenarioId
     },
     header: {
       'Content-Type': 'application/json',

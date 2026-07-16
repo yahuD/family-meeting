@@ -11,6 +11,7 @@ public class ChatStreamRequest {
     private String message;
     private Integer childAge;
     private ChildContext childContext;
+    private Integer scenarioId;
 
     public Long getConversationId() { return conversationId; }
     public void setConversationId(Long conversationId) { this.conversationId = conversationId; }
@@ -27,6 +28,9 @@ public class ChatStreamRequest {
 
     public ChildContext getChildContext() { return childContext; }
     public void setChildContext(ChildContext childContext) { this.childContext = childContext; }
+
+    public Integer getScenarioId() { return scenarioId; }
+    public void setScenarioId(Integer scenarioId) { this.scenarioId = scenarioId; }
 
     public static class ChildContext {
         private String name;

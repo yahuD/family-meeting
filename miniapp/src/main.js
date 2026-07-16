@@ -15,7 +15,7 @@ export function createApp() {
 
   // 提供全局属性
   app.config.globalProperties.$api = {
-    baseURL: 'https://fm.demo-dev.cn'
+    baseURL: import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'
   }
 
   return {

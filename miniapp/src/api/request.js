@@ -7,7 +7,7 @@
 
 import { useUserStore } from '@/store/user'
 
-const BASE_URL = 'https://fm.demo-dev.cn'
+const BASE_URL = import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'
 
 // 认证接口白名单 — 不需要预先登录
 const AUTH_PATHS = ['/api/v1/auth/', '/api/v1/app/']

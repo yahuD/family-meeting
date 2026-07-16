@@ -99,14 +99,14 @@ onShareAppMessage(() => {
       ? (content.length > 30 ? content.substring(0, 30) + '…' : content)
       : '每日家晤，让爱清晰',
     path: '/pages/chat/chat',
-    imageUrl: 'https://fm.demo-dev.cn/static/share-logo.png'
+    imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/share-logo.png`
   }
 })
 
 onShareTimeline(() => {
   return {
     title: '家晤 — 每日家晤，让爱清晰',
-    imageUrl: 'https://fm.demo-dev.cn/static/share-logo.png'
+    imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/share-logo.png`
   }
 })
 
