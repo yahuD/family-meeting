@@ -87,6 +87,7 @@ Vue3 管理后台 ──►          │                    ├──► Redis 7
 | `/api/v1/challenges` | 挑战模板与打卡记录 |
 | `/api/v1/shares` | 分享奖励配置与记录 |
 | `/api/v1/ai` | AI 教育咨询、推荐、沟通分析 |
+| `/api/v1/weekly-report` | 成长周报（小程序 + 管理端 admin 端点） |
 | `/system/*` | 系统管理（用户/角色/菜单，复用若依） |
 | `/monitor/*` | 监控（在线用户/日志，复用若依） |
 
@@ -140,7 +141,8 @@ AI 通过三层记忆机制"越来越懂用户"：
 - 系统设置 → AI 引擎配置 → 上下文消息数
 - 对话监控 → 对话列表（含"对话模式"列）→ 查看详情 → AI 用户画像
 - 用户管理 → 详情 → 危险操作 → 一键清空用户业务数据
-- API：`/v1/chat/admin/max-context-messages`、`/v1/chat/admin/profile/{userId}`
+- 周报管理 → 周报列表（含用户/状态筛选）→ 点击详情 → Drawer 展示完整周报（Markdown 渲染，与小程序一致）
+- API：`/v1/chat/admin/max-context-messages`、`/v1/chat/admin/profile/{userId}`、`/v1/weekly-report/admin/list`、`/v1/weekly-report/admin/{id}`
 
 **小程序入口**：我的 → AI 了解的我（`/subpackages/profile/ai-profile`）
 
@@ -157,7 +159,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 
 ## 项目当前状态
 
-项目处于 **V2 功能完整，早期运营与迭代阶段**。四个迁移阶段基本完成（阶段一~四），核心功能已上线：AI 对话引擎（流式+记忆系统）、一刻观察记录（含照片）、成长周报、冷启动引导、反馈闭环。管理后台（Vue3 + TDesign Vue）已完成仪表盘、对话监控、用户管理、AI 配置等功能。
+项目处于 **V2 功能完整，早期运营与迭代阶段**。四个迁移阶段基本完成（阶段一~四），核心功能已上线：AI 对话引擎（流式+记忆系统）、一刻观察记录（含照片）、成长周报、冷启动引导、反馈闭环。管理后台（Vue3 + TDesign Vue）已完成仪表盘、对话监控、用户管理、AI 配置、周报管理等功能。
 
 **待完成**：
 - P2-1 语音输入（接口已预留，STT 集成待实现）

@@ -47,6 +47,12 @@ const routes = [
     component: () => import('@/views/settings/SettingsView.vue'),
     meta: { title: '系统设置', icon: 'setting' },
   },
+  {
+    path: '/reports',
+    name: 'WeeklyReports',
+    component: () => import('@/views/reports/WeeklyReportManagement.vue'),
+    meta: { title: '周报管理', icon: 'file-excel' },
+  },
 ]
 
 const router = createRouter({

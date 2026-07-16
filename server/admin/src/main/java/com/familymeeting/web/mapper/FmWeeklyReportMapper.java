@@ -5,6 +5,7 @@ import org.apache.ibatis.annotations.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 成长周报Mapper (fm_weekly_reports)
@@ -58,6 +59,67 @@ public interface FmWeeklyReportMapper {
 
     @Select("SELECT id FROM fm_weekly_reports WHERE id = #{id}")
     FmWeeklyReport findById(@Param("id") Long id);
+
+    @Select("<script>"
+        + "SELECT r.id, r.user_id, r.week_start, r.week_end, r.keywords, "
+        + "r.concerns_summary, r.observations_summary, r.ai_insight, r.weekly_tip, r.full_content, "
+        + "r.activity_count, r.status, r.is_manual, r.created_at, "
+        + "u.nickname AS user_nickname "
+        + "FROM fm_weekly_reports r LEFT JOIN fm_users u ON r.user_id = u.id "
+        + "<where> "
+        + "<if test='userId != null'> AND r.user_id = #{userId}</if> "
+        + "<if test='status != null and status != \"\"'> AND r.status = #{status}</if> "
+        + "</where> "
+        + "ORDER BY r.created_at DESC "
+        + "LIMIT #{limit} OFFSET #{offset}"
+        + "</script>")
+    @Results({
+        @Result(column = "user_id", property = "userId"),
+        @Result(column = "week_start", property = "weekStart"),
+        @Result(column = "week_end", property = "weekEnd"),
+        @Result(column = "concerns_summary", property = "concernsSummary"),
+        @Result(column = "observations_summary", property = "observationsSummary"),
+        @Result(column = "ai_insight", property = "aiInsight"),
+        @Result(column = "weekly_tip", property = "weeklyTip"),
+        @Result(column = "full_content", property = "fullContent"),
+        @Result(column = "activity_count", property = "activityCount"),
+        @Result(column = "is_manual", property = "isManual"),
+        @Result(column = "created_at", property = "createdAt")
+    })
+    List<Map<String, Object>> findAllWithUser(@Param("userId") Long userId,
+                                               @Param("status") String status,
+                                               @Param("offset") int offset,
+                                               @Param("limit") int limit);
+
+    @Select("<script>"
+        + "SELECT COUNT(*) FROM fm_weekly_reports "
+        + "<where> "
+        + "<if test='userId != null'> AND user_id = #{userId}</if> "
+        + "<if test='status != null and status != \"\"'> AND status = #{status}</if> "
+        + "</where>"
+        + "</script>")
+    int countAll(@Param("userId") Long userId, @Param("status") String status);
+
+    @Select("SELECT r.id, r.user_id, r.week_start, r.week_end, r.keywords, "
+        + "r.concerns_summary, r.observations_summary, r.ai_insight, r.weekly_tip, r.full_content, "
+        + "r.activity_count, r.status, r.is_manual, r.created_at, "
+        + "u.nickname AS user_nickname "
+        + "FROM fm_weekly_reports r LEFT JOIN fm_users u ON r.user_id = u.id "
+        + "WHERE r.id = #{id}")
+    @Results({
+        @Result(column = "user_id", property = "userId"),
+        @Result(column = "week_start", property = "weekStart"),
+        @Result(column = "week_end", property = "weekEnd"),
+        @Result(column = "concerns_summary", property = "concernsSummary"),
+        @Result(column = "observations_summary", property = "observationsSummary"),
+        @Result(column = "ai_insight", property = "aiInsight"),
+        @Result(column = "weekly_tip", property = "weeklyTip"),
+        @Result(column = "full_content", property = "fullContent"),
+        @Result(column = "activity_count", property = "activityCount"),
+        @Result(column = "is_manual", property = "isManual"),
+        @Result(column = "created_at", property = "createdAt")
+    })
+    Map<String, Object> findByIdWithUser(@Param("id") Long id);
 
     @Delete("DELETE FROM fm_weekly_reports WHERE user_id = #{userId}")
     int deleteByUserId(@Param("userId") Long userId);

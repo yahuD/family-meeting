@@ -82,4 +82,20 @@
     <logger name="sys-user" level="info">
         <appender-ref ref="sys-user"/>
     </logger>
+
+    <!-- AI 提示词监控日志 -->
+    <appender name="ai-prompt" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${log.path}/ai-prompt.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${log.path}/ai-prompt.%d{yyyy-MM-dd}.log</fileNamePattern>
+            <maxHistory>30</maxHistory>
+        </rollingPolicy>
+        <encoder>
+            <pattern>${log.pattern}</pattern>
+        </encoder>
+    </appender>
+
+    <logger name="ai-prompt-monitor" level="info" additivity="false">
+        <appender-ref ref="ai-prompt"/>
+    </logger>
 </configuration>

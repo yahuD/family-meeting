@@ -2,8 +2,10 @@ package com.familymeeting.web.controller;
 
 import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
+import com.familymeeting.common.core.page.TableDataInfo;
 import com.familymeeting.service.WeeklyReportService;
 import com.familymeeting.web.domain.FmWeeklyReport;
+import com.familymeeting.web.mapper.FmWeeklyReportMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,6 +25,9 @@ public class WeeklyReportController extends BaseController {
 
     @Autowired
     private WeeklyReportService weeklyReportService;
+
+    @Autowired
+    private FmWeeklyReportMapper weeklyReportMapper;
 
     /**
      * 获取当前周报
@@ -105,5 +110,36 @@ public class WeeklyReportController extends BaseController {
         Map<String, Object> result = new HashMap<>();
         result.put("report", found);
         return success(result);
+    }
+
+    /**
+     * 管理端：周报列表（分页+筛选）
+     */
+    @GetMapping("/admin/list")
+    public TableDataInfo adminList(@RequestParam(defaultValue = "1") int page,
+                                   @RequestParam(defaultValue = "10") int pageSize,
+                                   @RequestParam(required = false) Long userId,
+                                   @RequestParam(required = false) String status) {
+        int offset = (page - 1) * pageSize;
+        List<Map<String, Object>> list = weeklyReportMapper.findAllWithUser(userId, status, offset, pageSize);
+        int total = weeklyReportMapper.countAll(userId, status);
+        TableDataInfo rspData = new TableDataInfo();
+        rspData.setCode(200);
+        rspData.setMsg("查询成功");
+        rspData.setRows(list);
+        rspData.setTotal(total);
+        return rspData;
+    }
+
+    /**
+     * 管理端：周报详情（含用户信息，字段与小程序 /current 完全一致）
+     */
+    @GetMapping("/admin/{id}")
+    public AjaxResult adminDetail(@PathVariable Long id) {
+        Map<String, Object> report = weeklyReportMapper.findByIdWithUser(id);
+        if (report == null) {
+            return error("周报不存在");
+        }
+        return success(report);
     }
 }

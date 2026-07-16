@@ -2,6 +2,30 @@
   - 1.小程序聚焦于家庭亲子关系的成长，提供一个简单的界面，所有小程序上实现的功能都要聚焦围绕这个目标展开。
   - 2.小程序依赖服务端，服务端负责提供AI能力，AI能力的核心是通过专业的教育专家身份，为用户提供专业的教育建议和日常沟通指导。
 
+2026-07-16 — 管理端周报查看功能
+
+## 管理端周报管理（2026-07-16）
+
+管理后台新增周报管理页面，管理员可查看所有用户生成的成长周报。
+
+- **后端**：`WeeklyReportController` 新增 `/admin/list`（分页+用户/状态筛选）和 `/admin/{id}`（详情）
+- **Mapper**：`FmWeeklyReportMapper` 新增 `findAllWithUser`、`countAll`、`findByIdWithUser` 三个查询方法，LEFT JOIN fm_users 获取用户昵称
+- **前端页面**：新增 `views/reports/WeeklyReportManagement.vue` — 表格式列表 + Drawer 详情
+- **Markdown 渲染**：新增 `utils/markdown.js` — `mdToHtml()` 函数将周报的 Markdown 字段渲染为 HTML，与小程序的 `mdToHtml()` 渲染结果完全一致
+- **数据一致性**：管理端读取同一张 `fm_weekly_reports` 表，6 个结构化字段（keywords/concernsSummary/observationsSummary/aiInsight/weeklyTip/fullContent）原样返回，`aiInsight`/`weeklyTip`/`fullContent` 三个 Markdown 字段经 mdToHtml 渲染后与小程序用户所见完全一致
+
+**新增文件**：
+- `admin/src/views/reports/WeeklyReportManagement.vue`
+- `admin/src/api/weekly-report.js`
+- `admin/src/utils/markdown.js`
+
+**修改文件**：
+- `server/.../controller/WeeklyReportController.java` — 新增 2 个 admin 端点
+- `admin/src/router/index.js` — 新增 /reports 路由
+- `admin/src/App.vue` — 新增侧边栏"周报管理"菜单项 + 路由监听
+
+---
+
 2026-07-16 — 聊天等待体验优化 & baseLimit=0 修复
 
 ## baseLimit=0 显示修复

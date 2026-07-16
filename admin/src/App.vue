@@ -62,12 +62,21 @@
             用户管理
           </t-menu-item>
 
+          <t-menu-item value="reports" @click="$router.push('/reports')">
+            <template #icon>
+              <t-icon name="file-excel" />
+            </template>
+            周报管理
+          </t-menu-item>
+
           <t-menu-item value="settings" @click="$router.push('/settings')">
             <template #icon>
               <t-icon name="setting" />
             </template>
             系统设置
           </t-menu-item>
+
+          
         </t-menu>
       </t-aside>
 
@@ -171,6 +180,7 @@ watch(
     else if (path.includes('/chats')) appStore.setActiveMenu('chats')
     else if (path.includes('/users')) appStore.setActiveMenu('users')
     else if (path.includes('/settings')) appStore.setActiveMenu('settings')
+    else if (path.includes('/reports')) appStore.setActiveMenu('reports')
   },
   { immediate: true }
 )

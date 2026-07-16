@@ -257,7 +257,7 @@ public class AiChatService {
         log.info("收到对话请求: userId={}, childContext={}", userId,
                 childCtx != null ? String.format("name=%s, age=%s, gender=%s",
                         childCtx.getName(), childCtx.getAge(), childCtx.getGender()) : "null");
-        String systemPrompt = buildSystemPrompt(userId, request.getChildAge(), childCtx);
+        String systemPrompt = buildSystemPrompt(userId, request.getMessage(), request.getChildAge(), childCtx);
         FmConversation conversation = getOrCreateConversation(userId, request);
 
         FmMessage userMessage = new FmMessage();
@@ -743,7 +743,7 @@ public class AiChatService {
      */
     public void chatStream(Long userId, ChatStreamRequest request, HttpServletResponse response) throws IOException {
         // 1. 构建系统提示词（含用户画像）
-        String systemPrompt = buildSystemPrompt(userId, request.getChildAge(), request.getChildContext());
+        String systemPrompt = buildSystemPrompt(userId, request.getMessage(), request.getChildAge(), request.getChildContext());
 
         // 2. 获取或创建对话
         FmConversation conversation = getOrCreateConversation(userId, request);
@@ -1197,7 +1197,9 @@ public class AiChatService {
     /**
      * 构建系统提示词（含用户画像和当前孩子上下文）
      */
-    private String buildSystemPrompt(Long userId, Integer childAge,
+    private static final Logger promptLogger = LoggerFactory.getLogger("ai-prompt-monitor");
+
+    private String buildSystemPrompt(Long userId, String userMessage, Integer childAge,
                                       ChatStreamRequest.ChildContext childContext) {
         StringBuilder prompt = new StringBuilder();
 
@@ -1258,7 +1260,7 @@ public class AiChatService {
 
         String finalPrompt = prompt.toString();
 
-        // 输出提示词监控日志
+        // 输出提示词监控日志到独立文件
         String modeDesc;
         if (childContext != null && childContext.getName() != null) {
             modeDesc = String.format("孩子模式[name=%s, age=%s, gender=%s]",
@@ -1268,8 +1270,10 @@ public class AiChatService {
         } else {
             modeDesc = "通用模式";
         }
-        log.info("AI提示词监控 | userId={} | 对话模式={} |\n--- 提示词开始 ---\n{}\n--- 提示词结束 ---",
-                userId, modeDesc, finalPrompt);
+        String question = userMessage != null && userMessage.length() > 200
+                ? userMessage.substring(0, 200) + "..."
+                : userMessage;
+        promptLogger.info("用户={} | 对话模式={} | 提问={}", userId, modeDesc, question);
 
         return finalPrompt;
     }
