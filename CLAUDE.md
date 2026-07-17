@@ -88,6 +88,7 @@ Vue3 管理后台 ──►          │                    ├──► Redis 7
 | `/api/v1/shares` | 分享奖励配置与记录 |
 | `/api/v1/ai` | AI 教育咨询、推荐、沟通分析 |
 | `/api/v1/weekly-report` | 成长周报（小程序 + 管理端 admin 端点） |
+| `/api/v1/assessments` | 育儿风格探索（小程序提交/查询 + 管理端 admin 端点） |
 | `/system/*` | 系统管理（用户/角色/菜单，复用若依） |
 | `/monitor/*` | 监控（在线用户/日志，复用若依） |
 
@@ -156,6 +157,16 @@ AI 通过三层记忆机制"越来越懂用户"：
 - **清空**: 对话/消息/收藏洞察/挑战打卡/观察记录/周报/AI 画像/孩子资料，重置分享计数
 
 **数据库迁移**：`V6__user_profile.sql`（新增 `ai_user_profile` 表 + `fm_conversations.child_name` 列）
+
+#### 育儿风格探索（2026-07-17 上线）
+
+12 道自研生活场景单选题（Baumrind 四型教养理论），后端规则计分得出主导/次要风格，结果写入 `ai_user_profile.parentingStyle`，AI 对话个性化即刻生效。题库全文、计分规则、合规红线、API 契约见 `docs/assessment-parenting-style.md`（唯一事实来源）。
+
+- **合规红线**：对外措辞只用"探索/测一测"（禁用"量表/测评/诊断/心理"等临床词汇）；结果页不呈现分数刻度 + 免责声明；分享自愿
+- **后端**：`AssessmentService`（计分/判型/traits）+ `AssessmentController`（`/v1/assessments`）+ `fm_assessment_results` 表（V12 迁移，每次提交一行保留历史）
+- **画像联动**：`UserProfileService.mergeExternalProfile()` 顶层键整体替换（非 deepMerge），同步执行；`isEmptyProfile` 白名单含 `parentingStyle`
+- **小程序入口**：冷启动引导第 3 步（可跳过）、聊天页全宽横幅卡（未测/已测双态）、结果页 CTA 导流开聊（`pending_style_chat` intent，尊重 aiChatEnabled）；分包 `subpackages/assessment`
+- **管理后台**：用户管理列表"育儿风格"列 + 详情"育儿风格"卡片（四型得分仅管理端可见）；一键清空已纳入测评记录
 
 ## 项目当前状态
 

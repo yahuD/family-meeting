@@ -1,0 +1,78 @@
+package com.familymeeting.web.controller;
+
+import com.familymeeting.common.core.controller.BaseController;
+import com.familymeeting.common.core.domain.AjaxResult;
+import com.familymeeting.service.AssessmentService;
+import com.familymeeting.web.model.AssessmentSubmitRequest;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 用户自助测评控制器（育儿风格探索）
+ *
+ * @author familymeeting
+ */
+@RestController
+@RequestMapping("/v1/assessments")
+public class AssessmentController extends BaseController {
+
+    @Autowired
+    private AssessmentService assessmentService;
+
+    /**
+     * 提交测评
+     */
+    @PostMapping
+    public AjaxResult submit(@Valid @RequestBody AssessmentSubmitRequest request) {
+        try {
+            Long userId = getUserId();
+            Map<String, Object> result = assessmentService.submit(userId, request);
+            return success(result);
+        } catch (RuntimeException e) {
+            return error(e.getMessage());
+        }
+    }
+
+    /**
+     * 获取当前用户最新测评结果（未测过 data 为 null）
+     */
+    @GetMapping("/latest")
+    public AjaxResult latest(@RequestParam(defaultValue = AssessmentService.TYPE_PARENTING_STYLE) String type) {
+        Long userId = getUserId();
+        return success(assessmentService.getLatest(userId, type));
+    }
+
+    // ── 管理端 ──
+
+    /**
+     * 管理端：指定用户最新测评结果 + 累计测评次数
+     */
+    @GetMapping("/admin/latest/{userId}")
+    public AjaxResult adminLatest(@PathVariable Long userId) {
+        return success(assessmentService.getLatestForAdmin(userId));
+    }
+
+    /**
+     * 管理端：批量查询多用户最新主导风格（用户列表页风格列）
+     */
+    @GetMapping("/admin/styles")
+    public AjaxResult adminStyles(@RequestParam String userIds) {
+        List<Long> ids = new ArrayList<>();
+        for (String part : userIds.split(",")) {
+            String trimmed = part.trim();
+            if (!trimmed.isEmpty()) {
+                try {
+                    ids.add(Long.parseLong(trimmed));
+                } catch (NumberFormatException ignored) {
+                    // 跳过非法 ID
+                }
+            }
+        }
+        return success(assessmentService.getStylesByUserIds(ids));
+    }
+}

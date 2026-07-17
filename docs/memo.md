@@ -2,6 +2,81 @@
   - 1.小程序聚焦于家庭亲子关系的成长，提供一个简单的界面，所有小程序上实现的功能都要聚焦围绕这个目标展开。
   - 2.小程序依赖服务端，服务端负责提供AI能力，AI能力的核心是通过专业的教育专家身份，为用户提供专业的教育建议和日常沟通指导。
 
+2026-07-17 — 育儿风格探索功能交付
+
+## 育儿风格探索（养育方式自测）MVP 上线（2026-07-17）
+
+12 道自研生活场景单选题（Baumrind 四型理论），规则计分得出主导/次要教养风格，结果写入 `ai_user_profile` 后 AI 对话个性化即刻生效。题库全文、计分规则、合规红线、API 契约详见 [assessment-parenting-style.md](assessment-parenting-style.md)（唯一事实来源）。
+
+- **后端**：`fm_assessment_results` 新表（V12 迁移）+ `AssessmentService`（计分/判型/traits 生成）+ `AssessmentController`（小程序提交/查询 + 管理端 2 个端点）
+- **画像联动**：`UserProfileService.mergeExternalProfile()` — 外部片段按顶层键整体替换（非 deepMerge，避免复测 traits 并集混杂），同步执行；`buildProfilePromptSection` 注入"家长教养风格"段落；`isEmptyProfile` 白名单加 `parentingStyle`
+- **小程序**：新分包 `subpackages/assessment`（答题页 + 结果页）；chat.vue 三处 — 冷启动引导 3→4 步（测评步可跳过）、双卡片区上方全宽横幅卡（未测/已测双态）、结果页 CTA 经 `pending_style_chat` intent 导流开聊（尊重 aiChatEnabled 审核开关）
+- **管理后台**：用户列表"育儿风格"列（批量查询）+ 用户详情"育儿风格"卡片（主/副型、四型得分、测评次数）
+- **清空联动**：一键清空用户数据纳入测评记录
+- **合规**：对外全程"探索/测一测"措辞，结果页无分数刻度 + 免责声明，分享自愿（落地页为答题页）
+
+**新增文件**：
+- `server/sql/V12__assessment.sql`
+- `server/.../web/domain/FmAssessmentResult.java`、`web/mapper/FmAssessmentResultMapper.java`、`web/model/AssessmentSubmitRequest.java`
+- `server/.../service/AssessmentService.java`、`web/controller/AssessmentController.java`
+- `miniapp/src/api/assessment.js`、`miniapp/src/subpackages/assessment/`（assessment.vue / result.vue / data/parenting-style.js）
+- `admin/src/api/assessment.js`
+- `docs/assessment-parenting-style.md`
+
+**修改文件**：
+- `server/.../service/UserProfileService.java` — mergeExternalProfile + prompt 注入 + 白名单
+- `server/.../service/ProfileService.java` — 清空联动
+- `miniapp/src/pages.json`、`miniapp/src/pages/chat/chat.vue`
+- `admin/src/views/users/UserManagement.vue` — 风格列 + 详情卡片 + 清空文案
+
+---
+
+2026-07-17 — 养育方式测评产品评估
+
+## 产品经理评估：父母养育方式测评（PM, 2026-07-17）
+
+### 结论：做「养育方式自测」MVP，砍掉「亲子关系健康度」，上线卡在本次审核通过之后（不与过审版本捆绑）
+
+### 核心论据
+- 战略契合：测评结果直接写入 ai_user_profile（复用 JSON 深合并管道），解决新用户画像冷启动慢的痛点——测评是画像系统的冷启动加速器
+- 增长价值：身份表达型分享（"我是权威型父母"）优于现有功利型分享奖励；但不得强制分享解锁结果（微信打击诱导分享）
+- 成本低：纯规则计分 + 一次画像写入，无 AI 实时调用，约 2-3 人周
+
+### 三条红线
+1. **微信审核**：定位"育儿风格探索"，全程避免"量表/测评/诊断/健康度/心理"等临床词汇；结果无分数刻度、无病理化判断；加"非专业心理评估"免责声明；提审前先与微信客服预沟通类目归属
+2. **量表版权**：不用 EMBU/PSDQ 原题（授权不明）。基于 Baumrind 四型教养理论（权威/专制/放任/忽视，理论框架无版权）自研 12-15 道生活场景题
+3. **医疗边界**：砍掉"亲子关系健康度"命名与形态，结果只讲"倾向 + 可尝试的沟通方式"
+
+### MVP 形态
+- 入口分层（「我的」页太深，只做"存放处"，发现靠高流量场景）：
+  - 主入口：冷启动引导孩子信息步骤后加一步**可跳过**的"1 分钟了解你的育儿风格"——精准命中画像为空的新用户
+  - 高流量入口：聊天页场景卡片区加一张样式区隔的测评卡片，测完直接导流开聊
+  - 存放处：「我的」页入口，用于查看历史结果/复测
+  - 二期：AI 情境化推荐（聊到管教冲突且画像无风格数据时轻量提及）+ 周报 CTA；不做弹窗强推
+- 题量：12-15 题单选，3-5 分钟完成
+- 结果页：四型风格卡片（类型名 + 特征 + 2-3 条沟通建议）+ 自愿分享海报 + "让 AI 结合你的风格聊聊"按钮导流对话
+- 数据：新增 fm_assessment_results 表（注意：月报规划也占用了 V12 编号，迁移版本号以实际开发顺序为准）；结果 JSON（parentingStyle/styleTraits）深合并写入 ai_user_profile，system prompt 注入零改动生效
+- 现阶段不收费（收费掐死获客漏斗 + 触发微信更严资质审查）；远期可作会员权益（深度报告 + 季度复测对比）
+
+### 关于"测评是一次性的、无复用价值"的对策
+- 测评核心价值本就不在复用，而在漏斗前端：获客裂变 + 画像冷启动。结果沉淀进画像后，用户**每次 AI 对话都在隐性复用**测评结果
+- 让结果"活"起来的三个机制（而非逼用户重测）：
+  1. AI 对话中显式引用风格（"结合你偏权威型的沟通方式…"），让用户感知到测评在持续起作用
+  2. 周报/月报加入"本周实际回应方式 vs 风格类型"对照，观察/对话数据持续修正风格判断，形成动态画像
+  3. 季度复测对比（"3 个月前你是 X，现在更接近 Y"）——用成长叙事赋予复测正当性，放远期
+- 反模式警告：不要为留存把测评做成打卡式重复任务；单次测评 + 结果长尾渗透 > 高频测评
+
+### 优先级（对照当前 backlog）
+埋点接入 → 订阅消息模板申请 → 重新提审（不加新内容）→ **测评 MVP（新 P1，先于语音输入）** → 语音输入 / 服务通知推送
+
+### 成功指标
+完成率 ≥60%、结果分享率 ≥15%、测评用户 7 日留存 +8pp、测评后首次对话转化 ≥50%；上线 30 天不达标则不扩展第二个测评
+
+### 下一步
+① 微信客服预沟通类目归属；② 5 次用户访谈验证"愿不愿意做/分享育儿风格测试"（过审等待期并行）；③ 题目初稿交有心理学背景的顾问审校措辞合规性
+
+---
+
 2026-07-16 — 管理端周报查看功能
 
 ## 管理端周报管理（2026-07-16）

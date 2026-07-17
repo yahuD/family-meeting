@@ -47,6 +47,13 @@
         { "path": "ai-profile" },
         { "path": "weekly-reports" }
       ]
+    },
+    {
+      "root": "subpackages/assessment",
+      "pages": [
+        { "path": "assessment" },
+        { "path": "result" }
+      ]
     }
   ],
   "tabBar": {

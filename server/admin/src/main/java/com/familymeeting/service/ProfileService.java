@@ -5,6 +5,7 @@ import com.familymeeting.web.domain.FmConversation;
 import com.familymeeting.web.domain.FmMessage;
 import com.familymeeting.web.domain.FmUser;
 import com.familymeeting.web.mapper.AiUserProfileMapper;
+import com.familymeeting.web.mapper.FmAssessmentResultMapper;
 import com.familymeeting.web.mapper.FmChallengeCheckinMapper;
 import com.familymeeting.web.mapper.FmChildObservationMapper;
 import com.familymeeting.web.mapper.FmChildProfileMapper;
@@ -72,6 +73,9 @@ public class ProfileService {
 
     @Autowired
     private AiUserProfileMapper aiUserProfileMapper;
+
+    @Autowired
+    private FmAssessmentResultMapper assessmentResultMapper;
 
     /**
      * 获取用户完整资料（用户信息 + 孩子列表）
@@ -232,6 +236,9 @@ public class ProfileService {
 
         // 6. 周报
         counts.put("weeklyReports", weeklyReportMapper.deleteByUserId(userId));
+
+        // 6a. 测评记录
+        counts.put("assessments", assessmentResultMapper.deleteByUserId(userId));
 
         // 7. AI 用户画像
         counts.put("aiUserProfile", aiUserProfileMapper.deleteByUserId(userId));

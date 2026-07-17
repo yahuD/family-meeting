@@ -75,6 +75,7 @@ public class UserProfileService {
             appendStringField(sb, root, "familyStructure", "家庭结构");
             appendStringField(sb, root, "communicationStyle", "沟通风格偏好");
             appendStringField(sb, root, "parentingValues", "养育价值观");
+            appendParentingStyle(sb, root);
             appendStringField(sb, root, "interactionSummary", "近期互动摘要");
 
             return sb.toString();
@@ -113,20 +114,7 @@ public class UserProfileService {
             }
 
             String mergedJson = mergeJson(existingJson, extractedJson);
-
-            if (existing == null) {
-                AiUserProfile newProfile = new AiUserProfile();
-                newProfile.setUserId(userId);
-                newProfile.setProfileJson(mergedJson);
-                newProfile.setVersion(1);
-                profileMapper.insert(newProfile);
-                log.info("创建用户画像: userId={}", userId);
-            } else {
-                existing.setProfileJson(mergedJson);
-                existing.setVersion(existing.getVersion() == null ? 1 : existing.getVersion() + 1);
-                profileMapper.update(existing);
-                log.info("更新用户画像: userId={}, version={}", userId, existing.getVersion());
-            }
+            persistMergedProfile(userId, existing, mergedJson);
         } catch (Exception e) {
             log.error("画像提取失败: userId={}: {}", userId, e.getMessage());
         }
@@ -155,17 +143,65 @@ public class UserProfileService {
         }
     }
 
+    /**
+     * 将外部来源（如自助测评）的画像片段写入用户画像。
+     * 片段的顶层键整体替换旧值（外部数据是权威来源，深合并的数组并集语义
+     * 会让复测后新旧 traits 混杂），其余画像键保留。
+     * 同步执行，保证调用返回后画像立即生效。
+     */
+    public void mergeExternalProfile(Long userId, String fragmentJson) {
+        if (fragmentJson == null || !isValidJson(fragmentJson)) {
+            log.warn("外部画像片段不是合法JSON，跳过合并 | userId={} | fragment={}", userId, fragmentJson);
+            return;
+        }
+        try {
+            JsonNode fragment = objectMapper.readTree(fragmentJson);
+            if (!fragment.isObject() || fragment.isEmpty()) return;
+
+            AiUserProfile existing = profileMapper.findByUserId(userId);
+            String existingJson = (existing != null && existing.getProfileJson() != null)
+                    ? existing.getProfileJson() : "{}";
+            JsonNode existingRoot = objectMapper.readTree(existingJson);
+            ObjectNode result = existingRoot.isObject()
+                    ? (ObjectNode) existingRoot : objectMapper.createObjectNode();
+
+            Map<String, Object> fragmentMap = objectMapper.convertValue(fragment, Map.class);
+            for (String field : fragmentMap.keySet()) {
+                result.set(field, fragment.get(field));
+            }
+            persistMergedProfile(userId, existing, objectMapper.writeValueAsString(result));
+        } catch (Exception e) {
+            log.error("外部画像片段合并失败: userId={}: {}", userId, e.getMessage());
+        }
+    }
+
     public boolean deleteProfile(Long userId) {
         return profileMapper.deleteByUserId(userId) > 0;
     }
 
     // ── Private helpers ──
 
+    private void persistMergedProfile(Long userId, AiUserProfile existing, String mergedJson) {
+        if (existing == null) {
+            AiUserProfile newProfile = new AiUserProfile();
+            newProfile.setUserId(userId);
+            newProfile.setProfileJson(mergedJson);
+            newProfile.setVersion(1);
+            profileMapper.insert(newProfile);
+            log.info("创建用户画像: userId={}", userId);
+        } else {
+            existing.setProfileJson(mergedJson);
+            existing.setVersion(existing.getVersion() == null ? 1 : existing.getVersion() + 1);
+            profileMapper.update(existing);
+            log.info("更新用户画像: userId={}, version={}", userId, existing.getVersion());
+        }
+    }
+
     private boolean isEmptyProfile(JsonNode root) {
         if (root.isEmpty()) return true;
         // 检查关键字段是否都有有效值
         String[] keys = {"children", "parentingConcerns", "familyStructure",
-                "communicationStyle", "parentingValues", "interactionSummary"};
+                "communicationStyle", "parentingValues", "interactionSummary", "parentingStyle"};
         for (String key : keys) {
             JsonNode val = root.get(key);
             if (val == null || val.isNull()) continue;
@@ -225,6 +261,46 @@ public class UserProfileService {
         JsonNode val = root.get(key);
         if (val == null || val.isNull() || val.asText().isEmpty()) return;
         sb.append("- **").append(label).append("**：").append(val.asText()).append("\n");
+    }
+
+    private static final Map<String, String> STYLE_ACADEMIC_NAMES = Map.of(
+            "authoritative", "权威型",
+            "authoritarian", "专制型",
+            "permissive", "放任型",
+            "uninvolved", "忽视型",
+            "mixed", "混合型");
+
+    private void appendParentingStyle(StringBuilder sb, JsonNode root) {
+        JsonNode ps = root.get("parentingStyle");
+        if (ps == null || ps.isNull() || !ps.isObject() || ps.isEmpty()) return;
+        String primary = textOrEmpty(ps, "primary");
+        if (primary.isEmpty()) return;
+
+        sb.append("- **家长教养风格（来自自测）**：主导：").append(styleDisplay(ps, "primaryLabel", primary));
+        String secondary = textOrEmpty(ps, "secondary");
+        if (!secondary.isEmpty()) {
+            sb.append("；次要：").append(styleDisplay(ps, "secondaryLabel", secondary));
+        }
+        JsonNode traits = ps.get("traits");
+        if (traits != null && traits.isArray() && traits.size() > 0) {
+            List<String> items = new ArrayList<>();
+            for (JsonNode t : traits) {
+                if (!t.isNull() && !t.asText().isEmpty()) items.add(t.asText());
+            }
+            if (!items.isEmpty()) sb.append("；特质：").append(String.join("、", items));
+        }
+        sb.append("。请让沟通建议贴合该风格的优势表达习惯，温和提示常见盲区，避免说教式否定家长的风格。\n");
+    }
+
+    private String styleDisplay(JsonNode ps, String labelKey, String code) {
+        String label = textOrEmpty(ps, labelKey);
+        String academic = STYLE_ACADEMIC_NAMES.getOrDefault(code, code);
+        return label.isEmpty() ? academic : label + "（" + academic + "）";
+    }
+
+    private String textOrEmpty(JsonNode node, String key) {
+        JsonNode v = node.get(key);
+        return (v == null || v.isNull()) ? "" : v.asText();
     }
 
     /**

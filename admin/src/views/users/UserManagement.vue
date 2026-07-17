@@ -87,6 +87,12 @@
             {{ row.status === '0' ? '正常' : '停用' }}
           </t-tag>
         </template>
+        <template #parentingStyle="{ row }">
+          <t-tag v-if="row.parentingStyle" :theme="styleTheme(row.parentingStyle)" variant="light" size="small">
+            {{ styleLabel(row.parentingStyle) }}
+          </t-tag>
+          <span v-else>-</span>
+        </template>
         <template #createTime="{ row }">
           {{ formatTime(row.createTime) }}
         </template>
@@ -165,6 +171,38 @@
           </t-table>
         </t-card>
 
+        <t-card title="育儿风格" :bordered="true" size="small" class="detail-section">
+          <div v-if="currentAssessment && currentAssessment.latest" class="assessment-detail">
+            <div class="info-grid">
+              <div class="info-item">
+                <span class="info-label">主导风格</span>
+                <span class="info-value">
+                  <t-tag :theme="styleTheme(currentAssessment.latest.primaryStyle)" variant="light" size="small">
+                    {{ currentAssessment.latest.primaryLabel }}
+                  </t-tag>
+                </span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">次要风格</span>
+                <span class="info-value">{{ currentAssessment.latest.secondaryLabel || '-' }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">完成时间</span>
+                <span class="info-value">{{ currentAssessment.latest.completedAt || '-' }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">累计测评次数</span>
+                <span class="info-value">{{ currentAssessment.totalCount || 0 }} 次</span>
+              </div>
+            </div>
+            <div class="assessment-scores">
+              <span class="info-label">四型得分</span>
+              <span class="info-value">{{ scoresText(currentAssessment.latest.scores) }}</span>
+            </div>
+          </div>
+          <div v-else class="assessment-empty">未参与测评</div>
+        </t-card>
+
         <t-card title="最近对话" :bordered="true" size="small" class="detail-section">
           <t-table
             :data="currentConversations"
@@ -183,7 +221,7 @@
           <div class="danger-row">
             <div>
               <span class="danger-title">清空用户业务数据</span>
-              <span class="danger-desc">将删除该用户的所有对话、消息、打卡、观察记录、周报、AI画像、孩子资料。用户账号保留。</span>
+              <span class="danger-desc">将删除该用户的所有对话、消息、打卡、观察记录、周报、测评记录、AI画像、孩子资料。用户账号保留。</span>
             </div>
             <t-button theme="danger" size="small" @click="showClearDialog = true">清空数据</t-button>
           </div>
@@ -228,6 +266,7 @@ import { ref, computed, onMounted } from 'vue'
 import dayjs from 'dayjs'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { getWechatUsers, getWechatUserChildren, getUserConversations, getShareConfig, updateShareConfig, clearUserData } from '@/api/user'
+import { getUserLatestAssessment, getUserStyles } from '@/api/assessment'
 
 const users = ref([])
 const loading = ref(false)
@@ -245,11 +284,36 @@ const columns = [
   { colKey: 'avatar', title: '头像', width: 70, cell: 'avatar' },
   { colKey: 'nickName', title: '昵称', width: 120 },
   { colKey: 'shareCount', title: '分享次数', width: 80, align: 'center' },
+  { colKey: 'parentingStyle', title: '育儿风格', width: 110, align: 'center', cell: 'parentingStyle' },
   { colKey: 'status', title: '状态', width: 80, align: 'center', cell: 'status' },
   { colKey: 'createTime', title: '注册时间', width: 170, cell: 'createTime', sorter: true },
   { colKey: 'updatedAt', title: '最后登录时间', width: 170, cell: 'updatedAt', sorter: true },
   { colKey: 'operation', title: '操作', width: 80, align: 'center', cell: 'operation' }
 ]
+
+// 育儿风格 code → 友好名 / Tag 配色
+const STYLE_LABELS = {
+  authoritative: '温暖引路型',
+  authoritarian: '规则掌舵型',
+  permissive: '自由暖阳型',
+  uninvolved: '从容放手型',
+  mixed: '灵活切换型'
+}
+const STYLE_THEMES = {
+  authoritative: 'success',
+  authoritarian: 'warning',
+  permissive: 'primary',
+  uninvolved: 'default',
+  mixed: 'primary'
+}
+
+function styleLabel(code) {
+  return STYLE_LABELS[code] || code
+}
+
+function styleTheme(code) {
+  return STYLE_THEMES[code] || 'default'
+}
 
 const filteredUsers = computed(() => {
   if (!searchKeyword.value) return users.value
@@ -305,9 +369,11 @@ async function fetchUsers() {
       updatedAt: u.updatedAt || '',
       openid: u.openid,
       shareCount: u.shareCount || 0,
-      lastShareDate: u.lastShareDate || ''
+      lastShareDate: u.lastShareDate || '',
+      parentingStyle: ''
     }))
     totalCount.value = total
+    loadUserStyles(users.value.map(u => u.userId))
   } catch (e) {
     console.error('获取用户列表失败:', e)
   } finally {
@@ -320,6 +386,20 @@ function handleSearch() {
   fetchUsers()
 }
 
+// 批量拉取当页用户的最新育儿风格，merge 到行数据
+async function loadUserStyles(userIds) {
+  if (!userIds || !userIds.length) return
+  try {
+    const res = await getUserStyles(userIds)
+    const rows = res.data || []
+    const map = {}
+    rows.forEach(r => { map[r.user_id] = r.primary_style })
+    users.value = users.value.map(u => ({ ...u, parentingStyle: map[u.userId] || '' }))
+  } catch (e) {
+    // 风格列加载失败不影响列表展示
+  }
+}
+
 function handlePageChange(pageInfo) {
   currentPage.value = pageInfo.current
   fetchUsers()
@@ -330,6 +410,7 @@ const detailVisible = ref(false)
 const currentUser = ref(null)
 const currentChildren = ref([])
 const currentConversations = ref([])
+const currentAssessment = ref(null)
 const childrenColumns = [
   { colKey: 'name', title: '名字', width: 100 },
   { colKey: 'age', title: '年龄', width: 60, align: 'center' },
@@ -346,12 +427,14 @@ async function openDetail(row) {
   currentUser.value = row
   currentChildren.value = []
   currentConversations.value = []
+  currentAssessment.value = null
   detailVisible.value = true
 
   try {
-    const [childrenRes, convosRes] = await Promise.all([
+    const [childrenRes, convosRes, assessRes] = await Promise.all([
       getWechatUserChildren(row.userId),
-      getUserConversations(row.userId, { page: 1, pageSize: 5 })
+      getUserConversations(row.userId, { page: 1, pageSize: 5 }),
+      getUserLatestAssessment(row.userId).catch(() => null)
     ])
     currentChildren.value = childrenRes.data || childrenRes || []
     if (convosRes.data && convosRes.data.list) {
@@ -361,9 +444,19 @@ async function openDetail(row) {
     } else if (Array.isArray(convosRes.data)) {
       currentConversations.value = convosRes.data
     }
+    if (assessRes && assessRes.data) {
+      currentAssessment.value = assessRes.data
+    }
   } catch (e) {
     // 详情数据加载失败不影响基本信息展示
   }
+}
+
+function scoresText(scores) {
+  if (!scores) return '-'
+  return ['authoritative', 'authoritarian', 'permissive', 'uninvolved']
+    .map(code => `${STYLE_LABELS[code]} ${scores[code] ?? 0}`)
+    .join(' · ')
 }
 
 function formatTime(date) {
@@ -469,6 +562,20 @@ onMounted(() => {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
+}
+
+.assessment-scores {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px dashed $color-border-light;
+}
+
+.assessment-empty {
+  font-size: 13px;
+  color: var(--color-text-tertiary);
 }
 
 .info-item {

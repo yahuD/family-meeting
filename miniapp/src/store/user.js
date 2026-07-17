@@ -35,7 +35,10 @@ export const useUserStore = defineStore('user', () => {
       uni.showLoading({ title: '登录中...' })
       try {
         const res = await authApi.wechatLogin()
-        token.value = res.token || 'mock-token-dev-2024'
+        if (!res.token) {
+          throw new Error('登录未返回 token')
+        }
+        token.value = res.token
         if (res.userInfo) {
           userInfo.value = res.userInfo
         }
@@ -46,8 +49,6 @@ export const useUserStore = defineStore('user', () => {
       } catch (e) {
         uni.hideLoading()
         console.error('[UserStore] 登录失败:', e)
-        token.value = 'mock-token-dev-2024'
-        persistToStorage()
         return false
       } finally {
         loginPromise = null
@@ -217,6 +218,10 @@ export const useUserStore = defineStore('user', () => {
       const stored = uni.getStorageSync('user-store')
       if (stored) {
         const parsed = JSON.parse(stored)
+        // 清理旧版 mock token 残骸，避免带假 token 触发 401 绕路
+        if (parsed.token && parsed.token.startsWith('mock-')) {
+          parsed.token = ''
+        }
         token.value = parsed.token || ''
         userInfo.value = parsed.userInfo || {}
         children.value = parsed.children || []

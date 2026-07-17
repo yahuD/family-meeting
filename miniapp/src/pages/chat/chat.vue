@@ -133,6 +133,16 @@
           <text class="free-chat-arrow">→</text>
         </view>
 
+        <!-- 育儿风格探索入口横幅 -->
+        <view class="assessment-banner fade-in" @click="goToAssessment">
+          <text class="ab-icon">🧭</text>
+          <view class="ab-texts">
+            <text class="ab-title">{{ assessmentLabel ? `我的育儿风格：${assessmentLabel}` : '2 分钟测一测你的育儿风格' }}</text>
+            <text class="ab-desc">{{ assessmentLabel ? '点击回顾结果与沟通建议' : '让 AI 的建议更懂你' }}</text>
+          </view>
+          <text class="ab-arrow">›</text>
+        </view>
+
         <!-- 双卡片区域 -->
         <view class="dual-cards fade-in">
           <view class="dual-card">
@@ -292,7 +302,17 @@
             </view>
           </swiper-item>
 
-          <!-- Step 3: 准备对话 -->
+          <!-- Step 3: 育儿风格探索（可跳过） -->
+          <swiper-item>
+            <view class="ob-slide">
+              <view class="ob-icon">🧭</view>
+              <text class="ob-title">2 分钟\n了解你的育儿风格</text>
+              <text class="ob-desc">回答 12 个日常小场景，\n让我的建议更贴合你的沟通习惯</text>
+              <text class="ob-hint-text">凭第一感觉选择，没有对错之分</text>
+            </view>
+          </swiper-item>
+
+          <!-- Step 4: 准备对话 -->
           <swiper-item>
             <view class="ob-slide">
               <view class="ob-icon">✨</view>
@@ -305,15 +325,16 @@
 
         <!-- Dots -->
         <view class="ob-dots">
-          <view v-for="s in 3" :key="s" class="ob-dot" :class="{ active: onboardingStep === s - 1 }" />
+          <view v-for="s in 4" :key="s" class="ob-dot" :class="{ active: onboardingStep === s - 1 }" />
         </view>
 
         <!-- Bottom button -->
         <view class="ob-btn-row">
           <view class="ob-btn" @click="onboardingNext">
-            <text>{{ onboardingStep === 2 ? '开始对话' : '下一步' }}</text>
+            <text>{{ obBtnText }}</text>
           </view>
         </view>
+        <text v-if="onboardingStep === 2" class="ob-skip-link" @click="onboardingStep = 3">稍后再说</text>
       </view>
     </view>
 
@@ -349,6 +370,7 @@ import { useChatStore } from '@/store/chat'
 import { useUserStore } from '@/store/user'
 import { useAppStore } from '@/store/app'
 import { addChild } from '@/api/profile'
+import { getLatestAssessment } from '@/api/assessment'
 import shareApi from '@/api/share'
 import MessageBubble from '@/components/message-bubble/message-bubble.vue'
 import insightApi from '@/api/insight'
@@ -409,6 +431,12 @@ function onOnboardingChange(e) {
   onboardingStep.value = e.detail.current
 }
 
+const obBtnText = computed(() => {
+  if (onboardingStep.value === 2) return '去测一测'
+  if (onboardingStep.value === 3) return '开始对话'
+  return '下一步'
+})
+
 async function onboardingNext() {
   if (onboardingStep.value === 1) {
     // 校验年龄
@@ -438,7 +466,14 @@ async function onboardingNext() {
     }
   }
 
-  if (onboardingStep.value < 2) {
+  if (onboardingStep.value === 2) {
+    // 测评引导步：完成引导并跳转答题页
+    finishOnboarding()
+    uni.navigateTo({ url: '/subpackages/assessment/assessment?from=onboarding' })
+    return
+  }
+
+  if (onboardingStep.value < 3) {
     onboardingStep.value++
   } else {
     finishOnboarding()
@@ -452,6 +487,54 @@ function skipOnboarding() {
 function finishOnboarding() {
   showOnboarding.value = false
   uni.setStorageSync('onboarding_completed', true)
+}
+
+// ── 育儿风格探索 ──
+const assessmentLabel = ref('')
+
+function goToAssessment() {
+  if (assessmentLabel.value) {
+    uni.navigateTo({ url: '/subpackages/assessment/result' })
+  } else {
+    uni.navigateTo({ url: '/subpackages/assessment/assessment' })
+  }
+}
+
+async function refreshAssessmentStatus() {
+  try {
+    const cached = uni.getStorageSync('assessment_primary_label')
+    if (cached) {
+      assessmentLabel.value = cached
+      return
+    }
+  } catch (_) {}
+  try {
+    const res = await getLatestAssessment()
+    if (res && res.data && res.data.primaryLabel) {
+      assessmentLabel.value = res.data.primaryLabel
+      uni.setStorageSync('assessment_primary_label', res.data.primaryLabel)
+    }
+  } catch (_) { /* 静默失败 */ }
+}
+
+function consumePendingStyleChat() {
+  let pending = ''
+  try {
+    pending = uni.getStorageSync('pending_style_chat')
+  } catch (_) {}
+  if (!pending) return
+  uni.removeStorageSync('pending_style_chat')
+
+  let styleLabel = ''
+  try {
+    styleLabel = JSON.parse(pending).styleLabel || ''
+  } catch (_) {}
+  if (!styleLabel || !appStore.aiChatEnabled) return
+
+  const message = `我刚完成了育儿风格探索，主导风格是「${styleLabel}」。请结合我的风格，聊聊日常沟通中我可以怎么发挥优势、需要注意什么。`
+  chatStore.setChildContext(coldSelectedChild.value)
+  // scenarioId 传 null：不命中场景缓存，保证个性化回复
+  chatStore.startNewChat('育儿风格探索', message, coldSelectedChild.value, null)
 }
 
 const lastAiMsg = computed(() => {
@@ -554,6 +637,7 @@ onMounted(() => {
   coldSelectedChild.value = userStore.children[0] || null
   checkOnboarding()
   fetchQuota()
+  refreshAssessmentStatus()
   const sysInfo = uni.getSystemInfoSync()
   statusBarHeight.value = sysInfo.statusBarHeight || 20
 
@@ -591,6 +675,13 @@ onHide(() => {
 onShow(() => {
   // 从其他页面返回时刷新配额（如分享后返回）
   fetchQuota()
+  // 测评完成后返回：同步横幅卡状态
+  try {
+    const cached = uni.getStorageSync('assessment_primary_label')
+    if (cached) assessmentLabel.value = cached
+  } catch (_) {}
+  // 结果页 CTA「让 AI 结合你的风格聊聊」的跳转意图
+  consumePendingStyleChat()
 })
 
 onShareAppMessage(() => {
@@ -1328,6 +1419,57 @@ function onCopyScript(text) {
   margin-top: 32rpx;
 }
 
+/* ── 育儿风格探索入口横幅 ── */
+.assessment-banner {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  margin-top: 24rpx;
+  padding: 26rpx 28rpx;
+  background: #FFFFFF;
+  border-radius: var(--radius-lg);
+  border: 1rpx solid var(--border-light);
+  box-shadow: var(--shadow-sm);
+  transition: all 0.15s;
+}
+
+.assessment-banner:active {
+  background: var(--bg-warm, #FFFBF7);
+  transform: scale(0.98);
+}
+
+.ab-icon {
+  font-size: 44rpx;
+  flex-shrink: 0;
+}
+
+.ab-texts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.ab-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.ab-desc {
+  font-size: 22rpx;
+  color: var(--text-tertiary);
+  line-height: 1.5;
+}
+
+.ab-arrow {
+  font-size: 40rpx;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
 .dual-card {
   flex: 1;
   min-width: 0;
@@ -1672,6 +1814,14 @@ function onCopyScript(text) {
   display: flex;
   justify-content: center;
   padding-top: 8rpx;
+}
+
+.ob-skip-link {
+  display: block;
+  text-align: center;
+  margin-top: 16rpx;
+  font-size: var(--font-sm);
+  color: var(--text-tertiary);
 }
 
 .ob-btn {
