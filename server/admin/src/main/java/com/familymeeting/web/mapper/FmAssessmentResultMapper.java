@@ -45,4 +45,44 @@ public interface FmAssessmentResultMapper {
 
     @Delete("DELETE FROM fm_assessment_results WHERE user_id = #{userId}")
     int deleteByUserId(@Param("userId") Long userId);
+
+    /**
+     * 管理端：每用户最新一条测评结果，JOIN 用户表获取昵称和来源
+     */
+    @Select("<script>" +
+        "SELECT a.id, a.user_id, a.primary_style, a.secondary_style, a.scores_json, a.assessment_version, a.created_at, " +
+        "u.nickname, u.avatar_url, u.app_source " +
+        "FROM fm_assessment_results a " +
+        "JOIN fm_users u ON a.user_id = u.id " +
+        "JOIN (SELECT user_id, MAX(id) AS max_id FROM fm_assessment_results " +
+        "WHERE assessment_type = #{type} GROUP BY user_id) latest " +
+        "ON a.id = latest.max_id " +
+        "<where>" +
+        "<if test='style != null and style != \"\"'>a.primary_style = #{style}</if>" +
+        "<if test='appSource != null and appSource != \"\"'>u.app_source = #{appSource}</if>" +
+        "</where>" +
+        "ORDER BY a.id DESC" +
+        "</script>")
+    List<Map<String, Object>> findLatestForAdmin(
+        @Param("type") String type,
+        @Param("style") String style,
+        @Param("appSource") String appSource
+    );
+
+    /**
+     * 管理端：风格分布统计
+     */
+    @Select("SELECT a.primary_style AS style, COUNT(*) AS cnt " +
+        "FROM fm_assessment_results a " +
+        "JOIN (SELECT user_id, MAX(id) AS max_id FROM fm_assessment_results " +
+        "WHERE assessment_type = #{type} GROUP BY user_id) latest " +
+        "ON a.id = latest.max_id " +
+        "GROUP BY a.primary_style")
+    List<Map<String, Object>> countByStyle(@Param("type") String type);
+
+    /**
+     * 管理端：总测评用户数
+     */
+    @Select("SELECT COUNT(DISTINCT user_id) FROM fm_assessment_results WHERE assessment_type = #{type}")
+    int countDistinctUsers(@Param("type") String type);
 }

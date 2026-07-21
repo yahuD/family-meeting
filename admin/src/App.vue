@@ -23,7 +23,7 @@
             <t-icon name="home" size="20px" style="color: #fff;" />
           </div>
           <transition name="fade">
-            <span v-show="!sidebarCollapsed" class="logo-text">家晤管理</span>
+            <span v-show="!sidebarCollapsed" class="logo-text">家晤 · 父母型格</span>
           </transition>
         </div>
 
@@ -41,32 +41,47 @@
             仪表盘
           </t-menu-item>
 
-          <t-menu-item value="observations" @click="$router.push('/observations')">
+          <t-submenu value="jiawu" title="家晤">
             <template #icon>
-              <t-icon name="browse" />
+              <t-icon name="home" />
             </template>
-            一刻管理
-          </t-menu-item>
+            <t-menu-item value="chats" @click="$router.push('/chats')">
+              <template #icon>
+                <t-icon name="chat" />
+              </template>
+              对话监控
+            </t-menu-item>
+            <t-menu-item value="observations" @click="$router.push('/observations')">
+              <template #icon>
+                <t-icon name="browse" />
+              </template>
+              一刻管理
+            </t-menu-item>
+            <t-menu-item value="reports" @click="$router.push('/reports')">
+              <template #icon>
+                <t-icon name="file-excel" />
+              </template>
+              周报管理
+            </t-menu-item>
+          </t-submenu>
 
-          <t-menu-item value="chats" @click="$router.push('/chats')">
+          <t-submenu value="parent-type" title="父母型格">
             <template #icon>
-              <t-icon name="chat" />
+              <t-icon name="compass" />
             </template>
-            对话监控
-          </t-menu-item>
+            <t-menu-item value="assessments" @click="$router.push('/assessments')">
+              <template #icon>
+                <t-icon name="chart-pie" />
+              </template>
+              评估总览
+            </t-menu-item>
+          </t-submenu>
 
           <t-menu-item value="users" @click="$router.push('/users')">
             <template #icon>
               <t-icon name="user" />
             </template>
             用户管理
-          </t-menu-item>
-
-          <t-menu-item value="reports" @click="$router.push('/reports')">
-            <template #icon>
-              <t-icon name="file-excel" />
-            </template>
-            周报管理
           </t-menu-item>
 
           <t-menu-item value="settings" @click="$router.push('/settings')">
@@ -76,7 +91,7 @@
             系统设置
           </t-menu-item>
 
-          
+
         </t-menu>
       </t-aside>
 
@@ -181,6 +196,7 @@ watch(
     else if (path.includes('/users')) appStore.setActiveMenu('users')
     else if (path.includes('/settings')) appStore.setActiveMenu('settings')
     else if (path.includes('/reports')) appStore.setActiveMenu('reports')
+    else if (path.includes('/assessments')) appStore.setActiveMenu('assessments')
   },
   { immediate: true }
 )

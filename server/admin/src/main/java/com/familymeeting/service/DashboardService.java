@@ -30,6 +30,18 @@ public class DashboardService {
     @Autowired
     private com.familymeeting.web.mapper.FmMessageFeedbackMapper fmMessageFeedbackMapper;
 
+    @Autowired
+    private com.familymeeting.web.mapper.FmAssessmentResultMapper fmAssessmentResultMapper;
+
+    @Autowired
+    private com.familymeeting.web.mapper.FmScenarioRecordMapper fmScenarioRecordMapper;
+
+    @Autowired
+    private com.familymeeting.web.mapper.FmStrategyCollectionMapper fmStrategyCollectionMapper;
+
+    @Autowired
+    private com.familymeeting.web.mapper.FmMatchRecordMapper fmMatchRecordMapper;
+
     public Map<String, Object> getStats() {
         Map<String, Object> stats = new LinkedHashMap<>();
 
@@ -64,6 +76,39 @@ public class DashboardService {
         feedbackStats.put("negative", negative);
         feedbackStats.put("total", positive + negative);
         stats.put("feedbackStats", feedbackStats);
+
+        return stats;
+    }
+
+    /**
+     * 父母型格仪表盘统计
+     */
+    public Map<String, Object> getParentTypeStats() {
+        Map<String, Object> stats = new LinkedHashMap<>();
+
+        int assessedUsers = fmAssessmentResultMapper.countDistinctUsers(
+                AssessmentService.TYPE_PARENTING_STYLE);
+        stats.put("assessedUsers", assessedUsers);
+
+        // 风格分布
+        List<Map<String, Object>> distribution =
+                fmAssessmentResultMapper.countByStyle(AssessmentService.TYPE_PARENTING_STYLE);
+        Map<String, String> labels = Map.of(
+                "authoritative", "温暖引路型",
+                "authoritarian", "规则掌舵型",
+                "permissive", "自由暖阳型",
+                "uninvolved", "从容放手型",
+                "mixed", "灵活切换型");
+        for (Map<String, Object> row : distribution) {
+            Object style = row.get("style");
+            String code = style == null ? "unknown" : style.toString();
+            row.put("label", labels.getOrDefault(code, code));
+        }
+        stats.put("styleDistribution", distribution);
+
+        stats.put("totalScenarioRecords", fmScenarioRecordMapper.countAll());
+        stats.put("totalStrategyCollections", fmStrategyCollectionMapper.countAll());
+        stats.put("totalMatchedPairs", fmMatchRecordMapper.countMatched());
 
         return stats;
     }

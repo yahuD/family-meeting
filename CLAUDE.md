@@ -138,12 +138,23 @@ AI 通过三层记忆机制"越来越懂用户"：
 
 **前端 API 修复**：`miniapp/src/api/chat.js` 的 `sendMessageStream` / `sendMessage` 请求体需显式传递 `scenarioId` 和 `childAge`（之前 store 传了但 API 层漏掉了）。
 
-**管理后台入口**：
-- 系统设置 → AI 引擎配置 → 上下文消息数
-- 对话监控 → 对话列表（含"对话模式"列）→ 查看详情 → AI 用户画像
-- 用户管理 → 详情 → 危险操作 → 一键清空用户业务数据
-- 周报管理 → 周报列表（含用户/状态筛选）→ 点击详情 → Drawer 展示完整周报（Markdown 渲染，与小程序一致）
-- API：`/v1/chat/admin/max-context-messages`、`/v1/chat/admin/profile/{userId}`、`/v1/weekly-report/admin/list`、`/v1/weekly-report/admin/{id}`
+**管理后台菜单结构**（左侧栏按产品分组）：
+
+```
+仪表盘（Tab 切换：家晤 / 父母型格）
+│  家晤：总用户数、今日对话、本周观察、AI反馈 + 7天趋势/心情分布/观察图表 + 最近对话
+│  父母型格：已测评用户、训练次数、收藏数、匹配对 + 风格分布饼图/柱图 + 最近测评
+├── 家晤
+│   ├── 对话监控 → 对话列表（含"对话模式"列）→ 查看详情 → AI 用户画像
+│   ├── 一刻管理 → 观察记录列表
+│   └── 周报管理 → 周报列表（含用户/状态筛选）→ 点击详情 → Drawer 展示完整周报（Markdown 渲染，与小程序一致）
+├── 父母型格
+│   └── 评估总览 → 所有用户测评结果列表 + 风格分布统计（支持按风格/来源筛选）
+├── 用户管理 → 用户列表（含来源列/育儿风格列）→ 详情 → 危险操作 → 一键清空用户业务数据
+└── 系统设置 → AI 引擎配置 → 上下文消息数
+```
+
+**关键 API**：`/v1/chat/admin/max-context-messages`、`/v1/chat/admin/profile/{userId}`、`/v1/weekly-report/admin/list`、`/v1/weekly-report/admin/{id}`、`/v1/assessments/admin/list`、`/v1/assessments/admin/stats`
 
 **小程序入口**：我的 → AI 了解的我（`/subpackages/profile/ai-profile`）
 
@@ -166,11 +177,13 @@ AI 通过三层记忆机制"越来越懂用户"：
 - **后端**：`AssessmentService`（计分/判型/traits）+ `AssessmentController`（`/v1/assessments`）+ `fm_assessment_results` 表（V12 迁移，每次提交一行保留历史）
 - **画像联动**：`UserProfileService.mergeExternalProfile()` 顶层键整体替换（非 deepMerge），同步执行；`isEmptyProfile` 白名单含 `parentingStyle`
 - **小程序入口**：冷启动引导第 3 步（可跳过）、聊天页全宽横幅卡（未测/已测双态）、结果页 CTA 导流开聊（`pending_style_chat` intent，尊重 aiChatEnabled）；分包 `subpackages/assessment`
-- **管理后台**：用户管理列表"育儿风格"列 + 详情"育儿风格"卡片（四型得分仅管理端可见）；一键清空已纳入测评记录
+- **管理后台**：用户管理列表"育儿风格"列 + 详情"育儿风格"卡片（四型得分仅管理端可见）；评估总览页（独立菜单，全量测评结果 + 风格分布统计 + 按风格/来源筛选）；一键清空已纳入测评记录
 
 ## 项目当前状态
 
-项目处于 **V2 功能完整，早期运营与迭代阶段**。四个迁移阶段基本完成（阶段一~四），核心功能已上线：AI 对话引擎（流式+记忆系统）、一刻观察记录（含照片）、成长周报、冷启动引导、反馈闭环。管理后台（Vue3 + TDesign Vue）已完成仪表盘、对话监控、用户管理、AI 配置、周报管理等功能。
+项目处于 **V2 功能完整，早期运营与迭代阶段**。四个迁移阶段基本完成（阶段一~四），核心功能已上线：AI 对话引擎（流式+记忆系统）、一刻观察记录（含照片）、成长周报、冷启动引导、反馈闭环。管理后台（Vue3 + TDesign Vue）已完成仪表盘、对话监控、用户管理、AI 配置、周报管理等功能。管理后台菜单已按产品分组（家晤/父母型格），新增评估总览页。
+
+**新产品线**：父母型格小程序（`parent-type/`）——基于 Baurnrind 四型理论的育儿风格探索独立产品，参赛 2026 微信小程序开发大赛。与家晤共用后端，通过 `app_source` 字段区分用户来源，UnionID 跨小程序打通。
 
 **待完成**：
 - P2-1 语音输入（接口已预留，STT 集成待实现）

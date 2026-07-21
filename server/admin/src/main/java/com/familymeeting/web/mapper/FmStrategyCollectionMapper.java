@@ -47,4 +47,7 @@ public interface FmStrategyCollectionMapper {
 
     @Delete("DELETE FROM fm_strategy_collections WHERE user_id = #{userId}")
     int deleteByUserId(@Param("userId") Long userId);
+
+    @Select("SELECT COUNT(*) FROM fm_strategy_collections")
+    long countAll();
 }

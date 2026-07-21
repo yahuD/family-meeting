@@ -75,4 +75,22 @@ public class AssessmentController extends BaseController {
         }
         return success(assessmentService.getStylesByUserIds(ids));
     }
+
+    /**
+     * 管理端：测评总览列表（每用户最新一条，支持风格/来源筛选）
+     */
+    @GetMapping("/admin/list")
+    public AjaxResult adminList(
+            @RequestParam(required = false) String style,
+            @RequestParam(required = false) String appSource) {
+        return success(assessmentService.listAllForAdmin(style, appSource));
+    }
+
+    /**
+     * 管理端：风格分布统计
+     */
+    @GetMapping("/admin/stats")
+    public AjaxResult adminStats() {
+        return success(assessmentService.getAdminStats());
+    }
 }

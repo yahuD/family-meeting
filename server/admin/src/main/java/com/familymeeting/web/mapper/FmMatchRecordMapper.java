@@ -53,4 +53,7 @@ public interface FmMatchRecordMapper {
 
     @Delete("DELETE FROM fm_match_records WHERE user_a_id = #{userId} OR user_b_id = #{userId}")
     int deleteByUserId(@Param("userId") Long userId);
+
+    @Select("SELECT COUNT(*) FROM fm_match_records WHERE status = 'matched'")
+    long countMatched();
 }

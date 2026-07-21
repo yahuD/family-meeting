@@ -68,4 +68,7 @@ public interface FmScenarioRecordMapper {
 
     @Delete("DELETE FROM fm_scenario_records WHERE user_id = #{userId}")
     int deleteByUserId(@Param("userId") Long userId);
+
+    @Select("SELECT COUNT(*) FROM fm_scenario_records")
+    long countAll();
 }

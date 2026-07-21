@@ -190,6 +190,55 @@ public class AssessmentService {
         return rows;
     }
 
+    /**
+     * 管理端：测评总览列表（每用户最新一条，含用户信息，支持风格/来源筛选）
+     */
+    public List<Map<String, Object>> listAllForAdmin(String style, String appSource) {
+        List<Map<String, Object>> rows =
+                assessmentResultMapper.findLatestForAdmin(TYPE_PARENTING_STYLE, style, appSource);
+        for (Map<String, Object> row : rows) {
+            Object primary = row.get("primary_style");
+            row.put("primary_label", primary == null ? ""
+                    : STYLE_LABELS.getOrDefault(primary.toString(), primary.toString()));
+            Object secondary = row.get("secondary_style");
+            if (secondary != null && !secondary.toString().isEmpty()) {
+                row.put("secondary_label",
+                        STYLE_LABELS.getOrDefault(secondary.toString(), secondary.toString()));
+            }
+            // Parse scores_json
+            String scoresJson = (String) row.get("scores_json");
+            if (scoresJson != null) {
+                row.put("scores", parseScores(scoresJson));
+            }
+        }
+        return rows;
+    }
+
+    /**
+     * 管理端：风格分布统计
+     */
+    public Map<String, Object> getAdminStats() {
+        List<Map<String, Object>> distribution =
+                assessmentResultMapper.countByStyle(TYPE_PARENTING_STYLE);
+        int totalUsers = assessmentResultMapper.countDistinctUsers(TYPE_PARENTING_STYLE);
+
+        Map<String, Object> stats = new LinkedHashMap<>();
+        stats.put("totalUsers", totalUsers);
+        // Build style distribution with labels
+        Map<String, Object> styleMap = new LinkedHashMap<>();
+        for (Map<String, Object> row : distribution) {
+            Object style = row.get("style");
+            String code = style == null ? "unknown" : style.toString();
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("code", code);
+            item.put("label", STYLE_LABELS.getOrDefault(code, code));
+            item.put("count", row.get("cnt"));
+            styleMap.put(code, item);
+        }
+        stats.put("distribution", styleMap);
+        return stats;
+    }
+
     // ── Private helpers ──
 
     /**

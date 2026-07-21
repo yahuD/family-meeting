@@ -53,6 +53,12 @@ const routes = [
     component: () => import('@/views/reports/WeeklyReportManagement.vue'),
     meta: { title: '周报管理', icon: 'file-excel' },
   },
+  {
+    path: '/assessments',
+    name: 'AssessmentOverview',
+    component: () => import('@/views/assessments/AssessmentOverview.vue'),
+    meta: { title: '评估总览', icon: 'chart-pie' },
+  },
 ]
 
 const router = createRouter({
