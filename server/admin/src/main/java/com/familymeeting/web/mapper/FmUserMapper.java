@@ -13,9 +13,22 @@ import java.util.List;
 @Mapper
 public interface FmUserMapper {
 
-    @Select("SELECT id, openid, unionid, nickname, avatar_url, share_count, last_share_date, last_share_reward, created_at, updated_at FROM fm_users WHERE openid = #{openid}")
-    @Results({
+    String SELECT_COLUMNS =
+        "id, openid, unionid, app_source, nickname, avatar_url, share_count, last_share_date, last_share_reward, created_at, updated_at";
+
+    String RESULT_MAPPINGS = "{"
+        + "@Result(column = \"avatar_url\", property = \"avatarUrl\"),"
+        + "@Result(column = \"app_source\", property = \"appSource\"),"
+        + "@Result(column = \"share_count\", property = \"shareCount\"),"
+        + "@Result(column = \"last_share_date\", property = \"lastShareDate\"),"
+        + "@Result(column = \"last_share_reward\", property = \"lastShareReward\"),"
+        + "@Result(column = \"created_at\", property = \"createdAt\"),"
+        + "@Result(column = \"updated_at\", property = \"updatedAt\")}";
+
+    @Select("SELECT " + SELECT_COLUMNS + " FROM fm_users WHERE openid = #{openid}")
+    @Results(id = "fmUserResult", value = {
         @Result(column = "avatar_url", property = "avatarUrl"),
+        @Result(column = "app_source", property = "appSource"),
         @Result(column = "share_count", property = "shareCount"),
         @Result(column = "last_share_date", property = "lastShareDate"),
         @Result(column = "last_share_reward", property = "lastShareReward"),
@@ -24,18 +37,15 @@ public interface FmUserMapper {
     })
     FmUser findByOpenid(@Param("openid") String openid);
 
-    @Select("SELECT id, openid, unionid, nickname, avatar_url, share_count, last_share_date, last_share_reward, created_at, updated_at FROM fm_users WHERE id = #{id}")
-    @Results({
-        @Result(column = "avatar_url", property = "avatarUrl"),
-        @Result(column = "share_count", property = "shareCount"),
-        @Result(column = "last_share_date", property = "lastShareDate"),
-        @Result(column = "last_share_reward", property = "lastShareReward"),
-        @Result(column = "created_at", property = "createdAt"),
-        @Result(column = "updated_at", property = "updatedAt")
-    })
+    @Select("SELECT " + SELECT_COLUMNS + " FROM fm_users WHERE unionid = #{unionid}")
+    @ResultMap("fmUserResult")
+    FmUser findByUnionid(@Param("unionid") String unionid);
+
+    @Select("SELECT " + SELECT_COLUMNS + " FROM fm_users WHERE id = #{id}")
+    @ResultMap("fmUserResult")
     FmUser findById(@Param("id") Long id);
 
-    @Insert("INSERT INTO fm_users (openid, unionid, nickname, avatar_url) VALUES (#{openid}, #{unionid}, #{nickname}, #{avatarUrl})")
+    @Insert("INSERT INTO fm_users (openid, unionid, app_source, nickname, avatar_url) VALUES (#{openid}, #{unionid}, #{appSource}, #{nickname}, #{avatarUrl})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(FmUser user);
 
@@ -45,18 +55,16 @@ public interface FmUserMapper {
     @Update("UPDATE fm_users SET unionid = #{unionid} WHERE openid = #{openid} AND unionid IS NULL")
     int updateUnionid(@Param("openid") String openid, @Param("unionid") String unionid);
 
-    @Select("<script>SELECT id, openid, unionid, nickname, avatar_url, share_count, last_share_date, last_share_reward, created_at, updated_at FROM fm_users ORDER BY ${sortField} ${sortOrder}</script>")
-    @Results({
-        @Result(column = "avatar_url", property = "avatarUrl"),
-        @Result(column = "share_count", property = "shareCount"),
-        @Result(column = "last_share_date", property = "lastShareDate"),
-        @Result(column = "last_share_reward", property = "lastShareReward"),
-        @Result(column = "created_at", property = "createdAt"),
-        @Result(column = "updated_at", property = "updatedAt")
-    })
+    @Select("<script>SELECT " + SELECT_COLUMNS + " FROM fm_users"
+        + "<where>"
+        + "<if test='appSource != null and appSource != \"\"'>app_source = #{appSource}</if>"
+        + "</where>"
+        + " ORDER BY ${sortField} ${sortOrder}</script>")
+    @ResultMap("fmUserResult")
     List<FmUser> findAll(
         @Param("sortField") String sortField,
-        @Param("sortOrder") String sortOrder
+        @Param("sortOrder") String sortOrder,
+        @Param("appSource") String appSource
     );
 
     /**

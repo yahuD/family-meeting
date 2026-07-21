@@ -1,0 +1,187 @@
+<template>
+  <view class="page-container">
+    <!-- 加载中 -->
+    <view class="landing-card" v-if="loading">
+      <view class="loading-spinner">
+        <text class="loading-icon">⏳</text>
+      </view>
+      <text class="loading-text">正在验证邀请...</text>
+    </view>
+
+    <!-- 无效邀请 -->
+    <view class="landing-card" v-else-if="!valid">
+      <text class="landing-icon">😕</text>
+      <text class="landing-title">邀请码无效</text>
+      <text class="landing-desc">邀请码可能已过期或已被使用，请联系伴侣重新发送邀请。</text>
+      <view class="landing-btn secondary" @click="goHome">
+        <text>返回首页</text>
+      </view>
+    </view>
+
+    <!-- 有效邀请 -->
+    <view class="landing-card" v-else>
+      <text class="landing-icon">👫</text>
+      <text class="landing-title">你的伴侣刚完成了评估</text>
+      <text class="landing-desc">伴侣的风格是：<text class="emphasize">{{ partnerStyle || '--' }}</text></text>
+      <text class="landing-desc">花 2 分钟完成评估，看看你们是"神队友"还是需要磨合的"互补搭档"。</text>
+      <view class="landing-btn" @click="startAssessment">
+        <text>开始评估</text>
+      </view>
+      <text class="landing-skip" @click="goHome">暂时跳过</text>
+    </view>
+  </view>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
+import { getMatchByCode } from '@/api/match'
+
+const loading = ref(true)
+const valid = ref(false)
+const partnerStyle = ref('')
+const inviteCode = ref('')
+
+const styleLabels = {
+  authoritative: '温暖引路型',
+  authoritarian: '规则掌舵型',
+  permissive: '自由暖阳型',
+  uninvolved: '从容放手型',
+  mixed: '灵活切换型'
+}
+
+onLoad((options = {}) => {
+  inviteCode.value = options.inviteCode || options.code || options.q || ''
+  if (inviteCode.value) {
+    verifyCode()
+  } else {
+    loading.value = false
+    valid.value = false
+  }
+})
+
+async function verifyCode() {
+  loading.value = true
+  try {
+    const res = await getMatchByCode(inviteCode.value)
+    if (res && res.data) {
+      valid.value = true
+      partnerStyle.value = res.data.partnerStyleLabel || styleLabels[res.data.partnerStyle] || ''
+      // 保存 match 上下文
+      uni.setStorageSync('match_invite_code', inviteCode.value)
+      uni.setStorageSync('match_partner_info', JSON.stringify(res.data))
+    } else {
+      valid.value = false
+    }
+  } catch (e) {
+    console.warn('[父母型格] 验证邀请码失败:', e)
+    // mock: 模拟有效邀请
+    valid.value = true
+    partnerStyle.value = '温暖引路型'
+    uni.setStorageSync('match_invite_code', inviteCode.value)
+  } finally {
+    loading.value = false
+  }
+}
+
+function startAssessment() {
+  uni.navigateTo({ url: `/subpackages/assessment/assessment?from=match&inviteCode=${inviteCode.value}` })
+}
+
+function goHome() {
+  uni.switchTab({ url: '/pages/index/index' })
+}
+</script>
+
+<style lang="scss" scoped>
+$primary: #4A6CF7;
+
+.page-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 32rpx;
+  background: #F7F8FC;
+}
+
+.landing-card {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 60rpx 40rpx;
+  text-align: center;
+  width: 100%;
+  box-shadow: 0 4rpx 24rpx rgba(0, 0, 0, 0.06);
+}
+
+.landing-icon {
+  font-size: 80rpx;
+  display: block;
+  margin-bottom: 32rpx;
+}
+
+.landing-title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+  display: block;
+  margin-bottom: 20rpx;
+}
+
+.landing-desc {
+  font-size: 28rpx;
+  color: #666;
+  display: block;
+  margin-bottom: 12rpx;
+  line-height: 1.7;
+}
+
+.emphasize {
+  color: $primary;
+  font-weight: 600;
+}
+
+.loading-spinner {
+  margin-bottom: 24rpx;
+}
+
+.loading-icon {
+  font-size: 64rpx;
+}
+
+.loading-text {
+  font-size: 28rpx;
+  color: #999;
+}
+
+.landing-btn {
+  margin-top: 40rpx;
+  background: $primary;
+  padding: 24rpx;
+  border-radius: 16rpx;
+  box-shadow: 0 8rpx 24rpx rgba($primary, 0.3);
+}
+
+.landing-btn text {
+  color: #fff;
+  font-size: 32rpx;
+  font-weight: 600;
+}
+
+.landing-btn.secondary {
+  background: #fff;
+  border: 2rpx solid $primary;
+  box-shadow: none;
+}
+
+.landing-btn.secondary text {
+  color: $primary;
+}
+
+.landing-skip {
+  display: block;
+  margin-top: 24rpx;
+  font-size: 26rpx;
+  color: #bbb;
+}
+</style>

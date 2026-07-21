@@ -14,6 +14,9 @@ import com.familymeeting.web.mapper.FmMessageFeedbackMapper;
 import com.familymeeting.web.mapper.FmMessageMapper;
 import com.familymeeting.web.mapper.FmMessageObservationRefMapper;
 import com.familymeeting.web.mapper.FmSavedInsightMapper;
+import com.familymeeting.web.mapper.FmMatchRecordMapper;
+import com.familymeeting.web.mapper.FmScenarioRecordMapper;
+import com.familymeeting.web.mapper.FmStrategyCollectionMapper;
 import com.familymeeting.web.mapper.FmUserChallengeMapper;
 import com.familymeeting.web.mapper.FmUserMapper;
 import com.familymeeting.web.mapper.FmWeeklyReportMapper;
@@ -64,6 +67,15 @@ public class ProfileService {
 
     @Autowired
     private FmWeeklyReportMapper weeklyReportMapper;
+
+    @Autowired
+    private FmScenarioRecordMapper scenarioRecordMapper;
+
+    @Autowired
+    private FmStrategyCollectionMapper strategyCollectionMapper;
+
+    @Autowired
+    private FmMatchRecordMapper matchRecordMapper;
 
     @Autowired
     private FmMessageFeedbackMapper messageFeedbackMapper;
@@ -159,7 +171,7 @@ public class ProfileService {
     /**
      * 获取所有小程序用户列表（管理端）
      */
-    public PageInfo<FmUser> listAllUsers(int page, int pageSize, String sortField, String sortOrder) {
+    public PageInfo<FmUser> listAllUsers(int page, int pageSize, String sortField, String sortOrder, String appSource) {
         if (sortField == null || !ALLOWED_SORT_FIELDS.contains(sortField)) {
             sortField = "created_at";
         }
@@ -169,7 +181,7 @@ public class ProfileService {
             sortOrder = sortOrder.toUpperCase();
         }
         PageHelper.startPage(page, pageSize);
-        List<FmUser> list = userMapper.findAll(sortField, sortOrder);
+        List<FmUser> list = userMapper.findAll(sortField, sortOrder, appSource);
         return new PageInfo<>(list);
     }
 
@@ -239,6 +251,15 @@ public class ProfileService {
 
         // 6a. 测评记录
         counts.put("assessments", assessmentResultMapper.deleteByUserId(userId));
+
+        // 6b. 场景训练记录（父母型格）
+        counts.put("scenarioRecords", scenarioRecordMapper.deleteByUserId(userId));
+
+        // 6c. 策略收藏（父母型格）
+        counts.put("strategyCollections", strategyCollectionMapper.deleteByUserId(userId));
+
+        // 6d. 双人匹配记录（父母型格）
+        counts.put("matchRecords", matchRecordMapper.deleteByUserId(userId));
 
         // 7. AI 用户画像
         counts.put("aiUserProfile", aiUserProfileMapper.deleteByUserId(userId));

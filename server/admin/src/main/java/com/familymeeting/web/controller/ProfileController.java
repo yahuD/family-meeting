@@ -56,8 +56,9 @@ public class ProfileController extends BaseController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int pageSize,
             @RequestParam(required = false) String sortField,
-            @RequestParam(required = false) String sortOrder) {
-        PageInfo<FmUser> pageInfo = profileService.listAllUsers(page, pageSize, sortField, sortOrder);
+            @RequestParam(required = false) String sortOrder,
+            @RequestParam(required = false) String appSource) {
+        PageInfo<FmUser> pageInfo = profileService.listAllUsers(page, pageSize, sortField, sortOrder, appSource);
         return success(pageInfo);
     }
 

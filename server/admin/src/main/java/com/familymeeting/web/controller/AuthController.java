@@ -115,11 +115,21 @@ public class AuthController extends BaseController {
             return error("登录凭证code不能为空");
         }
 
-        // 调用微信 code2Session 接口换取 openid / unionid / session_key
+        String appSource = request.getAppSource() != null ? request.getAppSource() : "family_meeting";
+
+        // 根据来源选择对应的 appid/secret
+        String appid = wechatProperties.getAppid();
+        String secret = wechatProperties.getSecret();
+        if ("parent_type".equals(appSource)) {
+            appid = wechatProperties.getParentTypeAppid();
+            secret = wechatProperties.getParentTypeSecret();
+        }
+
+        // 调用微信 code2Session
         String realOpenid;
         String realUnionid;
         try {
-            Map<String, Object> wxResult = code2Session(request.getCode());
+            Map<String, Object> wxResult = code2Session(appid, secret, request.getCode());
             if (wxResult.containsKey("errcode")) {
                 int errcode = ((Number) wxResult.get("errcode")).intValue();
                 String errmsg = (String) wxResult.get("errmsg");
@@ -128,7 +138,7 @@ public class AuthController extends BaseController {
             }
             realOpenid = (String) wxResult.get("openid");
             realUnionid = (String) wxResult.getOrDefault("unionid", "");
-            logger.info("微信code2Session成功: openid={}, unionid={}", realOpenid, realUnionid);
+            logger.info("微信code2Session成功: appSource={}, openid={}, unionid={}", appSource, realOpenid, realUnionid);
         } catch (Exception e) {
             logger.error("调用微信code2Session异常", e);
             return error("登录服务异常，请稍后重试");
@@ -138,16 +148,26 @@ public class AuthController extends BaseController {
             return error("获取微信用户信息失败");
         }
 
-        // 查找或创建用户
+        // 查找或创建用户（UnionID 跨小程序打通）
         FmUser user = userMapper.findByOpenid(realOpenid);
+
+        // 如果 openid 未找到但有 unionid，尝试通过 unionid 找到跨小程序已有用户
+        if (user == null && realUnionid != null && !realUnionid.isEmpty()) {
+            user = userMapper.findByUnionid(realUnionid);
+            if (user != null) {
+                logger.info("UnionID跨小程序匹配: 父母型格openid={} 匹配到家晤用户 userId={}", realOpenid, user.getId());
+            }
+        }
+
         if (user == null) {
             user = new FmUser();
             user.setOpenid(realOpenid);
             user.setUnionid(realUnionid);
+            user.setAppSource(appSource);
             user.setNickname("用户" + generateRandomCode(4));
             user.setAvatarUrl("");
             userMapper.insert(user);
-            logger.info("新用户注册: openid={}, userId={}", realOpenid, user.getId());
+            logger.info("新用户注册: appSource={}, openid={}, userId={}", appSource, realOpenid, user.getId());
         } else if ((realUnionid != null && !realUnionid.isEmpty()) && !realUnionid.equals(user.getUnionid())) {
             userMapper.updateUnionid(realOpenid, realUnionid);
             user.setUnionid(realUnionid);
@@ -171,9 +191,8 @@ public class AuthController extends BaseController {
      * GET https://api.weixin.qq.com/sns/jscode2session?appid=APPID&secret=SECRET&js_code=CODE&grant_type=authorization_code
      */
     @SuppressWarnings("unchecked")
-    private Map<String, Object> code2Session(String code) throws Exception {
-        String url = String.format(WECHAT_CODE2SESSION_URL,
-            wechatProperties.getAppid(), wechatProperties.getSecret(), code);
+    private Map<String, Object> code2Session(String appid, String secret, String code) throws Exception {
+        String url = String.format(WECHAT_CODE2SESSION_URL, appid, secret, code);
 
         HttpRequest httpRequest = HttpRequest.newBuilder()
             .uri(URI.create(url))

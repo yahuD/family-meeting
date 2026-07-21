@@ -1,0 +1,206 @@
+/* ===========================================
+   家晤 Family Meeting — Theme Switcher
+   通过在 <view> 上添加 class 切换主题：
+     - 默认 / .theme-warm-playful  → 暖愈童趣风
+     - .theme-candy-vivid         → 活力糖果风
+   用法：在最外层 view 上设置 class 即可
+   =========================================== */
+
+/* ─────────────────────────────────────────────
+   方案 A：暖愈童趣风 — 默认主题
+   ───────────────────────────────────────────── */
+page,
+.theme-warm-playful {
+  /* Primary Palette — Coral (保留 #FF6B5B) */
+  --color-primary: #FF6B5B;
+  --color-primary-light: #FF8E7A;
+  --color-primary-lighter: #FFB8A8;
+  --color-primary-dark: #E55A4A;
+  --color-primary-darker: #CC4A3A;
+  --color-primary-50: #FFF5F3;
+  --color-primary-100: #FFE8E4;
+  --color-primary-200: #FFD5CE;
+
+  /* Secondary Palette — Warm Amber/Gold */
+  --color-secondary: #F59E4B;
+  --color-secondary-light: #FFC078;
+  --color-secondary-dark: #D4853A;
+
+  /* Accent — Deep Plum */
+  --color-accent: #7C3AED;
+  --color-accent-light: #A78BFA;
+  --color-accent-dark: #6D28D9;
+
+  /* Accent — Sage */
+  --color-sage: #5B9A8B;
+  --color-sage-light: #8BC4B5;
+  --color-sage-dark: #447A6E;
+
+  /* Fun — 亮黄 (童趣点缀) */
+  --color-fun: #FFD93D;
+
+  /* Surfaces — 更温暖的背景 */
+  --bg: #FBF7F0;
+  --bg-warm: #F5EDE2;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #FFFCF8;
+  --bg-overlay: rgba(0, 0, 0, 0.45);
+
+  /* Text — Warm tones */
+  --text-primary: #1C1917;
+  --text-secondary: #4A4440;
+  --text-tertiary: #7A7470;
+  --text-placeholder: #B0A9A2;
+  --text-inverse: #FFFFFF;
+
+  /* Borders — 暖色 */
+  --border: #D9D2C8;
+  --border-light: #E4DFD6;
+  --border-card: #E0D9D0;
+
+  /* Semantic */
+  --success: #4CAF7C;
+  --success-light: #E8F5EE;
+  --success-dark: #388E5C;
+  --warning: #F59E4B;
+  --warning-light: #FFF8F0;
+  --warning-dark: #D4853A;
+  --danger: #EF5550;
+  --danger-light: #FFF0EF;
+  --danger-dark: #D43D38;
+  --info: #5B9A8B;
+  --info-light: #EDF6F3;
+
+  /* Shadows — 更柔和的暖色阴影 */
+  --shadow-xs: 0 1px 3px rgba(180, 140, 100, 0.05);
+  --shadow-sm: 0 2px 8px rgba(180, 140, 100, 0.07), 0 1px 3px rgba(180, 140, 100, 0.03);
+  --shadow-md: 0 4px 20px rgba(180, 140, 100, 0.09), 0 2px 6px rgba(180, 140, 100, 0.04);
+  --shadow-lg: 0 8px 36px rgba(180, 140, 100, 0.11), 0 2px 10px rgba(180, 140, 100, 0.05);
+  --shadow-xl: 0 16px 56px rgba(180, 140, 100, 0.14), 0 4px 16px rgba(180, 140, 100, 0.07);
+  --shadow-glow: 0 4px 24px rgba(255, 107, 91, 0.25);
+  --shadow-card: 0 2px 16px rgba(180, 140, 100, 0.08);
+  --shadow-button: 0 4px 16px rgba(255, 107, 91, 0.28);
+
+  /* Radii — 圆角增大 10% */
+  --radius-xs: 9rpx;
+  --radius-sm: 16rpx;
+  --radius-md: 24rpx;
+  --radius-lg: 33rpx;
+  --radius-xl: 42rpx;
+  --radius-2xl: 53rpx;
+  --radius-full: 9999rpx;
+
+  /* Gradients */
+  --gradient-primary: linear-gradient(135deg, #FF6B5B 0%, #F59E4B 50%, #FF8E7A 100%);
+  --gradient-warm: linear-gradient(135deg, #FF6B5B 0%, #F59E4B 100%);
+  --gradient-cool: linear-gradient(135deg, #7C3AED 0%, #A78BFA 100%);
+  --gradient-nature: linear-gradient(135deg, #5B9A8B 0%, #8BC4B5 100%);
+  --gradient-sunset: linear-gradient(160deg, #FF6B5B 0%, #F59E4B 30%, #FFC078 60%, #FFB8A8 100%);
+  --gradient-card: linear-gradient(145deg, #FFFFFF 0%, #FFFCF8 100%);
+
+  /* Insight Block — 暖色系 */
+  --insight-emotions: #FF8E7A;
+  --insight-scripts: #F59E4B;
+  --insight-pitfalls: #FFD93D;
+  --insight-methodology: #6DBB8A;
+  --insight-principle: #E8B84B;
+}
+
+/* ─────────────────────────────────────────────
+   方案 B：活力糖果风
+   ───────────────────────────────────────────── */
+.theme-candy-vivid {
+  /* Primary Palette — 热粉红 #FF5252 */
+  --color-primary: #FF5252;
+  --color-primary-light: #FF7A7A;
+  --color-primary-lighter: #FFA8A8;
+  --color-primary-dark: #E04040;
+  --color-primary-darker: #C43030;
+  --color-primary-50: #FFF3F3;
+  --color-primary-100: #FFE4E4;
+  --color-primary-200: #FFCDCD;
+
+  /* Secondary Palette — 活力紫 #9B59B6 */
+  --color-secondary: #9B59B6;
+  --color-secondary-light: #B97DD0;
+  --color-secondary-dark: #7D3E98;
+
+  /* Accent — 鲜粉橙 */
+  --color-accent: #FF7043;
+  --color-accent-light: #FF9A76;
+  --color-accent-dark: #E55A30;
+
+  /* Accent — 薄荷绿 */
+  --color-sage: #7ED321;
+  --color-sage-light: #A4E456;
+  --color-sage-dark: #5FA810;
+
+  /* Fun — 薄荷绿 */
+  --color-fun: #7ED321;
+
+  /* Surfaces — 淡粉背景 */
+  --bg: #FFF5F7;
+  --bg-warm: #FFEDF2;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #FFFAFB;
+  --bg-overlay: rgba(0, 0, 0, 0.45);
+
+  /* Text — 略带粉调的暖色 */
+  --text-primary: #2D1F2F;
+  --text-secondary: #5C4A5E;
+  --text-tertiary: #8A7A8C;
+  --text-placeholder: #C0B4C2;
+  --text-inverse: #FFFFFF;
+
+  /* Borders — 淡紫粉 */
+  --border: #E0D0DC;
+  --border-light: #EDDFE8;
+  --border-card: #E8D8E3;
+
+  /* Semantic — 糖果色 */
+  --success: #7ED321;
+  --success-light: #F0FAE0;
+  --success-dark: #5FA810;
+  --warning: #FF9F43;
+  --warning-light: #FFF6EC;
+  --warning-dark: #E07F25;
+  --danger: #FF5252;
+  --danger-light: #FFF0F0;
+  --danger-dark: #E04040;
+  --info: #9B59B6;
+  --info-light: #F5EEFB;
+
+  /* Shadows — 柔和粉紫阴影 */
+  --shadow-xs: 0 1px 3px rgba(155, 89, 182, 0.05);
+  --shadow-sm: 0 2px 8px rgba(155, 89, 182, 0.07), 0 1px 3px rgba(255, 82, 82, 0.03);
+  --shadow-md: 0 4px 20px rgba(155, 89, 182, 0.09), 0 2px 6px rgba(255, 82, 82, 0.04);
+  --shadow-lg: 0 8px 36px rgba(155, 89, 182, 0.11), 0 2px 10px rgba(255, 82, 82, 0.05);
+  --shadow-xl: 0 16px 56px rgba(155, 89, 182, 0.14), 0 4px 16px rgba(255, 82, 82, 0.07);
+  --shadow-glow: 0 4px 24px rgba(255, 82, 82, 0.28);
+  --shadow-card: 0 2px 16px rgba(155, 89, 182, 0.08);
+  --shadow-button: 0 4px 16px rgba(255, 82, 82, 0.3);
+
+  /* Radii — 圆角更大 */
+  --radius-xs: 10rpx;
+  --radius-sm: 18rpx;
+  --radius-md: 26rpx;
+  --radius-lg: 36rpx;
+  --radius-xl: 46rpx;
+  --radius-2xl: 56rpx;
+  --radius-full: 9999rpx;
+
+  /* Gradients — 糖果色渐变 */
+  --gradient-primary: linear-gradient(135deg, #FF5252 0%, #9B59B6 50%, #FF7A7A 100%);
+  --gradient-warm: linear-gradient(135deg, #FF5252 0%, #FF9F43 100%);
+  --gradient-cool: linear-gradient(135deg, #9B59B6 0%, #B97DD0 100%);
+  --gradient-nature: linear-gradient(135deg, #7ED321 0%, #A4E456 100%);
+  --gradient-sunset: linear-gradient(160deg, #FF5252 0%, #FF9F43 30%, #FFB97A 60%, #FFA8A8 100%);
+  --gradient-card: linear-gradient(145deg, #FFFFFF 0%, #FFFAFB 100%);
+
+  /* Insight Block — 糖果色系 */
+  --insight-emotions: #FF7A7A;
+  --insight-scripts: #FF9F43;
+  --insight-pitfalls: #FFD93D;
+  --insight-methodology: #7ED321;
+  --insight-principle: #B97DD0;
+}

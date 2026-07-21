@@ -1,0 +1,33 @@
+import { get, post } from './request'
+
+const BASE = '/api/v1/scenarios'
+
+/** 获取今日场景 */
+export function getTodaysScene(childAge) {
+  return get(`${BASE}/today`, childAge ? { childAge } : {})
+}
+
+/** 提交场景选择 */
+export function submitChoice(scenarioId, choiceIndex) {
+  return post(`${BASE}/${scenarioId}/choice`, { choiceIndex })
+}
+
+/** 获取 AI 反馈 */
+export function getFeedback(scenarioId) {
+  return get(`${BASE}/${scenarioId}/feedback`)
+}
+
+/** 收藏策略 */
+export function collectStrategy(scenarioId, strategyContent, category) {
+  return post(`${BASE}/collect`, { scenarioId, strategyContent, category })
+}
+
+/** 获取收藏列表 */
+export function getCollections(params = {}) {
+  return get(`${BASE}/collections`, params)
+}
+
+/** 标记策略已尝试 */
+export function markStrategyTried(collectionId) {
+  return post(`${BASE}/collections/${collectionId}/tried`)
+}

@@ -13,6 +13,7 @@ public class FmUser {
     private Long id;
     private String openid;
     private String unionid;
+    private String appSource;
     private String nickname;
     private String avatarUrl;
     private Integer shareCount;
@@ -29,6 +30,9 @@ public class FmUser {
 
     public String getUnionid() { return unionid; }
     public void setUnionid(String unionid) { this.unionid = unionid; }
+
+    public String getAppSource() { return appSource; }
+    public void setAppSource(String appSource) { this.appSource = appSource; }
 
     public String getNickname() { return nickname; }
     public void setNickname(String nickname) { this.nickname = nickname; }

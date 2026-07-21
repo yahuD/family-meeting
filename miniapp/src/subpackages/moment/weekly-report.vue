@@ -47,6 +47,15 @@
         <rich-text :nodes="mdToHtml(report.fullContent)" class="wr-section-body"></rich-text>
       </view>
 
+      <!-- 育儿风格实验室引流 -->
+      <view class="wr-crosslink" @click="openParentType">
+        <text class="wr-crosslink-icon">🔬</text>
+        <view class="wr-crosslink-text">
+          <text class="wr-crosslink-title">你的育儿风格，这周在哪些场景中发挥优势？</text>
+          <text class="wr-crosslink-sub">去育儿风格实验室看看 →</text>
+        </view>
+      </view>
+
       <view class="wr-bottom-space" />
     </scroll-view>
 
@@ -148,6 +157,21 @@ function goBack() {
 
 function onShare() {
   // 触发分享
+}
+
+// 跳转父母型格小程序
+const PARENT_TYPE_APPID = 'wxc2208ee33835b8fe'
+
+function openParentType() {
+  // #ifdef MP-WEIXIN
+  uni.navigateToMiniProgram({
+    appId: PARENT_TYPE_APPID,
+    path: '/pages/index/index',
+    fail: (err) => {
+      console.error('[家晤] 跳转父母型格失败:', err)
+    }
+  })
+  // #endif
 }
 
 onShareAppMessage(() => ({
@@ -259,6 +283,39 @@ onShareAppMessage(() => ({
 }
 
 .wr-bottom-space { height: 80rpx; }
+
+.wr-crosslink {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 28rpx;
+  margin: 24rpx 0;
+  background: linear-gradient(135deg, #F8FAFF, #F0F3FF);
+  border: 2rpx solid rgba(74, 108, 247, 0.15);
+  border-radius: 16rpx;
+  gap: 16rpx;
+}
+
+.wr-crosslink-icon {
+  font-size: 40rpx;
+  flex-shrink: 0;
+}
+
+.wr-crosslink-text {
+  flex: 1;
+}
+
+.wr-crosslink-title {
+  font-size: 26rpx;
+  color: #333;
+  font-weight: 500;
+  display: block;
+  margin-bottom: 4rpx;
+}
+
+.wr-crosslink-sub {
+  font-size: 24rpx;
+  color: #4A6CF7;
+}
 
 .wr-loading {
   flex: 1;

@@ -1,0 +1,389 @@
+package com.familymeeting.service;
+
+import com.familymeeting.web.config.AiConfig;
+import com.familymeeting.web.domain.FmAssessmentResult;
+import com.familymeeting.web.domain.FmMatchRecord;
+import com.familymeeting.web.domain.FmUser;
+import com.familymeeting.web.mapper.FmAssessmentResultMapper;
+import com.familymeeting.web.mapper.FmMatchRecordMapper;
+import com.familymeeting.web.mapper.FmUserMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+
+/**
+ * 双人匹配服务 — 父母型格
+ *
+ * 职责：
+ * 1. 生成唯一邀请码
+ * 2. 管理员接受邀请码完成匹配
+ * 3. 生成匹配报告（基于双方育儿风格）
+ *
+ * @author familymeeting
+ */
+@Service
+@Transactional
+public class MatchService {
+
+    private static final Logger log = LoggerFactory.getLogger(MatchService.class);
+
+    private static final String INVITE_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final int INVITE_CODE_LENGTH = 6;
+    private static final int MAX_GENERATE_ATTEMPTS = 10;
+
+    private static final Map<String, String> STYLE_LABELS = Map.of(
+            "authoritative", "温暖引路型",
+            "authoritarian", "规则掌舵型",
+            "permissive", "自由暖阳型",
+            "uninvolved", "从容放手型",
+            "mixed", "灵活切换型");
+
+    private static final String MATCH_REPORT_SYSTEM_PROMPT =
+            "你是一位家庭关系顾问，专门帮助不同教养风格的家长理解彼此、找到共同点。\n\n" +
+            "现在有两个家长完成了育儿风格测评：\n" +
+            "家长A的风格是：%s（%s）\n" +
+            "家长B的风格是：%s（%s）\n\n" +
+            "请生成一份匹配报告，包含以下内容（输出严格的JSON格式）：\n" +
+            "{\n" +
+            "  \"compatibility\": \"双方风格的兼容性分析（150字内）\",\n" +
+            "  \"strengths\": [\"组合优势1\", \"组合优势2\", \"组合优势3\"],\n" +
+            "  \"challenges\": [\"潜在挑战1\", \"潜在挑战2\"],\n" +
+            "  \"tips\": [\"合作建议1\", \"合作建议2\", \"合作建议3\"],\n" +
+            "  \"oneWord\": \"用一个词或短句概括这个组合\"\n" +
+            "}\n\n" +
+            "仅输出JSON，不要在JSON之前或之后添加任何其他文本。";
+
+    private static final DateTimeFormatter DATETIME_FORMAT =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+    private final HttpClient httpClient = HttpClient.newHttpClient();
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final SecureRandom random = new SecureRandom();
+
+    @Autowired
+    private AiConfig aiConfig;
+
+    @Autowired
+    private FmMatchRecordMapper matchRecordMapper;
+
+    @Autowired
+    private FmUserMapper userMapper;
+
+    @Autowired
+    private FmAssessmentResultMapper assessmentResultMapper;
+
+    /**
+     * 生成 6 位唯一邀请码。
+     */
+    public Map<String, Object> generateInviteCode(Long userId) {
+        // 获取用户当前育儿风格
+        String userStyle = getUserStyle(userId);
+
+        FmMatchRecord record = new FmMatchRecord();
+        record.setUserAId(userId);
+        record.setUserAStyle(userStyle);
+        record.setStatus("pending");
+
+        // 生成唯一邀请码（最多重试10次）
+        String inviteCode = null;
+        for (int i = 0; i < MAX_GENERATE_ATTEMPTS; i++) {
+            inviteCode = generateCode();
+            FmMatchRecord existing = matchRecordMapper.findByInviteCode(inviteCode);
+            if (existing == null) {
+                break;
+            }
+            inviteCode = null;
+        }
+        if (inviteCode == null) {
+            throw new RuntimeException("邀请码生成失败，请稍后重试");
+        }
+
+        record.setInviteCode(inviteCode);
+        matchRecordMapper.insert(record);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("inviteCode", inviteCode);
+        result.put("matchId", record.getId());
+        result.put("userStyle", userStyle);
+        result.put("userStyleLabel", STYLE_LABELS.getOrDefault(userStyle, userStyle));
+        result.put("status", "pending");
+        result.put("createdAt", LocalDateTime.now().format(DATETIME_FORMAT));
+
+        return result;
+    }
+
+    /**
+     * 根据邀请码查询匹配信息。
+     */
+    public Map<String, Object> getMatchByCode(String inviteCode) {
+        FmMatchRecord record = matchRecordMapper.findByInviteCode(inviteCode);
+        if (record == null) {
+            return null;
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("matchId", record.getId());
+        result.put("inviteCode", record.getInviteCode());
+        result.put("userAStyle", record.getUserAStyle());
+        result.put("userAStyleLabel", STYLE_LABELS.getOrDefault(
+                record.getUserAStyle(), record.getUserAStyle() != null ? record.getUserAStyle() : "未测评"));
+        result.put("userBStyle", record.getUserBStyle());
+        result.put("userBStyleLabel", record.getUserBStyle() != null
+                ? STYLE_LABELS.getOrDefault(record.getUserBStyle(), record.getUserBStyle())
+                : null);
+        result.put("status", record.getStatus());
+        result.put("createdAt", record.getCreatedAt() != null
+                ? record.getCreatedAt().format(DATETIME_FORMAT) : "");
+
+        // 如果已匹配，附带简要用户信息
+        if ("matched".equals(record.getStatus())) {
+            FmUser userA = userMapper.findById(record.getUserAId());
+            FmUser userB = userMapper.findById(record.getUserBId());
+            if (userA != null) {
+                result.put("userANickname", userA.getNickname());
+                result.put("userAAvatar", userA.getAvatarUrl());
+            }
+            if (userB != null) {
+                result.put("userBNickname", userB.getNickname());
+                result.put("userBAvatar", userB.getAvatarUrl());
+            }
+            result.put("matchedAt", record.getMatchedAt() != null
+                    ? record.getMatchedAt().format(DATETIME_FORMAT) : "");
+        }
+
+        return result;
+    }
+
+    /**
+     * 受邀者接受匹配，生成匹配报告。
+     * userBId 为受邀者（当前用户）。
+     */
+    public Map<String, Object> acceptMatch(Long userBId, String inviteCode) {
+        FmMatchRecord record = matchRecordMapper.findByInviteCode(inviteCode);
+        if (record == null) {
+            throw new RuntimeException("邀请码无效");
+        }
+        if (!"pending".equals(record.getStatus())) {
+            throw new RuntimeException("该邀请码已失效（已匹配或已过期）");
+        }
+        if (record.getUserAId().equals(userBId)) {
+            throw new RuntimeException("不能与自己匹配");
+        }
+
+        String userBStyle = getUserStyle(userBId);
+
+        // 更新匹配记录
+        int rows = matchRecordMapper.match(record.getId(), userBId, userBStyle);
+        if (rows == 0) {
+            throw new RuntimeException("匹配失败，邀请码可能已失效");
+        }
+
+        // 生成匹配报告（使用 AI）
+        String reportJson;
+        try {
+            reportJson = generateMatchReport(record.getUserAStyle(), userBStyle);
+        } catch (Exception e) {
+            log.error("AI 匹配报告生成失败", e);
+            reportJson = generateDefaultReport(record.getUserAStyle(), userBStyle);
+        }
+        matchRecordMapper.updateReport(record.getId(), reportJson);
+
+        // 重新加载完整记录
+        FmMatchRecord updated = matchRecordMapper.findById(record.getId());
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("matchId", updated.getId());
+        result.put("inviteCode", updated.getInviteCode());
+        result.put("userAStyle", updated.getUserAStyle());
+        result.put("userAStyleLabel", STYLE_LABELS.getOrDefault(
+                updated.getUserAStyle(), updated.getUserAStyle() != null ? updated.getUserAStyle() : ""));
+        result.put("userBStyle", updated.getUserBStyle());
+        result.put("userBStyleLabel", STYLE_LABELS.getOrDefault(
+                updated.getUserBStyle(), updated.getUserBStyle() != null ? updated.getUserBStyle() : ""));
+        result.put("status", updated.getStatus());
+
+        // 解析报告 JSON
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> report = objectMapper.readValue(reportJson, Map.class);
+            result.put("report", report);
+        } catch (Exception e) {
+            result.put("report", reportJson);
+        }
+
+        result.put("matchedAt", updated.getMatchedAt() != null
+                ? updated.getMatchedAt().format(DATETIME_FORMAT) : "");
+
+        return result;
+    }
+
+    /**
+     * 获取匹配报告。
+     */
+    public Map<String, Object> getMatchReport(Long matchId) {
+        FmMatchRecord record = matchRecordMapper.findById(matchId);
+        if (record == null) {
+            return null;
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("matchId", record.getId());
+        result.put("inviteCode", record.getInviteCode());
+        result.put("userAStyle", record.getUserAStyle());
+        result.put("userAStyleLabel", STYLE_LABELS.getOrDefault(
+                record.getUserAStyle(), record.getUserAStyle() != null ? record.getUserAStyle() : ""));
+        result.put("userBStyle", record.getUserBStyle());
+        result.put("userBStyleLabel", record.getUserBStyle() != null
+                ? STYLE_LABELS.getOrDefault(record.getUserBStyle(), record.getUserBStyle())
+                : null);
+        result.put("status", record.getStatus());
+        result.put("createdAt", record.getCreatedAt() != null
+                ? record.getCreatedAt().format(DATETIME_FORMAT) : "");
+        result.put("matchedAt", record.getMatchedAt() != null
+                ? record.getMatchedAt().format(DATETIME_FORMAT) : "");
+
+        // 解析报告
+        if (record.getMatchReport() != null && !record.getMatchReport().isEmpty()) {
+            try {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> report = objectMapper.readValue(record.getMatchReport(), Map.class);
+                result.put("report", report);
+            } catch (Exception e) {
+                result.put("report", record.getMatchReport());
+            }
+        }
+
+        // 用户信息
+        FmUser userA = userMapper.findById(record.getUserAId());
+        FmUser userB = record.getUserBId() != null ? userMapper.findById(record.getUserBId()) : null;
+        if (userA != null) {
+            result.put("userANickname", userA.getNickname());
+            result.put("userAAvatar", userA.getAvatarUrl());
+        }
+        if (userB != null) {
+            result.put("userBNickname", userB.getNickname());
+            result.put("userBAvatar", userB.getAvatarUrl());
+        }
+
+        return result;
+    }
+
+    // ── 私有方法 ──
+
+    /**
+     * 生成 6 位随机邀请码。
+     */
+    private String generateCode() {
+        StringBuilder sb = new StringBuilder(INVITE_CODE_LENGTH);
+        for (int i = 0; i < INVITE_CODE_LENGTH; i++) {
+            sb.append(INVITE_CODE_CHARS.charAt(random.nextInt(INVITE_CODE_CHARS.length())));
+        }
+        return sb.toString();
+    }
+
+    /**
+     * 获取用户当前主导育儿风格。
+     */
+    private String getUserStyle(Long userId) {
+        FmAssessmentResult result = assessmentResultMapper.findLatestByUserAndType(
+                userId, AssessmentService.TYPE_PARENTING_STYLE);
+        if (result == null || result.getPrimaryStyle() == null) {
+            return "unknown";
+        }
+        return result.getPrimaryStyle();
+    }
+
+    /**
+     * 调用 AI 生成匹配报告。
+     */
+    private String generateMatchReport(String styleA, String styleB) throws IOException {
+        String labelA = STYLE_LABELS.getOrDefault(styleA, styleA);
+        String labelB = STYLE_LABELS.getOrDefault(styleB, styleB);
+
+        String systemPrompt = String.format(MATCH_REPORT_SYSTEM_PROMPT,
+                labelA, styleA, labelB, styleB);
+
+        Map<String, Object> requestBody = new LinkedHashMap<>();
+        requestBody.put("model", aiConfig.getModel());
+        requestBody.put("stream", false);
+
+        List<Map<String, String>> messages = new ArrayList<>();
+        messages.add(Map.of("role", "system", "content", systemPrompt));
+        messages.add(Map.of("role", "user", "content", "请为这两种育儿风格生成匹配报告。"));
+        requestBody.put("messages", messages);
+
+        String jsonBody = objectMapper.writeValueAsString(requestBody);
+
+        HttpRequest httpRequest = HttpRequest.newBuilder()
+                .uri(URI.create(aiConfig.getApiUrl()))
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + aiConfig.getApiKey())
+                .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                .build();
+
+        HttpResponse<String> httpResponse;
+        try {
+            httpResponse = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("AI API 请求被中断", e);
+        }
+
+        int statusCode = httpResponse.statusCode();
+        if (statusCode != 200) {
+            throw new IOException("AI API 返回错误 " + statusCode + ": " + httpResponse.body());
+        }
+
+        JsonNode root = objectMapper.readTree(httpResponse.body());
+        JsonNode choices = root.get("choices");
+        if (choices != null && choices.size() > 0) {
+            JsonNode message = choices.get(0).get("message");
+            if (message != null) {
+                JsonNode content = message.get("content");
+                if (content != null && !content.isNull()) {
+                    String rawContent = content.asText().trim();
+                    // 提取 JSON
+                    int jsonStart = rawContent.indexOf('{');
+                    int jsonEnd = rawContent.lastIndexOf('}');
+                    if (jsonStart >= 0 && jsonEnd > jsonStart) {
+                        String jsonStr = rawContent.substring(jsonStart, jsonEnd + 1);
+                        try {
+                            objectMapper.readTree(jsonStr); // 验证合法性
+                            return jsonStr;
+                        } catch (Exception e) {
+                            log.warn("AI 匹配报告 JSON 解析失败", e);
+                        }
+                    }
+                    return rawContent;
+                }
+            }
+        }
+        throw new IOException("AI API 返回格式异常: " + httpResponse.body());
+    }
+
+    /**
+     * AI 调用失败时的默认匹配报告。
+     */
+    private String generateDefaultReport(String styleA, String styleB) {
+        String labelA = STYLE_LABELS.getOrDefault(styleA, styleA);
+        String labelB = STYLE_LABELS.getOrDefault(styleB, styleB);
+
+        return String.format(
+                "{\"compatibility\":\"'%s'和'%s'的组合各有特点。不同的教养风格可以互相补充，关键是在理解彼此差异的基础上找到共同育儿的节奏。\",\"strengths\":[\"两种风格带来不同的视角\",\"孩子接触到多样化的互动方式\",\"双方可以互相学习和补充\"],\"challenges\":[\"在规则执行力度上可能存在分歧\",\"需要明确沟通找到平衡点\"],\"tips\":[\"定期沟通双方的教育理念\",\"在孩子面前保持统一战线\",\"欣赏彼此风格中的优点\"],\"oneWord\":\"互补共进\"}",
+                labelA, labelB);
+    }
+}

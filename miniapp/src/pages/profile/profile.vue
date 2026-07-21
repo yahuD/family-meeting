@@ -82,6 +82,19 @@
           <text class="mi-arrow">›</text>
         </view>
 
+        <!-- 育儿风格实验室 → 父母型格小程序 -->
+        <view class="menu-item menu-item-highlight" @click="openParentType">
+          <view class="mi-left">
+            <text class="mi-icon">🔬</text>
+            <view class="mi-label-group">
+              <text class="mi-label">育儿风格实验室</text>
+              <text class="mi-sub" style="padding-left: 0;">发现你的育儿风格，每日场景练习</text>
+            </view>
+          </view>
+          <text class="mi-badge new-badge">NEW</text>
+          <text class="mi-arrow">›</text>
+        </view>
+
         <!-- 我的收藏 -->
         <view class="menu-item menu-item-stacked" @click="goToPage('/subpackages/profile/my-favorites')">
           <view class="mi-main-row">
@@ -297,6 +310,25 @@ function goToPage(url) {
 
 function goToSettings(type) {
   uni.navigateTo({ url: `/subpackages/profile/settings?type=${type}` })
+}
+
+// 跳转父母型格小程序
+const PARENT_TYPE_APPID = 'wxc2208ee33835b8fe'
+
+function openParentType() {
+  // #ifdef MP-WEIXIN
+  uni.navigateToMiniProgram({
+    appId: PARENT_TYPE_APPID,
+    path: '/pages/index/index',
+    success: () => {
+      console.log('[家晤] 跳转父母型格成功')
+    },
+    fail: (err) => {
+      console.error('[家晤] 跳转父母型格失败:', err)
+      uni.showToast({ title: '跳转失败，请稍后再试', icon: 'none' })
+    }
+  })
+  // #endif
 }
 
 function clearCache() {
@@ -559,6 +591,22 @@ async function handleLogout() {
   font-weight: 600;
   min-width: 36rpx;
   text-align: center;
+}
+
+.new-badge {
+  background: linear-gradient(135deg, #4A6CF7, #6B8AFF);
+  color: #fff;
+  font-size: 18rpx;
+  padding: 2rpx 12rpx;
+  border-radius: 8rpx;
+  margin-right: 8rpx;
+}
+
+.menu-item-highlight {
+  background: linear-gradient(135deg, #F8FAFF, #F0F3FF);
+  border: 2rpx solid rgba(74, 108, 247, 0.15);
+  border-radius: 16rpx;
+  margin: 4rpx 0;
 }
 
 /* Stacked menu item */
