@@ -26,8 +26,8 @@
     {
       "root": "subpackages/assessment",
       "pages": [
-        { "path": "assessment" },
-        { "path": "result" }
+        { "path": "assessment", "style": { "navigationBarTitleText": "育儿风格探索" } },
+        { "path": "result", "style": { "navigationBarTitleText": "我的育儿风格" } }
       ]
     },
     {

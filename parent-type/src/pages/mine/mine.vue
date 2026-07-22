@@ -1,5 +1,35 @@
 <template>
   <view class="page-container">
+    <!-- 个人信息卡片 -->
+    <view class="user-header-card">
+      <button class="user-avatar-btn" open-type="chooseAvatar" @chooseavatar="onChooseAvatar">
+        <image v-if="userStore.userInfo.avatarUrl" class="avatar-image" :src="userStore.userInfo.avatarUrl" mode="aspectFill" />
+        <text v-else class="avatar-text">{{ avatarEmoji }}</text>
+      </button>
+      <text class="user-nickname" @click="openNicknamePopup">
+        {{ userStore.userInfo.nickname || '父母型格用户' }}<text class="nickname-edit-icon"> ✎</text>
+      </text>
+      <text class="user-tagline">懂你，不定义你</text>
+    </view>
+
+    <!-- 昵称弹窗 -->
+    <view class="popup-mask" v-if="showNicknamePopup" @click="showNicknamePopup = false">
+      <view class="popup-box" @click.stop>
+        <text class="popup-title">修改昵称</text>
+        <input
+          class="nickname-input"
+          type="nickname"
+          v-model="editingNickname"
+          placeholder="输入昵称"
+          focus
+        />
+        <view class="popup-actions">
+          <view class="popup-btn cancel-btn" @click="showNicknamePopup = false">取消</view>
+          <view class="popup-btn confirm-btn" @click="saveNickname">完成</view>
+        </view>
+      </view>
+    </view>
+
     <!-- 风格画像卡片 -->
     <view class="profile-card" v-if="hasAssessment && assessmentResult" :class="'style-' + (assessmentResult.primaryStyle || 'mixed')">
       <view class="profile-inner">
@@ -62,6 +92,21 @@
         </view>
       </view>
 
+      <!-- 已收到伴侣邀请，待完成评估 -->
+      <view v-else-if="receivedInvite" class="partner-waiting">
+        <text class="waiting-icon">💌</text>
+        <text class="waiting-text">伴侣邀请你进行风格匹配</text>
+        <text class="waiting-sub" v-if="receivedPartnerStyle">伴侣的风格：{{ receivedPartnerStyle }}</text>
+        <view class="invite-actions">
+          <view class="invite-btn" @click="startAssessment">
+            <text>开始评估</text>
+          </view>
+          <view class="invite-again-btn" @click="clearReceivedInvite">
+            <text>忽略</text>
+          </view>
+        </view>
+      </view>
+
       <!-- 已邀请等待中 -->
       <view v-else-if="partnerInvited" class="partner-waiting">
         <text class="waiting-icon">📨</text>
@@ -80,23 +125,56 @@
       </view>
     </view>
 
-    <!-- 风格趋势 -->
-    <view class="section-card">
-      <text class="section-title">📊 风格趋势</text>
-      <view class="trend-placeholder">
-        <text class="trend-icon">📈</text>
-        <text class="trend-text" v-if="assessmentCount > 1">
-          你已完成 {{ assessmentCount }} 次评估，趋势图即将上线
-        </text>
-        <text class="trend-text" v-else>
-          完成第二次评估后解锁趋势图
-        </text>
+    <!-- 训练数据卡片 -->
+    <view class="stats-row" v-if="!loading">
+      <view class="stat-item">
+        <text class="stat-num">{{ weeklyStats.totalScenes || 0 }}</text>
+        <text class="stat-label">本周训练</text>
+      </view>
+      <view class="stat-item">
+        <text class="stat-num">{{ weeklyStats.totalCollections || assessmentCount }}</text>
+        <text class="stat-label">累计收藏 / 评估</text>
+      </view>
+      <view class="stat-item">
+        <text class="stat-num">{{ weeklyStats.triedStrategies || 0 }}</text>
+        <text class="stat-label">已尝试策略</text>
       </view>
     </view>
 
-    <!-- 重新评估 -->
-    <view class="retest-btn" @click="startAssessment">
-      <text>🔄 重新评估</text>
+    <!-- 设置区 -->
+    <view class="menu-section">
+      <view class="menu-item" @click="startAssessment">
+        <text class="menu-icon">🔄</text>
+        <text class="menu-label">重新评估</text>
+        <text class="menu-arrow">›</text>
+      </view>
+      <view class="menu-item" @click="openFamilyMeeting">
+        <text class="menu-icon">💬</text>
+        <text class="menu-label">育儿困惑？问家晤</text>
+        <text class="menu-arrow">›</text>
+      </view>
+      <button class="menu-item contact-btn" open-type="contact" hover-class="menu-item-active">
+        <text class="menu-icon">🎧</text>
+        <text class="menu-label">联系客服</text>
+        <text class="menu-arrow">›</text>
+      </button>
+      <view class="menu-item" @click="showAbout = true">
+        <text class="menu-icon">ℹ️</text>
+        <text class="menu-label">关于父母型格</text>
+        <text class="menu-arrow">›</text>
+      </view>
+    </view>
+
+    <!-- 关于弹窗 -->
+    <view class="share-overlay" v-if="showAbout" @click="showAbout = false">
+      <view class="about-modal" @click.stop>
+        <text class="about-title">🧸 父母型格</text>
+        <text class="about-desc">发现你的育儿风格，通过每日场景训练优化亲子沟通方式。</text>
+        <text class="about-version">版本 1.0.0</text>
+        <view class="about-close" @click="showAbout = false">
+          <text>关闭</text>
+        </view>
+      </view>
     </view>
 
     <!-- 分享码弹窗 -->
@@ -125,19 +203,31 @@
 import { ref, computed, onMounted } from 'vue'
 import { getLatestAssessment } from '@/api/assessment'
 import { generateMatchCode, getMatchReport } from '@/api/match'
+import { getWeeklySummary } from '@/api/scenario'
+import profileApi from '@/api/profile'
+import { useUserStore } from '@/store/user'
+
+const userStore = useUserStore()
 
 const loading = ref(true)
+const showNicknamePopup = ref(false)
+const editingNickname = ref('')
 const hasAssessment = ref(false)
 const assessmentResult = ref(null)
 const assessmentCount = ref(1)
 
+const weeklyStats = ref({})
 const partnerMatched = ref(false)
 const partnerInvited = ref(false)
 const partnerStyleLabel = ref('')
+const receivedInvite = ref(false)
+const receivedPartnerStyle = ref('')
 const partnerMatchId = ref('')
 
 const showShareModal = ref(false)
+const showAbout = ref(false)
 const inviteCode = ref('')
+const FAMILY_MEETING_APPID = 'wx55340aa5e9d3729c'
 
 // 从 storage 恢复本地缓存
 onMounted(async () => {
@@ -152,21 +242,38 @@ async function loadData() {
       hasAssessment.value = true
       assessmentResult.value = res.data
       assessmentCount.value = res.data.assessmentCount || 1
-      // 检查是否有匹配信息
-      try {
-        const matchRes = await getMatchReport()
-        if (matchRes && matchRes.data) {
-          partnerMatched.value = true
-          partnerStyleLabel.value = matchRes.data.partnerStyleLabel || ''
-          partnerMatchId.value = matchRes.data.matchId || ''
-        }
-      } catch (_) {
-        // 无匹配信息，检查是否已邀请
-        const invited = uni.getStorageSync('partner_invited')
-        if (invited) {
-          partnerInvited.value = true
+      // 检查是否收到了伴侣邀请
+      const pendingInviteCode = uni.getStorageSync('match_invite_code')
+      if (pendingInviteCode) {
+        receivedInvite.value = true
+        const partnerInfo = uni.getStorageSync('match_partner_info')
+        if (partnerInfo) {
+          try {
+            const info = JSON.parse(partnerInfo)
+            receivedPartnerStyle.value = info.userAStyleLabel || ''
+          } catch (_) {}
         }
       }
+
+      const storedMatchId = uni.getStorageSync('partner_match_id')
+      if (storedMatchId) {
+        try {
+          const matchRes = await getMatchReport(storedMatchId)
+          if (matchRes && matchRes.data) {
+            partnerMatched.value = true
+            partnerStyleLabel.value = matchRes.data.partnerStyleLabel || ''
+            partnerMatchId.value = matchRes.data.matchId || ''
+          }
+        } catch (_) {}
+      } else {
+        const invited = uni.getStorageSync('partner_invited')
+        if (invited) partnerInvited.value = true
+      }
+      // 加载每周统计
+      try {
+        const statsRes = await getWeeklySummary()
+        if (statsRes && statsRes.data) weeklyStats.value = statsRes.data
+      } catch (_) {}
     } else {
       hasAssessment.value = false
     }
@@ -186,6 +293,24 @@ async function loadData() {
 }
 
 // ── 计算属性 ──
+const avatarEmoji = computed(() => {
+  return userStore.userInfo.avatarUrl || '👨‍👩‍👧'
+})
+
+// 打开昵称弹窗时同步当前值
+function openNicknamePopup() {
+  editingNickname.value = userStore.userInfo.nickname || ''
+  showNicknamePopup.value = true
+}
+
+async function saveNickname() {
+  const name = editingNickname.value.trim()
+  if (name) {
+    await userStore.updateProfile({ nickname: name })
+  }
+  showNicknamePopup.value = false
+}
+
 const styleLabel = computed(() => {
   if (!assessmentResult.value) return ''
   return assessmentResult.value.primaryLabel || styleLabels[assessmentResult.value.primaryStyle] || ''
@@ -222,6 +347,24 @@ const styleLabels = {
 }
 
 // ── 操作 ──
+async function onChooseAvatar(e) {
+  const tempPath = e.detail?.avatarUrl
+  if (!tempPath) return
+  uni.showLoading({ title: '上传中...' })
+  try {
+    const uploadRes = await profileApi.uploadAvatar(tempPath)
+    const permanentUrl = uploadRes.data?.url || uploadRes.url
+    if (permanentUrl) {
+      const ok = await userStore.updateProfile({ avatarUrl: permanentUrl })
+      if (ok) uni.showToast({ title: '头像已更新', icon: 'success' })
+    }
+  } catch (err) {
+    uni.showToast({ title: '上传失败，请重试', icon: 'none' })
+  } finally {
+    uni.hideLoading()
+  }
+}
+
 function startAssessment() {
   uni.navigateTo({ url: '/subpackages/assessment/assessment' })
 }
@@ -233,18 +376,23 @@ function goToResult() {
 async function doGenerateCode() {
   try {
     const res = await generateMatchCode()
-    inviteCode.value = res.data?.code || res.code || ''
+    const code = (res && res.data && res.data.inviteCode) || ''
+    if (!code) throw new Error('未获取到邀请码')
+    inviteCode.value = code
     showShareModal.value = true
     uni.setStorageSync('partner_invited', true)
     partnerInvited.value = true
   } catch (e) {
     console.warn('[父母型格] 生成匹配码失败:', e)
-    // mock 邀请码
-    inviteCode.value = 'PT' + Date.now().toString(36).toUpperCase()
-    showShareModal.value = true
-    uni.setStorageSync('partner_invited', true)
-    partnerInvited.value = true
+    uni.showToast({ title: '生成邀请码失败，请稍后重试', icon: 'none' })
   }
+}
+
+function clearReceivedInvite() {
+  uni.removeStorageSync('match_invite_code')
+  uni.removeStorageSync('match_partner_info')
+  receivedInvite.value = false
+  receivedPartnerStyle.value = ''
 }
 
 function copyInviteCode() {
@@ -262,6 +410,18 @@ function goToMatchReport() {
     uni.navigateTo({ url: `/subpackages/match/match-report?matchId=${partnerMatchId.value}` })
   }
 }
+
+function openFamilyMeeting() {
+  // #ifdef MP-WEIXIN
+  uni.navigateToMiniProgram({
+    appId: FAMILY_MEETING_APPID,
+    path: '/pages/chat/chat',
+    fail: (err) => {
+      console.error('[父母型格] 跳转家晤失败:', err)
+    }
+  })
+  // #endif
+}
 </script>
 
 <style lang="scss" scoped>
@@ -270,6 +430,7 @@ $primary-light: #EDF1FF;
 
 .page-container {
   padding: 32rpx;
+  padding-top: calc(var(--status-bar-height) + 90rpx + 24rpx);
   min-height: 100vh;
   background: #F7F8FC;
 }
@@ -309,6 +470,144 @@ $primary-light: #EDF1FF;
   100% { background-position: 200% 0; }
 }
 
+// ── 个人信息卡片 ──
+.user-header-card {
+  background: linear-gradient(135deg, #4A6CF7, #6B8AFF);
+  border-radius: 24rpx;
+  padding: 48rpx;
+  text-align: center;
+  color: #fff;
+  margin-bottom: 24rpx;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 8rpx 32rpx rgba(74, 108, 247, 0.25);
+}
+
+.user-header-card::after {
+  content: '';
+  position: absolute;
+  top: -80rpx;
+  right: -60rpx;
+  width: 240rpx;
+  height: 240rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.user-avatar-btn {
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  margin: 0 auto 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 4rpx solid rgba(255, 255, 255, 0.3);
+  position: relative;
+  z-index: 1;
+  padding: 0;
+  line-height: 1;
+}
+
+.avatar-image {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.avatar-text {
+  font-size: 64rpx;
+}
+
+.user-nickname {
+  font-size: 34rpx;
+  font-weight: 700;
+  display: block;
+  margin-bottom: 8rpx;
+  position: relative;
+  z-index: 1;
+}
+
+.nickname-edit-icon {
+  font-size: 26rpx;
+  opacity: 0.6;
+  font-weight: 400;
+}
+
+.user-tagline {
+  font-size: 24rpx;
+  opacity: 0.7;
+  position: relative;
+  z-index: 1;
+}
+
+// ── 昵称弹窗 ──
+.popup-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.popup-box {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 40rpx 36rpx;
+  width: 560rpx;
+}
+
+.popup-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+  display: block;
+  text-align: center;
+  margin-bottom: 24rpx;
+}
+
+.nickname-input {
+  width: 100%;
+  height: 80rpx;
+  border: 1px solid #eee;
+  border-radius: 16rpx;
+  padding: 0 24rpx;
+  font-size: 28rpx;
+  background: #f8f8f8;
+  box-sizing: border-box;
+  margin-bottom: 24rpx;
+}
+
+.popup-actions {
+  display: flex;
+  gap: 16rpx;
+}
+
+.popup-btn {
+  flex: 1;
+  text-align: center;
+  padding: 20rpx 0;
+  border-radius: 16rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+
+.cancel-btn {
+  background: #f5f5f5;
+  color: #666;
+}
+
+.confirm-btn {
+  background: $primary;
+  color: #fff;
+}
+
 // ── 风格画像卡片 ──
 .profile-card {
   border-radius: 24rpx;
@@ -317,9 +616,16 @@ $primary-light: #EDF1FF;
   color: #fff;
   position: relative;
   overflow: hidden;
-}
 
-// 四种风格的渐变背景
+  &:not(.empty-card):not(.skeleton-profile) {
+    .profile-emoji { text-shadow: 0 2rpx 8rpx rgba(0,0,0,0.2); }
+    .profile-style-type { text-shadow: 0 2rpx 8rpx rgba(0,0,0,0.2); }
+    .profile-tagline { text-shadow: 0 2rpx 6rpx rgba(0,0,0,0.15); }
+    .profile-label, .profile-arrow { opacity: 0.9; text-shadow: 0 1rpx 4rpx rgba(0,0,0,0.15); }
+    .profile-action-row text { color: rgba(255,255,255,0.9); text-shadow: 0 1rpx 4rpx rgba(0,0,0,0.15); }
+    .profile-action-row { border-top-color: rgba(255,255,255,0.15); }
+  }
+}
 .profile-card.style-authoritative {
   background: linear-gradient(135deg, #4A6CF7, #6B8AFF);
 }
@@ -327,13 +633,13 @@ $primary-light: #EDF1FF;
   background: linear-gradient(135deg, #3B5998, #5B7EC7);
 }
 .profile-card.style-permissive {
-  background: linear-gradient(135deg, #FF9A56, #FFB88C);
+  background: linear-gradient(135deg, #E07B3C, #F0A060);
 }
 .profile-card.style-uninvolved {
-  background: linear-gradient(135deg, #6B8E7B, #8BA89A);
+  background: linear-gradient(135deg, #5A7D6C, #7A9D8C);
 }
 .profile-card.style-mixed {
-  background: linear-gradient(135deg, #7C5CBF, #A78BFA);
+  background: linear-gradient(135deg, #6B4EBF, #9578E8);
 }
 
 // 默认渐变（兼容未匹配到风格的情况）
@@ -341,9 +647,13 @@ $primary-light: #EDF1FF;
   background: linear-gradient(135deg, #4A6CF7, #6B8AFF);
 }
 
-.empty-card {
-  background: #f0f3ff;
-  color: $primary;
+.profile-card.empty-card {
+  background: #fff !important;
+  color: #333;
+
+  .profile-label { color: #333; font-weight: 600; }
+  .profile-tagline { color: #888; }
+  .profile-arrow { color: #ccc; }
 }
 
 .profile-inner {
@@ -501,7 +811,21 @@ $primary-light: #EDF1FF;
   font-size: 26rpx;
   color: #999;
   display: block;
-  margin-bottom: 16rpx;
+  margin-bottom: 12rpx;
+}
+
+.waiting-sub {
+  font-size: 26rpx;
+  color: $primary;
+  font-weight: 600;
+  display: block;
+  margin-bottom: 20rpx;
+}
+
+.invite-actions {
+  display: flex;
+  gap: 16rpx;
+  justify-content: center;
 }
 
 .invite-again-btn {
@@ -542,36 +866,86 @@ $primary-light: #EDF1FF;
   font-weight: 600;
 }
 
-// ── 趋势 ──
-.trend-placeholder {
+/* ── 数据卡片 ── */
+.stats-row {
+  display: flex;
+  gap: 12rpx;
+  margin-bottom: 24rpx;
+}
+
+.stat-item {
+  flex: 1;
   text-align: center;
-  padding: 32rpx 0;
-}
-
-.trend-icon {
-  font-size: 48rpx;
-  display: block;
-  margin-bottom: 12rpx;
-}
-
-.trend-text {
-  font-size: 24rpx;
-  color: #bbb;
-}
-
-// ── 重新评估 ──
-.retest-btn {
-  text-align: center;
-  padding: 28rpx;
+  padding: 24rpx 8rpx;
   background: #fff;
   border-radius: 16rpx;
-  margin-top: 32rpx;
-  font-size: 28rpx;
-  color: #666;
-  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.04);
+  box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.04);
 }
 
-// ── 分享码弹窗 ──
+.stat-num {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: $primary;
+  display: block;
+  margin-bottom: 4rpx;
+}
+
+.stat-label {
+  font-size: 22rpx;
+  color: #999;
+}
+
+/* ── 菜单区 ── */
+.menu-section {
+  background: #fff;
+  border-radius: 16rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.04);
+  overflow: hidden;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 28rpx;
+  border-bottom: 1rpx solid #f5f5f5;
+
+  &:last-child { border-bottom: none; }
+}
+
+.menu-icon {
+  font-size: 32rpx;
+  margin-right: 16rpx;
+}
+
+.menu-label {
+  flex: 1;
+  font-size: 28rpx;
+  color: #333;
+}
+
+.menu-arrow {
+  font-size: 32rpx;
+  color: #ccc;
+}
+
+.contact-btn {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 24rpx 28rpx;
+  background: #fff;
+  border-radius: 0;
+  font-size: inherit;
+  line-height: inherit;
+  width: 100%;
+  box-sizing: border-box;
+
+  &::after { border: none; }
+}
+
+.menu-item-active { background: #f5f5f5; }
+
+/* ── 分享码弹窗 ── */
 .share-overlay {
   position: fixed;
   top: 0;
@@ -653,5 +1027,50 @@ $primary-light: #EDF1FF;
 .share-modal-close text {
   font-size: 26rpx;
   color: #999;
+}
+
+/* ── 关于弹窗 ── */
+.about-modal {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 48rpx 40rpx 32rpx;
+  width: 560rpx;
+  text-align: center;
+}
+
+.about-title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #1a1a1a;
+  display: block;
+  margin-bottom: 16rpx;
+}
+
+.about-desc {
+  font-size: 26rpx;
+  color: #666;
+  line-height: 1.6;
+  display: block;
+  margin-bottom: 24rpx;
+}
+
+.about-version {
+  font-size: 24rpx;
+  color: #bbb;
+  display: block;
+  margin-bottom: 32rpx;
+}
+
+.about-close {
+  padding: 16rpx 48rpx;
+  background: $primary;
+  border-radius: 32rpx;
+  display: inline-block;
+}
+
+.about-close text {
+  color: #fff;
+  font-size: 28rpx;
+  font-weight: 600;
 }
 </style>

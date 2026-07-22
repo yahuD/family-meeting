@@ -26,8 +26,9 @@
         <view class="scene-header">
           <view class="scene-badge">
             <text class="scene-day">今日场景</text>
+            <text class="scene-category" v-if="currentScene.categoryLabel">{{ currentScene.categoryLabel }}</text>
           </view>
-          <text class="scene-refresh" @click="refreshScene">🔄 换一个</text>
+          <text class="scene-refresh" @click="refreshScene">🔄 换一个（今日还可换 {{ dailyRefreshLeft }} 次）</text>
         </view>
 
         <view class="scene-body">
@@ -114,8 +115,13 @@
 
         <!-- 操作按钮 -->
         <view class="feedback-actions">
-          <view class="action-btn" @click="refreshScene">🔄 换个场景</view>
-          <view class="action-btn primary" @click="doCollect">📌 收藏策略</view>
+          <view class="action-btn" @click="refreshScene">🔄 换个场景（今日还可换 {{ dailyRefreshLeft }} 次）</view>
+          <view class="action-btn primary" @click="doCollect">{{ isCollected ? '❤️ 已收藏' : '📌 收藏策略' }}</view>
+        </view>
+
+        <!-- 完成提示 -->
+        <view class="completion-hint" v-if="scenesCompleted">
+          <text>✅ 今日训练完成，明天见 🌱</text>
         </view>
       </view>
 
@@ -135,6 +141,11 @@
       <text class="empty-state-title">暂无场景</text>
       <text class="empty-state-desc">今天的场景正在准备中，稍后再来看看</text>
     </view>
+
+    <!-- 收到伴侣邀请入口 -->
+    <view class="invite-entry" v-if="!loading">
+      <text class="invite-entry-text" @click="enterInviteCode">📨 收到伴侣邀请？点此输入邀请码</text>
+    </view>
   </view>
 </template>
 
@@ -145,6 +156,12 @@ import { getLatestAssessment } from '@/api/assessment'
 import { useUserStore } from '@/store/user'
 
 const userStore = useUserStore()
+
+// 类别映射
+const CATEGORY_LABELS = {
+  emotion: '情绪冲突', rule: '规则执行', study: '学习习惯',
+  habit: '生活习惯', social: '社交冲突', independence: '自主独立'
+}
 
 // ── 状态 ──
 const loading = ref(true)
@@ -157,6 +174,9 @@ const feedbackSummary = ref('')
 const feedbackDetail = ref(null)
 const expanded = ref(false)
 const isCollected = ref(false)
+const dailyRefreshLeft = ref(3)  // 每日最多换 3 次场景
+const scenesCompleted = ref(false)
+const excludedSceneIds = ref([])  // 本日已展示过的场景 ID，避免"换一个"返回同一个
 
 // 从 store 获取孩子年龄
 const childAge = computed(() => {
@@ -174,6 +194,12 @@ async function initPage() {
     const assessRes = await getLatestAssessment()
     if (assessRes && assessRes.data) {
       hasAssessment.value = true
+      // 从 local 恢复今日状态
+      const todayKey = getTodayKey()
+      const savedRefresh = uni.getStorageSync(`pt_refresh_${todayKey}`)
+      dailyRefreshLeft.value = savedRefresh !== '' ? savedRefresh : 3
+      const savedExcluded = uni.getStorageSync(`pt_excluded_${todayKey}`)
+      if (savedExcluded) excludedSceneIds.value = JSON.parse(savedExcluded)
       await loadScene()
     } else {
       hasAssessment.value = false
@@ -190,11 +216,13 @@ async function initPage() {
 
 async function loadScene() {
   try {
-    const res = await getTodaysScene(childAge.value)
+    const res = await getTodaysScene(childAge.value, excludedSceneIds.value)
     if (res && res.data) {
       currentScene.value = res.data
+      currentScene.value.categoryLabel = CATEGORY_LABELS[res.data.category] || ''
     } else if (res) {
       currentScene.value = res
+      currentScene.value.categoryLabel = CATEGORY_LABELS[res.category] || ''
     } else {
       useMockScene()
     }
@@ -209,6 +237,8 @@ function useMockScene() {
     id: 1,
     title: '孩子不想写作业，说"我好累"',
     description: '晚饭后，你提醒孩子该写作业了，他趴在沙发上说「我好累，今天不想写」。',
+    category: 'study',
+    categoryLabel: '学习习惯',
     options: [
       '先共情他的疲惫，聊聊今天学校发生了什么，再一起定个小目标',
       '严肃告诉他作业必须完成，累不是借口，可以写完再休息',
@@ -216,6 +246,11 @@ function useMockScene() {
       '随他自己决定，你继续忙自己的事'
     ]
   }
+}
+
+function getTodayKey() {
+  const d = new Date()
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
 }
 
 // ── 选择选项 ──
@@ -262,6 +297,7 @@ async function selectOption(idx) {
 
     feedbackVisible.value = true
     expanded.value = false
+    scenesCompleted.value = true
   } finally {
     submitting.value = false
   }
@@ -346,20 +382,46 @@ async function doCollect() {
 
 // ── 换场景 ──
 async function refreshScene() {
+  if (dailyRefreshLeft.value <= 0) {
+    uni.showToast({ title: '今日换场景次数已用完', icon: 'none' })
+    return
+  }
+  // 记录当前场景到排除列表
+  if (currentScene.value) {
+    excludedSceneIds.value.push(currentScene.value.id || currentScene.value.scenarioId)
+  }
+  dailyRefreshLeft.value--
   selectedOption.value = -1
   feedbackVisible.value = false
   expanded.value = false
   isCollected.value = false
   feedbackSummary.value = ''
   feedbackDetail.value = null
+  // 持久化
+  const todayKey = getTodayKey()
+  uni.setStorageSync(`pt_refresh_${todayKey}`, dailyRefreshLeft.value)
+  uni.setStorageSync(`pt_excluded_${todayKey}`, JSON.stringify(excludedSceneIds.value))
   await loadScene()
-  // 滚动到顶部
   uni.pageScrollTo({ scrollTop: 0, duration: 200 })
 }
 
 // ── 跳转评估 ──
 function goToAssessment() {
   uni.navigateTo({ url: '/subpackages/assessment/assessment' })
+}
+
+function enterInviteCode() {
+  uni.showModal({
+    title: '输入邀请码',
+    editable: true,
+    placeholderText: '请输入伴侣发送的邀请码',
+    success: (res) => {
+      if (res.confirm && res.content) {
+        const code = res.content.trim().toUpperCase()
+        uni.navigateTo({ url: `/subpackages/match/invite-landing?inviteCode=${code}` })
+      }
+    }
+  })
 }
 </script>
 
@@ -369,6 +431,7 @@ $primary-light: #EDF1FF;
 
 .page-container {
   padding: 32rpx;
+  padding-top: calc(var(--status-bar-height) + 90rpx + 24rpx);
   min-height: 100vh;
   background: #F7F8FC;
 }
@@ -458,15 +521,27 @@ $primary-light: #EDF1FF;
 }
 
 .scene-badge {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.scene-badge .scene-day,
+.scene-badge .scene-category {
   background: $primary-light;
   padding: 8rpx 20rpx;
   border-radius: 8rpx;
+  font-size: 24rpx;
+  font-weight: 600;
 }
 
 .scene-day {
-  font-size: 24rpx;
   color: $primary;
-  font-weight: 600;
+}
+
+.scene-category {
+  color: #F59E0B;
+  background: #FFFBEB;
 }
 
 .scene-refresh {
@@ -730,10 +805,25 @@ $primary-light: #EDF1FF;
   border-color: $primary;
 }
 
+// ── 完成提示 ──
+.completion-hint {
+  text-align: center;
+  margin-top: 24rpx;
+  padding: 20rpx;
+  background: #ECFDF5;
+  border-radius: 16rpx;
+}
+
+.completion-hint text {
+  font-size: 26rpx;
+  color: #059669;
+  font-weight: 500;
+}
+
 // ── 通用空态 ──
 .empty-state {
   text-align: center;
-  padding: 120rpx 48rpx;
+  padding: 60rpx 48rpx 40rpx;
 }
 .empty-state-title {
   font-size: 30rpx;
@@ -746,5 +836,16 @@ $primary-light: #EDF1FF;
   font-size: 26rpx;
   color: #bbb;
   display: block;
+}
+
+// ── 伴侣邀请入口 ──
+.invite-entry {
+  text-align: center;
+  padding: 20rpx 32rpx 32rpx;
+}
+.invite-entry-text {
+  font-size: 26rpx;
+  color: $primary;
+  font-weight: 500;
 }
 </style>

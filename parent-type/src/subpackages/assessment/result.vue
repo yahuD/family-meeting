@@ -1,12 +1,5 @@
 <template>
   <view class="rs-page">
-    <!-- Header -->
-    <view class="rs-header">
-      <text class="rs-back" @click="goBackHome">← 返回</text>
-      <text class="rs-header-title">我的育儿风格</text>
-      <view class="rs-header-space" />
-    </view>
-
     <scroll-view v-if="result" class="rs-content" scroll-y>
       <!-- 主型大卡 -->
       <view class="rs-main-card">
@@ -126,9 +119,9 @@ function openFamilyMeeting() {
 async function invitePartner() {
   try {
     const res = await generateMatchCode()
-    const code = res.data?.code || res.code || ''
+    const code = (res && res.data && res.data.inviteCode) || ''
+    if (!code) throw new Error('未获取到邀请码')
     uni.setStorageSync('partner_invited', true)
-    // 复制邀请码到剪贴板
     uni.setClipboardData({
       data: code,
       success: () => {
@@ -140,21 +133,17 @@ async function invitePartner() {
         })
       },
       fail: () => {
-        uni.showToast({ title: `邀请码：${code}`, icon: 'none', duration: 3000 })
+        uni.showToast({ title: `邀请码：${code}，请截图保存`, icon: 'none', duration: 5000 })
       }
     })
   } catch (e) {
     console.warn('[父母型格] 生成邀请码失败:', e)
-    uni.showToast({ title: '生成邀请码失败，请重试', icon: 'none' })
+    uni.showToast({ title: '生成邀请码失败，请稍后重试', icon: 'none' })
   }
 }
 
 function retest() {
   uni.redirectTo({ url: '/subpackages/assessment/assessment' })
-}
-
-function goBackHome() {
-  uni.switchTab({ url: '/pages/index/index' })
 }
 
 onShareAppMessage(() => ({
@@ -171,33 +160,6 @@ onShareAppMessage(() => ({
   flex-direction: column;
   height: 100vh;
   background: var(--bg);
-}
-
-.rs-header {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 88rpx;
-  padding: 0 28rpx;
-  background: linear-gradient(135deg, var(--color-primary-50), var(--color-primary-100));
-  border-bottom: 2rpx solid var(--color-primary-200);
-}
-
-.rs-back {
-  font-size: var(--font-base);
-  color: var(--color-primary-dark);
-  font-weight: 500;
-}
-
-.rs-header-title {
-  font-size: var(--font-lg);
-  font-weight: 700;
-  color: var(--color-primary-dark);
-}
-
-.rs-header-space {
-  width: 88rpx;
 }
 
 .rs-content {

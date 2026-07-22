@@ -6,7 +6,10 @@ import com.familymeeting.service.ScenarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -25,10 +28,14 @@ public class ScenarioController extends BaseController {
      * 获取今日场景
      */
     @GetMapping("/today")
-    public AjaxResult today(@RequestParam(required = false) Integer childAge) {
+    public AjaxResult today(
+            @RequestParam(required = false) Integer childAge,
+            @RequestParam(required = false) String exclude) {
         try {
             Long userId = getUserId();
-            Map<String, Object> scene = scenarioService.getTodaysScene(userId, childAge);
+            List<String> excludeList = exclude != null && !exclude.isEmpty()
+                    ? Arrays.asList(exclude.split(",")) : Collections.emptyList();
+            Map<String, Object> scene = scenarioService.getTodaysScene(userId, childAge, excludeList);
             return success(scene);
         } catch (RuntimeException e) {
             return error(e.getMessage());

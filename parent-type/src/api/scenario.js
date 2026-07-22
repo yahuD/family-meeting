@@ -3,8 +3,11 @@ import { get, post } from './request'
 const BASE = '/api/v1/scenarios'
 
 /** 获取今日场景 */
-export function getTodaysScene(childAge) {
-  return get(`${BASE}/today`, childAge ? { childAge } : {})
+export function getTodaysScene(childAge, excludeIds) {
+  const params = {}
+  if (childAge) params.childAge = childAge
+  if (excludeIds && excludeIds.length > 0) params.exclude = excludeIds.join(',')
+  return get(`${BASE}/today`, params)
 }
 
 /** 提交场景选择 */
@@ -30,4 +33,9 @@ export function getCollections(params = {}) {
 /** 标记策略已尝试 */
 export function markStrategyTried(collectionId) {
   return post(`${BASE}/collections/${collectionId}/tried`)
+}
+
+/** 获取每周训练统计 */
+export function getWeeklySummary() {
+  return get(`${BASE}/weekly-summary`)
 }

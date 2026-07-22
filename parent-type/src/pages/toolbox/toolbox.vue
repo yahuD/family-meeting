@@ -1,71 +1,92 @@
 <template>
   <view class="page-container">
-    <!-- 分类筛选 -->
-    <view class="section">
-      <text class="section-title">我的策略工具箱</text>
-    </view>
-
-    <scroll-view scroll-x class="category-bar" :show-scrollbar="false">
+    <!-- Tab 切换 -->
+    <view class="tab-bar">
       <view
-        v-for="cat in categories"
-        :key="cat.key"
-        class="category-tag"
-        :class="{ active: activeCategory === cat.key }"
-        @click="switchCategory(cat.key)"
+        class="tab-item"
+        :class="{ active: activeTab === 'strategies' }"
+        @click="activeTab = 'strategies'"
       >
-        {{ cat.label }}
+        <text>📦 我的策略</text>
       </view>
-    </scroll-view>
-
-    <!-- 加载中 -->
-    <view class="loading-list" v-if="loading">
-      <view v-for="i in 3" :key="i" class="strategy-card skeleton-card">
-        <view class="skeleton-line skeleton-title"></view>
-        <view class="skeleton-line skeleton-text"></view>
-        <view class="skeleton-line skeleton-text short"></view>
+      <view
+        class="tab-item"
+        :class="{ active: activeTab === 'diary' }"
+        @click="activeTab = 'diary'"
+      >
+        <text>📝 风格日记</text>
       </view>
     </view>
 
-    <!-- 策略列表 -->
-    <view class="strategy-list" v-else-if="strategies.length > 0">
-      <view v-for="item in strategies" :key="item.id" class="strategy-card">
-        <view class="strategy-header">
-          <text class="strategy-icon">{{ getCategoryIcon(item.category) }}</text>
-          <view class="strategy-title-wrap">
-            <text class="strategy-title">{{ item.title }}</text>
+    <!-- ===== 策略 Tab ===== -->
+    <template v-if="activeTab === 'strategies'">
+      <scroll-view scroll-x class="category-bar" :show-scrollbar="false">
+        <view
+          v-for="cat in categories"
+          :key="cat.key"
+          class="category-tag"
+          :class="{ active: activeCategory === cat.key }"
+          @click="switchCategory(cat.key)"
+        >
+          {{ cat.label }}<text v-if="cat.count !== undefined">({{ cat.count }})</text>
+        </view>
+      </scroll-view>
+
+      <view class="loading-list" v-if="loading">
+        <view v-for="i in 3" :key="i" class="strategy-card skeleton-card">
+          <view class="skeleton-line skeleton-title"></view>
+          <view class="skeleton-line skeleton-text"></view>
+        </view>
+      </view>
+
+      <view class="strategy-list" v-else-if="strategies.length > 0">
+        <view
+          v-for="item in strategies"
+          :key="item.id"
+          class="strategy-card"
+          :class="{ expanded: item._expanded }"
+          @click="item._expanded = !item._expanded"
+        >
+          <view class="strategy-header">
+            <text class="strategy-icon">{{ getCategoryIcon(item.category) }}</text>
+            <view class="strategy-title-wrap">
+              <text class="strategy-title">{{ item.title }}</text>
+            </view>
+            <text class="strategy-expand-icon">{{ item._expanded ? '▲' : '▼' }}</text>
+          </view>
+          <view class="strategy-meta">
+            <text class="strategy-source">来源场景：{{ item.sceneName || item.sceneTitle || '--' }}</text>
+            <text class="strategy-date">收藏于 {{ formatDate(item.collectedAt || item.createdAt) }}</text>
+          </view>
+          <view class="strategy-detail" v-if="item._expanded">
+            <text class="detail-text">{{ item.summary || item.content || '暂无详情' }}</text>
+          </view>
+          <view class="strategy-footer">
+            <view
+              class="tried-btn"
+              :class="{ tried: item.tried }"
+              @click.stop="markTried(item)"
+            >
+              <text>{{ item.tried ? '✅ 已尝试' : '○ 标记已尝试' }}</text>
+            </view>
           </view>
         </view>
-        <view class="strategy-meta">
-          <text class="strategy-source">来源场景：{{ item.sceneName || item.sceneTitle || '--' }}</text>
-          <text class="strategy-date">收藏于 {{ formatDate(item.collectedAt || item.createdAt) }}</text>
+      </view>
+
+      <view class="empty-guide" v-else>
+        <view class="example-card">
+          <text class="example-badge">示例</text>
+          <text class="example-title">"先蹲下来平视孩子"</text>
+          <text class="example-desc">完成场景训练并收藏策略后，好的方法会自动汇集到这里</text>
         </view>
-        <view class="strategy-footer">
-          <view
-            class="tried-btn"
-            :class="{ tried: item.tried }"
-            @click="markTried(item)"
-          >
-            <text>{{ item.tried ? '✅ 已尝试' : '○ 标记已尝试' }}</text>
-          </view>
+        <view class="empty-action" @click="goToHome">
+          <text>去首页看看</text>
         </view>
       </view>
-    </view>
+    </template>
 
-    <!-- 空态 -->
-    <view class="empty-guide" v-else>
-      <view class="empty-icon-wrap">
-        <text class="empty-icon">📦</text>
-      </view>
-      <text class="empty-title">还没有收藏的策略</text>
-      <text class="empty-desc">在首页完成场景训练时，点击"收藏策略"，\n好的方法就会自动汇集到这里</text>
-      <view class="empty-action" @click="goToHome">
-        <text>去首页看看</text>
-      </view>
-    </view>
-
-    <!-- 风格日记 / 上周回顾 -->
-    <view class="section diary-section">
-      <text class="section-title">📝 上周回顾</text>
+    <!-- ===== 风格日记 Tab ===== -->
+    <template v-if="activeTab === 'diary'">
       <view class="diary-card" v-if="diaryText">
         <text class="diary-text">{{ diaryText }}</text>
       </view>
@@ -74,11 +95,10 @@
         <text class="diary-empty-text">完成一周训练后，这里会出现你的风格周报</text>
       </view>
 
-      <!-- 反向引流：父母型格 → 家晤 -->
       <view class="crosslink-to-fm" @click="openFamilyMeeting">
         <text class="crosslink-text">有具体的育儿困惑？随时问你的专属教练 →</text>
       </view>
-    </view>
+    </template>
   </view>
 </template>
 
@@ -87,14 +107,15 @@ import { ref, onMounted } from 'vue'
 import { getCollections, markStrategyTried } from '@/api/scenario'
 
 const categories = [
-  { key: 'all', label: '全部' },
-  { key: 'emotion', label: '情绪安抚' },
-  { key: 'rule', label: '规则执行' },
-  { key: 'study', label: '学习陪伴' },
-  { key: 'habit', label: '生活习惯' },
-  { key: 'other', label: '其他' }
+  { key: 'all', label: '全部', count: undefined },
+  { key: 'emotion', label: '情绪安抚', count: undefined },
+  { key: 'rule', label: '规则执行', count: undefined },
+  { key: 'study', label: '学习陪伴', count: undefined },
+  { key: 'habit', label: '生活习惯', count: undefined },
+  { key: 'other', label: '其他', count: undefined }
 ]
 
+const activeTab = ref('strategies')
 const activeCategory = ref('all')
 const strategies = ref([])
 const loading = ref(true)
@@ -122,13 +143,18 @@ async function loadCollections() {
   try {
     const params = activeCategory.value !== 'all' ? { category: activeCategory.value } : {}
     const res = await getCollections(params)
+    let list = []
     if (res && res.data) {
-      strategies.value = Array.isArray(res.data) ? res.data : (res.data.list || res.data.records || [])
+      list = Array.isArray(res.data) ? res.data : (res.data.list || res.data.records || [])
     } else if (res && Array.isArray(res)) {
-      strategies.value = res
-    } else {
-      strategies.value = []
+      list = res
     }
+    // 添加展开状态
+    strategies.value = list.map(item => ({ ...item, _expanded: false }))
+    // 按分类计数
+    categories.forEach(cat => {
+      cat.count = list.filter(item => item.category === cat.key).length || undefined
+    })
   } catch (e) {
     console.warn('[父母型格] 获取收藏失败:', e)
     strategies.value = []
@@ -190,18 +216,36 @@ $primary-light: #EDF1FF;
 
 .page-container {
   padding: 32rpx;
+  padding-top: calc(var(--status-bar-height) + 90rpx + 24rpx);
   min-height: 100vh;
   background: #F7F8FC;
 }
 
-.section {
+// ── Tab 切换 ──
+.tab-bar {
+  display: flex;
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 6rpx;
   margin-bottom: 24rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.04);
 }
 
-.section-title {
-  font-size: 34rpx;
+.tab-item {
+  flex: 1;
+  text-align: center;
+  padding: 18rpx 0;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  color: #999;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.tab-item.active {
+  background: $primary;
+  color: #fff;
   font-weight: 700;
-  color: #1a1a1a;
 }
 
 // ── 分类筛选 ──
@@ -315,6 +359,60 @@ $primary-light: #EDF1FF;
   font-size: 22rpx;
   color: #bbb;
   display: block;
+}
+
+.strategy-expand-icon {
+  font-size: 22rpx;
+  color: #ccc;
+  flex-shrink: 0;
+}
+
+.strategy-detail {
+  margin-top: 12rpx;
+  padding: 16rpx 20rpx;
+  background: #fafafa;
+  border-radius: 12rpx;
+}
+
+.detail-text {
+  font-size: 26rpx;
+  color: #555;
+  line-height: 1.7;
+}
+
+// ── 示例卡片 ──
+.example-card {
+  background: #fff;
+  border: 2rpx dashed #ddd;
+  border-radius: 16rpx;
+  padding: 32rpx;
+  margin-bottom: 24rpx;
+  text-align: center;
+}
+
+.example-badge {
+  display: inline-block;
+  font-size: 20rpx;
+  color: #999;
+  background: #f5f5f5;
+  padding: 4rpx 16rpx;
+  border-radius: 8rpx;
+  margin-bottom: 16rpx;
+}
+
+.example-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333;
+  display: block;
+  margin-bottom: 8rpx;
+}
+
+.example-desc {
+  font-size: 24rpx;
+  color: #999;
+  display: block;
+  line-height: 1.5;
 }
 
 .strategy-footer {

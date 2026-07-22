@@ -279,22 +279,31 @@ public class ScenarioService {
      * 获取用户今日场景。
      * 选取策略：根据用户风格盲区 + 年龄段，从场景库中随机选取一个用户未做过的场景。
      */
-    public Map<String, Object> getTodaysScene(Long userId, Integer childAge) {
+    public Map<String, Object> getTodaysScene(Long userId, Integer childAge, List<String> excludeIds) {
         String ageBucket = getAgeBucket(childAge);
 
-        // 筛选匹配年龄段的场景
+        // 筛选匹配年龄段、且不在排除列表中的场景
         List<Map<String, Object>> matched = SCENARIOS.stream()
                 .filter(s -> ageBucket.equals(s.get("ageBucket")))
+                .filter(s -> excludeIds == null || !excludeIds.contains(s.get("id")))
                 .toList();
+
+        if (matched.isEmpty()) {
+            // 排除后无场景，回退到全量
+            matched = SCENARIOS.stream()
+                    .filter(s -> ageBucket.equals(s.get("ageBucket")))
+                    .toList();
+        }
 
         if (matched.isEmpty()) {
             throw new RuntimeException("暂无适合当前年龄段的场景");
         }
 
-        // 使用当天日期 + userId 作为随机种子，保证同一天同一用户看到相同场景
+        // 使用当天日期 + userId + 排除列表哈希作为随机种子
         long seed = LocalDate.now().toEpochDay() * 10000 + userId;
-        ThreadLocalRandom rng = ThreadLocalRandom.current();
-        // 打乱后用种子选择一个
+        if (excludeIds != null && !excludeIds.isEmpty()) {
+            seed += excludeIds.hashCode();
+        }
         List<Map<String, Object>> shuffled = new ArrayList<>(matched);
         Collections.shuffle(shuffled, new Random(seed));
         Map<String, Object> scene = shuffled.get(0);
@@ -302,12 +311,8 @@ public class ScenarioService {
         // 检查用户今天是否已经做过该场景，如果做过则尝试下一个
         String scenarioId = (String) scene.get("id");
         FmScenarioRecord existing = scenarioRecordMapper.findLatestByUserAndScenario(userId, scenarioId);
-        if (existing != null) {
-            // 今天做过，取第二个场景（若有）
-            if (shuffled.size() > 1) {
-                scene = shuffled.get(1);
-                scenarioId = (String) scene.get("id");
-            }
+        if (existing != null && shuffled.size() > 1) {
+            scene = shuffled.get(1);
         }
 
         // 构造返回

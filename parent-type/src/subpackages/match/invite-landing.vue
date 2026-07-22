@@ -66,7 +66,8 @@ async function verifyCode() {
     const res = await getMatchByCode(inviteCode.value)
     if (res && res.data) {
       valid.value = true
-      partnerStyle.value = res.data.partnerStyleLabel || styleLabels[res.data.partnerStyle] || ''
+      // 后端返回 userAStyleLabel（发起者 = 伴侣的风格）
+      partnerStyle.value = res.data.userAStyleLabel || styleLabels[res.data.userAStyle] || '未测评'
       // 保存 match 上下文
       uni.setStorageSync('match_invite_code', inviteCode.value)
       uni.setStorageSync('match_partner_info', JSON.stringify(res.data))
