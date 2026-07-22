@@ -2,45 +2,50 @@
   - 1.小程序聚焦于家庭亲子关系的成长，提供一个简单的界面，所有小程序上实现的功能都要聚焦围绕这个目标展开。
   - 2.小程序依赖服务端，服务端负责提供AI能力，AI能力的核心是通过专业的教育专家身份，为用户提供专业的教育建议和日常沟通指导。
 
-2026-07-22 — 种子用户招募全流程上线 + 多项修复
+2026-07-22 — 种子用户招募 + 父母型格大改
 
-## 种子用户招募
+## 种子用户招募（家晤）
+- V15 迁移：`fm_users` 加 4 个字段
+- `SeedService` + 4 个 API 端点 + 限额豁免
+- 小程序：首页横幅、申请表单页、我的页入口 + 徽章
+- 管理后台：审核页面、用户列表种子标识
 
-5 项决策 + 8 项待办全部完成，涉及 15 个文件（6 新建 + 9 修改）：
+## UnionID 自动补全
+- `fetchProfile` 检测缺失 → 静默重新登录（1h 冷却）
+- `updateUnionid` SQL：`IS NULL OR = ''`
+- `AuthController`：unionid 空串 → null
+- `ProfileService`：`needsUnionidUpdate` / `needsLoginDateUpdate` 标记
 
-### 数据库
-- V15 迁移：`fm_users` 加 `seed_status`、`seed_joined_at`、`seed_application_note`、`last_login_at`
+## Loading 死锁修复
+- `login()` finally 兜底 hideLoading + silent 模式
+- `fetchProfile()` 直调 `wechatLogin()` 绕过 loginPromise 死锁
 
-### 后端
-- `SeedService`：申请/审核/状态查询
-- `ProfileController`：4 个新端点（小程序申请+状态 / 管理端列表+审核）
-- `AiChatService`：种子用户（approved）豁免每日限额
-- `AuthController`：微信登录时更新 `last_login_at`
-- `ProfileService`：profile 响应加 `needsUnionidUpdate` / `needsLoginDateUpdate` 标记
+## 父母型格大改（11 个文件）
 
-### 小程序（家晤）
-- 首页种子用户招募横幅（可关闭，7 天冷却）
-- 「我的」页种子用户菜单入口 + 🌱 身份徽章
-- 申请表单页（理由非必填）
+### 登录同步
+- `store/user.js`：login silent 模式 + finally hideLoading + unionid/date 检测同步
 
-### 管理后台
-- 种子用户审核页面（统计卡片 + 筛选 + 审核操作）
-- 用户列表新增种子用户标识列 + 详情弹窗展示
+### 首页（index.vue）
+- 分类标签、去重收藏按钮、换场景限量 3 次 + 持久化
+- 完成提示、操作按钮差异化
+- 后端 `getTodaysScene` 加 `exclude` 参数 + 排除哈希混入种子
+- 邀请码输入入口 + 首页安全区 padding
 
-## 修复
+### 工具箱（toolbox.vue）
+- 双 Tab（我的策略 / 风格日记）、点击展开详情
+- 分类计数、空态示例卡片
 
-### UnionID
-- `fetchProfile` 检测到 unionid 缺失 → 自动重新登录（1h 冷却防死循环）
-- `updateUnionid` SQL 修复：`IS NULL OR = ''` 兼容历史空字符串
-- `AuthController`：空串 unionid → null
+### 我的（mine.vue）
+- 个人信息卡片（头像上传 + 昵称编辑）+ 风格卡片可读性修复
+- 伴侣匹配四态（已匹配 / 收到邀请 / 已发出 / 未邀请）
+- 数据卡片（本周训练/累计收藏/已尝试）、联系客服
+- 关于弹窗、安全区 padding
 
-### Loading
-- `login()`：finally 兜底 hideLoading + silent 模式
-- `fetchProfile()` 直接调 `wechatLogin()` 绕过 loginPromise 死锁
-
-### 页面
-- 4 个子包页加 `navigationBarTitleText`，删除冗余自定义 header
-- SCSS `&:active` 编译兼容修复
+### 其他
+- `assessment.vue` / `result.vue`：删除冗余自定义 header → 系统导航栏
+- `result.vue` / `invite-landing.vue`：邀请码取值修复 `inviteCode`
+- `ScenarioController`：加 `exclude` 参数
+- `ScenarioService`：排除逻辑 + 排除列表哈希混入随机种子
 
 ---
 
