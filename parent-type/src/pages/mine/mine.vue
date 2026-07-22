@@ -228,6 +228,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { getLatestAssessment } from '@/api/assessment'
 import { generateMatchCode, getMatchReport, getMyMatchStatus, bindMatch } from '@/api/match'
 import { getWeeklySummary } from '@/api/scenario'
@@ -264,6 +265,16 @@ const FAMILY_MEETING_APPID = 'wx55340aa5e9d3729c'
 // 从 storage 恢复本地缓存
 onMounted(async () => {
   await loadData()
+})
+
+// 每次切换到"我的"Tab 时刷新数据（确保从其他页面回来后统计数字是最新的）
+onShow(async () => {
+  await loadMatchStatus()
+  // 轻量刷新统计数字（不重新加载评估结果）
+  try {
+    const statsRes = await getWeeklySummary()
+    if (statsRes && statsRes.data) weeklyStats.value = statsRes.data
+  } catch (_) {}
 })
 
 async function loadData() {

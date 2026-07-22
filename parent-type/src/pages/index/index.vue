@@ -115,8 +115,13 @@
 
         <!-- 操作按钮 -->
         <view class="feedback-actions">
-          <view class="action-btn" @click="refreshScene">🔄 换个场景（今日还可换 {{ dailyRefreshLeft }} 次）</view>
-          <view class="action-btn primary" @click="doCollect">{{ isCollected ? '❤️ 已收藏' : '📌 收藏策略' }}</view>
+          <view class="action-btn" @click="refreshScene">
+            <text class="action-btn-main">🔄 换个场景</text>
+            <text class="action-btn-sub">今日还可换 {{ dailyRefreshLeft }} 次</text>
+          </view>
+          <view class="action-btn primary" @click="doCollect">
+            <text>{{ isCollected ? '❤️ 已收藏' : '📌 收藏策略' }}</text>
+          </view>
         </view>
 
         <!-- 完成提示 -->
@@ -381,21 +386,24 @@ function generateLocalSummary(idx) {
 async function doCollect() {
   if (isCollected.value) return
   try {
-    await collectStrategy(currentScene.value.scenarioId, {
-      title: currentScene.value.title,
-      summary: feedbackSummary.value,
-      analysis: feedbackDetail.value?.analysis || '',
-      alternative: feedbackDetail.value?.alternative || '',
-      styleInsight: feedbackDetail.value?.styleInsight || '',
-      weeklyChallenge: feedbackDetail.value?.weeklyChallenge || ''
-    }, 'general')
+    await collectStrategy(
+      currentRecordId.value,
+      currentScene.value.title,
+      JSON.stringify({
+        summary: feedbackSummary.value,
+        analysis: feedbackDetail.value?.analysis || '',
+        alternative: feedbackDetail.value?.alternative || '',
+        styleInsight: feedbackDetail.value?.styleInsight || '',
+        weeklyChallenge: feedbackDetail.value?.weeklyChallenge || ''
+      }),
+      currentScene.value.category || 'general'
+    )
     isCollected.value = true
     uni.showToast({ title: '已收藏到工具箱', icon: 'success' })
   } catch (e) {
-    // API 可能未就绪，本地标记
     console.warn('[父母型格] 收藏 API 失败:', e)
-    isCollected.value = true
-    uni.showToast({ title: '已收藏', icon: 'success' })
+    isCollected.value = false
+    uni.showToast({ title: '收藏失败，请稍后重试', icon: 'none' })
   }
 }
 
@@ -809,8 +817,11 @@ $primary-light: #EDF1FF;
 
 .action-btn {
   flex: 1;
-  text-align: center;
-  padding: 22rpx 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 22rpx 16rpx;
   border-radius: 16rpx;
   font-size: 28rpx;
   border: 2rpx solid #ddd;
@@ -818,10 +829,26 @@ $primary-light: #EDF1FF;
   background: #fff;
 }
 
+.action-btn-main {
+  font-size: 28rpx;
+  display: block;
+}
+
+.action-btn-sub {
+  font-size: 22rpx;
+  color: #999;
+  display: block;
+  margin-top: 6rpx;
+}
+
 .action-btn.primary {
   background: $primary;
   color: #fff;
   border-color: $primary;
+
+  .action-btn-sub {
+    color: rgba(255, 255, 255, 0.7);
+  }
 }
 
 // ── 完成提示 ──

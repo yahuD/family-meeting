@@ -50,16 +50,35 @@
           <view class="strategy-header">
             <text class="strategy-icon">{{ getCategoryIcon(item.category) }}</text>
             <view class="strategy-title-wrap">
-              <text class="strategy-title">{{ item.title }}</text>
+              <text class="strategy-title">{{ item.strategyTitle }}</text>
             </view>
             <text class="strategy-expand-icon">{{ item._expanded ? '▲' : '▼' }}</text>
           </view>
           <view class="strategy-meta">
-            <text class="strategy-source">来源场景：{{ item.sceneName || item.sceneTitle || '--' }}</text>
-            <text class="strategy-date">收藏于 {{ formatDate(item.collectedAt || item.createdAt) }}</text>
+            <text class="strategy-source">{{ getCategoryLabel(item.category) }}</text>
+            <text class="strategy-date">收藏于 {{ formatDate(item.createdAt) }}</text>
           </view>
           <view class="strategy-detail" v-if="item._expanded">
-            <text class="detail-text">{{ item.summary || item.content || '暂无详情' }}</text>
+            <view class="detail-block" v-if="item.detail.summary">
+              <text class="detail-label">💬 一句话总结</text>
+              <text class="detail-text">{{ item.detail.summary }}</text>
+            </view>
+            <view class="detail-block" v-if="item.detail.analysis">
+              <text class="detail-label">🔍 情景分析</text>
+              <text class="detail-text">{{ item.detail.analysis }}</text>
+            </view>
+            <view class="detail-block" v-if="item.detail.alternative">
+              <text class="detail-label">🔄 换个方式试试</text>
+              <text class="detail-text">{{ item.detail.alternative }}</text>
+            </view>
+            <view class="detail-block" v-if="item.detail.styleInsight">
+              <text class="detail-label">🎯 风格观察</text>
+              <text class="detail-text">{{ item.detail.styleInsight }}</text>
+            </view>
+            <view class="detail-block" v-if="item.detail.weeklyChallenge">
+              <text class="detail-label">🌱 本周小挑战</text>
+              <text class="detail-text">{{ item.detail.weeklyChallenge }}</text>
+            </view>
           </view>
           <view class="strategy-footer">
             <view
@@ -104,14 +123,17 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { getCollections, markStrategyTried } from '@/api/scenario'
 
 const categories = [
   { key: 'all', label: '全部', count: undefined },
-  { key: 'emotion', label: '情绪安抚', count: undefined },
+  { key: 'emotion', label: '情绪冲突', count: undefined },
   { key: 'rule', label: '规则执行', count: undefined },
-  { key: 'study', label: '学习陪伴', count: undefined },
+  { key: 'study', label: '学习习惯', count: undefined },
   { key: 'habit', label: '生活习惯', count: undefined },
+  { key: 'social', label: '社交冲突', count: undefined },
+  { key: 'independence', label: '自主独立', count: undefined },
   { key: 'other', label: '其他', count: undefined }
 ]
 
@@ -138,22 +160,51 @@ onMounted(() => {
   loadCollections()
 })
 
+onShow(() => {
+  loadCollections()
+})
+
 async function loadCollections() {
   loading.value = true
   try {
-    const params = activeCategory.value !== 'all' ? { category: activeCategory.value } : {}
-    const res = await getCollections(params)
-    let list = []
-    if (res && res.data) {
-      list = Array.isArray(res.data) ? res.data : (res.data.list || res.data.records || [])
-    } else if (res && Array.isArray(res)) {
-      list = res
+    // 始终拉取全部数据用于计数
+    const allRes = await getCollections({})
+    let allList = []
+    if (allRes && allRes.data) {
+      allList = Array.isArray(allRes.data) ? allRes.data : (allRes.data.list || allRes.data.records || [])
+    } else if (allRes && Array.isArray(allRes)) {
+      allList = allRes
     }
-    // 添加展开状态
-    strategies.value = list.map(item => ({ ...item, _expanded: false }))
-    // 按分类计数
+
+    // 按分类统计数量（始终基于全量数据）
     categories.forEach(cat => {
-      cat.count = list.filter(item => item.category === cat.key).length || undefined
+      if (cat.key === 'all') return
+      const count = allList.filter(item => item.category === cat.key).length
+      cat.count = count > 0 ? count : undefined
+    })
+
+    // 根据当前选中的分类过滤展示
+    let list = allList
+    if (activeCategory.value !== 'all') {
+      list = allList.filter(item => item.category === activeCategory.value)
+      // 将未匹配分类的归入"其他"
+      if (activeCategory.value === 'other') {
+        const knownKeys = categories.filter(c => c.key !== 'all' && c.key !== 'other').map(c => c.key)
+        list = allList.filter(item => !knownKeys.includes(item.category))
+      }
+    }
+
+    // 添加展开状态 + 预解析 strategyContent JSON
+    strategies.value = list.map(item => {
+      let parsedContent = {}
+      if (item.strategyContent) {
+        try {
+          parsedContent = typeof item.strategyContent === 'string'
+            ? JSON.parse(item.strategyContent)
+            : item.strategyContent
+        } catch (_) {}
+      }
+      return { ...item, _expanded: false, summary: parsedContent.summary || '', detail: parsedContent }
     })
   } catch (e) {
     console.warn('[父母型格] 获取收藏失败:', e)
@@ -188,6 +239,9 @@ function getCategoryIcon(category) {
     rule: '📏',
     study: '📚',
     habit: '⏰',
+    social: '🤝',
+    independence: '🌱',
+    general: '📌',
     other: '📌'
   }
   return icons[category] || '📌'
@@ -203,6 +257,19 @@ function formatDate(dateStr) {
   } catch (_) {
     return dateStr
   }
+}
+
+function getCategoryLabel(category) {
+  const labels = {
+    emotion: '情绪冲突',
+    rule: '规则执行',
+    study: '学习习惯',
+    habit: '生活习惯',
+    social: '社交冲突',
+    independence: '自主独立',
+    general: '通用'
+  }
+  return labels[category] || '通用'
 }
 
 function goToHome() {
@@ -372,6 +439,22 @@ $primary-light: #EDF1FF;
   padding: 16rpx 20rpx;
   background: #fafafa;
   border-radius: 12rpx;
+}
+
+.detail-block {
+  margin-bottom: 20rpx;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.detail-label {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #666;
+  display: block;
+  margin-bottom: 8rpx;
 }
 
 .detail-text {

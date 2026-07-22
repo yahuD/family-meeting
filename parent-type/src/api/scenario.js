@@ -21,8 +21,8 @@ export function getFeedback(scenarioId, recordId) {
 }
 
 /** 收藏策略 */
-export function collectStrategy(scenarioId, strategyContent, category) {
-  return post(`${BASE}/collect`, { scenarioId, strategyContent, category })
+export function collectStrategy(scenarioRecordId, strategyTitle, strategyContent, category) {
+  return post(`${BASE}/collect`, { scenarioRecordId, strategyTitle, strategyContent, category })
 }
 
 /** 获取收藏列表 */
