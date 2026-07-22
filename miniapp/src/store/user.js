@@ -25,14 +25,16 @@ export const useUserStore = defineStore('user', () => {
   /**
    * 登录：优先微信登录，失败则用 mock
    */
-  async function login(force = false) {
+  async function login(force = false, opts = {}) {
     // 非强制时，如果已有 token 则跳过
     if (!force && token.value) return true
     // 如果已有正在进行的登录，直接返回该 Promise
     if (loginPromise) return loginPromise
 
+    const silent = opts.silent === true
+    if (!silent) uni.showLoading({ title: '登录中...' })
+
     const promise = (async () => {
-      uni.showLoading({ title: '登录中...' })
       try {
         const res = await authApi.wechatLogin()
         if (!res.token) {
@@ -44,13 +46,12 @@ export const useUserStore = defineStore('user', () => {
         }
         persistToStorage()
         await fetchProfile()
-        uni.hideLoading()
         return true
       } catch (e) {
-        uni.hideLoading()
         console.error('[UserStore] 登录失败:', e)
         return false
       } finally {
+        if (!silent) uni.hideLoading()
         loginPromise = null
       }
     })()
@@ -96,8 +97,43 @@ export const useUserStore = defineStore('user', () => {
       }
       isInitialized.value = true
       persistToStorage()
+
+      // 以下情况需要强制重新登录以更新后端数据：
+      // 1. 开放平台绑定后 unionid 缺失的老用户
+      // 2. 超过一天未登录，需刷新 last_login_at
+      // 注意：如果微信尚未返回 unionid（开放平台绑定未生效），只尝试一次，避免死循环
+      if (data.needsUnionidUpdate || data.needsLoginDateUpdate) {
+        const KEY = 're_login_attempted_at'
+        const lastAttempt = uni.getStorageSync(KEY)
+        // 1 小时内只尝试一次，防止微信不返 unionid 时死循环
+        if (lastAttempt && Date.now() - lastAttempt < 3600000) {
+          console.log('[UserStore] 1 小时内已尝试重新登录，跳过')
+          return
+        }
+        uni.setStorageSync(KEY, Date.now())
+
+        const reason = data.needsUnionidUpdate ? 'unionid 缺失' : '登录超过一天'
+        console.log('[UserStore]', reason + '，强制重新登录')
+        try {
+          const res = await authApi.wechatLogin()
+          if (res && res.token) {
+            token.value = res.token
+            if (res.userInfo) userInfo.value = res.userInfo
+            persistToStorage()
+            await fetchProfile()
+          }
+        } catch (e) {
+          console.warn('[UserStore] 重新登录失败:', e)
+        }
+        return
+      }
     } catch (e) {
-      console.error('[UserStore] 获取资料失败:', e)
+      // 忽略认证错误（可能是 token 过期），静默处理，后续请求会自动触发重登录
+      if (e && e.message === '认证失效') {
+        console.log('[UserStore] 获取资料时 token 过期，后续请求将自动重登录')
+      } else {
+        console.error('[UserStore] 获取资料失败:', e)
+      }
       if (!userInfo.value.id) {
         userInfo.value = {}
       }

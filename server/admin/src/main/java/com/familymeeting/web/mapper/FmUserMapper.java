@@ -3,6 +3,7 @@ package com.familymeeting.web.mapper;
 import com.familymeeting.web.domain.FmUser;
 import org.apache.ibatis.annotations.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -14,7 +15,7 @@ import java.util.List;
 public interface FmUserMapper {
 
     String SELECT_COLUMNS =
-        "id, openid, unionid, app_source, nickname, avatar_url, share_count, last_share_date, last_share_reward, created_at, updated_at";
+        "id, openid, unionid, app_source, nickname, avatar_url, share_count, last_share_date, last_share_reward, seed_status, seed_joined_at, seed_application_note, last_login_at, created_at, updated_at";
 
     String RESULT_MAPPINGS = "{"
         + "@Result(column = \"avatar_url\", property = \"avatarUrl\"),"
@@ -22,6 +23,10 @@ public interface FmUserMapper {
         + "@Result(column = \"share_count\", property = \"shareCount\"),"
         + "@Result(column = \"last_share_date\", property = \"lastShareDate\"),"
         + "@Result(column = \"last_share_reward\", property = \"lastShareReward\"),"
+        + "@Result(column = \"seed_status\", property = \"seedStatus\"),"
+        + "@Result(column = \"seed_joined_at\", property = \"seedJoinedAt\"),"
+        + "@Result(column = \"seed_application_note\", property = \"seedApplicationNote\"),"
+        + "@Result(column = \"last_login_at\", property = \"lastLoginAt\"),"
         + "@Result(column = \"created_at\", property = \"createdAt\"),"
         + "@Result(column = \"updated_at\", property = \"updatedAt\")}";
 
@@ -32,6 +37,10 @@ public interface FmUserMapper {
         @Result(column = "share_count", property = "shareCount"),
         @Result(column = "last_share_date", property = "lastShareDate"),
         @Result(column = "last_share_reward", property = "lastShareReward"),
+        @Result(column = "seed_status", property = "seedStatus"),
+        @Result(column = "seed_joined_at", property = "seedJoinedAt"),
+        @Result(column = "seed_application_note", property = "seedApplicationNote"),
+        @Result(column = "last_login_at", property = "lastLoginAt"),
         @Result(column = "created_at", property = "createdAt"),
         @Result(column = "updated_at", property = "updatedAt")
     })
@@ -52,7 +61,7 @@ public interface FmUserMapper {
     @Update("UPDATE fm_users SET nickname = #{nickname}, avatar_url = #{avatarUrl} WHERE id = #{id}")
     int update(FmUser user);
 
-    @Update("UPDATE fm_users SET unionid = #{unionid} WHERE openid = #{openid} AND unionid IS NULL")
+    @Update("UPDATE fm_users SET unionid = #{unionid} WHERE openid = #{openid} AND (unionid IS NULL OR unionid = '')")
     int updateUnionid(@Param("openid") String openid, @Param("unionid") String unionid);
 
     @Select("<script>SELECT " + SELECT_COLUMNS + " FROM fm_users"
@@ -84,4 +93,38 @@ public interface FmUserMapper {
 
     @Update("UPDATE fm_users SET share_count = 0, last_share_date = NULL WHERE id = #{userId}")
     int resetShareCount(@Param("userId") Long userId);
+
+    /**
+     * 提交种子用户申请：写入申请理由和初始状态
+     */
+    @Update("UPDATE fm_users SET seed_status = 'applied', seed_application_note = #{note} WHERE id = #{userId} AND seed_status IS NULL")
+    int applySeed(@Param("userId") Long userId, @Param("note") String note);
+
+    /**
+     * 审核种子用户：通过时写入加入时间，拒绝时清空
+     */
+    @Update("UPDATE fm_users SET seed_status = #{seedStatus}, seed_joined_at = #{seedJoinedAt} WHERE id = #{userId}")
+    int updateSeedStatus(@Param("userId") Long userId, @Param("seedStatus") String seedStatus, @Param("seedJoinedAt") LocalDateTime seedJoinedAt);
+
+    /**
+     * 按状态查询种子用户申请列表
+     */
+    @Select("<script>SELECT " + SELECT_COLUMNS + " FROM fm_users WHERE seed_status IS NOT NULL"
+        + "<if test='seedStatus != null and seedStatus != \"\"'> AND seed_status = #{seedStatus}</if>"
+        + " ORDER BY updated_at DESC</script>")
+    @ResultMap("fmUserResult")
+    List<FmUser> findSeedApplicants(@Param("seedStatus") String seedStatus);
+
+    /**
+     * 按状态统计种子用户数量
+     */
+    @Select("<script>SELECT COUNT(*) FROM fm_users WHERE seed_status IS NOT NULL"
+        + "<if test='seedStatus != null and seedStatus != \"\"'> AND seed_status = #{seedStatus}</if></script>")
+    long countBySeedStatus(@Param("seedStatus") String seedStatus);
+
+    /**
+     * 更新最近登录时间
+     */
+    @Update("UPDATE fm_users SET last_login_at = NOW() WHERE id = #{userId}")
+    int updateLastLogin(@Param("userId") Long userId);
 }

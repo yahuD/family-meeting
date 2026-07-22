@@ -143,6 +143,18 @@
           <text class="ab-arrow">›</text>
         </view>
 
+        <!-- 种子用户招募横幅 -->
+        <view class="seed-banner fade-in" v-if="showSeedBanner" @click="goToSeedRecruit">
+          <text class="sb-icon">🌱</text>
+          <view class="sb-texts">
+            <text class="sb-title">成为种子用户，解锁无限对话</text>
+            <text class="sb-desc">限时招募中 →</text>
+          </view>
+          <view class="sb-close" @click.stop="dismissSeedBanner">
+            <text>✕</text>
+          </view>
+        </view>
+
         <!-- 双卡片区域 -->
         <view class="dual-cards fade-in">
           <view class="dual-card">
@@ -371,6 +383,7 @@ import { useUserStore } from '@/store/user'
 import { useAppStore } from '@/store/app'
 import { addChild } from '@/api/profile'
 import { getLatestAssessment } from '@/api/assessment'
+import recruitmentApi from '@/api/recruitment'
 import shareApi from '@/api/share'
 import MessageBubble from '@/components/message-bubble/message-bubble.vue'
 import insightApi from '@/api/insight'
@@ -491,12 +504,49 @@ function finishOnboarding() {
 
 // ── 育儿风格探索 ──
 const assessmentLabel = ref('')
+const showSeedBanner = ref(false)
 
 function goToAssessment() {
   if (assessmentLabel.value) {
     uni.navigateTo({ url: '/subpackages/assessment/result' })
   } else {
     uni.navigateTo({ url: '/subpackages/assessment/assessment' })
+  }
+}
+
+function goToSeedRecruit() {
+  uni.navigateTo({ url: '/subpackages/profile/seed-recruitment' })
+}
+
+function dismissSeedBanner() {
+  showSeedBanner.value = false
+  uni.setStorageSync('seed_banner_closed_at', Date.now())
+}
+
+function checkSeedBanner() {
+  // 已申请/已通过的种子用户不显示
+  try {
+    recruitmentApi.getSeedStatus().then(res => {
+      if (res && res.data && res.data.seedStatus) {
+        showSeedBanner.value = false
+        return
+      }
+      // 7 天内关闭过则不显示
+      const closedAt = uni.getStorageSync('seed_banner_closed_at')
+      if (closedAt && Date.now() - closedAt < 7 * 24 * 3600 * 1000) {
+        showSeedBanner.value = false
+        return
+      }
+      showSeedBanner.value = true
+    }).catch(() => {
+      // API 不可用时也显示
+      const closedAt = uni.getStorageSync('seed_banner_closed_at')
+      if (!closedAt || Date.now() - closedAt >= 7 * 24 * 3600 * 1000) {
+        showSeedBanner.value = true
+      }
+    })
+  } catch (_) {
+    // ignore
   }
 }
 
@@ -638,6 +688,7 @@ onMounted(() => {
   checkOnboarding()
   fetchQuota()
   refreshAssessmentStatus()
+  checkSeedBanner()
   const sysInfo = uni.getSystemInfoSync()
   statusBarHeight.value = sysInfo.statusBarHeight || 20
 
@@ -1470,6 +1521,66 @@ function onCopyScript(text) {
   flex-shrink: 0;
 }
 
+/* 种子用户招募横幅 */
+.seed-banner {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  margin-top: 24rpx;
+  padding: 26rpx 28rpx;
+  background: linear-gradient(135deg, #FFFBEB, #FFF7ED);
+  border-radius: var(--radius-lg);
+  border: 1rpx solid rgba(245, 158, 11, 0.2);
+  box-shadow: var(--shadow-sm);
+  transition: all 0.15s;
+  position: relative;
+}
+
+.seed-banner:active {
+  background: linear-gradient(135deg, #FFF7ED, #FFEDD5);
+  transform: scale(0.98);
+}
+
+.sb-icon {
+  font-size: 44rpx;
+  flex-shrink: 0;
+}
+
+.sb-texts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.sb-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #92400E;
+  line-height: 1.4;
+}
+
+.sb-desc {
+  font-size: 22rpx;
+  color: #B45309;
+  line-height: 1.5;
+}
+
+.sb-close {
+  flex-shrink: 0;
+  width: 44rpx;
+  height: 44rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sb-close text {
+  font-size: 26rpx;
+  color: #D97706;
+}
+
 .dual-card {
   flex: 1;
   min-width: 0;
@@ -1830,11 +1941,11 @@ function onCopyScript(text) {
   border-radius: var(--radius-full);
   box-shadow: 0 6px 20px rgba(255, 107, 91, 0.35);
   transition: all 0.2s;
+}
 
-  &:active {
-    transform: scale(0.96);
-    opacity: 0.9;
-  }
+.ob-btn:active {
+  transform: scale(0.96);
+  opacity: 0.9;
 }
 
 .ob-btn text {

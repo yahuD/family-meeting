@@ -186,8 +186,13 @@ public class AiChatService {
         int baseLimit = getDailyLimit();
         if (baseLimit <= 0) return false;
 
-        int effectiveLimit = baseLimit;
+        // 种子用户豁免每日限额
         FmUser user = userMapper.findById(userId);
+        if (user != null && "approved".equals(user.getSeedStatus())) {
+            return false;
+        }
+
+        int effectiveLimit = baseLimit;
         if (user != null && userMapper.hasSharedToday(userId)) {
             int reward = user.getLastShareReward() != null ? user.getLastShareReward() : getShareRewardCount();
             effectiveLimit += reward;
@@ -205,7 +210,11 @@ public class AiChatService {
     public int getEffectiveDailyLimit(Long userId) {
         int baseLimit = getDailyLimit();
         if (baseLimit <= 0) return 0;
+        // 种子用户豁免每日限额
         FmUser user = userMapper.findById(userId);
+        if (user != null && "approved".equals(user.getSeedStatus())) {
+            return Integer.MAX_VALUE;
+        }
         if (user != null && userMapper.hasSharedToday(userId)) {
             int reward = user.getLastShareReward() != null ? user.getLastShareReward() : getShareRewardCount();
             return baseLimit + reward;

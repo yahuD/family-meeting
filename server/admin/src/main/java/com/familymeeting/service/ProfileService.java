@@ -99,6 +99,18 @@ public class ProfileService {
         Map<String, Object> result = new HashMap<>();
         result.put("user", user);
         result.put("children", children);
+
+        // 开放平台绑定后，unionid 为空的老用户需要重新登录以补全 unionid
+        if (user.getUnionid() == null || user.getUnionid().isEmpty()) {
+            result.put("needsUnionidUpdate", true);
+        }
+
+        // 超过一天未登录，提示需要刷新登录状态（也会顺带更新 last_login_at）
+        if (user.getLastLoginAt() == null
+                || java.time.Duration.between(user.getLastLoginAt(), java.time.LocalDateTime.now()).toDays() >= 1) {
+            result.put("needsLoginDateUpdate", true);
+        }
+
         return result;
     }
 

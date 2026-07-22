@@ -3,6 +3,7 @@ package com.familymeeting.web.controller;
 import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.service.ProfileService;
+import com.familymeeting.service.SeedService;
 import com.familymeeting.service.UserProfileService;
 import com.familymeeting.web.domain.AiUserProfile;
 import com.familymeeting.web.domain.FmChildProfile;
@@ -27,6 +28,9 @@ public class ProfileController extends BaseController {
 
     @Autowired
     private ProfileService profileService;
+
+    @Autowired
+    private SeedService seedService;
 
     @Autowired
     private UserProfileService userProfileService;
@@ -116,6 +120,68 @@ public class ProfileController extends BaseController {
             return success(result);
         } catch (Exception e) {
             return error("解析画像数据失败");
+        }
+    }
+
+    // ── 种子用户接口 ──
+
+    /**
+     * 提交种子用户申请（小程序端）
+     */
+    @PostMapping("/seed/apply")
+    public AjaxResult applySeed(@RequestBody Map<String, String> body) {
+        Long userId = getUserId();
+        String note = body.getOrDefault("note", "");
+        try {
+            seedService.apply(userId, note);
+            return success("申请已提交");
+        } catch (RuntimeException e) {
+            return error(e.getMessage());
+        }
+    }
+
+    /**
+     * 查询种子用户申请状态（小程序端）
+     */
+    @GetMapping("/seed/status")
+    public AjaxResult getSeedStatus() {
+        Long userId = getUserId();
+        return success(seedService.getStatus(userId));
+    }
+
+    /**
+     * 获取种子用户申请列表（管理端）
+     */
+    @GetMapping("/admin/seed/applicants")
+    public AjaxResult adminSeedApplicants(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int pageSize,
+            @RequestParam(required = false) String seedStatus) {
+        startPage();
+        List<FmUser> list = seedService.listApplicants(seedStatus);
+        PageInfo<FmUser> pageInfo = new PageInfo<>(list);
+        // 附带统计
+        Map<String, Object> result = new HashMap<>();
+        result.put("list", pageInfo.getList());
+        result.put("total", pageInfo.getTotal());
+        result.put("counts", seedService.countByStatus());
+        return success(result);
+    }
+
+    /**
+     * 审核种子用户（管理端）
+     */
+    @PutMapping("/admin/seed/{userId}/review")
+    public AjaxResult reviewSeed(@PathVariable Long userId, @RequestBody Map<String, Boolean> body) {
+        Boolean approved = body.get("approved");
+        if (approved == null) {
+            return error("缺少 approved 参数");
+        }
+        try {
+            seedService.review(userId, approved);
+            return success(approved ? "已通过" : "已拒绝");
+        } catch (RuntimeException e) {
+            return error(e.getMessage());
         }
     }
 }

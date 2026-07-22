@@ -137,7 +137,8 @@ public class AuthController extends BaseController {
                 return error("微信登录失败: " + errmsg);
             }
             realOpenid = (String) wxResult.get("openid");
-            realUnionid = (String) wxResult.getOrDefault("unionid", "");
+            realUnionid = (String) wxResult.get("unionid");  // null if WeChat doesn't return it (开放平台未绑定)
+            if (realUnionid != null && realUnionid.isEmpty()) realUnionid = null;
             logger.info("微信code2Session成功: appSource={}, openid={}, unionid={}", appSource, realOpenid, realUnionid);
         } catch (Exception e) {
             logger.error("调用微信code2Session异常", e);
@@ -172,6 +173,9 @@ public class AuthController extends BaseController {
             userMapper.updateUnionid(realOpenid, realUnionid);
             user.setUnionid(realUnionid);
         }
+
+        // 更新最近登录时间
+        userMapper.updateLastLogin(user.getId());
 
         LoginUser loginUser = buildLoginUser(user);
         String token = tokenService.createToken(loginUser);

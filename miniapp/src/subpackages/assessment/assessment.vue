@@ -1,12 +1,5 @@
 <template>
   <view class="as-page">
-    <!-- Header -->
-    <view class="as-header">
-      <text class="as-back" @click="goBack">← 返回</text>
-      <text class="as-header-title">育儿风格探索</text>
-      <view class="as-header-space" />
-    </view>
-
     <!-- 已测提示 -->
     <view v-if="lastLabel && !fromShare" class="as-last-row" @click="goToResult">
       <text class="as-last-text">上次结果：{{ lastLabel }} · 查看 ›</text>
@@ -137,11 +130,7 @@ function goToResult() {
   uni.navigateTo({ url: '/subpackages/assessment/result' })
 }
 
-function goBack() {
-  uni.navigateBack({
-    fail: () => uni.switchTab({ url: '/pages/chat/chat' })
-  })
-}
+// 使用系统导航栏返回按钮
 
 onShareAppMessage(() => ({
   title: '2 分钟测一测你的育儿风格，让 AI 的建议更懂你',
@@ -155,33 +144,6 @@ onShareAppMessage(() => ({
   flex-direction: column;
   height: 100vh;
   background: var(--bg);
-}
-
-.as-header {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 88rpx;
-  padding: 0 28rpx;
-  background: linear-gradient(135deg, var(--color-primary-50), var(--color-primary-100));
-  border-bottom: 2rpx solid var(--color-primary-200);
-}
-
-.as-back {
-  font-size: var(--font-base);
-  color: var(--color-primary-dark);
-  font-weight: 500;
-}
-
-.as-header-title {
-  font-size: var(--font-lg);
-  font-weight: 700;
-  color: var(--color-primary-dark);
-}
-
-.as-header-space {
-  width: 88rpx;
 }
 
 .as-last-row {

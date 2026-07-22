@@ -59,6 +59,12 @@ const routes = [
     component: () => import('@/views/assessments/AssessmentOverview.vue'),
     meta: { title: '评估总览', icon: 'chart-pie' },
   },
+  {
+    path: '/seed-review',
+    name: 'SeedReview',
+    component: () => import('@/views/seed/SeedReview.vue'),
+    meta: { title: '种子用户审核', icon: 'user-checked' },
+  },
 ]
 
 const router = createRouter({

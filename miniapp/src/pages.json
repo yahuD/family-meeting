@@ -33,7 +33,7 @@
       "root": "subpackages/moment",
       "pages": [
         { "path": "challenge-detail" },
-        { "path": "weekly-report" }
+        { "path": "weekly-report", "style": { "navigationBarTitleText": "成长周报" } }
       ]
     },
     {
@@ -45,14 +45,15 @@
         { "path": "conversation-history" },
         { "path": "my-favorites" },
         { "path": "ai-profile" },
-        { "path": "weekly-reports" }
+        { "path": "weekly-reports", "style": { "navigationBarTitleText": "成长周报" } },
+        { "path": "seed-recruitment" }
       ]
     },
     {
       "root": "subpackages/assessment",
       "pages": [
-        { "path": "assessment" },
-        { "path": "result" }
+        { "path": "assessment", "style": { "navigationBarTitleText": "育儿风格探索" } },
+        { "path": "result", "style": { "navigationBarTitleText": "我的育儿风格" } }
       ]
     }
   ],

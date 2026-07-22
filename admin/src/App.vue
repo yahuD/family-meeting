@@ -63,6 +63,12 @@
               </template>
               周报管理
             </t-menu-item>
+            <t-menu-item value="seed-review" @click="$router.push('/seed-review')">
+              <template #icon>
+                <t-icon name="user-checked" />
+              </template>
+              种子用户审核
+            </t-menu-item>
           </t-submenu>
 
           <t-submenu value="parent-type" title="父母型格">
@@ -196,6 +202,7 @@ watch(
     else if (path.includes('/users')) appStore.setActiveMenu('users')
     else if (path.includes('/settings')) appStore.setActiveMenu('settings')
     else if (path.includes('/reports')) appStore.setActiveMenu('reports')
+    else if (path.includes('/seed-review')) appStore.setActiveMenu('seed-review')
     else if (path.includes('/assessments')) appStore.setActiveMenu('assessments')
   },
   { immediate: true }

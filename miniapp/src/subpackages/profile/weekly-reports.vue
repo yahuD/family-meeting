@@ -1,12 +1,5 @@
 <template>
   <view class="wrp-page">
-    <!-- Header -->
-    <view class="wrp-header">
-      <text class="wrp-back" @click="goBack">← 返回</text>
-      <text class="wrp-header-title">成长周报</text>
-      <text class="wrp-placeholder" />
-    </view>
-
     <scroll-view class="wrp-content" scroll-y @scrolltolower="loadMore">
       <!-- 当前周报 -->
       <view v-if="currentReport" class="wrp-current fade-in">
@@ -157,9 +150,6 @@ function parseTags(keywords) {
   }
 }
 
-function goBack() {
-  uni.navigateBack()
-}
 </script>
 
 <style scoped>
@@ -168,33 +158,6 @@ function goBack() {
   flex-direction: column;
   height: 100vh;
   background: var(--bg);
-}
-
-.wrp-header {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 88rpx;
-  padding: 0 28rpx;
-  background: linear-gradient(135deg, var(--color-primary-50), var(--color-primary-100));
-  border-bottom: 2rpx solid var(--color-primary-200);
-}
-
-.wrp-back {
-  font-size: var(--font-base);
-  color: var(--color-primary-dark);
-  font-weight: 500;
-}
-
-.wrp-header-title {
-  font-size: var(--font-lg);
-  font-weight: 700;
-  color: var(--color-primary-dark);
-}
-
-.wrp-placeholder {
-  width: 80rpx;
 }
 
 .wrp-content {

@@ -12,7 +12,10 @@
           <image v-if="userStore.userInfo.avatarUrl" class="avatar-image" :src="userStore.userInfo.avatarUrl" mode="aspectFill" />
           <text v-else class="avatar-text">{{ avatarEmoji }}</text>
         </button>
-        <text class="profile-name" @click="showNicknamePopup = true">{{ userStore.userInfo.nickname || '家晤用户' }}<text class="name-edit-icon"> ✎</text></text>
+        <text class="profile-name" @click="showNicknamePopup = true">
+          {{ userStore.userInfo.nickname || '家晤用户' }}<text class="name-edit-icon"> ✎</text>
+          <text class="seed-badge" v-if="seedStatus === 'approved'">🌱</text>
+        </text>
         <text class="profile-id">每日家晤，让爱清晰</text>
       </view>
 
@@ -93,6 +96,24 @@
           </view>
           <text class="mi-badge new-badge">NEW</text>
           <text class="mi-arrow">›</text>
+        </view>
+
+        <!-- 种子用户 -->
+        <view class="menu-item menu-item-stacked" @click="goToPage('/subpackages/profile/seed-recruitment')">
+          <view class="mi-main-row">
+            <view class="mi-left">
+              <text class="mi-icon">🌱</text>
+              <text class="mi-label">种子用户</text>
+            </view>
+            <view class="mi-right">
+              <text class="mi-badge new-badge" v-if="!seedStatus">招募中</text>
+              <text class="mi-badge seed-pending" v-else-if="seedStatus === 'applied'">审核中</text>
+              <text class="mi-badge seed-approved" v-else-if="seedStatus === 'approved'">已通过</text>
+              <text class="mi-arrow">›</text>
+            </view>
+          </view>
+          <text class="mi-sub" v-if="seedStatus === 'approved'">享无限对话等专属权益</text>
+          <text class="mi-sub" v-else>成为种子用户，享无限对话等权益</text>
         </view>
 
         <!-- 我的收藏 -->
@@ -180,6 +201,7 @@ import { onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { useUserStore } from '@/store/user'
 import insightApi from '@/api/insight'
 import profileApi from '@/api/profile'
+import recruitmentApi from '@/api/recruitment'
 import shareApi from '@/api/share'
 
 const userStore = useUserStore()
@@ -188,6 +210,7 @@ const favoriteCount = ref(0)
 const cacheSize = ref('')
 const showNicknamePopup = ref(false)
 const shareStatus = ref(null)
+const seedStatus = ref(null)
 
 onShareAppMessage(() => {
   // 分享时记录（fire-and-forget，API 内部做每日去重）
@@ -253,6 +276,9 @@ onMounted(async () => {
 
   // Get share status
   fetchShareStatus()
+
+  // Get seed status
+  fetchSeedStatus()
 })
 
 async function fetchShareStatus() {
@@ -260,6 +286,17 @@ async function fetchShareStatus() {
     const res = await shareApi.getShareStatus()
     if (res && res.code === 200) {
       shareStatus.value = res.data
+    }
+  } catch (e) {
+    // ignore
+  }
+}
+
+async function fetchSeedStatus() {
+  try {
+    const res = await recruitmentApi.getSeedStatus()
+    if (res && res.data) {
+      seedStatus.value = res.data.seedStatus
     }
   } catch (e) {
     // ignore
@@ -473,6 +510,12 @@ async function handleLogout() {
   font-weight: 400;
 }
 
+.seed-badge {
+  font-size: 28rpx;
+  margin-left: 8rpx;
+  vertical-align: middle;
+}
+
 .profile-id {
   font-size: var(--font-sm);
   opacity: 0.75;
@@ -596,6 +639,24 @@ async function handleLogout() {
 .new-badge {
   background: linear-gradient(135deg, #4A6CF7, #6B8AFF);
   color: #fff;
+  font-size: 18rpx;
+  padding: 2rpx 12rpx;
+  border-radius: 8rpx;
+  margin-right: 8rpx;
+}
+
+.seed-pending {
+  background: #FFF7ED;
+  color: #F59E0B;
+  font-size: 18rpx;
+  padding: 2rpx 12rpx;
+  border-radius: 8rpx;
+  margin-right: 8rpx;
+}
+
+.seed-approved {
+  background: #ECFDF5;
+  color: #10B981;
   font-size: 18rpx;
   padding: 2rpx 12rpx;
   border-radius: 8rpx;

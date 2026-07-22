@@ -19,6 +19,10 @@ public class FmUser {
     private Integer shareCount;
     private LocalDate lastShareDate;
     private Integer lastShareReward;
+    private String seedStatus;
+    private LocalDateTime seedJoinedAt;
+    private String seedApplicationNote;
+    private LocalDateTime lastLoginAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -48,6 +52,18 @@ public class FmUser {
 
     public Integer getLastShareReward() { return lastShareReward; }
     public void setLastShareReward(Integer lastShareReward) { this.lastShareReward = lastShareReward; }
+
+    public String getSeedStatus() { return seedStatus; }
+    public void setSeedStatus(String seedStatus) { this.seedStatus = seedStatus; }
+
+    public LocalDateTime getSeedJoinedAt() { return seedJoinedAt; }
+    public void setSeedJoinedAt(LocalDateTime seedJoinedAt) { this.seedJoinedAt = seedJoinedAt; }
+
+    public String getSeedApplicationNote() { return seedApplicationNote; }
+    public void setSeedApplicationNote(String seedApplicationNote) { this.seedApplicationNote = seedApplicationNote; }
+
+    public LocalDateTime getLastLoginAt() { return lastLoginAt; }
+    public void setLastLoginAt(LocalDateTime lastLoginAt) { this.lastLoginAt = lastLoginAt; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

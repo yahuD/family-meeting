@@ -105,6 +105,11 @@
             {{ row.status === '0' ? '正常' : '停用' }}
           </t-tag>
         </template>
+        <template #seedStatus="{ row }">
+          <t-tag v-if="row.seedStatus === 'approved'" theme="success" variant="light" size="small">🌱 已通过</t-tag>
+          <t-tag v-else-if="row.seedStatus === 'applied'" theme="warning" variant="light" size="small">待审核</t-tag>
+          <span v-else>-</span>
+        </template>
         <template #parentingStyle="{ row }">
           <t-tag v-if="row.parentingStyle" :theme="styleTheme(row.parentingStyle)" variant="light" size="small">
             {{ styleLabel(row.parentingStyle) }}
@@ -114,8 +119,8 @@
         <template #createTime="{ row }">
           {{ formatTime(row.createTime) }}
         </template>
-        <template #updatedAt="{ row }">
-          {{ formatTime(row.updatedAt) }}
+        <template #lastLoginAt="{ row }">
+          {{ row.lastLoginAt ? formatTime(row.lastLoginAt) : '未登录过' }}
         </template>
         <template #operation="{ row }">
           <t-link theme="primary" @click="openDetail(row)">详情</t-link>
@@ -160,6 +165,14 @@
               <span class="info-value">{{ currentUser.shareCount || 0 }} 次</span>
             </div>
             <div class="info-item">
+              <span class="info-label">种子用户</span>
+              <span class="info-value">
+                <t-tag v-if="currentUser.seedStatus === 'approved'" theme="success" variant="light" size="small">🌱 已通过</t-tag>
+                <span v-else-if="currentUser.seedStatus === 'applied'">⏳ 待审核</span>
+                <span v-else>-</span>
+              </span>
+            </div>
+            <div class="info-item">
               <span class="info-label">最近分享</span>
               <span class="info-value">{{ currentUser.lastShareDate || '未分享' }}</span>
             </div>
@@ -177,7 +190,7 @@
             </div>
             <div class="info-item">
               <span class="info-label">最后登录时间</span>
-              <span class="info-value">{{ formatTime(currentUser.updatedAt) }}</span>
+              <span class="info-value">{{ currentUser.lastLoginAt ? formatTime(currentUser.lastLoginAt) : '未登录过' }}</span>
             </div>
           </div>
         </t-card>
@@ -335,10 +348,11 @@ const columns = [
   { colKey: 'nickName', title: '昵称', width: 120 },
   { colKey: 'appSource', title: '来源', width: 100, align: 'center', cell: 'appSource' },
   { colKey: 'shareCount', title: '分享次数', width: 80, align: 'center' },
+  { colKey: 'seedStatus', title: '种子用户', width: 90, align: 'center', cell: 'seedStatus' },
   { colKey: 'parentingStyle', title: '育儿风格', width: 110, align: 'center', cell: 'parentingStyle' },
   { colKey: 'status', title: '状态', width: 80, align: 'center', cell: 'status' },
   { colKey: 'createTime', title: '注册时间', width: 170, cell: 'createTime', sorter: true },
-  { colKey: 'updatedAt', title: '最后登录时间', width: 170, cell: 'updatedAt', sorter: true },
+  { colKey: 'lastLoginAt', title: '最后登录时间', width: 170, cell: 'lastLoginAt', sorter: true },
   { colKey: 'operation', title: '操作', width: 80, align: 'center', cell: 'operation' }
 ]
 
@@ -421,11 +435,13 @@ async function fetchUsers() {
       status: '0',
       createTime: u.createdAt || u.createTime,
       updatedAt: u.updatedAt || '',
+      lastLoginAt: u.lastLoginAt || '',
       openid: u.openid,
       appSource: u.appSource || 'family_meeting',
       shareCount: u.shareCount || 0,
       lastShareDate: u.lastShareDate || '',
-      parentingStyle: ''
+      parentingStyle: '',
+      seedStatus: u.seedStatus || ''
     }))
     totalCount.value = total
     loadUserStyles(users.value.map(u => u.userId))
