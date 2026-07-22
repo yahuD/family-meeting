@@ -2,7 +2,7 @@
   - 1.小程序聚焦于家庭亲子关系的成长，提供一个简单的界面，所有小程序上实现的功能都要聚焦围绕这个目标展开。
   - 2.小程序依赖服务端，服务端负责提供AI能力，AI能力的核心是通过专业的教育专家身份，为用户提供专业的教育建议和日常沟通指导。
 
-2026-07-22 — 种子用户招募 + 父母型格大改
+2026-07-22 — 种子用户招募 + 父母型格大改 + 伴侣匹配重构
 
 ## 种子用户招募（家晤）
 - V15 迁移：`fm_users` 加 4 个字段
@@ -46,6 +46,60 @@
 - `result.vue` / `invite-landing.vue`：邀请码取值修复 `inviteCode`
 - `ScenarioController`：加 `exclude` 参数
 - `ScenarioService`：排除逻辑 + 排除列表哈希混入随机种子
+
+## 伴侣匹配系统重构（服务端唯一真相来源）
+
+### 问题诊断
+- 前端完全依赖 `uni.getStorageSync` 管理匹配状态，清缓存即失联
+- `acceptMatch` API 后端已实现但从未被前端调用
+- 缺少 `GET /v1/match/my-status` 无服务端状态查询
+- `generateInviteCode` 每次点击都 INSERT 新记录 → 垃圾数据
+
+### 后端改动
+- `FmMatchRecordMapper`：新增 `findMatchedByUserId` / `findPendingSentByUserId`
+- `MatchService`：新增 `getMyStatus(userId)` → matched → pending_sent → none
+- `MatchController`：新增 `GET /v1/match/my-status` + `POST /v1/match/bind/{code}`
+- `AssessmentSubmitRequest`：新增 `inviteCode` 字段
+- `AssessmentController.submit()`：测评成功后自动调用 `acceptMatch` 完成匹配（事务外调用）
+- `generateInviteCode`：先查已有 pending → 有则复用（返回 reused:true），无则新建
+- V16 迁移：`fm_match_records` 加 `updated_at` 列
+
+### 前端改动
+- `api/match.js`：新增 `getMyMatchStatus()` + `bindMatch()`
+- `mine.vue`：`loadMatchStatus()` 服务端驱动 + 伴侣卡片 5 态矩阵 + "绑定已有伴侣"入口 + 绑定弹窗
+- `index.vue`：`showInviteEntry` 智能控制（`status !== 'matched'`）
+- `assessment.vue`：提交后清理 3 个匹配相关本地缓存
+- `invite-landing.vue`：已测评用户 → "立即匹配"快捷路径（跳过多余测评）
+
+### 关键设计
+- 匹配关系由服务端 `fm_match_records` 表驱动，缓存清除不丢失关系
+- `pending_received` 状态（B 输入码但未测评）由本地缓存兜底（DB 层面 user_b_id 为 null）
+- 独立用户后期绑定：A 和 B 各自已有测评 → 发码 → 直接 bind（不重做评估）
+
+## 场景训练 + 工具箱 Bug 修复
+
+### 场景训练（index.vue）
+- `currentScene.value.id` → `scenarioId`（后端返回字段名是 scenarioId 不是 id）→ 修复"场景不存在: undefined"
+- `getFeedback` 加 `recordId` 参数（后端 `@RequestParam Long recordId`）→ 修复"recordId is not present"
+- `collectStrategy` API 参数全错：`scenarioId`→`scenarioRecordId`、缺 `strategyTitle`、`strategyContent`(Object)→(JSON String)
+- 操作按钮 UI：换场景按钮折行（主/副文字）+ 收藏按钮 flex 居中
+
+### 工具箱（toolbox.vue）
+- 模板字段名全错：`item.title`→`strategyTitle`、`item.sceneName`→`getCategoryLabel()`、`item.collectedAt`→`createdAt`
+- 展开详情改为结构化渲染（四层：总结/分析/替代/观察/挑战），JSON 在 loadCollections 时预解析
+- `onShow` 从 `vue`→`@dcloudio/uni-app`（此前从未触发）+ mine.vue 同步修复
+- 分类计数 bug：筛选时只拉该分类数据却更新全部分类计数 → 改为始终拉全量计数、客户端筛选展示
+- 补全 `social`/`independence`/`general` 分类，未匹配归入"其他"
+
+### mine.vue 其他修复
+- 伴侣卡片邀请状态检查覆盖 else/catch 分支（`checkLocalInviteState()` 统一函数）
+- 联系客服对齐：`.contact-btn` 加 `text-align: left`
+- `assessmentCount` 初始值 `1`→`0`（新用户显示正确的 0）
+- 关于弹窗版本号：`import manifest.json` → `{{ appVersion }}`
+- `onShow` 刷新匹配状态 + 统计数字
+
+## 参赛文档
+- 新增 `docs/competition-intro-parent-type-v2.md`（约 3500 字，9 节，结构对齐家晤参赛文档）
 
 ---
 

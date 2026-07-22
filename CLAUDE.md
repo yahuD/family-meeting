@@ -89,6 +89,8 @@ Vue3 管理后台 ──►          │                    ├──► Redis 7
 | `/api/v1/ai` | AI 教育咨询、推荐、沟通分析 |
 | `/api/v1/weekly-report` | 成长周报（小程序 + 管理端 admin 端点） |
 | `/api/v1/assessments` | 育儿风格探索（小程序提交/查询 + 管理端 admin 端点） |
+| `/api/v1/match` | 双人伴侣匹配（生成邀请码/查询/绑定/匹配报告/我的状态） |
+| `/api/v1/scenarios` | 场景训练（今日场景/提交选择/AI反馈/策略收藏/周统计） |
 | `/api/v1/profile/seed/*` | 种子用户申请/状态（小程序） + `/admin/seed/*` 管理端审核 |
 | `/system/*` | 系统管理（用户/角色/菜单，复用若依） |
 | `/monitor/*` | 监控（在线用户/日志，复用若依） |
@@ -155,7 +157,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 └── 系统设置 → AI 引擎配置 → 上下文消息数
 ```
 
-**关键 API**：`/v1/chat/admin/max-context-messages`、`/v1/chat/admin/profile/{userId}`、`/v1/weekly-report/admin/list`、`/v1/weekly-report/admin/{id}`、`/v1/assessments/admin/list`、`/v1/assessments/admin/stats`
+**关键 API**：`/v1/chat/admin/max-context-messages`、`/v1/chat/admin/profile/{userId}`、`/v1/weekly-report/admin/list`、`/v1/weekly-report/admin/{id}`、`/v1/assessments/admin/list`、`/v1/assessments/admin/stats`、`/v1/match/my-status`、`/v1/match/bind/{code}`、`/v1/scenarios/today`、`/v1/scenarios/{id}/choice`、`/v1/scenarios/{id}/feedback`、`/v1/scenarios/collect`
 
 **小程序入口**：我的 → AI 了解的我（`/subpackages/profile/ai-profile`）
 
@@ -170,6 +172,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 
 **数据库迁移**：`V6__user_profile.sql`（新增 `ai_user_profile` 表 + `fm_conversations.child_name` 列）
 - `V15__seed_user.sql`：`fm_users` 加 `seed_status`、`seed_joined_at`、`seed_application_note`、`last_login_at`（2026-07-22）
+- `V16__match_updated_at.sql`：`fm_match_records` 加 `updated_at` 列（2026-07-22）
 
 #### 育儿风格探索（2026-07-17 上线）
 
@@ -190,6 +193,8 @@ AI 通过三层记忆机制"越来越懂用户"：
 **UnionID 用户合并**：家晤老用户 unionid 可能为空，父母型格上线前需先完成开放平台绑定 + 1-2 周静默补全期，避免同一真人产生两条记录。详见 `docs/competition-strategy-discussion.md` 第九节。
 
 **种子用户招募**：家晤首页增加种子用户招募入口，种子用户享无限制对话等特权。详见 `docs/competition-strategy-discussion.md` 第十节。
+
+**双人伴侣匹配系统**（2026-07-22 重构）：父母型格的核心社交功能。A 生成邀请码 → B 输入码完成测评 → 后端自动匹配 + AI 生成兼容性报告。匹配状态由服务端 `GET /v1/match/my-status` API 驱动（非本地缓存），清除缓存后关系不丢失。支持独立用户后期绑定（`POST /v1/match/bind/{code}`），已测评用户可跳过重做直接匹配。`generateInviteCode` 复用已有 pending 记录，避免垃圾数据。`fm_match_records` 表记录完整匹配链（邀请码/双方风格/AI 报告/状态）。
 
 **待完成**：
 - P2-1 语音输入（接口已预留，STT 集成待实现）
