@@ -88,9 +88,26 @@ public class MatchService {
 
     /**
      * 生成 6 位唯一邀请码。
+     * 如果用户已有未过期的 pending 记录，直接复用，避免垃圾数据。
      */
     public Map<String, Object> generateInviteCode(Long userId) {
-        // 获取用户当前育儿风格
+        // 1. 检查是否已有未过期的 pending 记录
+        FmMatchRecord existingPending = matchRecordMapper.findPendingSentByUserId(userId);
+        if (existingPending != null) {
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("inviteCode", existingPending.getInviteCode());
+            result.put("matchId", existingPending.getId());
+            result.put("userStyle", existingPending.getUserAStyle());
+            result.put("userStyleLabel", STYLE_LABELS.getOrDefault(
+                    existingPending.getUserAStyle(), existingPending.getUserAStyle() != null ? existingPending.getUserAStyle() : ""));
+            result.put("status", "pending");
+            result.put("createdAt", existingPending.getCreatedAt() != null
+                    ? existingPending.getCreatedAt().format(DATETIME_FORMAT) : "");
+            result.put("reused", true); // 前端可用此标记提示"已为你复用已有邀请码"
+            return result;
+        }
+
+        // 2. 无已有 pending，创建新记录
         String userStyle = getUserStyle(userId);
 
         FmMatchRecord record = new FmMatchRecord();
@@ -122,6 +139,7 @@ public class MatchService {
         result.put("userStyleLabel", STYLE_LABELS.getOrDefault(userStyle, userStyle));
         result.put("status", "pending");
         result.put("createdAt", LocalDateTime.now().format(DATETIME_FORMAT));
+        result.put("reused", false);
 
         return result;
     }
@@ -279,6 +297,66 @@ public class MatchService {
             result.put("userBAvatar", userB.getAvatarUrl());
         }
 
+        return result;
+    }
+
+    /**
+     * 获取当前用户的匹配状态（服务端唯一真相来源）。
+     *
+     * @return status: none | pending_sent | matched
+     */
+    public Map<String, Object> getMyStatus(Long userId) {
+        Map<String, Object> result = new LinkedHashMap<>();
+
+        // 1. 已匹配（自己是 user_a 或 user_b）
+        FmMatchRecord matched = matchRecordMapper.findMatchedByUserId(userId);
+        if (matched != null) {
+            result.put("status", "matched");
+            result.put("matchId", matched.getId());
+            boolean isUserA = matched.getUserAId().equals(userId);
+            String partnerStyle = isUserA ? matched.getUserBStyle() : matched.getUserAStyle();
+            result.put("partnerStyle", partnerStyle);
+            result.put("partnerStyleLabel", partnerStyle != null
+                    ? STYLE_LABELS.getOrDefault(partnerStyle, partnerStyle) : "");
+            result.put("matchedAt", matched.getMatchedAt() != null
+                    ? matched.getMatchedAt().format(DATETIME_FORMAT) : "");
+
+            // 解析匹配报告
+            if (matched.getMatchReport() != null && !matched.getMatchReport().isEmpty()) {
+                try {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> report = objectMapper.readValue(matched.getMatchReport(), Map.class);
+                    result.put("matchReport", report);
+                } catch (Exception e) {
+                    log.warn("匹配报告解析失败: {}", e.getMessage());
+                }
+            }
+
+            // 对方昵称
+            Long partnerId = isUserA ? matched.getUserBId() : matched.getUserAId();
+            if (partnerId != null) {
+                FmUser partner = userMapper.findById(partnerId);
+                if (partner != null) {
+                    result.put("partnerNickname", partner.getNickname());
+                }
+            }
+
+            return result;
+        }
+
+        // 2. 待处理发出邀请（自己是 user_a，status = pending）
+        FmMatchRecord pendingSent = matchRecordMapper.findPendingSentByUserId(userId);
+        if (pendingSent != null) {
+            result.put("status", "pending_sent");
+            result.put("matchId", pendingSent.getId());
+            result.put("inviteCode", pendingSent.getInviteCode());
+            result.put("createdAt", pendingSent.getCreatedAt() != null
+                    ? pendingSent.getCreatedAt().format(DATETIME_FORMAT) : "");
+            return result;
+        }
+
+        // 3. 无匹配
+        result.put("status", "none");
         return result;
     }
 

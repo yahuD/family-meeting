@@ -56,4 +56,32 @@ public interface FmMatchRecordMapper {
 
     @Select("SELECT COUNT(*) FROM fm_match_records WHERE status = 'matched'")
     long countMatched();
+
+    @Select("SELECT id, invite_code, user_a_id, user_b_id, user_a_style, user_b_style, match_report, status, created_at, matched_at " +
+        "FROM fm_match_records WHERE (user_a_id = #{userId} OR user_b_id = #{userId}) AND status = 'matched' ORDER BY matched_at DESC LIMIT 1")
+    @Results({
+        @Result(column = "invite_code", property = "inviteCode"),
+        @Result(column = "user_a_id", property = "userAId"),
+        @Result(column = "user_b_id", property = "userBId"),
+        @Result(column = "user_a_style", property = "userAStyle"),
+        @Result(column = "user_b_style", property = "userBStyle"),
+        @Result(column = "match_report", property = "matchReport"),
+        @Result(column = "created_at", property = "createdAt"),
+        @Result(column = "matched_at", property = "matchedAt")
+    })
+    FmMatchRecord findMatchedByUserId(@Param("userId") Long userId);
+
+    @Select("SELECT id, invite_code, user_a_id, user_b_id, user_a_style, user_b_style, match_report, status, created_at, matched_at " +
+        "FROM fm_match_records WHERE user_a_id = #{userId} AND status = 'pending' ORDER BY created_at DESC LIMIT 1")
+    @Results({
+        @Result(column = "invite_code", property = "inviteCode"),
+        @Result(column = "user_a_id", property = "userAId"),
+        @Result(column = "user_b_id", property = "userBId"),
+        @Result(column = "user_a_style", property = "userAStyle"),
+        @Result(column = "user_b_style", property = "userBStyle"),
+        @Result(column = "match_report", property = "matchReport"),
+        @Result(column = "created_at", property = "createdAt"),
+        @Result(column = "matched_at", property = "matchedAt")
+    })
+    FmMatchRecord findPendingSentByUserId(@Param("userId") Long userId);
 }

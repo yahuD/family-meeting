@@ -21,6 +21,9 @@ public class AssessmentSubmitRequest {
     @Valid
     private List<AnswerItem> answers;
 
+    /** 可选，从匹配邀请进入时携带，测评成功后自动完成匹配 */
+    private String inviteCode;
+
     public String getAssessmentType() { return assessmentType; }
     public void setAssessmentType(String assessmentType) { this.assessmentType = assessmentType; }
 
@@ -29,6 +32,9 @@ public class AssessmentSubmitRequest {
 
     public List<AnswerItem> getAnswers() { return answers; }
     public void setAnswers(List<AnswerItem> answers) { this.answers = answers; }
+
+    public String getInviteCode() { return inviteCode; }
+    public void setInviteCode(String inviteCode) { this.inviteCode = inviteCode; }
 
     public static class AnswerItem {
 

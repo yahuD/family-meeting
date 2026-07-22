@@ -71,4 +71,28 @@ public class MatchController extends BaseController {
         }
         return success(report);
     }
+
+    /**
+     * 获取当前用户的匹配状态（服务端唯一真相来源）
+     */
+    @GetMapping("/my-status")
+    public AjaxResult myStatus() {
+        Long userId = getUserId();
+        Map<String, Object> result = matchService.getMyStatus(userId);
+        return success(result);
+    }
+
+    /**
+     * 绑定已有伴侣（已测评用户跳过评估直接匹配）
+     */
+    @PostMapping("/bind/{code}")
+    public AjaxResult bindMatch(@PathVariable String code) {
+        try {
+            Long userId = getUserId();
+            Map<String, Object> result = matchService.acceptMatch(userId, code);
+            return success(result);
+        } catch (RuntimeException e) {
+            return error(e.getMessage());
+        }
+    }
 }

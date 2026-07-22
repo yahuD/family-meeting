@@ -18,7 +18,22 @@
       </view>
     </view>
 
-    <!-- 有效邀请 -->
+    <!-- 有效邀请：已测评用户快捷绑定 -->
+    <view class="landing-card" v-else-if="alreadyAssessed">
+      <text class="landing-icon">👫</text>
+      <text class="landing-title">你已完成育儿风格评估</text>
+      <text class="landing-desc">伴侣的风格是：<text class="emphasize">{{ partnerStyle || '--' }}</text></text>
+      <text class="landing-desc">无需重新评估，直接查看你们的匹配报告。</text>
+      <view class="landing-btn" @click="doBindMatch">
+        <text>{{ bindSubmitting ? '匹配中...' : '立即匹配' }}</text>
+      </view>
+      <view class="landing-btn secondary" style="margin-top:16rpx;" @click="startAssessment">
+        <text>重新评估</text>
+      </view>
+      <text class="landing-skip" @click="goHome">暂时跳过</text>
+    </view>
+
+    <!-- 有效邀请：未测评用户 -->
     <view class="landing-card" v-else>
       <text class="landing-icon">👫</text>
       <text class="landing-title">你的伴侣刚完成了评估</text>
@@ -35,12 +50,15 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { getMatchByCode } from '@/api/match'
+import { getMatchByCode, bindMatch } from '@/api/match'
+import { getLatestAssessment } from '@/api/assessment'
 
 const loading = ref(true)
 const valid = ref(false)
 const partnerStyle = ref('')
 const inviteCode = ref('')
+const alreadyAssessed = ref(false)
+const bindSubmitting = ref(false)
 
 const styleLabels = {
   authoritative: '温暖引路型',
@@ -71,6 +89,14 @@ async function verifyCode() {
       // 保存 match 上下文
       uni.setStorageSync('match_invite_code', inviteCode.value)
       uni.setStorageSync('match_partner_info', JSON.stringify(res.data))
+
+      // 检查当前用户是否已完成测评
+      try {
+        const assessRes = await getLatestAssessment()
+        if (assessRes && assessRes.data) {
+          alreadyAssessed.value = true
+        }
+      } catch (_) {}
     } else {
       valid.value = false
     }
@@ -87,6 +113,28 @@ async function verifyCode() {
 
 function startAssessment() {
   uni.navigateTo({ url: `/subpackages/assessment/assessment?from=match&inviteCode=${inviteCode.value}` })
+}
+
+async function doBindMatch() {
+  bindSubmitting.value = true
+  try {
+    const res = await bindMatch(inviteCode.value)
+    if (res && res.data) {
+      // 清除本地缓存
+      uni.removeStorageSync('match_invite_code')
+      uni.removeStorageSync('match_partner_info')
+      uni.showToast({ title: '匹配成功！', icon: 'success' })
+      // 跳转结果页
+      setTimeout(() => {
+        uni.redirectTo({ url: '/subpackages/assessment/result' })
+      }, 800)
+    }
+  } catch (e) {
+    console.warn('[父母型格] 绑定匹配失败:', e)
+    uni.showToast({ title: '匹配失败，请稍后重试', icon: 'none' })
+  } finally {
+    bindSubmitting.value = false
+  }
 }
 
 function goHome() {

@@ -3,8 +3,11 @@ package com.familymeeting.web.controller;
 import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.service.AssessmentService;
+import com.familymeeting.service.MatchService;
 import com.familymeeting.web.model.AssessmentSubmitRequest;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,8 +24,13 @@ import java.util.Map;
 @RequestMapping("/v1/assessments")
 public class AssessmentController extends BaseController {
 
+    private static final Logger log = LoggerFactory.getLogger(AssessmentController.class);
+
     @Autowired
     private AssessmentService assessmentService;
+
+    @Autowired
+    private MatchService matchService;
 
     /**
      * 提交测评
@@ -32,6 +40,17 @@ public class AssessmentController extends BaseController {
         try {
             Long userId = getUserId();
             Map<String, Object> result = assessmentService.submit(userId, request);
+
+            // 测评成功后，如果携带邀请码，自动完成匹配（事务外调用，匹配失败不阻断测评）
+            if (request.getInviteCode() != null && !request.getInviteCode().isEmpty()) {
+                try {
+                    matchService.acceptMatch(userId, request.getInviteCode());
+                } catch (RuntimeException e) {
+                    log.warn("自动完成匹配失败: userId={}, inviteCode={}, error={}",
+                            userId, request.getInviteCode(), e.getMessage());
+                }
+            }
+
             return success(result);
         } catch (RuntimeException e) {
             return error(e.getMessage());

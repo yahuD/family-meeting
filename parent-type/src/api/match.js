@@ -16,3 +16,13 @@ export function getMatchByCode(code) {
 export function getMatchReport(matchId) {
   return get(`${BASE}/report/${matchId}`)
 }
+
+/** 获取当前用户的匹配状态（服务端唯一真相来源） */
+export function getMyMatchStatus() {
+  return get(`${BASE}/my-status`)
+}
+
+/** 绑定已有伴侣（已测评用户跳过评估直接匹配） */
+export function bindMatch(code) {
+  return post(`${BASE}/bind/${code}`)
+}

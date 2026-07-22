@@ -16,8 +16,8 @@ export function submitChoice(scenarioId, choiceIndex) {
 }
 
 /** 获取 AI 反馈 */
-export function getFeedback(scenarioId) {
-  return get(`${BASE}/${scenarioId}/feedback`)
+export function getFeedback(scenarioId, recordId) {
+  return get(`${BASE}/${scenarioId}/feedback`, { recordId })
 }
 
 /** 收藏策略 */

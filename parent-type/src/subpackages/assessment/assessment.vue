@@ -129,8 +129,10 @@ async function submit() {
     if (data && data.primaryLabel) {
       uni.setStorageSync('assessment_primary_label', data.primaryLabel)
     }
-    // 清除匹配码缓存
+    // 清除匹配相关本地缓存（匹配已由后端自动完成）
     uni.removeStorageSync('match_invite_code')
+    uni.removeStorageSync('match_partner_info')
+    uni.removeStorageSync('partner_invited')
     uni.redirectTo({ url: '/subpackages/assessment/result' })
   } catch (e) {
     uni.showToast({ title: '提交失败，请重试', icon: 'none' })

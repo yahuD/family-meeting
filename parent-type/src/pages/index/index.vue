@@ -143,7 +143,7 @@
     </view>
 
     <!-- 收到伴侣邀请入口 -->
-    <view class="invite-entry" v-if="!loading">
+    <view class="invite-entry" v-if="!loading && showInviteEntry">
       <text class="invite-entry-text" @click="enterInviteCode">📨 收到伴侣邀请？点此输入邀请码</text>
     </view>
   </view>
@@ -153,6 +153,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { getTodaysScene, submitChoice, getFeedback, collectStrategy } from '@/api/scenario'
 import { getLatestAssessment } from '@/api/assessment'
+import { getMyMatchStatus } from '@/api/match'
 import { useUserStore } from '@/store/user'
 
 const userStore = useUserStore()
@@ -172,11 +173,13 @@ const selectedOption = ref(-1)
 const feedbackVisible = ref(false)
 const feedbackSummary = ref('')
 const feedbackDetail = ref(null)
+const currentRecordId = ref(null)
 const expanded = ref(false)
 const isCollected = ref(false)
 const dailyRefreshLeft = ref(3)  // 每日最多换 3 次场景
 const scenesCompleted = ref(false)
 const excludedSceneIds = ref([])  // 本日已展示过的场景 ID，避免"换一个"返回同一个
+const showInviteEntry = ref(true) // 默认显示，服务端查询后按状态控制
 
 // 从 store 获取孩子年龄
 const childAge = computed(() => {
@@ -203,6 +206,19 @@ async function initPage() {
       await loadScene()
     } else {
       hasAssessment.value = false
+    }
+
+    // 查询匹配状态，智能控制邀请入口显示
+    try {
+      const matchRes = await getMyMatchStatus()
+      if (matchRes && matchRes.data) {
+        const status = matchRes.data.status
+        // 已匹配的用户不显示入口（其他人：none / pending_sent 都显示）
+        showInviteEntry.value = (status !== 'matched')
+      }
+    } catch (_) {
+      // API 不可用时不阻挡用户
+      showInviteEntry.value = true
     }
   } catch (e) {
     // API 未就绪时，使用 mock 数据确保页面可渲染
@@ -262,14 +278,17 @@ async function selectOption(idx) {
   try {
     // 提交选择
     try {
-      await submitChoice(currentScene.value.id, idx)
+      const choiceRes = await submitChoice(currentScene.value.scenarioId, idx)
+      if (choiceRes && choiceRes.data) {
+        currentRecordId.value = choiceRes.data.recordId
+      }
     } catch (e) {
       console.warn('[父母型格] 提交选择 API 失败:', e)
     }
 
     // 获取反馈
     try {
-      const res = await getFeedback(currentScene.value.id)
+      const res = await getFeedback(currentScene.value.scenarioId, currentRecordId.value)
       if (res && res.data) {
         const fb = res.data
         feedbackSummary.value = fb.summary || fb.feedbackSummary || generateLocalSummary(idx)
@@ -362,7 +381,7 @@ function generateLocalSummary(idx) {
 async function doCollect() {
   if (isCollected.value) return
   try {
-    await collectStrategy(currentScene.value.id, {
+    await collectStrategy(currentScene.value.scenarioId, {
       title: currentScene.value.title,
       summary: feedbackSummary.value,
       analysis: feedbackDetail.value?.analysis || '',
@@ -388,7 +407,7 @@ async function refreshScene() {
   }
   // 记录当前场景到排除列表
   if (currentScene.value) {
-    excludedSceneIds.value.push(currentScene.value.id || currentScene.value.scenarioId)
+    excludedSceneIds.value.push(currentScene.value.scenarioId)
   }
   dailyRefreshLeft.value--
   selectedOption.value = -1

@@ -122,6 +122,10 @@
         <view class="invite-btn" @click="doGenerateCode">
           <text>📤 邀请伴侣测一测</text>
         </view>
+        <!-- 已测评用户可以绑定已有伴侣账号 -->
+        <view v-if="hasAssessment" class="bind-entry" @click="openBindModal">
+          <text class="bind-entry-text">伴侣已测过？绑定已有账号 →</text>
+        </view>
       </view>
     </view>
 
@@ -165,12 +169,35 @@
       </view>
     </view>
 
+    <!-- 绑定伴侣弹窗 -->
+    <view class="share-overlay" v-if="showBindModal" @click="showBindModal = false">
+      <view class="share-modal" @click.stop>
+        <text class="share-modal-title">绑定已有伴侣</text>
+        <text class="share-modal-desc">输入伴侣的邀请码，立即建立匹配关系</text>
+        <view class="share-code-box" style="padding: 16rpx 28rpx;">
+          <input
+            class="nickname-input"
+            style="text-align:center; margin-bottom:0; background:transparent; border:none; font-size:36rpx; font-weight:700; color:#4A6CF7; letter-spacing:6rpx;"
+            v-model="bindInviteCode"
+            placeholder="输入6位邀请码"
+            maxlength="6"
+          />
+        </view>
+        <view class="share-modal-btn" @click="doBindMatch">
+          <text>{{ bindSubmitting ? '绑定中...' : '立即绑定' }}</text>
+        </view>
+        <view class="share-modal-close" @click="showBindModal = false">
+          <text>取消</text>
+        </view>
+      </view>
+    </view>
+
     <!-- 关于弹窗 -->
     <view class="share-overlay" v-if="showAbout" @click="showAbout = false">
       <view class="about-modal" @click.stop>
         <text class="about-title">🧸 父母型格</text>
         <text class="about-desc">发现你的育儿风格，通过每日场景训练优化亲子沟通方式。</text>
-        <text class="about-version">版本 1.0.0</text>
+        <text class="about-version">版本 {{ appVersion }}</text>
         <view class="about-close" @click="showAbout = false">
           <text>关闭</text>
         </view>
@@ -202,19 +229,21 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { getLatestAssessment } from '@/api/assessment'
-import { generateMatchCode, getMatchReport } from '@/api/match'
+import { generateMatchCode, getMatchReport, getMyMatchStatus, bindMatch } from '@/api/match'
 import { getWeeklySummary } from '@/api/scenario'
 import profileApi from '@/api/profile'
 import { useUserStore } from '@/store/user'
+import manifest from '@/manifest.json'
 
 const userStore = useUserStore()
 
+const appVersion = manifest.versionName
 const loading = ref(true)
 const showNicknamePopup = ref(false)
 const editingNickname = ref('')
 const hasAssessment = ref(false)
 const assessmentResult = ref(null)
-const assessmentCount = ref(1)
+const assessmentCount = ref(0)
 
 const weeklyStats = ref({})
 const partnerMatched = ref(false)
@@ -226,6 +255,9 @@ const partnerMatchId = ref('')
 
 const showShareModal = ref(false)
 const showAbout = ref(false)
+const showBindModal = ref(false)
+const bindInviteCode = ref('')
+const bindSubmitting = ref(false)
 const inviteCode = ref('')
 const FAMILY_MEETING_APPID = 'wx55340aa5e9d3729c'
 
@@ -242,33 +274,7 @@ async function loadData() {
       hasAssessment.value = true
       assessmentResult.value = res.data
       assessmentCount.value = res.data.assessmentCount || 1
-      // 检查是否收到了伴侣邀请
-      const pendingInviteCode = uni.getStorageSync('match_invite_code')
-      if (pendingInviteCode) {
-        receivedInvite.value = true
-        const partnerInfo = uni.getStorageSync('match_partner_info')
-        if (partnerInfo) {
-          try {
-            const info = JSON.parse(partnerInfo)
-            receivedPartnerStyle.value = info.userAStyleLabel || ''
-          } catch (_) {}
-        }
-      }
 
-      const storedMatchId = uni.getStorageSync('partner_match_id')
-      if (storedMatchId) {
-        try {
-          const matchRes = await getMatchReport(storedMatchId)
-          if (matchRes && matchRes.data) {
-            partnerMatched.value = true
-            partnerStyleLabel.value = matchRes.data.partnerStyleLabel || ''
-            partnerMatchId.value = matchRes.data.matchId || ''
-          }
-        } catch (_) {}
-      } else {
-        const invited = uni.getStorageSync('partner_invited')
-        if (invited) partnerInvited.value = true
-      }
       // 加载每周统计
       try {
         const statsRes = await getWeeklySummary()
@@ -277,6 +283,9 @@ async function loadData() {
     } else {
       hasAssessment.value = false
     }
+
+    // 从服务端获取匹配状态
+    await loadMatchStatus()
   } catch (e) {
     console.warn('[父母型格] 加载数据失败:', e)
     // 从本地缓存恢复
@@ -285,10 +294,42 @@ async function loadData() {
       hasAssessment.value = true
       assessmentResult.value = cached
     }
-    const invited = uni.getStorageSync('partner_invited')
-    if (invited) partnerInvited.value = true
+    checkLocalInviteState()
   } finally {
     loading.value = false
+  }
+}
+
+/**
+ * 从服务端获取匹配状态（服务端唯一真相来源）。
+ * 服务端返回 none 时回退到本地缓存（覆盖 pending_received 场景）。
+ */
+async function loadMatchStatus() {
+  try {
+    const res = await getMyMatchStatus()
+    if (!res || !res.data) return
+
+    const d = res.data
+    if (d.status === 'matched') {
+      partnerMatched.value = true
+      partnerMatchId.value = d.matchId || ''
+      partnerStyleLabel.value = d.partnerStyleLabel || ''
+      // 同步清理本地旧缓存
+      uni.removeStorageSync('partner_invited')
+      uni.removeStorageSync('match_invite_code')
+      uni.removeStorageSync('match_partner_info')
+      uni.setStorageSync('partner_match_id', d.matchId)
+    } else if (d.status === 'pending_sent') {
+      partnerInvited.value = true
+      inviteCode.value = d.inviteCode || ''
+      uni.setStorageSync('partner_invited', true)
+    } else {
+      // status = none：回退到本地缓存（覆盖 pending_received 场景）
+      checkLocalInviteState()
+    }
+  } catch (e) {
+    console.warn('[父母型格] 获取匹配状态失败，使用本地缓存:', e)
+    checkLocalInviteState()
   }
 }
 
@@ -382,10 +423,33 @@ async function doGenerateCode() {
     showShareModal.value = true
     uni.setStorageSync('partner_invited', true)
     partnerInvited.value = true
+    // 复用已有邀请码时提示用户
+    if (res.data && res.data.reused) {
+      uni.showToast({ title: '已为你复用邀请码，无需重复生成', icon: 'none' })
+    }
   } catch (e) {
     console.warn('[父母型格] 生成匹配码失败:', e)
     uni.showToast({ title: '生成邀请码失败，请稍后重试', icon: 'none' })
   }
+}
+
+// 从本地缓存检查邀请状态（适用于未完成评估等场景）
+function checkLocalInviteState() {
+  // 检查是否收到了伴侣邀请（通过邀请码进入）
+  const pendingInviteCode = uni.getStorageSync('match_invite_code')
+  if (pendingInviteCode) {
+    receivedInvite.value = true
+    const partnerInfo = uni.getStorageSync('match_partner_info')
+    if (partnerInfo) {
+      try {
+        const info = JSON.parse(partnerInfo)
+        receivedPartnerStyle.value = info.userAStyleLabel || ''
+      } catch (_) {}
+    }
+  }
+  // 检查是否已发出邀请
+  const invited = uni.getStorageSync('partner_invited')
+  if (invited) partnerInvited.value = true
 }
 
 function clearReceivedInvite() {
@@ -393,6 +457,34 @@ function clearReceivedInvite() {
   uni.removeStorageSync('match_partner_info')
   receivedInvite.value = false
   receivedPartnerStyle.value = ''
+}
+
+function openBindModal() {
+  bindInviteCode.value = ''
+  showBindModal.value = true
+}
+
+async function doBindMatch() {
+  const code = bindInviteCode.value.trim().toUpperCase()
+  if (!code || code.length < 4) {
+    uni.showToast({ title: '请输入有效的邀请码', icon: 'none' })
+    return
+  }
+  bindSubmitting.value = true
+  try {
+    const res = await bindMatch(code)
+    if (res && res.data) {
+      showBindModal.value = false
+      uni.showToast({ title: '绑定成功！', icon: 'success' })
+      // 刷新匹配状态
+      await loadMatchStatus()
+    }
+  } catch (e) {
+    console.warn('[父母型格] 绑定伴侣失败:', e)
+    uni.showToast({ title: '绑定失败，请检查邀请码是否正确', icon: 'none' })
+  } finally {
+    bindSubmitting.value = false
+  }
 }
 
 function copyInviteCode() {
@@ -866,6 +958,16 @@ $primary-light: #EDF1FF;
   font-weight: 600;
 }
 
+.bind-entry {
+  margin-top: 20rpx;
+  padding: 12rpx 0;
+}
+
+.bind-entry-text {
+  font-size: 24rpx;
+  color: #999;
+}
+
 /* ── 数据卡片 ── */
 .stats-row {
   display: flex;
@@ -939,6 +1041,7 @@ $primary-light: #EDF1FF;
   line-height: inherit;
   width: 100%;
   box-sizing: border-box;
+  text-align: left; // 覆盖微信 button 默认的 text-align: center
 
   &::after { border: none; }
 }
