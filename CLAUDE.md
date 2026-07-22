@@ -89,6 +89,7 @@ Vue3 管理后台 ──►          │                    ├──► Redis 7
 | `/api/v1/ai` | AI 教育咨询、推荐、沟通分析 |
 | `/api/v1/weekly-report` | 成长周报（小程序 + 管理端 admin 端点） |
 | `/api/v1/assessments` | 育儿风格探索（小程序提交/查询 + 管理端 admin 端点） |
+| `/api/v1/profile/seed/*` | 种子用户申请/状态（小程序） + `/admin/seed/*` 管理端审核 |
 | `/system/*` | 系统管理（用户/角色/菜单，复用若依） |
 | `/monitor/*` | 监控（在线用户/日志，复用若依） |
 
@@ -168,6 +169,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 - **清空**: 对话/消息/收藏洞察/挑战打卡/观察记录/周报/AI 画像/孩子资料，重置分享计数
 
 **数据库迁移**：`V6__user_profile.sql`（新增 `ai_user_profile` 表 + `fm_conversations.child_name` 列）
+- `V15__seed_user.sql`：`fm_users` 加 `seed_status`、`seed_joined_at`、`seed_application_note`、`last_login_at`（2026-07-22）
 
 #### 育儿风格探索（2026-07-17 上线）
 
@@ -208,6 +210,6 @@ AI 通过三层记忆机制"越来越懂用户"：
 
 ### 迁移策略
 
-旧版云函数（12个，在 `legacy/cloudfunctions/`）的功能已迁移到 Spring Boot Service 层。新版数据库使用 MySQL（17 次迁移，V2~V11），不再依赖 CloudBase 文档数据库。`legacy/` 目录仅作历史参考，**不要再修改其中的代码**。
+旧版云函数（12个，在 `legacy/cloudfunctions/`）的功能已迁移到 Spring Boot Service 层。新版数据库使用 MySQL（19 次迁移，V2~V15），不再依赖 CloudBase 文档数据库。`legacy/` 目录仅作历史参考，**不要再修改其中的代码**。
 
 详细架构和迁移计划见 `docs/project.md`。

@@ -2,41 +2,45 @@
   - 1.小程序聚焦于家庭亲子关系的成长，提供一个简单的界面，所有小程序上实现的功能都要聚焦围绕这个目标展开。
   - 2.小程序依赖服务端，服务端负责提供AI能力，AI能力的核心是通过专业的教育专家身份，为用户提供专业的教育建议和日常沟通指导。
 
-2026-07-22 — 参赛策略推进 & 种子用户招募方案
+2026-07-22 — 种子用户招募全流程上线 + 多项修复
 
-## 关键进展同步
+## 种子用户招募
 
-- ✅ ICP 备案已启动，进行中
-- ✅ 微信开放平台绑定两个小程序已完成
-- 🔄 家晤线上静默补全期即日起开始（1-2 周）
+5 项决策 + 8 项待办全部完成，涉及 15 个文件（6 新建 + 9 修改）：
 
-## 种子用户招募方案（已决策）
+### 数据库
+- V15 迁移：`fm_users` 加 `seed_status`、`seed_joined_at`、`seed_application_note`、`last_login_at`
 
-5 项决策全部敲定，详见 `competition-strategy-discussion.md` 第八节：
+### 后端
+- `SeedService`：申请/审核/状态查询
+- `ProfileController`：4 个新端点（小程序申请+状态 / 管理端列表+审核）
+- `AiChatService`：种子用户（approved）豁免每日限额
+- `AuthController`：微信登录时更新 `last_login_at`
+- `ProfileService`：profile 响应加 `needsUnionidUpdate` / `needsLoginDateUpdate` 标记
 
-| # | 决策 | 结论 |
-|---|------|------|
-| ① | 入口 | 首页横幅（可关闭 7 天复现）+ 「我的」页常驻入口 |
-| ② | 文案 | 首页利益前置 / 我的页参与感 |
-| ③ | 渠道 | 公开招募 → 表单（理由非必填）→ 管理后台审核 |
-| ④ | 技术 | 扩展 `fm_users` 表 3 字段，不建新表 |
-| ⑤ | 权益 | 无限畅聊 + 🌱 身份标识；反馈走现有微信客服 |
+### 小程序（家晤）
+- 首页种子用户招募横幅（可关闭，7 天冷却）
+- 「我的」页种子用户菜单入口 + 🌱 身份徽章
+- 申请表单页（理由非必填）
 
-### fm_users 新增字段
-- `seed_status` VARCHAR(20) — NULL/ applied / approved / rejected
-- `seed_joined_at` DATETIME
-- `seed_application_note` VARCHAR(500)（非必填）
+### 管理后台
+- 种子用户审核页面（统计卡片 + 筛选 + 审核操作）
+- 用户列表新增种子用户标识列 + 详情弹窗展示
 
-### 待办（8 项）
-首页横幅 UI、我的页入口 UI、申请表单页、V14 迁移、申请/审核 API、限额豁免、管理后台审核页、用户详情展示
+## 修复
 
-## 父母型格 UI 细化（待下次讨论）
+### UnionID
+- `fetchProfile` 检测到 unionid 缺失 → 自动重新登录（1h 冷却防死循环）
+- `updateUnionid` SQL 修复：`IS NULL OR = ''` 兼容历史空字符串
+- `AuthController`：空串 unionid → null
 
-梳理了 13 个优化点（首页 5 + 工具箱 4 + 我的 4），已记录在 `competition-strategy-discussion.md`。
+### Loading
+- `login()`：finally 兜底 hideLoading + silent 模式
+- `fetchProfile()` 直接调 `wechatLogin()` 绕过 loginPromise 死锁
 
-## 大赛材料
-
-- 3 分钟演示视频脚本 — 待办
+### 页面
+- 4 个子包页加 `navigationBarTitleText`，删除冗余自定义 header
+- SCSS `&:active` 编译兼容修复
 
 ---
 

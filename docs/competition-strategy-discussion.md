@@ -1109,16 +1109,25 @@ ALTER TABLE fm_users ADD COLUMN seed_application_note VARCHAR(500) DEFAULT NULL
 
 #### 待办
 
-- [ ] 家晤首页种子用户招募横幅 UI
-- [ ] 「我的」页种子用户入口 + 身份标识 UI
-- [ ] 申请表单页（理由非必填 + 微信号选填）
-- [ ] `fm_users` 表加 `seed_status`、`seed_joined_at`、`seed_application_note` 字段（迁移脚本 V14）
-- [ ] 后端：种子用户申请/审核 API（`POST /v1/profile/seed/apply`、管理端审核端点）
-- [ ] 后端：`AiChatService.getEffectiveDailyLimit()` 加种子用户豁免判断
-- [ ] 管理后台：种子用户审核页面（列表 + 通过/拒绝操作）
-- [ ] 管理后台：用户详情页展示种子用户状态
+- [x] 家晤首页种子用户招募横幅 UI
+- [x] 「我的」页种子用户入口 + 身份标识 UI
+- [x] 申请表单页（理由非必填）
+- [x] `fm_users` 表加 `seed_status`、`seed_joined_at`、`seed_application_note`、`last_login_at` 字段（迁移脚本 V15）
+- [x] 后端：种子用户申请/审核 API（`POST /v1/profile/seed/apply`、管理端审核端点）
+- [x] 后端：`AiChatService.getEffectiveDailyLimit()` 加种子用户豁免判断
+- [x] 管理后台：种子用户审核页面（列表 + 通过/拒绝操作）
+- [x] 管理后台：用户列表加种子用户标识列、详情弹窗展示
 
-### 🟡 父母型格 UI 细化（待讨论）
+#### 附加修复
+
+- [x] UnionID 补全机制：`fetchProfile` 检测到 unionid 缺失时自动重新登录，1 小时冷却防死循环
+- [x] UnionID SQL 修复：`updateUnionid` WHERE 条件改为 `IS NULL OR = ''`，兼容历史空字符串数据
+- [x] `last_login_at` 字段 + 超过 1 天未登录自动重新登录
+- [x] 小程序 `login()` loading 死锁修复：finally 兜底 + silent 模式
+- [x] 4 个子包页面添加 `navigationBarTitleText`，删除冗余自定义 header（assessment.vue、weekly-reports.vue）
+- [x] SCSS `&:active` 编译兼容修复（.ob-btn）
+
+### 🟡 UI 优化（已记录，待下次讨论）
 
 > 2026-07-22 初步梳理，下次讨论
 
