@@ -40,8 +40,8 @@
   ],
   "tabBar": {
     "color": "#999999",
-    "selectedColor": "#4A6CF7",
-    "backgroundColor": "#FFFFFF",
+    "selectedColor": "#1677ff",
+    "backgroundColor": "#ffffff",
     "borderStyle": "black",
     "list": [
       {
@@ -68,7 +68,7 @@
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "父母型格",
     "navigationBarBackgroundColor": "#FFFFFF",
-    "backgroundColor": "#F7F8FC"
+    "backgroundColor": "#f7f8fa"
   },
   "easycom": {
     "autoscan": true,

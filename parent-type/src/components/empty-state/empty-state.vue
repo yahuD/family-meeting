@@ -1,59 +1,26 @@
 <template>
   <view class="empty-state">
-    <text class="es-icon">{{ icon }}</text>
+    <view class="es-icon-box">
+      <AppIcon name="empty" :size="36" color="#8b7d72" />
+    </view>
     <text class="es-title">{{ title }}</text>
-    <text class="es-desc">{{ description }}</text>
+    <text class="es-desc" v-if="description">{{ description }}</text>
   </view>
 </template>
 
 <script setup>
+import AppIcon from '@/components/app-icon/app-icon.vue'
+
 defineProps({
-  icon: {
-    type: String,
-    default: '📭'
-  },
-  title: {
-    type: String,
-    default: '暂无内容'
-  },
-  description: {
-    type: String,
-    default: ''
-  }
+  icon: { type: String, default: 'default' },
+  title: { type: String, default: '暂无内容' },
+  description: { type: String, default: '' }
 })
 </script>
 
-<style scoped>
-.empty-state {
-  text-align: center;
-  padding: 96rpx 64rpx;
-}
-
-.es-icon {
-  width: 128rpx;
-  height: 128rpx;
-  border-radius: 32rpx;
-  background: linear-gradient(135deg, var(--color-primary-50), var(--color-primary-100));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto 24rpx;
-  font-size: 56rpx;
-}
-
-.es-title {
-  font-size: var(--font-md);
-  font-weight: 700;
-  color: var(--text-primary);
-  display: block;
-  margin-bottom: 10rpx;
-}
-
-.es-desc {
-  font-size: var(--font-sm);
-  color: var(--text-tertiary);
-  line-height: 1.6;
-  max-width: 400rpx;
-  margin: 0 auto;
-}
+<style lang="scss" scoped>
+.empty-state { text-align: center; padding: 96rpx 64rpx; }
+.es-icon-box { width: 104rpx; height: 104rpx; border-radius: 28rpx; background: $bg; border: 1px solid $border-soft; display: flex; align-items: center; justify-content: center; margin: 0 auto 28rpx; }
+.es-title { font-size: 30rpx; font-weight: 700; color: $fg; letter-spacing: -0.005em; display: block; margin-bottom: 12rpx; }
+.es-desc { font-size: 24rpx; color: $muted; letter-spacing: 0.01em; line-height: 1.6; max-width: 400rpx; margin: 0 auto; }
 </style>
