@@ -1,94 +1,114 @@
 <template>
   <view class="page-container">
+    <!-- Tab 切换 — 涂鸦风格 -->
     <view class="tab-bar">
       <view class="tab-item" :class="{ active: activeTab === 'strategies' }" @click="activeTab = 'strategies'">
+        <AppIcon name="star-outline" :size="18" :color="activeTab === 'strategies' ? '#fff' : '#8B7D6E'" />
         <text>我的策略</text>
       </view>
       <view class="tab-item" :class="{ active: activeTab === 'diary' }" @click="activeTab = 'diary'">
+        <AppIcon name="document" :size="18" :color="activeTab === 'diary' ? '#fff' : '#8B7D6E'" />
         <text>风格日记</text>
       </view>
     </view>
 
     <template v-if="activeTab === 'strategies'">
+      <!-- 分类筛选 — 彩色铅笔标签 -->
       <scroll-view scroll-x class="category-bar" :show-scrollbar="false">
-        <view v-for="cat in categories" :key="cat.key" class="category-tag" :class="{ active: activeCategory === cat.key }" @click="switchCategory(cat.key)">
+        <view
+          v-for="cat in categories"
+          :key="cat.key"
+          class="category-tag"
+          :class="{
+            active: activeCategory === cat.key,
+            [`cat-${cat.key}`]: true
+          }"
+          @click="switchCategory(cat.key)"
+        >
           {{ cat.label }}<text v-if="cat.count !== undefined">（{{ cat.count }}）</text>
         </view>
       </scroll-view>
 
+      <!-- 加载骨架 -->
       <view class="loading-list" v-if="loading">
-        <view v-for="i in 3" :key="i" class="strategy-card skeleton-card">
-          <view class="skeleton-line skeleton-title"></view>
-          <view class="skeleton-line skeleton-text"></view>
+        <view v-for="i in 3" :key="i" class="strategy-card sketchy-skeleton">
+          <view class="skel-line skel-title"></view>
+          <view class="skel-line skel-text"></view>
         </view>
       </view>
 
+      <!-- 策略列表 -->
       <view class="strategy-list" v-else-if="strategies.length > 0">
-        <view v-for="item in strategies" :key="item.id" class="card strategy-card" :class="{ expanded: item._expanded }">
+        <view
+          v-for="(item, idx) in strategies"
+          :key="item.id"
+          class="card strategy-card"
+          :class="{
+            expanded: item._expanded,
+            'card-tilt-left': idx % 2 === 0,
+            'card-tilt-right': idx % 2 === 1
+          }"
+        >
           <view class="strategy-header" @click="item._expanded = !item._expanded">
             <view class="strategy-dot" :class="'dot-' + (item.category || 'general')"></view>
             <view class="strategy-title-wrap">
               <text class="strategy-title">{{ item.strategyTitle }}</text>
             </view>
-            <text class="strategy-expand-icon">{{ item._expanded ? '▲' : '▼' }}</text>
+            <AppIcon :name="item._expanded ? 'chevron-down' : 'chevron-right'" :size="16" color="#8B7D6E" />
           </view>
           <view class="strategy-meta">
             <text class="strategy-source">{{ getCategoryLabel(item.category) }}</text>
             <text class="strategy-date">收藏于 {{ formatDate(item.createdAt) }}</text>
           </view>
           <view class="strategy-detail" v-if="item._expanded">
-            <view class="detail-block" v-if="item.detail.summary">
-              <text class="detail-label">一句话总结</text>
-              <text class="detail-text">{{ item.detail.summary }}</text>
-            </view>
-            <view class="detail-block" v-if="item.detail.analysis">
-              <text class="detail-label">情景分析</text>
-              <text class="detail-text">{{ item.detail.analysis }}</text>
-            </view>
-            <view class="detail-block" v-if="item.detail.alternative">
-              <text class="detail-label">换个方式试试</text>
-              <text class="detail-text">{{ item.detail.alternative }}</text>
-            </view>
-            <view class="detail-block" v-if="item.detail.styleInsight">
-              <text class="detail-label">风格观察</text>
-              <text class="detail-text">{{ item.detail.styleInsight }}</text>
-            </view>
-            <view class="detail-block" v-if="item.detail.weeklyChallenge">
-              <text class="detail-label">本周小挑战</text>
-              <text class="detail-text">{{ item.detail.weeklyChallenge }}</text>
+            <view
+              class="detail-block"
+              :class="`detail-accent-${di}`"
+              v-for="(block, di) in getDetailBlocks(item)"
+              :key="di"
+            >
+              <text class="detail-label">{{ block.label }}</text>
+              <text class="detail-text">{{ block.text }}</text>
             </view>
           </view>
           <view class="strategy-footer">
             <view class="tried-btn" :class="{ tried: item.tried }" @click="markTried(item)">
+              <AppIcon :name="item.tried ? 'check-circle' : 'star-outline'" :size="16" :color="item.tried ? '#7EB8A0' : '#E8815A'" />
               <text>{{ item.tried ? '已尝试' : '标记已尝试' }}</text>
             </view>
           </view>
         </view>
       </view>
 
+      <!-- 空态 -->
       <view class="empty-guide" v-else>
         <view class="example-card">
-          <text class="example-badge">示例</text>
+          <text class="example-badge">
+            <AppIcon name="sparkle" :size="14" color="#8B7D6E" /> 示例
+          </text>
           <text class="example-title">"先蹲下来平视孩子"</text>
           <text class="example-desc">完成场景训练并收藏策略后，好的方法会自动汇集到这里</text>
         </view>
         <view class="btn-primary empty-action" @click="goToHome">
+          <AppIcon name="arrow-right" :size="18" color="#fff" />
           <text>去首页看看</text>
         </view>
       </view>
     </template>
 
+    <!-- 风格日记 — 笔记本纸感 -->
     <template v-if="activeTab === 'diary'">
-      <view class="card diary-card" v-if="diaryText">
+      <view class="card diary-card card-tilt-left" v-if="diaryText">
         <text class="diary-text">{{ diaryText }}</text>
       </view>
-      <view class="card diary-card diary-empty" v-else>
+      <view class="card diary-card diary-empty card-tilt-left" v-else>
         <view class="diary-empty-icon">
-          <AppIcon name="document" :size="34" color="#8b7d72" />
+          <AppIcon name="pencil-doodle" :size="34" color="#8b7d72" />
         </view>
         <text class="diary-empty-text">完成一周训练后，这里会出现你的风格周报</text>
       </view>
       <view class="crosslink-to-fm" @click="openFamilyMeeting">
+        <AppIcon name="chat-bubble-doodle" :size="18" color="#E8815A" />
         <text class="crosslink-text">有具体的育儿困惑？随时问你的专属教练</text>
       </view>
     </template>
@@ -150,6 +170,17 @@ async function loadCollections() {
   finally { loading.value = false }
 }
 
+function getDetailBlocks(item) {
+  const d = item.detail || {}
+  const blocks = []
+  if (d.summary) blocks.push({ label: '一句话总结', text: d.summary })
+  if (d.analysis) blocks.push({ label: '情景分析', text: d.analysis })
+  if (d.alternative) blocks.push({ label: '换个方式试试', text: d.alternative })
+  if (d.styleInsight) blocks.push({ label: '风格观察', text: d.styleInsight })
+  if (d.weeklyChallenge) blocks.push({ label: '本周小挑战', text: d.weeklyChallenge })
+  return blocks
+}
+
 function switchCategory(key) { if (activeCategory.value === key) return; activeCategory.value = key; loadCollections() }
 async function markTried(item) {
   try { await markStrategyTried(item.id); item.tried = !item.tried; uni.showToast({ title: item.tried ? '已标记为已尝试' : '已取消标记', icon: 'success' }) }
@@ -165,77 +196,194 @@ function goToHome() { uni.switchTab({ url: '/pages/index/index' }) }
   padding: 32rpx;
   padding-top: calc(var(--status-bar-height) + 90rpx + 24rpx);
   min-height: 100vh;
-  background: $bg;
+  background: transparent;
 }
 
-// ── Tab 切换 ──
+/* ── Tab 切换 ── */
 .tab-bar {
-  display: flex; background: $surface; border-radius: 28rpx;
-  padding: 6rpx; margin-bottom: 28rpx;
-  border: 1px solid $border-soft;
-  box-shadow: 0 2px 8px rgba(45, 36, 32, 0.04);
+  display: flex;
+  background: $surface;
+  border-radius: var(--radius-sketchy-lg);
+  padding: 6rpx;
+  margin-bottom: 28rpx;
+  border: var(--border-doodle);
+  box-shadow: var(--shadow-card);
 }
 .tab-item {
-  flex: 1; text-align: center; padding: 20rpx 0; border-radius: 24rpx;
-  font-size: 28rpx; color: $muted; font-weight: 550; letter-spacing: 0.02em; transition: all 0.2s var(--ease-out);
-  &.active { background: $accent; color: #ffffff; font-weight: 700; box-shadow: 0 4px 12px rgba(224,123,90,0.2); }
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  text-align: center;
+  padding: 20rpx 0;
+  border-radius: var(--radius-sketchy-md);
+  font-size: 28rpx;
+  color: $muted;
+  font-weight: 550;
+  letter-spacing: var(--tracking-normal);
+  transition: all var(--duration-base) var(--ease-out);
+
+  &.active {
+    background: $accent;
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: var(--shadow-btn-press);
+  }
 }
 
-// ── 分类筛选 ──
+/* ── 分类筛选 — 彩色铅笔标签 ── */
 .category-bar { white-space: nowrap; margin-bottom: 28rpx; padding-bottom: 4rpx; }
 .category-tag {
-  display: inline-block; padding: 14rpx 28rpx; margin-right: 14rpx; border-radius: 32rpx;
-  font-size: 24rpx; color: $muted; letter-spacing: 0.02em;
-  background: $surface; border: 1px solid $border-soft; transition: all 0.15s;
-  &.active { color: $accent; background: $accent-soft; border-color: $accent; font-weight: 600; }
+  display: inline-block;
+  padding: 14rpx 28rpx;
+  margin-right: 14rpx;
+  border-radius: var(--radius-sketchy-sm);
+  font-size: 24rpx;
+  color: $muted;
+  letter-spacing: var(--tracking-normal);
+  background: $surface;
+  border: 1.5rpx dashed $border;
+  transition: all var(--duration-fast);
+
+  &.active {
+    font-weight: 600;
+    border-style: solid;
+  }
+
+  &.cat-emotion.active { color: $crayon-peach; background: $crayon-peach-soft; border-color: $crayon-peach; }
+  &.cat-rule.active { color: $crayon-lavender; background: $crayon-lavender-soft; border-color: $crayon-lavender; }
+  &.cat-study.active { color: $crayon-sky; background: $crayon-sky-soft; border-color: $crayon-sky; }
+  &.cat-habit.active { color: $crayon-mint; background: $crayon-mint-soft; border-color: $crayon-mint; }
+  &.cat-social.active { color: $crayon-rose; background: $crayon-rose-soft; border-color: $crayon-rose; }
+  &.cat-independence.active { color: $crayon-sky; background: $crayon-sky-soft; border-color: $crayon-sky; }
+  &.cat-other.active, &.cat-all.active { color: $accent; background: $accent-soft; border-color: $accent; }
 }
 
-// ── 骨架屏 ──
+/* ── 骨架 ── */
 .loading-list { display: flex; flex-direction: column; gap: 16rpx; }
-.skeleton-card { background: $surface; padding: 28rpx; }
-.skeleton-line { height: 24rpx; background: linear-gradient(90deg, $border-soft 25%, $border 50%, $border-soft 75%); background-size: 200% 100%; animation: shimmer 1.5s ease-in-out infinite; border-radius: 12rpx; margin-bottom: 16rpx; }
-.skeleton-title { width: 50%; height: 30rpx; }
-.skeleton-text { width: 80%; }
+.sketchy-skeleton { padding: 28rpx; }
+.skel-line {
+  height: 24rpx;
+  background: linear-gradient(90deg, $crayon-peach-soft 0%, $crayon-lavender-soft 50%, $crayon-peach-soft 100%);
+  background-size: 300% 100%;
+  animation: crayonShimmer 2s ease-in-out infinite;
+  border-radius: var(--radius-sketchy-xs);
+  margin-bottom: 16rpx;
+}
+.skel-title { width: 50%; height: 30rpx; }
+.skel-text { width: 80%; }
 
-// ── 策略卡片 ──
+/* ── 策略卡片 ── */
 .strategy-list { display: flex; flex-direction: column; gap: 16rpx; }
 .strategy-card { padding: 28rpx; }
 .strategy-header { display: flex; align-items: flex-start; gap: 14rpx; margin-bottom: 12rpx; }
-.strategy-dot { flex-shrink: 0; width: 12rpx; height: 12rpx; border-radius: 50%; margin-top: 10rpx; }
-.dot-emotion { background: $accent; }
-.dot-rule { background: #8b7ec7; }
-.dot-study { background: #6b9ec7; }
-.dot-habit { background: $success; }
-.dot-social { background: #d47b8a; }
-.dot-independence { background: #5b9ec7; }
+.strategy-dot {
+  flex-shrink: 0;
+  width: 14rpx; height: 14rpx;
+  border-radius: 45% 55% 50% 50%;
+  margin-top: 10rpx;
+}
+.dot-emotion { background: $crayon-peach; }
+.dot-rule { background: $crayon-lavender; }
+.dot-study { background: $crayon-sky; }
+.dot-habit { background: $crayon-mint; }
+.dot-social { background: $crayon-rose; }
+.dot-independence { background: $crayon-sky; }
 .dot-general, .dot-other { background: $muted; }
 .strategy-title-wrap { flex: 1; min-width: 0; }
-.strategy-title { font-size: 30rpx; font-weight: 700; color: $fg; line-height: 1.5; letter-spacing: -0.005em; }
-.strategy-expand-icon { font-size: 20rpx; color: $muted; flex-shrink: 0; margin-top: 6rpx; }
-.strategy-meta { margin-bottom: 16rpx; padding-left: 26rpx; }
-.strategy-source { font-size: 24rpx; color: $muted; letter-spacing: 0.02em; display: block; margin-bottom: 4rpx; }
-.strategy-date { font-size: 22rpx; color: #bbb; display: block; }
-.strategy-detail { margin-top: 12rpx; padding: 20rpx 24rpx; background: $bg; border-radius: 16rpx; }
-.detail-block { margin-bottom: 20rpx; &:last-child { margin-bottom: 0; } }
-.detail-label { font-size: 24rpx; font-weight: 700; color: $muted; letter-spacing: 0.02em; display: block; margin-bottom: 8rpx; }
+.strategy-title { font-size: 30rpx; font-weight: 700; color: $fg; line-height: 1.5; letter-spacing: var(--tracking-tight); }
+.strategy-meta { margin-bottom: 16rpx; padding-left: 28rpx; }
+.strategy-source { font-size: 24rpx; color: $muted; letter-spacing: var(--tracking-normal); display: block; margin-bottom: 4rpx; }
+.strategy-date { font-size: 22rpx; color: $muted; display: block; }
+.strategy-detail { margin-top: 12rpx; padding: 20rpx 24rpx; background: $bg; border-radius: var(--radius-sketchy-sm); }
+.detail-block { margin-bottom: 20rpx; padding-left: 18rpx; border-left: 4rpx solid $border; &:last-child { margin-bottom: 0; } }
+.detail-accent-0 { border-left-color: $crayon-peach; }
+.detail-accent-1 { border-left-color: $crayon-mint; }
+.detail-accent-2 { border-left-color: $crayon-lavender; }
+.detail-accent-3 { border-left-color: $crayon-butter; }
+.detail-accent-4 { border-left-color: $crayon-sky; }
+.detail-label { font-size: 24rpx; font-weight: 700; color: $muted; letter-spacing: var(--tracking-normal); display: block; margin-bottom: 8rpx; }
 .detail-text { font-size: 26rpx; color: $fg; line-height: 1.7; }
 .strategy-footer { display: flex; justify-content: flex-end; margin-top: 12rpx; }
-.tried-btn { padding: 10rpx 24rpx; border-radius: 32rpx; font-size: 24rpx; color: $accent; letter-spacing: 0.02em; font-weight: 550; border: 1.5px solid $accent; background: transparent; transition: all 0.15s; &.tried { color: $muted; background: $bg; border-color: $border-soft; } }
+.tried-btn {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 10rpx 24rpx;
+  border-radius: var(--radius-sketchy-sm);
+  font-size: 24rpx;
+  color: $accent;
+  letter-spacing: var(--tracking-normal);
+  font-weight: 550;
+  border: 2rpx dashed $accent;
+  background: transparent;
+  transition: all var(--duration-fast);
 
-// ── 空态 ──
+  &.tried {
+    color: $muted;
+    background: $bg;
+    border-color: $border-soft;
+  }
+}
+
+/* ── 空态 ── */
 .empty-guide { text-align: center; padding: 80rpx 48rpx 40rpx; }
-.example-card { background: $surface; border: 1.5px dashed $border; border-radius: 24rpx; padding: 36rpx; margin-bottom: 28rpx; text-align: center; }
-.example-badge { display: inline-block; font-size: 22rpx; color: $muted; background: $bg; padding: 6rpx 18rpx; border-radius: 32rpx; letter-spacing: 0.02em; margin-bottom: 18rpx; font-weight: 550; }
+.example-card {
+  background: $surface;
+  border: 2rpx dashed $border;
+  border-radius: var(--radius-sketchy-md);
+  padding: 36rpx;
+  margin-bottom: 28rpx;
+  text-align: center;
+  transform: rotate(-0.4deg);
+}
+.example-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4rpx;
+  font-size: 22rpx;
+  color: $muted;
+  background: $bg;
+  padding: 6rpx 18rpx;
+  border-radius: var(--radius-sketchy-sm);
+  letter-spacing: var(--tracking-normal);
+  margin-bottom: 18rpx;
+  font-weight: 550;
+}
 .example-title { font-size: 28rpx; font-weight: 700; color: $fg; display: block; margin-bottom: 8rpx; }
 .example-desc { font-size: 24rpx; color: $muted; display: block; line-height: 1.5; }
-.empty-action { display: inline-flex; padding: 24rpx 56rpx; font-size: 28rpx; }
+.empty-action { display: inline-flex; gap: 8rpx; padding: 24rpx 56rpx; font-size: 28rpx; }
 
-// ── 风格日记 ──
-.diary-card { padding: 32rpx; }
+/* ── 风格日记 — 笔记本纸感 ── */
+.diary-card {
+  padding: 32rpx;
+  background: repeating-linear-gradient(
+    transparent, transparent 47rpx, rgba(196,168,130,0.08) 47rpx, rgba(196,168,130,0.08) 48rpx
+  );
+}
 .diary-text { font-size: 28rpx; color: $fg; line-height: 1.8; display: block; }
 .diary-empty { text-align: center; padding: 60rpx 32rpx; }
-.diary-empty-icon { width: 84rpx; height: 84rpx; border-radius: 24rpx; background: $bg; border: 1px solid $border-soft; display: flex; align-items: center; justify-content: center; margin: 0 auto 24rpx; }
+.diary-empty-icon {
+  width: 84rpx; height: 84rpx;
+  border-radius: var(--radius-sketchy-lg);
+  background: $bg;
+  border: var(--border-doodle-dashed);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 24rpx;
+}
 .diary-empty-text { font-size: 26rpx; color: $muted; letter-spacing: 0.01em; }
-.crosslink-to-fm { margin-top: 24rpx; padding: 28rpx; background: $accent-soft; border-radius: 20rpx; text-align: center; }
-.crosslink-text { font-size: 26rpx; color: $accent; font-weight: 550; letter-spacing: 0.02em; }
+.crosslink-to-fm {
+  margin-top: 24rpx;
+  padding: 28rpx;
+  background: $accent-soft;
+  border-radius: var(--radius-sketchy-md);
+  border: 1.5rpx dashed $accent;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+}
+.crosslink-text { font-size: 26rpx; color: $accent; font-weight: 550; letter-spacing: var(--tracking-normal); }
 </style>

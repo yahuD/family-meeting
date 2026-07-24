@@ -1,13 +1,16 @@
 <template>
   <view class="page-container">
-    <!-- 个人信息卡片 -->
+    <!-- 个人信息卡片 — 虚线头像圈 -->
     <view class="user-header">
       <button class="avatar-btn" open-type="chooseAvatar" @chooseavatar="onChooseAvatar">
         <image v-if="userStore.userInfo.avatarUrl" class="avatar-image" :src="userStore.userInfo.avatarUrl" mode="aspectFill" />
         <text v-else class="avatar-placeholder">{{ initial }}</text>
       </button>
       <text class="user-nickname" @click="openNicknamePopup">
-        {{ userStore.userInfo.nickname || '父母型格用户' }}<text class="nickname-edit"> 编辑</text>
+        {{ userStore.userInfo.nickname || '父母型格用户' }}
+        <text class="nickname-edit">
+          <AppIcon name="pencil-doodle" :size="16" color="#E8815A" />
+        </text>
       </text>
       <text class="user-tagline">懂你，不定义你</text>
     </view>
@@ -24,22 +27,22 @@
       </view>
     </view>
 
-    <!-- 风格画像卡片 -->
-    <view class="card profile-card" v-if="hasAssessment && assessmentResult" :class="'style-' + (assessmentResult.primaryStyle || 'mixed')" @click="goToResult">
+    <!-- 风格画像卡片 — 顶部彩色铅笔涂抹 -->
+    <view class="card profile-card card-tilt-left" v-if="hasAssessment && assessmentResult" :class="'style-' + (assessmentResult.primaryStyle || 'mixed')" @click="goToResult">
       <view class="profile-inner">
         <view class="profile-icon">
-          <AppIcon name="style" :size="38" color="#e07b5a" />
+          <AppIcon name="style" :size="38" color="#E8815A" />
         </view>
         <view class="profile-info">
           <text class="profile-label">你的育儿风格</text>
           <text class="profile-style-type">{{ styleLabel }}</text>
           <text class="profile-tagline">{{ styleTagline }}</text>
         </view>
-        <text class="profile-arrow">›</text>
+        <AppIcon name="chevron-right" :size="22" color="#C4A882" />
       </view>
     </view>
 
-    <view class="card profile-card profile-empty" v-else-if="!loading" @click="startAssessment">
+    <view class="card profile-card profile-empty card-tilt-left" v-else-if="!loading" @click="startAssessment">
       <view class="profile-inner">
         <view class="profile-icon profile-icon-empty">
           <AppIcon name="search" :size="34" color="#8b7d72" />
@@ -48,75 +51,116 @@
           <text class="profile-label">认识一下你的育儿风格</text>
           <text class="profile-tagline">花 2 分钟，让 AI 的建议更懂你</text>
         </view>
-        <text class="profile-arrow">›</text>
+        <AppIcon name="chevron-right" :size="22" color="#C4A882" />
       </view>
     </view>
 
     <!-- 加载骨架 -->
-    <view class="card skeleton-row" v-else>
-      <view class="skeleton-avatar"></view>
-      <view class="profile-info">
-        <view class="skeleton-line skeleton-label"></view>
-        <view class="skeleton-line skeleton-style"></view>
+    <view class="card sketchy-skeleton card-tilt-left" v-else>
+      <view class="skel-row">
+        <view class="skel-avatar"></view>
+        <view class="skel-info">
+          <view class="skel-line skel-label"></view>
+          <view class="skel-line skel-style-name"></view>
+        </view>
       </view>
     </view>
 
-    <!-- 伴侣匹配 -->
-    <view class="card section-card">
-      <text class="section-title">伴侣匹配</text>
+    <!-- 伴侣匹配 — 涂鸦风格 -->
+    <view class="card section-card card-tilt-right">
+      <text class="section-title">
+        <AppIcon name="heart-doodle" :size="20" color="#E8815A" />
+        伴侣匹配
+      </text>
 
       <view v-if="partnerMatched" class="partner-matched">
         <view class="partner-row">
-          <view class="partner-item"><text class="partner-role">你</text><text class="partner-tag mine">{{ styleLabel }}</text></view>
-          <text class="partner-vs">×</text>
-          <view class="partner-item"><text class="partner-role">伴侣</text><text class="partner-tag partner">{{ partnerStyleLabel }}</text></view>
+          <view class="partner-item">
+            <text class="partner-role">你</text>
+            <text class="partner-tag mine">{{ styleLabel }}</text>
+          </view>
+          <AppIcon name="match" :size="24" color="#C4A882" />
+          <view class="partner-item">
+            <text class="partner-role">伴侣</text>
+            <text class="partner-tag partner">{{ partnerStyleLabel }}</text>
+          </view>
         </view>
-        <view class="btn-primary partner-report-btn" @click="goToMatchReport"><text>查看匹配报告</text></view>
+        <view class="btn-primary partner-report-btn" @click="goToMatchReport">
+          <AppIcon name="star-outline" :size="18" color="#fff" />
+          <text>查看匹配报告</text>
+        </view>
       </view>
 
       <view v-else-if="receivedInvite" class="partner-waiting">
         <text class="waiting-text">伴侣邀请你进行风格匹配</text>
         <text class="waiting-sub" v-if="receivedPartnerStyle">伴侣的风格：{{ receivedPartnerStyle }}</text>
         <view class="invite-actions">
-          <view class="btn-primary invite-accept-btn" @click="startAssessment"><text>开始评估</text></view>
-          <view class="btn-outline invite-ignore-btn" @click="clearReceivedInvite"><text>忽略</text></view>
+          <view class="btn-primary invite-accept-btn" @click="startAssessment">
+            <AppIcon name="sparkle" :size="16" color="#fff" />
+            <text>开始评估</text>
+          </view>
+          <view class="btn-outline invite-ignore-btn" @click="clearReceivedInvite">
+            <text>忽略</text>
+          </view>
         </view>
       </view>
 
       <view v-else-if="partnerInvited" class="partner-waiting">
         <text class="waiting-text">已发送邀请，等待伴侣完成评估</text>
-        <view class="btn-outline invite-retry-btn" @click="doGenerateCode"><text>再次邀请</text></view>
+        <view class="btn-outline invite-retry-btn" @click="doGenerateCode">
+          <text>再次邀请</text>
+        </view>
       </view>
 
       <view v-else class="partner-invite">
         <text class="invite-desc">邀请伴侣测一测，看看你们的匹配度</text>
-        <view class="btn-primary invite-btn" @click="doGenerateCode"><text>邀请伴侣测一测</text></view>
-        <view v-if="hasAssessment" class="bind-entry" @click="openBindModal"><text class="bind-entry-text">伴侣已测过？绑定已有账号</text></view>
+        <view class="btn-primary invite-btn" @click="doGenerateCode">
+          <AppIcon name="heart-doodle" :size="18" color="#fff" />
+          <text>邀请伴侣测一测</text>
+        </view>
+        <view v-if="hasAssessment" class="bind-entry" @click="openBindModal">
+          <text class="bind-entry-text">伴侣已测过？绑定已有账号</text>
+        </view>
       </view>
     </view>
 
-    <!-- 训练数据 -->
+    <!-- 训练数据 — 彩色便签纸 -->
     <view class="stats-row" v-if="!loading">
-      <view class="stat-item">
+      <view class="stat-item stat-peach">
         <text class="stat-num">{{ weeklyStats.totalScenes || 0 }}</text>
         <text class="stat-label">本周训练</text>
       </view>
-      <view class="stat-item">
+      <view class="stat-item stat-mint">
         <text class="stat-num">{{ weeklyStats.totalCollections || assessmentCount }}</text>
         <text class="stat-label">累计收藏</text>
       </view>
-      <view class="stat-item">
+      <view class="stat-item stat-lavender">
         <text class="stat-num">{{ weeklyStats.triedStrategies || 0 }}</text>
         <text class="stat-label">已尝试策略</text>
       </view>
     </view>
 
-    <!-- 菜单 -->
+    <!-- 菜单 — 波浪分隔线 -->
     <view class="menu-section">
-      <view class="menu-item" @click="startAssessment"><text class="menu-label">重新评估</text><text class="menu-arrow">›</text></view>
-      <view class="menu-item" @click="openFamilyMeeting"><text class="menu-label">育儿困惑？问家晤</text><text class="menu-arrow">›</text></view>
-      <button class="menu-item contact-btn" open-type="contact" hover-class="menu-item-active"><text class="menu-label">联系客服</text><text class="menu-arrow">›</text></button>
-      <view class="menu-item" @click="showAbout = true"><text class="menu-label">关于父母型格</text><text class="menu-arrow">›</text></view>
+      <view class="menu-item" @click="startAssessment">
+        <text class="menu-label">重新评估</text>
+        <AppIcon name="chevron-right" :size="18" color="#C4A882" />
+      </view>
+      <view class="doodle-menu-divider" />
+      <view class="menu-item" @click="openFamilyMeeting">
+        <text class="menu-label">育儿困惑？问家晤</text>
+        <AppIcon name="chat-bubble-doodle" :size="18" color="#7EA8C7" />
+      </view>
+      <view class="doodle-menu-divider" />
+      <button class="menu-item contact-btn" open-type="contact" hover-class="menu-item-active">
+        <text class="menu-label">联系客服</text>
+        <AppIcon name="chevron-right" :size="18" color="#C4A882" />
+      </button>
+      <view class="doodle-menu-divider" />
+      <view class="menu-item" @click="showAbout = true">
+        <text class="menu-label">关于父母型格</text>
+        <AppIcon name="chevron-right" :size="18" color="#C4A882" />
+      </view>
     </view>
 
     <!-- 绑定伴侣弹窗 -->
@@ -125,8 +169,12 @@
         <text class="modal-title">绑定已有伴侣</text>
         <text class="modal-desc">输入伴侣的邀请码，立即建立匹配关系</text>
         <input class="code-input" v-model="bindInviteCode" placeholder="输入 6 位邀请码" maxlength="6" />
-        <view class="btn-primary modal-btn" @click="doBindMatch"><text>{{ bindSubmitting ? '绑定中...' : '立即绑定' }}</text></view>
-        <view class="modal-close" @click="showBindModal = false"><text>取消</text></view>
+        <view class="btn-primary modal-btn" @click="doBindMatch">
+          <text>{{ bindSubmitting ? '绑定中...' : '立即绑定' }}</text>
+        </view>
+        <view class="modal-close" @click="showBindModal = false">
+          <text>取消</text>
+        </view>
       </view>
     </view>
 
@@ -136,7 +184,9 @@
         <text class="about-title">父母型格</text>
         <text class="about-desc">发现你的育儿风格，通过每日场景训练优化亲子沟通方式。</text>
         <text class="about-version">版本 {{ appVersion }}</text>
-        <view class="btn-primary about-close" @click="showAbout = false"><text>关闭</text></view>
+        <view class="btn-primary about-close" @click="showAbout = false">
+          <text>关闭</text>
+        </view>
       </view>
     </view>
 
@@ -145,10 +195,16 @@
       <view class="modal-box share-modal" @click.stop>
         <text class="modal-title">邀请伴侣</text>
         <text class="modal-desc">将此邀请码发送给伴侣</text>
-        <view class="code-box"><text class="code-text">{{ inviteCode }}</text></view>
+        <view class="code-box">
+          <text class="code-text">{{ inviteCode }}</text>
+        </view>
         <text class="code-hint">请伴侣在小程序首页点击"收到伴侣邀请"入口，输入此码开始评估</text>
-        <view class="btn-primary modal-btn" @click="copyInviteCode"><text>复制邀请码</text></view>
-        <view class="modal-close" @click="showShareModal = false"><text>关闭</text></view>
+        <view class="btn-primary modal-btn" @click="copyInviteCode">
+          <text>复制邀请码</text>
+        </view>
+        <view class="modal-close" @click="showShareModal = false">
+          <text>关闭</text>
+        </view>
       </view>
     </view>
   </view>
@@ -242,114 +298,218 @@ function openFamilyMeeting() { uni.navigateToMiniProgram({ appId: FAMILY_MEETING
   padding: 32rpx;
   padding-top: calc(var(--status-bar-height) + 90rpx + 24rpx);
   min-height: 100vh;
-  background: $bg;
+  background: transparent;
 }
 
-// ── 个人信息卡片 ──
+/* ── 个人信息卡片 ── */
 .user-header {
-  background: $surface; border: 1px solid $border-soft; border-radius: 28rpx;
-  padding: 52rpx 32rpx 40rpx; text-align: center; margin-bottom: 24rpx;
-  box-shadow: 0 2px 12px rgba(45, 36, 32, 0.04);
+  background: $surface;
+  border: var(--border-doodle);
+  border-radius: var(--radius-sketchy-lg);
+  padding: 52rpx 32rpx 40rpx;
+  text-align: center;
+  margin-bottom: 24rpx;
+  box-shadow: var(--shadow-card);
+  transform: rotate(-0.3deg);
 }
 .avatar-btn {
-  width: 136rpx; height: 136rpx; border-radius: 50%; background: $accent-soft;
-  border: 3px solid $accent; margin: 0 auto 22rpx;
-  display: flex; align-items: center; justify-content: center; padding: 0; line-height: 1;
+  width: 136rpx;
+  height: 136rpx;
+  border-radius: 50%;
+  background: $accent-soft;
+  border: 3rpx dashed $accent;
+  margin: 0 auto 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
 }
 .avatar-image { width: 100%; height: 100%; border-radius: 50%; }
 .avatar-placeholder { font-size: 52rpx; color: $accent; font-weight: 700; }
-.user-nickname { font-size: 36rpx; font-weight: 700; color: $fg; letter-spacing: -0.01em; display: block; margin-bottom: 6rpx; }
-.nickname-edit { font-size: 24rpx; color: $accent; font-weight: 450; letter-spacing: 0.02em; }
+.user-nickname { font-size: 36rpx; font-weight: 700; color: $fg; letter-spacing: var(--tracking-normal); display: block; margin-bottom: 6rpx; }
+.nickname-edit { display: inline-flex; align-items: center; margin-left: 6rpx; }
 .user-tagline { font-size: 24rpx; color: $muted; letter-spacing: 0.01em; }
 
-// ── Overlay ──
+/* ── Overlay / 弹窗 ── */
 .overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--overlay); display: flex; align-items: center; justify-content: center; z-index: 1000; }
-.popup-box { background: $surface; border-radius: 24rpx; padding: 40rpx 36rpx; width: 560rpx; }
-.popup-title { font-size: 32rpx; font-weight: 700; color: $fg; letter-spacing: -0.01em; display: block; text-align: center; margin-bottom: 24rpx; }
-.nickname-input { width: 100%; height: 80rpx; border: 1.5px solid $border; border-radius: 16rpx; padding: 0 24rpx; font-size: 28rpx; background: $bg; box-sizing: border-box; margin-bottom: 24rpx; }
+.popup-box { background: $surface; border-radius: var(--radius-sketchy-lg); border: var(--border-doodle); padding: 40rpx 36rpx; width: 560rpx; box-shadow: var(--shadow-doodle-md); }
+.popup-title { font-size: 32rpx; font-weight: 700; color: $fg; letter-spacing: var(--tracking-tight); display: block; text-align: center; margin-bottom: 24rpx; }
+.nickname-input { width: 100%; height: 80rpx; border: var(--border-doodle-dashed); border-radius: var(--radius-sketchy-sm); padding: 0 24rpx; font-size: 28rpx; background: $bg; box-sizing: border-box; margin-bottom: 24rpx; }
 .popup-actions { display: flex; gap: 16rpx; }
-.popup-btn { flex: 1; text-align: center; padding: 22rpx 0; border-radius: 40rpx; font-size: 28rpx; font-weight: 600; letter-spacing: 0.02em; }
-.cancel-btn { background: $bg; color: $fg; border: 1.5px solid $border; }
-.confirm-btn { background: $accent; color: #ffffff; }
+.popup-btn { flex: 1; text-align: center; padding: 22rpx 0; border-radius: var(--radius-btn-outline); font-size: 28rpx; font-weight: 600; letter-spacing: var(--tracking-normal); }
+.cancel-btn { background: $bg; color: $fg; border: var(--border-doodle-dashed); }
+.confirm-btn { background: $accent; color: #ffffff; box-shadow: var(--shadow-btn-press); }
 
-// ── 骨架 ──
-.skeleton-row { display: flex; align-items: center; gap: 24rpx; padding: 32rpx; margin-bottom: 24rpx; }
-.skeleton-avatar { width: 80rpx; height: 80rpx; border-radius: 50%; background: linear-gradient(90deg, $border-soft 25%, $border 50%, $border-soft 75%); background-size: 200% 100%; animation: shimmer 1.5s ease-in-out infinite; flex-shrink: 0; }
-.skeleton-line { height: 22rpx; background: linear-gradient(90deg, $border-soft 25%, $border 50%, $border-soft 75%); background-size: 200% 100%; animation: shimmer 1.5s ease-in-out infinite; border-radius: 12rpx; margin-bottom: 16rpx; }
-.skeleton-label { width: 160rpx; }
-.skeleton-style { width: 220rpx; height: 36rpx; }
+/* ── 骨架 ── */
+.sketchy-skeleton { padding: 32rpx; margin-bottom: 24rpx; }
+.skel-row { display: flex; align-items: center; gap: 24rpx; }
+.skel-avatar { width: 80rpx; height: 80rpx; border-radius: 50%; background: linear-gradient(90deg, $crayon-peach-soft 0%, $crayon-lavender-soft 50%, $crayon-peach-soft 100%); background-size: 300% 100%; animation: crayonShimmer 2s ease-in-out infinite; flex-shrink: 0; }
+.skel-line { height: 22rpx; background: linear-gradient(90deg, $crayon-mint-soft 0%, $crayon-sky-soft 50%, $crayon-mint-soft 100%); background-size: 300% 100%; animation: crayonShimmer 2s ease-in-out infinite; border-radius: var(--radius-sketchy-xs); margin-bottom: 16rpx; }
+.skel-label { width: 160rpx; }
+.skel-style-name { width: 220rpx; height: 34rpx; }
 
-// ── 风格画像卡 ──
+/* ── 风格画像卡 ── */
 .profile-card {
-  padding: 32rpx; margin-bottom: 24rpx; position: relative; overflow: hidden;
-  &::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5rpx; border-radius: 5rpx 5rpx 0 0; }
-  &.style-authoritative::before { background: $accent; }
-  &.style-authoritarian::before { background: #8b7ec7; }
-  &.style-permissive::before { background: #d48c3c; }
-  &.style-uninvolved::before { background: #5b9a6b; }
-  &.style-mixed::before { background: #6b7ec7; }
+  padding: 32rpx;
+  margin-bottom: 24rpx;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 6rpx;
+    border-radius: 3rpx;
+  }
+
+  &.style-authoritative::before { background: $crayon-peach; }
+  &.style-authoritarian::before { background: $crayon-lavender; }
+  &.style-permissive::before { background: $crayon-warning; }
+  &.style-uninvolved::before { background: $crayon-mint; }
+  &.style-mixed::before { background: $crayon-sky; }
 }
 .profile-empty { &::before { background: $border; } }
 .profile-inner { display: flex; align-items: center; gap: 24rpx; }
-.profile-icon { width: 84rpx; height: 84rpx; border-radius: 24rpx; background: $accent-soft; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.profile-icon {
+  width: 84rpx; height: 84rpx;
+  border-radius: var(--radius-sketchy-lg);
+  background: $accent-soft;
+  border: var(--border-doodle-dashed);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
 .profile-icon-empty { background: $bg; }
 .profile-info { flex: 1; min-width: 0; }
-.profile-label { font-size: 22rpx; color: $muted; letter-spacing: 0.02em; display: block; margin-bottom: 6rpx; }
-.profile-style-type { font-size: 40rpx; font-weight: 700; color: $fg; letter-spacing: -0.015em; display: block; margin-bottom: 6rpx; }
+.profile-label { font-size: 22rpx; color: $muted; letter-spacing: var(--tracking-normal); display: block; margin-bottom: 6rpx; }
+.profile-style-type { font-size: 40rpx; font-weight: 700; color: $fg; letter-spacing: var(--tracking-tight); display: block; margin-bottom: 6rpx; }
 .profile-tagline { font-size: 24rpx; color: $muted; letter-spacing: 0.01em; display: block; line-height: 1.4; }
-.profile-arrow { font-size: 44rpx; color: $border; flex-shrink: 0; }
 
-// ── 伴侣匹配 ──
+/* ── 伴侣匹配 ── */
 .section-card { padding: 28rpx; margin-bottom: 16rpx; }
-.section-title { font-size: 30rpx; font-weight: 700; color: $fg; letter-spacing: -0.005em; display: block; margin-bottom: 22rpx; }
+.section-title {
+  font-size: 30rpx; font-weight: 700; color: $fg;
+  letter-spacing: var(--tracking-tight);
+  display: flex; align-items: center; gap: 8rpx;
+  margin-bottom: 22rpx;
+}
 .partner-matched { display: flex; flex-direction: column; align-items: center; }
-.partner-row { display: flex; align-items: center; gap: 24rpx; margin-bottom: 24rpx; }
+.partner-row { display: flex; align-items: center; gap: 20rpx; margin-bottom: 24rpx; }
 .partner-item { display: flex; flex-direction: column; align-items: center; gap: 8rpx; }
-.partner-role { font-size: 24rpx; color: $muted; letter-spacing: 0.02em; }
-.partner-tag { font-size: 26rpx; font-weight: 600; padding: 8rpx 22rpx; border-radius: 32rpx; letter-spacing: 0.02em; &.mine { color: $accent; background: $accent-soft; } &.partner { color: $warning; background: $warning-soft; } }
-.partner-vs { font-size: 40rpx; color: $border; font-weight: 300; }
-.partner-report-btn { padding: 22rpx 52rpx; }
+.partner-role { font-size: 24rpx; color: $muted; letter-spacing: var(--tracking-normal); }
+.partner-tag {
+  font-size: 26rpx; font-weight: 600;
+  padding: 8rpx 22rpx;
+  border-radius: var(--radius-sketchy-sm);
+  letter-spacing: var(--tracking-normal);
+
+  &.mine { color: $crayon-peach; background: $crayon-peach-soft; border: 1.5rpx dashed $crayon-peach; }
+  &.partner { color: $crayon-lavender; background: $crayon-lavender-soft; border: 1.5rpx dashed $crayon-lavender; }
+}
+.partner-report-btn { padding: 22rpx 52rpx; gap: 8rpx; }
 .partner-waiting { text-align: center; padding: 16rpx 0; }
 .waiting-text { font-size: 26rpx; color: $muted; letter-spacing: 0.01em; display: block; margin-bottom: 12rpx; }
 .waiting-sub { font-size: 26rpx; color: $accent; font-weight: 600; display: block; margin-bottom: 22rpx; }
 .invite-actions { display: flex; gap: 16rpx; justify-content: center; }
-.invite-accept-btn { padding: 20rpx 44rpx; }
+.invite-accept-btn { padding: 20rpx 44rpx; gap: 8rpx; }
 .invite-ignore-btn, .invite-retry-btn { padding: 20rpx 36rpx; }
 .partner-invite { text-align: center; padding: 12rpx 0; }
 .invite-desc { font-size: 26rpx; color: $muted; letter-spacing: 0.01em; display: block; margin-bottom: 22rpx; }
-.invite-btn { padding: 22rpx 44rpx; display: inline-flex; }
+.invite-btn { padding: 22rpx 44rpx; display: inline-flex; gap: 8rpx; }
 .bind-entry { margin-top: 22rpx; padding: 12rpx 0; }
 .bind-entry-text { font-size: 24rpx; color: $muted; letter-spacing: 0.01em; }
 
-// ── 数据卡片 ──
+/* ── 数据卡片 — 彩色便签 ── */
 .stats-row { display: flex; gap: 12rpx; margin-bottom: 24rpx; }
-.stat-item { flex: 1; text-align: center; padding: 28rpx 8rpx; background: $surface; border: 1px solid $border-soft; border-radius: 20rpx; box-shadow: 0 2px 8px rgba(45, 36, 32, 0.03); }
+.stat-item {
+  flex: 1; text-align: center;
+  padding: 28rpx 8rpx;
+  border-radius: var(--radius-sketchy-md);
+  border: 2rpx solid $border;
+  box-shadow: var(--shadow-doodle-sm);
+  background: $surface;
+}
+.stat-peach { transform: rotate(-0.6deg); border-color: $crayon-peach; }
+.stat-mint { transform: rotate(0.4deg); border-color: $crayon-mint; }
+.stat-lavender { transform: rotate(-0.3deg); border-color: $crayon-lavender; }
 .stat-num { font-size: 40rpx; font-weight: 700; color: $accent; letter-spacing: -0.02em; display: block; margin-bottom: 4rpx; font-family: var(--font-mono); }
-.stat-label { font-size: 22rpx; color: $muted; letter-spacing: 0.02em; }
+.stat-peach .stat-num { color: $crayon-peach; }
+.stat-mint .stat-num { color: $crayon-mint; }
+.stat-lavender .stat-num { color: $crayon-lavender; }
+.stat-label { font-size: 22rpx; color: $muted; letter-spacing: var(--tracking-normal); }
 
-// ── 菜单 ──
-.menu-section { background: $surface; border: 1px solid $border-soft; border-radius: 24rpx; overflow: hidden; box-shadow: 0 2px 8px rgba(45, 36, 32, 0.03); }
-.menu-item { display: flex; align-items: center; padding: 30rpx 28rpx; border-bottom: 1px solid $border-soft; &:last-child { border-bottom: none; } }
+/* ── 菜单 ── */
+.menu-section {
+  background: $surface;
+  border: var(--border-doodle);
+  border-radius: var(--radius-sketchy-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  transform: rotate(0.2deg);
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  padding: 30rpx 28rpx;
+}
 .menu-label { flex: 1; font-size: 28rpx; color: $fg; letter-spacing: 0.01em; }
-.menu-arrow { font-size: 34rpx; color: $border; }
-.contact-btn { display: flex; align-items: center; margin: 0; padding: 30rpx 28rpx; background: $surface; border-radius: 0; font-size: inherit; line-height: inherit; width: 100%; box-sizing: border-box; text-align: left; &::after { border: none; } }
+.doodle-menu-divider {
+  height: 4rpx;
+  margin: 0 28rpx;
+  background: repeating-linear-gradient(90deg, transparent, transparent 4rpx, $border-soft 4rpx, $border-soft 12rpx);
+}
+.contact-btn {
+  display: flex; align-items: center;
+  margin: 0; padding: 30rpx 28rpx;
+  background: $surface; border-radius: 0;
+  font-size: inherit; line-height: inherit;
+  width: 100%; box-sizing: border-box; text-align: left;
+
+  &::after { border: none; }
+}
 .menu-item-active { background: $bg; }
 
-// ── 弹窗 ──
-.modal-box { background: $surface; border-radius: 28rpx; padding: 48rpx 40rpx; width: 580rpx; text-align: center; }
-.modal-title { font-size: 34rpx; font-weight: 700; color: $fg; letter-spacing: -0.01em; display: block; margin-bottom: 8rpx; }
+/* ── 弹窗 ── */
+.modal-box {
+  background: $surface;
+  border-radius: var(--radius-sketchy-lg);
+  border: var(--border-doodle);
+  padding: 48rpx 40rpx;
+  width: 580rpx;
+  text-align: center;
+  box-shadow: var(--shadow-doodle-md);
+}
+.modal-title { font-size: 34rpx; font-weight: 700; color: $fg; letter-spacing: var(--tracking-tight); display: block; margin-bottom: 8rpx; }
 .modal-desc { font-size: 26rpx; color: $muted; letter-spacing: 0.01em; display: block; margin-bottom: 32rpx; }
-.code-box { background: $accent-soft; border: 1.5px solid $accent; border-radius: 20rpx; padding: 32rpx; margin-bottom: 20rpx; }
+.code-box {
+  background: $accent-soft;
+  border: 2rpx dashed $accent;
+  border-radius: var(--radius-sketchy-md);
+  padding: 32rpx;
+  margin-bottom: 20rpx;
+}
 .code-text { font-size: 48rpx; font-weight: 700; color: $accent; letter-spacing: 8rpx; font-family: var(--font-mono); }
-.code-input { width: 100%; height: 84rpx; border: 1.5px solid $border; border-radius: 20rpx; padding: 0 24rpx; font-size: 36rpx; font-weight: 700; color: $accent; letter-spacing: 8rpx; text-align: center; background: $bg; box-sizing: border-box; margin-bottom: 32rpx; }
-.code-hint { font-size: 24rpx; color: #bbb; line-height: 1.5; display: block; margin-bottom: 32rpx; }
+.code-input {
+  width: 100%; height: 84rpx;
+  border: var(--border-doodle-dashed);
+  border-radius: var(--radius-sketchy-md);
+  padding: 0 24rpx;
+  font-size: 36rpx; font-weight: 700; color: $accent;
+  letter-spacing: 8rpx; text-align: center;
+  background: $bg; box-sizing: border-box;
+  margin-bottom: 32rpx;
+}
+.code-hint { font-size: 24rpx; color: $muted; line-height: 1.5; display: block; margin-bottom: 32rpx; }
 .modal-btn { margin-bottom: 16rpx; }
-.modal-close { padding: 16rpx; font-size: 26rpx; color: $muted; letter-spacing: 0.02em; }
+.modal-close { padding: 16rpx; font-size: 26rpx; color: $muted; letter-spacing: var(--tracking-normal); }
 
-// ── 关于弹窗 ──
+/* ── 关于弹窗 ── */
 .about-modal { padding: 48rpx 40rpx 32rpx; width: 560rpx; }
-.about-title { font-size: 38rpx; font-weight: 700; color: $fg; letter-spacing: -0.015em; display: block; margin-bottom: 18rpx; }
+.about-title { font-size: 38rpx; font-weight: 700; color: $fg; letter-spacing: var(--tracking-tight); display: block; margin-bottom: 18rpx; }
 .about-desc { font-size: 26rpx; color: $muted; line-height: 1.6; letter-spacing: 0.01em; display: block; margin-bottom: 28rpx; }
-.about-version { font-size: 24rpx; color: #bbb; display: block; margin-bottom: 36rpx; }
+.about-version { font-size: 24rpx; color: $muted; display: block; margin-bottom: 36rpx; }
 .about-close { padding: 22rpx 56rpx; display: inline-flex; }
 </style>

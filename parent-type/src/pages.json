@@ -39,9 +39,9 @@
     }
   ],
   "tabBar": {
-    "color": "#999999",
-    "selectedColor": "#1677ff",
-    "backgroundColor": "#ffffff",
+    "color": "#8B7D6E",
+    "selectedColor": "#E8815A",
+    "backgroundColor": "#FFFEF9",
     "borderStyle": "black",
     "list": [
       {
@@ -67,8 +67,8 @@
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "父母型格",
-    "navigationBarBackgroundColor": "#FFFFFF",
-    "backgroundColor": "#f7f8fa"
+    "navigationBarBackgroundColor": "#FFFEF9",
+    "backgroundColor": "#FFF8F0"
   },
   "easycom": {
     "autoscan": true,

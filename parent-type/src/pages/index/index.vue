@@ -1,36 +1,40 @@
 <template>
   <view class="page-container">
-    <!-- 加载骨架屏 -->
-    <view class="card skeleton-card" v-if="loading">
-      <view class="skeleton-line skeleton-title"></view>
-      <view class="skeleton-line skeleton-desc"></view>
-      <view class="skeleton-line skeleton-desc short"></view>
-      <view class="skeleton-option"></view>
-      <view class="skeleton-option"></view>
-      <view class="skeleton-option"></view>
+    <!-- 加载骨架屏 — 彩色涂鸦 placeholder -->
+    <view class="card sketchy-skeleton" v-if="loading">
+      <view class="skel-line skel-title"></view>
+      <view class="skel-line skel-desc"></view>
+      <view class="skel-line skel-desc skel-short"></view>
+      <view class="skel-option" v-for="i in 3" :key="i"></view>
     </view>
 
     <!-- 空态：未完成评估 -->
     <view class="empty-guide" v-else-if="!hasAssessment">
       <view class="empty-guide-icon">
-        <AppIcon name="compass" :size="52" color="#e07b5a" />
+        <AppIcon name="compass" :size="56" color="#E8815A" />
       </view>
       <text class="empty-guide-title">发现你的育儿风格</text>
       <text class="empty-guide-desc">完成 2 分钟的风格探索，AI 将为你定制每日场景训练</text>
       <view class="btn-primary empty-guide-btn" @click="goToAssessment">
+        <AppIcon name="sparkle" :size="20" color="#fff" />
         <text>开始探索</text>
       </view>
     </view>
 
     <!-- 今日场景卡 -->
     <template v-else-if="currentScene">
-      <view class="card scene-card">
+      <!-- 涂鸦波浪分隔 -->
+      <view class="doodle-divider" />
+
+      <view class="card scene-card card-tilt-left">
         <view class="scene-header">
           <view class="scene-badges">
             <text class="pill pill-scene">今日场景</text>
             <text class="pill pill-category" v-if="currentScene.categoryLabel">{{ currentScene.categoryLabel }}</text>
           </view>
-          <text class="scene-refresh" @click="refreshScene">换一个<text v-if="dailyRefreshLeft > 0">（{{ dailyRefreshLeft }} 次）</text></text>
+          <text class="scene-refresh" @click="refreshScene">
+            换一个<text v-if="dailyRefreshLeft > 0">（{{ dailyRefreshLeft }} 次）</text>
+          </text>
         </view>
 
         <view class="scene-body">
@@ -45,7 +49,8 @@
             class="option-item"
             :class="{
               'option-selected': selectedOption === idx,
-              'option-disabled': selectedOption >= 0
+              'option-disabled': selectedOption >= 0,
+              [`option-color-${idx}`]: true
             }"
             @click="selectOption(idx)"
           >
@@ -56,35 +61,24 @@
       </view>
 
       <!-- AI 反馈区 -->
-      <view class="card feedback-card" v-if="feedbackVisible">
+      <view class="card feedback-card card-tilt-right" v-if="feedbackVisible">
         <view class="feedback-summary" @click="expanded = !expanded">
           <text class="feedback-text">{{ feedbackSummary }}</text>
           <view class="feedback-expand">
             <text class="feedback-expand-text">{{ expanded ? '收起' : '展开详情' }}</text>
-            <text class="feedback-expand-arrow">{{ expanded ? '▲' : '▼' }}</text>
+            <AppIcon :name="expanded ? 'chevron-down' : 'chevron-right'" :size="16" color="#E8815A" />
           </view>
         </view>
 
         <view class="feedback-detail" v-if="expanded && feedbackDetail">
-          <view class="detail-block" v-if="feedbackDetail.analysis">
-            <text class="detail-title">情景分析</text>
-            <text class="detail-text">{{ feedbackDetail.analysis }}</text>
-          </view>
-          <view class="detail-block" v-if="feedbackDetail.alternative">
-            <text class="detail-title">换个方式试试</text>
-            <text class="detail-text">{{ feedbackDetail.alternative }}</text>
-          </view>
-          <view class="detail-block" v-if="feedbackDetail.styleInsight">
-            <text class="detail-title">风格观察</text>
-            <text class="detail-text">{{ feedbackDetail.styleInsight }}</text>
-          </view>
-          <view class="detail-block" v-if="feedbackDetail.weeklyChallenge">
-            <text class="detail-title">本周小挑战</text>
-            <text class="detail-text">{{ feedbackDetail.weeklyChallenge }}</text>
+          <view class="detail-block" :class="`detail-accent-${bi}`" v-for="(block, bi) in detailBlocks" :key="bi">
+            <text class="detail-title">{{ block.label }}</text>
+            <text class="detail-text">{{ block.text }}</text>
           </view>
 
           <view class="collect-row">
             <view class="collect-btn" :class="{ collected: isCollected }" @click.stop="doCollect">
+              <AppIcon :name="isCollected ? 'heart-doodle' : 'heart-doodle'" :size="18" :color="isCollected ? '#E8815A' : '#8B7D6E'" />
               <text>{{ isCollected ? '已收藏' : '收藏这个策略' }}</text>
             </view>
           </view>
@@ -95,21 +89,24 @@
             <text>换个场景</text>
           </view>
           <view class="action-btn primary" @click="doCollect">
+            <AppIcon :name="isCollected ? 'heart-doodle' : 'star-outline'" :size="18" color="#fff" />
             <text>{{ isCollected ? '已收藏' : '收藏策略' }}</text>
           </view>
         </view>
 
         <view class="completion-hint" v-if="scenesCompleted">
+          <AppIcon name="sparkle" :size="16" color="#7EB8A0" />
           <text>今日训练完成，明天见</text>
         </view>
       </view>
 
-      <!-- 提交中加载 -->
+      <!-- 提交中加载 — 彩色铅笔屑 -->
       <view class="feedback-loading" v-if="submitting">
         <view class="loading-dots">
-          <view class="dot"></view>
-          <view class="dot"></view>
-          <view class="dot"></view>
+          <view class="dot dot-peach"></view>
+          <view class="dot dot-mint"></view>
+          <view class="dot dot-lavender"></view>
+          <view class="dot dot-butter"></view>
         </view>
         <text class="loading-text">AI 正在分析你的选择...</text>
       </view>
@@ -117,13 +114,15 @@
 
     <!-- 无场景（异常） -->
     <view class="empty-state" v-else-if="!loading">
+      <AppIcon name="empty" :size="40" color="#8B7D6E" />
       <text class="empty-state-title">暂无场景</text>
       <text class="empty-state-desc">今天的场景正在准备中，稍后再来看看</text>
     </view>
 
-    <!-- 伴侣邀请入口 -->
-    <view class="invite-entry" v-if="!loading && showInviteEntry">
-      <text class="invite-entry-text" @click="enterInviteCode">收到伴侣邀请？点此输入邀请码</text>
+    <!-- 伴侣邀请入口 — 涂鸦链接 -->
+    <view class="invite-entry" v-if="!loading && showInviteEntry" @click="enterInviteCode">
+      <AppIcon name="arrow-right" :size="16" color="#E8815A" />
+      <text class="invite-entry-text">收到伴侣邀请？点此输入邀请码</text>
     </view>
   </view>
 </template>
@@ -161,6 +160,17 @@ const showInviteEntry = ref(true)
 
 const childAge = computed(() => {
   return userStore.defaultChild?.age || null
+})
+
+const detailBlocks = computed(() => {
+  const d = feedbackDetail.value
+  if (!d) return []
+  const blocks = []
+  if (d.analysis) blocks.push({ label: '情景分析', text: d.analysis })
+  if (d.alternative) blocks.push({ label: '换个方式试试', text: d.alternative })
+  if (d.styleInsight) blocks.push({ label: '风格观察', text: d.styleInsight })
+  if (d.weeklyChallenge) blocks.push({ label: '本周小挑战', text: d.weeklyChallenge })
+  return blocks
 })
 
 onMounted(async () => {
@@ -314,118 +324,397 @@ function enterInviteCode() {
   padding: 32rpx;
   padding-top: calc(var(--status-bar-height) + 90rpx + 24rpx);
   min-height: 100vh;
-  background: $bg;
+  background: transparent;
 }
 
-// ── 骨架屏 ──
-.skeleton-card { padding: 40rpx; }
-.skeleton-line {
-  height: 28rpx;
-  background: linear-gradient(90deg, $border-soft 25%, $border 50%, $border-soft 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s ease-in-out infinite;
-  border-radius: 12rpx;
+/* ── 彩铅骨架屏 ── */
+.sketchy-skeleton {
+  padding: 40rpx;
+  transform: var(--tilt-left);
+}
+.skel-line {
+  height: 26rpx;
+  background: linear-gradient(90deg,
+    $crayon-peach-soft 0%, $crayon-lavender-soft 30%, $crayon-mint-soft 60%, $crayon-peach-soft 100%);
+  background-size: 300% 100%;
+  animation: crayonShimmer 2s ease-in-out infinite;
+  border-radius: var(--radius-sketchy-xs);
   margin-bottom: 20rpx;
 }
-.skeleton-title { width: 60%; height: 36rpx; }
-.skeleton-desc { width: 85%; }
-.skeleton-desc.short { width: 50%; }
-.skeleton-option {
+.skel-title { width: 60%; height: 34rpx; }
+.skel-desc { width: 85%; }
+.skel-short { width: 50%; }
+.skel-option {
   height: 84rpx;
-  background: linear-gradient(90deg, $border-soft 25%, $border 50%, $border-soft 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s ease-in-out infinite;
-  border-radius: 16rpx;
+  background: linear-gradient(90deg,
+    $crayon-butter-soft 0%, $crayon-sky-soft 30%, $crayon-butter-soft 100%);
+  background-size: 300% 100%;
+  animation: crayonShimmer 2s ease-in-out infinite;
+  animation-delay: 0.3s;
+  border-radius: var(--radius-sketchy-sm);
   margin-bottom: 16rpx;
 }
 
-// ── 空态引导 ──
-.empty-guide { text-align: center; padding: 120rpx 48rpx 40rpx; }
+/* ── 空态引导 ── */
+.empty-guide {
+  text-align: center;
+  padding: 120rpx 48rpx 40rpx;
+}
 .empty-guide-icon {
-  width: 128rpx; height: 128rpx; border-radius: 36rpx;
-  background: $accent-soft; display: flex; align-items: center; justify-content: center;
+  width: 136rpx;
+  height: 136rpx;
+  border-radius: var(--radius-sketchy-xl);
+  background: $crayon-peach-soft;
+  border: var(--border-doodle-dashed);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   margin: 0 auto 36rpx;
+  box-shadow: var(--shadow-doodle-sm);
+  transform: rotate(-0.6deg);
 }
-.empty-guide-title { font-size: 40rpx; font-weight: 700; color: $fg; letter-spacing: -0.02em; display: block; margin-bottom: 16rpx; }
-.empty-guide-desc { font-size: 28rpx; color: $muted; line-height: 1.6; display: block; margin-bottom: 52rpx; }
-.empty-guide-btn { display: inline-flex; padding: 26rpx 72rpx; border-radius: 52rpx; font-size: 30rpx; }
+.empty-guide-title {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: $fg;
+  letter-spacing: var(--tracking-normal);
+  display: block;
+  margin-bottom: 16rpx;
+}
+.empty-guide-desc {
+  font-size: 28rpx;
+  color: $muted;
+  line-height: 1.6;
+  display: block;
+  margin-bottom: 52rpx;
+}
+.empty-guide-btn {
+  display: inline-flex;
+  gap: 12rpx;
+  padding: 26rpx 72rpx;
+  font-size: 30rpx;
+}
 
-// ── 场景卡 ──
-.scene-card { margin-bottom: 32rpx; }
-.scene-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28rpx; }
-.scene-badges { display: flex; align-items: center; gap: 12rpx; }
+/* ── 场景卡 ── */
+.scene-card {
+  margin-bottom: 32rpx;
+}
+.scene-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28rpx;
+}
+.scene-badges {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
 .pill {
-  padding: 8rpx 22rpx; border-radius: 32rpx;
-  font-size: 22rpx; font-weight: 600; letter-spacing: 0.02em;
+  padding: 8rpx 22rpx;
+  border-radius: var(--radius-sketchy-sm);
+  font-size: 22rpx;
+  font-weight: 600;
+  letter-spacing: var(--tracking-normal);
 }
-.pill-scene { background: $accent-soft; color: $accent; }
-.pill-category { background: $warning-soft; color: $warning; }
-.scene-refresh { font-size: 24rpx; color: $muted; }
-.scene-body { margin-bottom: 32rpx; }
-.scene-title { font-size: 38rpx; font-weight: 700; color: $fg; line-height: 1.4; letter-spacing: -0.015em; display: block; margin-bottom: 14rpx; }
-.scene-description { font-size: 28rpx; color: $muted; line-height: 1.7; display: block; }
+.pill-scene {
+  background: $crayon-peach-soft;
+  color: $crayon-peach;
+  border: 1.5rpx dashed $crayon-peach;
+}
+.pill-category {
+  background: $crayon-butter-soft;
+  color: $crayon-warning;
+  border: 1.5rpx dashed $crayon-warning;
+}
+.scene-refresh {
+  font-size: 24rpx;
+  color: $muted;
+}
+.scene-body {
+  margin-bottom: 32rpx;
+}
+.scene-title {
+  font-size: 38rpx;
+  font-weight: 700;
+  color: $fg;
+  line-height: 1.4;
+  letter-spacing: var(--tracking-tight);
+  display: block;
+  margin-bottom: 14rpx;
+}
+.scene-description {
+  font-size: 28rpx;
+  color: $muted;
+  line-height: 1.7;
+  display: block;
+}
 
-// ── 选项 ──
-.scene-options { display: flex; flex-direction: column; gap: 16rpx; }
+/* ── 选项按钮 — 四色涂鸦 ── */
+.scene-options {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
 .option-item {
-  display: flex; align-items: flex-start; gap: 18rpx;
-  padding: 28rpx 28rpx; border: 1.5px solid $border-soft; border-radius: 20rpx;
-  background: $surface; transition: all 0.15s var(--ease-out);
-  &:active { transform: scale(0.98); }
+  display: flex;
+  align-items: flex-start;
+  gap: 18rpx;
+  padding: 28rpx;
+  border: 2rpx solid $border;
+  border-radius: var(--radius-sketchy-sm);
+  background: $surface;
+  transition: all var(--duration-fast) var(--ease-out);
+  transform: rotate(0deg);
+
+  &:active {
+    transform: scale(0.98) rotate(-0.2deg);
+  }
 }
-.option-selected { border-color: $accent; background: $accent-soft; }
-.option-disabled { opacity: 0.4; pointer-events: none; }
+/* 每个选项不同的铅笔颜色点缀 */
+.option-color-0 .option-label { background: $crayon-peach-soft; color: $crayon-peach; }
+.option-color-1 .option-label { background: $crayon-mint-soft; color: $crayon-mint; }
+.option-color-2 .option-label { background: $crayon-lavender-soft; color: $crayon-lavender; }
+.option-color-3 .option-label { background: $crayon-butter-soft; color: $crayon-warning-deep; }
+
+.option-selected {
+  border-color: $accent;
+  border-style: dashed;
+  background: $accent-soft;
+
+  &.option-color-0 .option-label { background: $crayon-peach; color: #ffffff; }
+  &.option-color-1 .option-label { background: $crayon-mint; color: #ffffff; }
+  &.option-color-2 .option-label { background: $crayon-lavender; color: #ffffff; }
+  &.option-color-3 .option-label { background: $crayon-warning; color: #ffffff; }
+}
+.option-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
 .option-label {
-  flex-shrink: 0; width: 48rpx; height: 48rpx; border-radius: 14rpx;
-  background: $bg; display: flex; align-items: center; justify-content: center;
-  font-size: 24rpx; color: $muted; font-weight: 700;
+  flex-shrink: 0;
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  font-weight: 700;
 }
-.option-selected .option-label { background: $accent; color: #ffffff; }
-.option-text { flex: 1; font-size: 28rpx; color: $fg; line-height: 1.6; }
+.option-text {
+  flex: 1;
+  font-size: 28rpx;
+  color: $fg;
+  line-height: 1.6;
+}
 
-// ── 提交中 ──
-.feedback-loading { display: flex; flex-direction: column; align-items: center; padding: 48rpx; }
-.loading-dots { display: flex; gap: 12rpx; margin-bottom: 20rpx; }
-.loading-dots .dot { width: 18rpx; height: 18rpx; border-radius: 50%; background: $accent; animation: dotPulse 1.4s ease-in-out infinite; }
-.loading-dots .dot:nth-child(2) { animation-delay: 0.2s; }
-.loading-dots .dot:nth-child(3) { animation-delay: 0.4s; }
-.loading-text { font-size: 26rpx; color: $muted; }
+/* ── 提交中 — 彩色铅笔屑 ── */
+.feedback-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48rpx;
+}
+.loading-dots {
+  display: flex;
+  gap: 14rpx;
+  margin-bottom: 20rpx;
+}
+.loading-dots .dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 55% 45% 60% 40%;
+  animation: dotBounce 1.4s ease-in-out infinite;
+}
+.dot-peach { background: $crayon-peach; }
+.dot-mint { background: $crayon-mint; animation-delay: 0.15s; }
+.dot-lavender { background: $crayon-lavender; animation-delay: 0.3s; }
+.dot-butter { background: $crayon-butter; animation-delay: 0.45s; }
+.loading-text {
+  font-size: 26rpx;
+  color: $muted;
+}
 
-// ── 反馈卡 ──
-.feedback-card { animation: fadeInUp 0.5s var(--ease-out); }
-.feedback-summary { padding-bottom: 24rpx; border-bottom: 1px solid $border-soft; margin-bottom: 8rpx; }
-.feedback-text { font-size: 32rpx; color: $fg; line-height: 1.8; display: block; font-weight: 500; }
-.feedback-expand { display: flex; align-items: center; justify-content: center; gap: 8rpx; margin-top: 20rpx; padding: 8rpx 0; }
-.feedback-expand-text { font-size: 26rpx; color: $accent; font-weight: 550; }
-.feedback-expand-arrow { font-size: 20rpx; color: $accent; }
+/* ── 反馈卡 ── */
+.feedback-card {
+  animation: fadeInUp 0.5s var(--ease-out);
+}
+.feedback-summary {
+  padding-bottom: 24rpx;
+  border-bottom: 2rpx dashed $border-soft;
+  margin-bottom: 8rpx;
+}
+.feedback-text {
+  font-size: 32rpx;
+  color: $fg;
+  line-height: 1.8;
+  display: block;
+  font-weight: 500;
+}
+.feedback-expand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  margin-top: 20rpx;
+  padding: 8rpx 0;
+}
+.feedback-expand-text {
+  font-size: 26rpx;
+  color: $accent;
+  font-weight: 550;
+}
 
-// ── 详细反馈 ──
-.feedback-detail { padding-top: 24rpx; }
-.detail-block { margin-bottom: 24rpx; &:last-of-type { margin-bottom: 16rpx; } }
-.detail-title { font-size: 24rpx; font-weight: 700; color: $muted; letter-spacing: 0.02em; display: block; margin-bottom: 10rpx; }
-.detail-text { font-size: 26rpx; color: $fg; line-height: 1.8; display: block; }
-.collect-row { display: flex; justify-content: center; padding: 8rpx 0 4rpx; }
+/* ── 详细反馈 — 彩色铅笔左划线 ── */
+.feedback-detail {
+  padding-top: 24rpx;
+}
+.detail-block {
+  margin-bottom: 24rpx;
+  padding-left: 20rpx;
+  border-left: 4rpx solid $border;
+  position: relative;
+
+  &:last-of-type { margin-bottom: 16rpx; }
+}
+/* 每个 detail block 不同颜色的左边线 */
+.detail-accent-0 { border-left-color: $crayon-peach; }
+.detail-accent-1 { border-left-color: $crayon-mint; }
+.detail-accent-2 { border-left-color: $crayon-lavender; }
+.detail-accent-3 { border-left-color: $crayon-butter; }
+.detail-title {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: $muted;
+  letter-spacing: var(--tracking-normal);
+  display: block;
+  margin-bottom: 10rpx;
+}
+.detail-text {
+  font-size: 26rpx;
+  color: $fg;
+  line-height: 1.8;
+  display: block;
+}
+
+/* ── 收藏按钮 ── */
+.collect-row {
+  display: flex;
+  justify-content: center;
+  padding: 8rpx 0 4rpx;
+}
 .collect-btn {
-  padding: 16rpx 40rpx; border-radius: 48rpx; border: 1.5px solid $border;
-  font-size: 26rpx; color: $muted; letter-spacing: 0.02em; transition: all 0.15s;
-  &.collected { border-color: $accent; background: $accent-soft; color: $accent; }
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 16rpx 40rpx;
+  border-radius: var(--radius-btn-outline);
+  border: 2rpx dashed $border;
+  font-size: 26rpx;
+  color: $muted;
+  letter-spacing: var(--tracking-normal);
+  transition: all var(--duration-fast);
+
+  &.collected {
+    border-color: $accent;
+    border-style: solid;
+    background: $accent-soft;
+    color: $accent;
+  }
 }
 
-// ── 操作按钮 ──
-.feedback-actions { display: flex; gap: 16rpx; margin-top: 28rpx; }
+/* ── 操作按钮 ── */
+.feedback-actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 28rpx;
+}
 .action-btn {
-  flex: 1; text-align: center; padding: 24rpx 16rpx; border-radius: 48rpx;
-  font-size: 28rpx; font-weight: 600; letter-spacing: 0.02em;
-  &.primary { background: $accent; color: #ffffff; box-shadow: 0 4px 14px rgba(224,123,90,0.22); &:active { background: $accent-deep; transform: scale(0.97); } }
-  &.secondary { background: $surface; color: $fg; border: 1.5px solid $border; &:active { background: $bg; } }
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  text-align: center;
+  padding: 24rpx 16rpx;
+  border-radius: var(--radius-btn-primary);
+  font-size: 28rpx;
+  font-weight: 600;
+  letter-spacing: var(--tracking-normal);
+
+  &.primary {
+    background: $accent;
+    color: #ffffff;
+    box-shadow: var(--shadow-btn-press);
+    border: none;
+
+    &:active {
+      background: $accent-deep;
+      transform: translate(1rpx, 2rpx) scale(0.96);
+      box-shadow: var(--shadow-btn-active);
+    }
+  }
+
+  &.secondary {
+    background: $surface;
+    color: $fg;
+    border: var(--border-doodle-dashed);
+
+    &:active {
+      background: $bg;
+    }
+  }
 }
 
-// ── 完成提示 ──
-.completion-hint { text-align: center; margin-top: 24rpx; padding: 22rpx; background: $success-soft; border-radius: 20rpx; font-size: 26rpx; color: $success; font-weight: 550; }
+/* ── 完成提示 ── */
+.completion-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  margin-top: 24rpx;
+  padding: 22rpx;
+  background: $crayon-mint-soft;
+  border-radius: var(--radius-sketchy-sm);
+  border: 1.5rpx dashed $crayon-mint;
+  font-size: 26rpx;
+  color: $crayon-mint;
+  font-weight: 550;
+}
 
-// ── 通用空态 ──
-.empty-state { text-align: center; padding: 60rpx 48rpx 40rpx; &-title { font-size: 30rpx; font-weight: 600; color: $muted; display: block; margin-bottom: 12rpx; } &-desc { font-size: 26rpx; color: #bbb; display: block; } }
+/* ── 通用空态 ── */
+.empty-state {
+  text-align: center;
+  padding: 60rpx 48rpx 40rpx;
 
-// ── 伴侣邀请入口 ──
-.invite-entry { text-align: center; padding: 20rpx 32rpx 32rpx; &-text { font-size: 26rpx; color: $accent; font-weight: 550; } }
+  &-title {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: $muted;
+    display: block;
+    margin: 16rpx 0 12rpx;
+  }
+
+  &-desc {
+    font-size: 26rpx;
+    color: $muted;
+    display: block;
+  }
+}
+
+/* ── 伴侣邀请入口 ── */
+.invite-entry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
+  padding: 20rpx 32rpx 32rpx;
+
+  &-text {
+    font-size: 26rpx;
+    color: $accent;
+    font-weight: 550;
+  }
+}
 </style>

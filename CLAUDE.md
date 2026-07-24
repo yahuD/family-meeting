@@ -190,6 +190,14 @@ AI 通过三层记忆机制"越来越懂用户"：
 
 **新产品线**：父母型格小程序（`parent-type/`）——基于 Baurnrind 四型理论的育儿风格探索独立产品，参赛 2026 微信小程序开发大赛。与家晤共用后端，通过 `app_source` 字段区分用户来源，UnionID 跨小程序打通。详细策略见 `docs/competition-strategy-discussion.md`。
 
+**父母型格 UI 设计系统**（2026-07-24）：「彩铅手绘涂鸦风」— 完全自定义风格，不使用第三方 UI 库。
+- **设计理念**：模拟蜡笔/彩色铅笔的涂鸦质感——不对称圆角、卡片微旋转、虚线边框、剪纸偏移阴影
+- **配色**：多色彩铅色谱 — 珊瑚粉 `#E8815A` / 薄荷绿 `#7EB8A0` / 薰衣草紫 `#9B8EC7` / 鹅蛋黄 `#F0D875` / 天蓝 `#7EA8C7` / 玫瑰粉 `#D98B9E`
+- **图标**：`app-icon.vue` — 18 个手绘 SVG（不规则路径 + `stroke-linecap="round"`），其中 6 个为新增涂鸦装饰图标（sparkle / heart-doodle / squiggle-divider / pencil-doodle / star-outline / chat-bubble-doodle）
+- **设计 Token**：`styles/handdrawn-tokens.scss` — CSS 自定义属性 + SCSS 变量（含向后兼容别名 `$accent` `$bg` `$surface` 等），通过 `vite.config.ts` additionalData 注入全局
+- **全局样式**：`styles/global.scss` — 纸张纹理背景（CSS 点阵）、手绘卡片/按钮/pill 基础类、涂鸦动画（crayonShimmer / dotBounce / wiggle）
+- **页面**：7 页面（index / mine / toolbox / assessment / result / invite-landing / match-report）+ 2 组件（app-icon / empty-state），全部采用不对称圆角 + 微旋转 + 彩铅配色
+
 **UnionID 用户合并**：家晤老用户 unionid 可能为空，父母型格上线前需先完成开放平台绑定 + 1-2 周静默补全期，避免同一真人产生两条记录。详见 `docs/competition-strategy-discussion.md` 第九节。
 
 **种子用户招募**：家晤首页增加种子用户招募入口，种子用户享无限制对话等特权。详见 `docs/competition-strategy-discussion.md` 第十节。
