@@ -7,11 +7,11 @@
     "dev:mp-alipay": "uni -p mp-alipay"
   },
   "dependencies": {
-    "pinia": "^2.1.7",
-    "vue": "^3.4.0",
     "@dcloudio/uni-app": "3.0.0-alpha-5010320260611001",
     "@dcloudio/uni-mp-weixin": "3.0.0-alpha-5010320260611001",
-    "@dcloudio/uni-ui": "^1.5.12"
+    "@dcloudio/uni-ui": "^1.5.12",
+    "pinia": "^2.1.7",
+    "vue": "^3.4.0"
   },
   "devDependencies": {
     "@dcloudio/types": "^3.4.31",
@@ -19,6 +19,7 @@
     "@dcloudio/uni-cli-shared": "3.0.0-alpha-5010320260611001",
     "@dcloudio/vite-plugin-uni": "3.0.0-alpha-5010320260611001",
     "sass": "^1.69.0",
+    "sharp": "^0.35.3",
     "vite": "^5.0.0"
   }
 }

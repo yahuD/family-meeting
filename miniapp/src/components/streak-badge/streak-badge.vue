@@ -1,11 +1,13 @@
 <template>
-  <view class="streak-badge" v-if="weeks && weeks > 0">
-    <text class="streak-icon">🔥</text>
-    <text class="streak-text">连续 {{ weeks }} 周</text>
+  <view v-if="weeks && weeks > 0" class="fm-streak-badge">
+    <app-icon name="star-outline" :size="24" color="#D0704A" />
+    <text class="fm-streak-text">连续 {{ weeks }} 周</text>
   </view>
 </template>
 
 <script setup>
+import AppIcon from '@/components/app-icon/app-icon.vue'
+
 defineProps({
   weeks: {
     type: Number,
@@ -14,28 +16,23 @@ defineProps({
 })
 </script>
 
-<style scoped>
-.streak-badge {
+<style lang="scss" scoped>
+.fm-streak-badge {
   display: inline-flex;
   align-items: center;
   gap: 6rpx;
-  background: rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(8px);
-  border-radius: var(--radius-full);
-  padding: 6rpx 18rpx;
+  background: $fm-butter-soft;
+  border: 1.5rpx dashed $fm-butter;
+  border-radius: var(--fm-radius-badge);
+  padding: 4rpx 16rpx 4rpx 10rpx;
+  transform: var(--fm-tilt-right);
+  box-shadow: var(--fm-shadow-xs);
+}
+
+.fm-streak-text {
+  color: $fm-peach-deep;
   font-size: 22rpx;
-  font-weight: 600;
-  position: relative;
-  z-index: 1;
-  border: 1rpx solid rgba(255, 255, 255, 0.25);
-}
-
-.streak-icon {
-  font-size: 24rpx;
-}
-
-.streak-text {
-  color: #FFFFFF;
+  font-weight: 700;
   letter-spacing: 0.5rpx;
 }
 </style>

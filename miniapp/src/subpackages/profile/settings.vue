@@ -31,14 +31,14 @@
             <text class="si-label">打卡提醒</text>
             <text class="si-desc">每天提醒完成亲子挑战</text>
           </view>
-          <switch :checked="notifyCheckin" @change="notifyCheckin = $event.detail.value" color="#FF6B5B" />
+          <switch :checked="notifyCheckin" @change="notifyCheckin = $event.detail.value" color="#E8815A" />
         </view>
         <view class="setting-item">
           <view class="si-left">
             <text class="si-label">回复通知</text>
             <text class="si-desc">收到新回答时提醒</text>
           </view>
-          <switch :checked="notifyAI" @change="notifyAI = $event.detail.value" color="#FF6B5B" />
+          <switch :checked="notifyAI" @change="notifyAI = $event.detail.value" color="#E8815A" />
         </view>
       </view>
 
@@ -131,10 +131,10 @@ function showUserAgreement() {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
 .settings-page {
   height: 100vh;
-  background: var(--bg);
+  background: $fm-paper;
 }
 
 .settings-content {
@@ -143,35 +143,33 @@ function showUserAgreement() {
 }
 
 .settings-section {
-  background: #FFFFFF;
-  border-radius: 32rpx;
-  box-shadow: var(--shadow-card);
+  background: $fm-card;
+  border-radius: var(--fm-radius-record);
+  border: var(--fm-border-light);
+  box-shadow: var(--fm-shadow-card);
   overflow: hidden;
   margin-bottom: 24rpx;
 }
 
 .section-title {
-  font-size: 24rpx;
-  font-weight: 600;
-  color: var(--text-tertiary);
-  padding: 24rpx 40rpx 12rpx;
-  text-transform: uppercase;
+  font-size: 22rpx;
+  font-weight: 700;
+  color: $fm-peach;
+  padding: 20rpx 32rpx 8rpx;
+  letter-spacing: var(--fm-tracking-wide);
+  border-bottom: 1.5rpx dashed rgba(196, 168, 130, 0.3);
 }
 
 .setting-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 28rpx 40rpx;
-  border-bottom: 1px solid var(--border);
-}
+  padding: 24rpx 32rpx;
+  border-bottom: 1.5rpx dashed rgba(196, 168, 130, 0.3);
+  transition: background var(--fm-duration-fast) var(--fm-ease-out);
 
-.setting-item:last-child {
-  border-bottom: none;
-}
-
-.setting-item:active {
-  background: var(--bg);
+  &:last-child { border-bottom: none; }
+  &:active { background: $fm-kraft-soft; }
 }
 
 .si-left {
@@ -183,16 +181,17 @@ function showUserAgreement() {
 
 .si-label {
   font-size: 28rpx;
-  color: var(--text-primary);
+  color: $fm-ink;
+  font-weight: 500;
 }
 
 .si-label.danger {
-  color: var(--danger);
+  color: $fm-danger;
 }
 
 .si-desc {
-  font-size: 24rpx;
-  color: var(--text-tertiary);
+  font-size: 22rpx;
+  color: $fm-pencil;
 }
 
 .si-right {
@@ -202,12 +201,17 @@ function showUserAgreement() {
 }
 
 .si-value {
-  font-size: 24rpx;
-  color: var(--text-tertiary);
+  font-size: 22rpx;
+  color: $fm-kraft-warm;
+  background: $fm-kraft-soft;
+  padding: 4rpx 14rpx;
+  border-radius: var(--fm-radius-badge);
+  border: 1.5rpx dashed $fm-kraft-border;
+  font-family: var(--fm-font-mono);
 }
 
 .si-arrow {
-  color: var(--text-tertiary);
+  color: $fm-kraft-border;
   font-size: 28rpx;
 }
 </style>

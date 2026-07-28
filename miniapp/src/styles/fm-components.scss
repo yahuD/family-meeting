@@ -1,0 +1,250 @@
+/* ═══════════════════════════════════════════════════════════
+   家晤 Family Meeting — Global Components
+   全局工具类：card / btn / pill / divider / underline
+   =========================================================== */
+
+/* ═══════════════════════════════════════════════════════════
+   Reset
+   =========================================================== */
+view, text, image, scroll-view, button, input, textarea {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+::-webkit-scrollbar { display: none; }
+
+button {
+  border: none;
+  background: transparent;
+  padding: 0;
+  line-height: 1;
+
+  &::after { border: none; }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   纸张纹理背景 —— CSS 点阵，兼容微信 WebView
+   透明度比父母型格略低，长时间阅读更柔和
+   =========================================================== */
+page {
+  background-color: $fm-paper;
+  background-image:
+    radial-gradient(circle, rgba(196, 168, 130, 0.08) 0.5rpx, transparent 0.5rpx);
+  background-size: 40rpx 40rpx;
+  background-position: 8rpx 8rpx;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Card —— 记录场景常规卡（无微旋转，稳定平整）
+   =========================================================== */
+.fm-card {
+  background: $fm-card;
+  border-radius: var(--fm-radius-record);
+  padding: 32rpx;
+  border: var(--fm-border-light);
+  box-shadow: var(--fm-shadow-card);
+  transition: transform var(--fm-duration-fast) var(--fm-ease-out);
+
+  &:active {
+    transform: scale(0.99);
+  }
+}
+
+/* Hero 卡片 —— 周报/挑战/引导等重点场景，稍强的剪纸感 */
+.fm-card-hero {
+  background: $fm-card;
+  border-radius: var(--fm-radius-hero);
+  padding: 40rpx;
+  border: var(--fm-border);
+  box-shadow: var(--fm-shadow-hero);
+}
+
+/* 强调型卡 —— 装饰色 soft 底 */
+.fm-card-peach { background: $fm-peach-soft; }
+.fm-card-mint { background: $fm-mint-soft; }
+.fm-card-lavender { background: $fm-lavender-soft; }
+.fm-card-butter { background: $fm-butter-soft; }
+.fm-card-sky { background: $fm-sky-soft; }
+.fm-card-rose { background: $fm-rose-soft; }
+.fm-card-kraft { background: $fm-kraft-soft; }
+
+/* 微旋转（仅限成就徽章/空状态） */
+.fm-tilt-left { transform: var(--fm-tilt-left); }
+.fm-tilt-right { transform: var(--fm-tilt-right); }
+
+/* ═══════════════════════════════════════════════════════════
+   Button
+   =========================================================== */
+.fm-btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22rpx 44rpx;
+  background: $fm-peach;
+  color: #ffffff;
+  border: none;
+  border-radius: var(--fm-radius-btn);
+  font-size: 28rpx;
+  font-weight: 600;
+  letter-spacing: var(--fm-tracking-wide);
+  text-align: center;
+  box-shadow: var(--fm-shadow-btn);
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
+
+  &:active {
+    background: $fm-peach-deep;
+    transform: translate(1rpx, 2rpx) scale(0.96);
+    box-shadow: var(--fm-shadow-btn-active);
+  }
+}
+
+.fm-btn-outline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22rpx 44rpx;
+  background: transparent;
+  color: $fm-peach;
+  border: var(--fm-border-dashed);
+  border-radius: var(--fm-radius-btn);
+  font-size: 28rpx;
+  font-weight: 550;
+  letter-spacing: var(--fm-tracking-normal);
+  text-align: center;
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
+
+  &:active {
+    background: $fm-peach-soft;
+    transform: scale(0.97);
+  }
+}
+
+.fm-btn-ghost {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22rpx 44rpx;
+  background: $fm-kraft-soft;
+  color: $fm-ink-soft;
+  border: none;
+  border-radius: var(--fm-radius-btn);
+  font-size: 28rpx;
+  font-weight: 500;
+  letter-spacing: var(--fm-tracking-normal);
+  text-align: center;
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
+
+  &:active {
+    background: rgba(196, 168, 130, 0.35);
+    transform: scale(0.97);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Pill / Badge —— 手绘 pill，不对称圆角 + 虚线边框
+   =========================================================== */
+.fm-pill {
+  display: inline-block;
+  padding: 6rpx 20rpx;
+  border-radius: var(--fm-radius-badge);
+  border: 1.5rpx dashed currentColor;
+  font-size: 22rpx;
+  font-weight: 600;
+  letter-spacing: var(--fm-tracking-normal);
+  line-height: 1.6;
+}
+
+.fm-pill-solid {
+  border-style: solid;
+}
+
+.fm-pill-filled {
+  border: none;
+  background: currentColor;
+
+  text { color: #ffffff; }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Divider —— 涂鸦分隔线
+   =========================================================== */
+.fm-doodle-divider {
+  height: 6rpx;
+  border: none;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent 4rpx,
+    $fm-kraft-border 4rpx,
+    $fm-kraft-border 16rpx
+  );
+  margin: var(--fm-space-md) 0;
+}
+
+/* 手绘下划线（用于标签文字强调） */
+.fm-doodle-underline {
+  text-decoration: none;
+  background-image: repeating-linear-gradient(
+    90deg,
+    $fm-peach,
+    $fm-peach 2rpx,
+    transparent 2rpx,
+    transparent 8rpx
+  );
+  background-position: 0 100%;
+  background-size: 100% 4rpx;
+  background-repeat: no-repeat;
+  padding-bottom: 4rpx;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Input / Textarea —— 手绘输入框
+   =========================================================== */
+.fm-input {
+  width: 100%;
+  padding: 20rpx 24rpx;
+  background: $fm-card;
+  border: var(--fm-border-light);
+  border-radius: var(--fm-radius-input);
+  font-size: 28rpx;
+  color: $fm-ink;
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
+
+  &:focus {
+    border: var(--fm-border-dashed);
+    border-color: $fm-peach;
+    background: $fm-peach-soft;
+  }
+
+  &::placeholder {
+    color: $fm-pencil;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Text Utility
+   =========================================================== */
+.fm-text-muted { color: $fm-pencil; }
+.fm-text-soft { color: $fm-ink-soft; }
+.fm-text-primary { color: $fm-peach; }
+.fm-text-center { text-align: center; }
+
+/* ═══════════════════════════════════════════════════════════
+   Layout Utility
+   =========================================================== */
+.fm-row {
+  display: flex;
+  align-items: center;
+}
+
+.fm-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fm-col {
+  display: flex;
+  flex-direction: column;
+}

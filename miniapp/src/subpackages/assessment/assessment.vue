@@ -138,23 +138,25 @@ onShareAppMessage(() => ({
 }))
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
 .as-page {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: var(--bg);
+  background: $fm-paper;
 }
 
 .as-last-row {
   padding: 16rpx 32rpx;
-  background: var(--color-primary-50);
+  background: $fm-lavender-soft;
+  border-bottom: 1.5rpx dashed $fm-lavender;
   text-align: center;
 }
 
 .as-last-text {
-  font-size: var(--font-sm);
-  color: var(--color-primary-dark);
+  font-size: 24rpx;
+  color: $fm-lavender;
+  font-weight: 500;
 }
 
 .as-content {
@@ -168,62 +170,68 @@ onShareAppMessage(() => ({
 }
 
 .as-progress-text {
-  font-size: var(--font-sm);
-  color: var(--text-tertiary);
+  font-size: 24rpx;
+  color: $fm-pencil;
+  font-weight: 500;
 }
 
 .as-progress-bar {
-  height: 10rpx;
-  background: var(--color-primary-50);
-  border-radius: var(--radius-full);
+  height: 12rpx;
+  background: $fm-kraft-soft;
+  border: 1.5rpx dashed $fm-kraft-border;
+  border-radius: var(--fm-radius-badge);
   overflow: hidden;
   margin-bottom: 36rpx;
 }
 
 .as-progress-fill {
   height: 100%;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
-  border-radius: var(--radius-full);
+  background: linear-gradient(135deg, $fm-peach, $fm-peach-deep);
+  border-radius: var(--fm-radius-badge);
   transition: width 0.25s;
 }
 
 .as-question-card {
-  background: #FFFFFF;
-  border-radius: var(--radius-lg);
-  border: 1rpx solid var(--border-light);
-  box-shadow: var(--shadow-sm);
+  background: $fm-card;
+  border-radius: var(--fm-radius-record);
+  border: var(--fm-border-light);
+  box-shadow: var(--fm-shadow-card);
   padding: 36rpx 30rpx;
+  transform: var(--fm-tilt-right);
 }
 
 .as-question-text {
   display: block;
   font-size: 32rpx;
   font-weight: 700;
-  color: var(--text-primary);
+  color: $fm-ink;
   line-height: 1.6;
   margin-bottom: 30rpx;
+  letter-spacing: var(--fm-tracking-tight);
 }
 
 .as-options {
   display: flex;
   flex-direction: column;
-  gap: 20rpx;
+  gap: 16rpx;
 }
 
 .as-option {
   display: flex;
   align-items: flex-start;
   gap: 16rpx;
-  padding: 24rpx 22rpx;
-  border: 2rpx solid var(--border-light);
-  border-radius: var(--radius-md);
-  background: var(--bg-warm, #FFFBF7);
-  transition: all 0.15s;
+  padding: 22rpx 20rpx;
+  border: 2rpx dashed $fm-kraft-border;
+  border-radius: var(--fm-radius-record);
+  background: $fm-paper;
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
 }
 
 .as-option.active {
-  border-color: var(--color-primary);
-  background: var(--color-primary-50);
+  border-color: $fm-peach;
+  border-style: solid;
+  background: $fm-peach-soft;
+  box-shadow: var(--fm-shadow-xs);
 }
 
 .as-option:active {
@@ -237,21 +245,24 @@ onShareAppMessage(() => ({
   line-height: 40rpx;
   text-align: center;
   border-radius: 50%;
-  background: var(--color-primary-100);
-  color: var(--color-primary-dark);
-  font-size: var(--font-sm);
+  background: $fm-kraft-soft;
+  color: $fm-ink-soft;
+  font-size: 24rpx;
   font-weight: 700;
+  border: 1.5rpx dashed $fm-kraft-border;
 }
 
 .as-option.active .as-option-key {
-  background: var(--color-primary);
+  background: $fm-peach;
   color: #FFFFFF;
+  border-color: $fm-peach;
+  border-style: solid;
 }
 
 .as-option-text {
   flex: 1;
-  font-size: var(--font-base);
-  color: var(--text-primary);
+  font-size: 28rpx;
+  color: $fm-ink;
   line-height: 1.6;
 }
 
@@ -264,35 +275,45 @@ onShareAppMessage(() => ({
 }
 
 .as-prev {
-  font-size: var(--font-base);
-  color: var(--text-tertiary);
-  padding: 16rpx 8rpx;
+  font-size: 28rpx;
+  color: $fm-pencil;
+  padding: 12rpx 20rpx;
+  border-radius: var(--fm-radius-badge);
+  border: 1.5rpx dashed $fm-kraft-border;
+
+  &:active { background: $fm-kraft-soft; }
 }
 
 .as-submit-btn {
   margin-left: auto;
   padding: 20rpx 56rpx;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
-  border-radius: var(--radius-full);
-  box-shadow: 0 6px 20px rgba(255, 107, 91, 0.35);
+  background: $fm-peach;
+  border-radius: var(--fm-radius-btn);
+  box-shadow: var(--fm-shadow-btn);
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
+
+  &:active { background: $fm-peach-deep; transform: translate(1rpx, 2rpx); }
 }
 
 .as-submit-btn.disabled {
   opacity: 0.5;
+  background: $fm-kraft-border;
+  box-shadow: none;
 }
 
 .as-submit-btn text {
   color: #FFFFFF;
-  font-size: var(--font-base);
-  font-weight: 600;
+  font-size: 28rpx;
+  font-weight: 700;
+  letter-spacing: var(--fm-tracking-wide);
 }
 
 .as-hint {
   display: block;
   text-align: center;
   margin-top: 32rpx;
-  font-size: var(--font-sm);
-  color: var(--text-tertiary);
+  font-size: 22rpx;
+  color: $fm-pencil;
 }
 
 .as-bottom-space {

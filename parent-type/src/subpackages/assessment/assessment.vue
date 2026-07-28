@@ -1,28 +1,37 @@
 <template>
   <view class="as-page">
-    <!-- 已测提示 -->
     <view v-if="lastLabel && !fromShare" class="as-last-row" @click="goToResult">
+      <AppIcon name="chevron-right" :size="14" color="#E8815A" />
       <text class="as-last-text">上次结果：{{ lastLabel }} · 查看 ›</text>
     </view>
 
     <scroll-view class="as-content" scroll-y>
-      <!-- 进度 -->
-      <view class="as-progress-row">
-        <text class="as-progress-text">第 {{ currentIndex + 1 }}/{{ questions.length }} 题</text>
+      <!-- 涂鸦进度 — 彩色圆点 -->
+      <view class="as-progress-dots">
+        <view
+          v-for="(_, i) in questions"
+          :key="i"
+          class="as-dot"
+          :class="{
+            done: i < currentIndex,
+            current: i === currentIndex,
+            [`dot-color-${i % 4}`]: true
+          }"
+        />
       </view>
-      <view class="as-progress-bar">
-        <view class="as-progress-fill" :style="{ width: progressPercent + '%' }" />
-      </view>
+      <text class="as-progress-text">第 {{ currentIndex + 1 }}/{{ questions.length }} 题</text>
 
-      <!-- 题目 -->
-      <view class="as-question-card">
+      <view class="card as-question-card card-tilt-left">
         <text class="as-question-text">{{ currentQuestion.text }}</text>
         <view class="as-options">
           <view
             v-for="opt in currentQuestion.options"
             :key="opt.key"
             class="as-option"
-            :class="{ active: answers[currentQuestion.id] === opt.key }"
+            :class="{
+              active: answers[currentQuestion.id] === opt.key,
+              [`opt-color-${opt.key}`]: true
+            }"
             @click="selectOption(opt)"
           >
             <text class="as-option-key">{{ opt.key }}</text>
@@ -31,7 +40,6 @@
         </view>
       </view>
 
-      <!-- 操作区 -->
       <view class="as-actions">
         <text v-if="currentIndex > 0" class="as-prev" @click="prevQuestion">‹ 上一题</text>
         <view
@@ -40,11 +48,15 @@
           :class="{ disabled: !answers[currentQuestion.id] || submitting }"
           @click="submit"
         >
+          <AppIcon name="sparkle" :size="18" color="#fff" />
           <text>{{ submitting ? '正在整理你的风格...' : '查看我的结果' }}</text>
         </view>
       </view>
 
-      <text class="as-hint">凭第一感觉选择，没有对错之分</text>
+      <text class="as-hint">
+        <AppIcon name="pencil-doodle" :size="14" color="#8B7D6E" />
+        凭第一感觉选择，没有对错之分
+      </text>
       <view class="as-bottom-space" />
     </scroll-view>
   </view>
@@ -55,260 +67,140 @@ import { ref, computed } from 'vue'
 import { onLoad, onShareAppMessage } from '@dcloudio/uni-app'
 import { submitAssessment, getLatestAssessment } from '@/api/assessment'
 import { questions, ASSESSMENT_VERSION, ASSESSMENT_TYPE } from './data/parenting-style'
+import AppIcon from '@/components/app-icon/app-icon.vue'
 
 const currentIndex = ref(0)
-const answers = ref({}) // questionId -> optionKey
+const answers = ref({})
 const submitting = ref(false)
 const lastLabel = ref('')
 const fromShare = ref(false)
 
 const currentQuestion = computed(() => questions[currentIndex.value])
 const isLastQuestion = computed(() => currentIndex.value === questions.length - 1)
-const progressPercent = computed(() => Math.round(((currentIndex.value + 1) / questions.length) * 100))
 
 onLoad((options) => {
   fromShare.value = options && options.from === 'share'
-  // 保存匹配邀请码，供提交评估时关联
   const matchInviteCode = options && (options.inviteCode || options.code)
-  if (matchInviteCode) {
-    uni.setStorageSync('match_invite_code', matchInviteCode)
-  }
-  try {
-    lastLabel.value = uni.getStorageSync('assessment_primary_label') || ''
-  } catch (_) {}
+  if (matchInviteCode) uni.setStorageSync('match_invite_code', matchInviteCode)
+  try { lastLabel.value = uni.getStorageSync('assessment_primary_label') || '' } catch (_) {}
   if (!lastLabel.value) {
-    getLatestAssessment().then((res) => {
-      if (res && res.data && res.data.primaryLabel) {
-        lastLabel.value = res.data.primaryLabel
-        uni.setStorageSync('assessment_primary_label', res.data.primaryLabel)
-      }
-    }).catch(() => {})
+    getLatestAssessment().then((res) => { if (res && res.data && res.data.primaryLabel) { lastLabel.value = res.data.primaryLabel; uni.setStorageSync('assessment_primary_label', res.data.primaryLabel) } }).catch(() => {})
   }
 })
 
-function selectOption(opt) {
-  if (submitting.value) return
-  answers.value[currentQuestion.value.id] = opt.key
-  if (!isLastQuestion.value) {
-    setTimeout(() => {
-      currentIndex.value++
-    }, 250)
-  }
-}
-
-function prevQuestion() {
-  if (currentIndex.value > 0) currentIndex.value--
-}
+function selectOption(opt) { if (submitting.value) return; answers.value[currentQuestion.value.id] = opt.key; if (!isLastQuestion.value) { setTimeout(() => { currentIndex.value++ }, 250) } }
+function prevQuestion() { if (currentIndex.value > 0) currentIndex.value-- }
 
 async function submit() {
   if (submitting.value) return
-  const answerList = questions.map((q) => {
-    const key = answers.value[q.id]
-    const opt = q.options.find((o) => o.key === key)
-    return opt ? { questionId: q.id, optionKey: opt.key, style: opt.style } : null
-  })
-  if (answerList.some((a) => !a)) {
-    uni.showToast({ title: '还有题目没有选择', icon: 'none' })
-    return
-  }
-
+  const answerList = questions.map((q) => { const key = answers.value[q.id]; const opt = q.options.find((o) => o.key === key); return opt ? { questionId: q.id, optionKey: opt.key, style: opt.style } : null })
+  if (answerList.some((a) => !a)) { uni.showToast({ title: '还有题目没有选择', icon: 'none' }); return }
   submitting.value = true
   try {
-    const payload = {
-      assessmentType: ASSESSMENT_TYPE,
-      assessmentVersion: ASSESSMENT_VERSION,
-      answers: answerList
-    }
-    // 如果从匹配邀请进入，携带 inviteCode
-    const inviteCode = uni.getStorageSync('match_invite_code')
-    if (inviteCode) {
-      payload.inviteCode = inviteCode
-    }
+    const payload = { assessmentType: ASSESSMENT_TYPE, assessmentVersion: ASSESSMENT_VERSION, answers: answerList }
+    const inviteCode = uni.getStorageSync('match_invite_code'); if (inviteCode) payload.inviteCode = inviteCode
     const res = await submitAssessment(payload)
-    const data = res && res.data
-    if (data && data.primaryLabel) {
-      uni.setStorageSync('assessment_primary_label', data.primaryLabel)
-    }
-    // 清除匹配相关本地缓存（匹配已由后端自动完成）
-    uni.removeStorageSync('match_invite_code')
-    uni.removeStorageSync('match_partner_info')
-    uni.removeStorageSync('partner_invited')
+    if (res && res.data && res.data.primaryLabel) uni.setStorageSync('assessment_primary_label', res.data.primaryLabel)
+    uni.removeStorageSync('match_invite_code'); uni.removeStorageSync('match_partner_info'); uni.removeStorageSync('partner_invited')
     uni.redirectTo({ url: '/subpackages/assessment/result' })
-  } catch (e) {
-    uni.showToast({ title: '提交失败，请重试', icon: 'none' })
-  } finally {
-    submitting.value = false
-  }
+  } catch (e) { uni.showToast({ title: '提交失败，请重试', icon: 'none' }) }
+  finally { submitting.value = false }
 }
 
-function goToResult() {
-  uni.navigateTo({ url: '/subpackages/assessment/result' })
-}
-
-onShareAppMessage(() => ({
-  title: '2 分钟测一测你的育儿风格，让 AI 的建议更懂你',
-  path: '/subpackages/assessment/assessment?from=share'
-}))
+function goToResult() { uni.navigateTo({ url: '/subpackages/assessment/result' }) }
+onShareAppMessage(() => ({ title: '2 分钟测一测你的育儿风格，让 AI 的建议更懂你', path: '/subpackages/assessment/assessment?from=share' }))
 </script>
 
-<style scoped>
-.as-page {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  background: var(--bg);
-}
-
+<style lang="scss" scoped>
+.as-page { display: flex; flex-direction: column; height: 100vh; background: transparent; }
 .as-last-row {
-  padding: 16rpx 32rpx;
-  background: var(--color-primary-50);
+  padding: 18rpx 32rpx;
+  background: $crayon-peach-soft;
   text-align: center;
-}
-
-.as-last-text {
-  font-size: var(--font-sm);
-  color: var(--color-primary-dark);
-}
-
-.as-content {
-  flex: 1;
-  padding: 40rpx 32rpx;
-  box-sizing: border-box;
-}
-
-.as-progress-row {
-  margin-bottom: 12rpx;
-}
-
-.as-progress-text {
-  font-size: var(--font-sm);
-  color: var(--text-tertiary);
-}
-
-.as-progress-bar {
-  height: 10rpx;
-  background: var(--color-primary-50);
-  border-radius: var(--radius-full);
-  overflow: hidden;
-  margin-bottom: 36rpx;
-}
-
-.as-progress-fill {
-  height: 100%;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
-  border-radius: var(--radius-full);
-  transition: width 0.25s;
-}
-
-.as-question-card {
-  background: #FFFFFF;
-  border-radius: var(--radius-lg);
-  border: 1rpx solid var(--border-light);
-  box-shadow: var(--shadow-sm);
-  padding: 36rpx 30rpx;
-}
-
-.as-question-text {
-  display: block;
-  font-size: 32rpx;
-  font-weight: 700;
-  color: var(--text-primary);
-  line-height: 1.6;
-  margin-bottom: 30rpx;
-}
-
-.as-options {
-  display: flex;
-  flex-direction: column;
-  gap: 20rpx;
-}
-
-.as-option {
-  display: flex;
-  align-items: flex-start;
-  gap: 16rpx;
-  padding: 24rpx 22rpx;
-  border: 2rpx solid var(--border-light);
-  border-radius: var(--radius-md);
-  background: var(--bg-warm, #FFFBF7);
-  transition: all 0.15s;
-}
-
-.as-option.active {
-  border-color: var(--color-primary);
-  background: var(--color-primary-50);
-}
-
-.as-option:active {
-  transform: scale(0.98);
-}
-
-.as-option-key {
-  flex-shrink: 0;
-  width: 40rpx;
-  height: 40rpx;
-  line-height: 40rpx;
-  text-align: center;
-  border-radius: 50%;
-  background: var(--color-primary-100);
-  color: var(--color-primary-dark);
-  font-size: var(--font-sm);
-  font-weight: 700;
-}
-
-.as-option.active .as-option-key {
-  background: var(--color-primary);
-  color: #FFFFFF;
-}
-
-.as-option-text {
-  flex: 1;
-  font-size: var(--font-base);
-  color: var(--text-primary);
-  line-height: 1.6;
-}
-
-.as-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-top: 36rpx;
-  min-height: 80rpx;
+  justify-content: center;
+  gap: 4rpx;
 }
+.as-last-text { font-size: var(--font-sm); color: $accent; font-weight: 550; }
+.as-content { flex: 1; padding: 44rpx 32rpx; box-sizing: border-box; }
 
-.as-prev {
-  font-size: var(--font-base);
-  color: var(--text-tertiary);
-  padding: 16rpx 8rpx;
+/* ── 涂鸦进度圆点 ── */
+.as-progress-dots {
+  display: flex;
+  justify-content: center;
+  gap: 12rpx;
+  margin-bottom: 14rpx;
 }
+.as-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 45% 55% 50% 50%;
+  background: $border-soft;
+  transition: all var(--duration-base) var(--ease-out);
+}
+.as-dot.done { transform: scale(0.8); }
+.dot-color-0.done, .dot-color-0.current { background: $crayon-peach; }
+.dot-color-1.done, .dot-color-1.current { background: $crayon-mint; }
+.dot-color-2.done, .dot-color-2.current { background: $crayon-lavender; }
+.dot-color-3.done, .dot-color-3.current { background: $crayon-butter; }
+.as-dot.current { transform: scale(1.3); box-shadow: 0 0 0 4rpx currentColor; opacity: 0.3; }
+.as-progress-text { display: block; text-align: center; font-size: var(--font-sm); color: $muted; letter-spacing: var(--tracking-normal); margin-bottom: 36rpx; }
 
+/* ── 题目卡片 ── */
+.as-question-card { padding: 40rpx 32rpx; }
+.as-question-text { display: block; font-size: 34rpx; font-weight: 700; color: $fg; letter-spacing: var(--tracking-tight); line-height: 1.6; margin-bottom: 32rpx; }
+.as-options { display: flex; flex-direction: column; gap: 20rpx; }
+.as-option {
+  display: flex; align-items: flex-start; gap: 18rpx;
+  padding: 28rpx 24rpx;
+  border: 2rpx solid $border;
+  border-radius: var(--radius-sketchy-sm);
+  background: $bg;
+  transition: all var(--duration-fast);
+
+  &.active {
+    border-style: dashed;
+    background: $surface;
+  }
+
+  &:active { transform: scale(0.98) rotate(-0.2deg); }
+}
+/* 四色选项 */
+.opt-color-A .as-option-key { background: $crayon-peach-soft; color: $crayon-peach; }
+.opt-color-B .as-option-key { background: $crayon-mint-soft; color: $crayon-mint; }
+.opt-color-C .as-option-key { background: $crayon-lavender-soft; color: $crayon-lavender; }
+.opt-color-D .as-option-key { background: $crayon-butter-soft; color: $crayon-warning-deep; }
+
+.opt-color-A.active { border-color: $crayon-peach; background: $crayon-peach-soft; .as-option-key { background: $crayon-peach; color: #fff; } }
+.opt-color-B.active { border-color: $crayon-mint; background: $crayon-mint-soft; .as-option-key { background: $crayon-mint; color: #fff; } }
+.opt-color-C.active { border-color: $crayon-lavender; background: $crayon-lavender-soft; .as-option-key { background: $crayon-lavender; color: #fff; } }
+.opt-color-D.active { border-color: $crayon-warning; background: $crayon-butter-soft; .as-option-key { background: $crayon-warning; color: #fff; } }
+
+.as-option-key {
+  flex-shrink: 0; width: 44rpx; height: 44rpx; line-height: 44rpx; text-align: center;
+  border-radius: 50%;
+  font-size: var(--font-sm); font-weight: 700;
+}
+.as-option-text { flex: 1; font-size: var(--font-base); color: $fg; line-height: 1.6; }
+
+/* ── 操作 ── */
+.as-actions { display: flex; align-items: center; justify-content: space-between; margin-top: 40rpx; min-height: 80rpx; }
+.as-prev { font-size: var(--font-base); color: $muted; padding: 16rpx 8rpx; }
 .as-submit-btn {
   margin-left: auto;
-  padding: 20rpx 56rpx;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
-  border-radius: var(--radius-full);
-  box-shadow: 0 6px 20px rgba(74, 108, 247, 0.35);
-}
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 22rpx 60rpx;
+  background: $accent;
+  border-radius: var(--radius-btn-primary);
+  box-shadow: var(--shadow-btn-press);
 
-.as-submit-btn.disabled {
-  opacity: 0.5;
-}
+  &.disabled { opacity: 0.4; }
 
-.as-submit-btn text {
-  color: #FFFFFF;
-  font-size: var(--font-base);
-  font-weight: 600;
+  text { color: #ffffff; font-size: var(--font-base); font-weight: 600; letter-spacing: var(--tracking-normal); }
 }
-
-.as-hint {
-  display: block;
-  text-align: center;
-  margin-top: 32rpx;
-  font-size: var(--font-sm);
-  color: var(--text-tertiary);
-}
-
-.as-bottom-space {
-  height: 80rpx;
-}
+.as-hint { display: flex; align-items: center; justify-content: center; gap: 6rpx; margin-top: 36rpx; font-size: var(--font-sm); color: $muted; letter-spacing: 0.01em; }
+.as-bottom-space { height: 80rpx; }
 </style>

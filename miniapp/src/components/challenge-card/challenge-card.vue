@@ -1,18 +1,26 @@
 <template>
-  <view class="week-card" @click="$emit('click')">
+  <view class="fm-week-card" @click="$emit('click')">
+    <!-- 顶部装饰：手绘分隔线 -->
+    <view class="fm-wc-top-deco">
+      <app-icon name="squiggle-divider" :size="80" color="rgba(255,255,255,0.35)" />
+    </view>
+
     <!-- Week info -->
-    <view class="wc-header">
-      <text class="wc-week">{{ weekLabel }}</text>
-      <view class="wc-title-row">
-        <text class="wc-title">{{ challenge.title }}</text>
+    <view class="fm-wc-header">
+      <view class="fm-wc-week-row">
+        <app-icon name="challenge-flag" :size="32" color="#FFFFFF" />
+        <text class="fm-wc-week">{{ weekLabel }}</text>
       </view>
-      <text class="wc-template">{{ challenge.category }} · {{ challenge.desc || '' }}</text>
-      <streak-badge v-if="challenge.streak" :weeks="challenge.streak" />
+      <view class="fm-wc-title-row">
+        <text class="fm-wc-title">{{ challenge.title }}</text>
+        <streak-badge v-if="challenge.streak" :weeks="challenge.streak" />
+      </view>
+      <text class="fm-wc-template">{{ challenge.category }} · {{ challenge.desc || '' }}</text>
     </view>
 
     <!-- Progress section -->
-    <view class="progress-row">
-      <view class="progress-ring">
+    <view class="fm-wc-progress">
+      <view class="fm-wc-ring-wrap">
         <svg viewBox="0 0 64 64" style="width: 128rpx; height: 128rpx; transform: rotate(-90deg);">
           <circle
             cx="32" cy="32" r="28"
@@ -31,20 +39,20 @@
             style="transition: stroke-dashoffset 0.8s;"
           />
         </svg>
-        <text class="pr-text">{{ progress.completed }}/{{ progress.total }}</text>
+        <text class="fm-wc-ring-text">{{ progress.completed }}/{{ progress.total }}</text>
       </view>
-      <view class="progress-info">
-        <text class="pr-label">本周已完成 {{ progress.completed }} 天</text>
-        <text class="pr-sub">共 7 天 · {{ progress.percentage }}%</text>
+      <view class="fm-wc-progress-info">
+        <text class="fm-wc-pr-label">本周已完成 {{ progress.completed }} 天</text>
+        <text class="fm-wc-pr-sub">共 7 天 · {{ progress.percentage }}%</text>
       </view>
     </view>
 
     <!-- Week dots -->
-    <view class="week-dots">
+    <view class="fm-wc-dots">
       <view
         v-for="(label, idx) in dayLabels"
         :key="idx"
-        class="week-dot"
+        class="fm-wc-dot"
         :class="{
           checked: getDayStatus(idx).checked,
           today: getDayStatus(idx).isToday
@@ -58,6 +66,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import AppIcon from '@/components/app-icon/app-icon.vue'
 import StreakBadge from '@/components/streak-badge/streak-badge.vue'
 
 const props = defineProps({
@@ -92,33 +101,35 @@ const dashOffset = computed(() => {
 })
 </script>
 
-<style scoped>
-.week-card {
-  background: var(--gradient-sunset);
-  border-radius: var(--radius-lg);
+<style lang="scss" scoped>
+.fm-week-card {
+  background: linear-gradient(135deg, $fm-peach 0%, $fm-peach-deep 100%);
+  border-radius: var(--fm-radius-hero);
   padding: 36rpx;
   color: #FFFFFF;
   margin-bottom: 32rpx;
   position: relative;
   overflow: hidden;
-  box-shadow: var(--shadow-glow);
+  box-shadow: var(--fm-shadow-hero);
+  border: var(--fm-border);
 }
 
-.week-card::before {
+/* 装饰圆点背景 */
+.fm-week-card::before {
   content: '';
   position: absolute;
   top: -50%;
-  right: -30%;
+  right: -20%;
   width: 360rpx;
   height: 360rpx;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, transparent 70%);
 }
 
-.week-card::after {
+.fm-week-card::after {
   content: '';
   position: absolute;
-  bottom: -30%;
+  bottom: -20%;
   left: -10%;
   width: 200rpx;
   height: 200rpx;
@@ -126,35 +137,47 @@ const dashOffset = computed(() => {
   background: radial-gradient(circle, rgba(255, 255, 255, 0.06) 0%, transparent 70%);
 }
 
-.wc-header {
+.fm-wc-top-deco {
+  margin-bottom: 16rpx;
+  opacity: 0.6;
   position: relative;
   z-index: 1;
 }
 
-.wc-week {
+.fm-wc-header {
+  position: relative;
+  z-index: 1;
+}
+
+.fm-wc-week-row {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  margin-bottom: 8rpx;
+}
+
+.fm-wc-week {
   font-size: 24rpx;
   opacity: 0.85;
-  display: block;
-  margin-bottom: 10rpx;
   letter-spacing: 1rpx;
 }
 
-.wc-title-row {
+.fm-wc-title-row {
   display: flex;
   align-items: center;
   gap: 16rpx;
   margin-bottom: 6rpx;
 }
 
-.wc-title {
-  font-size: var(--font-2xl);
+.fm-wc-title {
+  font-size: var(--fm-font-2xl);
   font-weight: 700;
   position: relative;
   z-index: 1;
 }
 
-.wc-template {
-  font-size: var(--font-sm);
+.fm-wc-template {
+  font-size: var(--fm-font-sm);
   opacity: 0.75;
   display: block;
   margin-bottom: 20rpx;
@@ -162,7 +185,7 @@ const dashOffset = computed(() => {
   z-index: 1;
 }
 
-.progress-row {
+.fm-wc-progress {
   display: flex;
   align-items: center;
   gap: 24rpx;
@@ -171,7 +194,7 @@ const dashOffset = computed(() => {
   margin-top: 24rpx;
 }
 
-.progress-ring {
+.fm-wc-ring-wrap {
   width: 120rpx;
   height: 120rpx;
   position: relative;
@@ -179,32 +202,32 @@ const dashOffset = computed(() => {
   filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.3));
 }
 
-.pr-text {
+.fm-wc-ring-text {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  font-size: var(--font-xl);
+  font-size: var(--fm-font-xl);
   font-weight: 700;
 }
 
-.progress-info {
+.fm-wc-progress-info {
   position: relative;
   z-index: 1;
 }
 
-.pr-label {
-  font-size: var(--font-base);
+.fm-wc-pr-label {
+  font-size: var(--fm-font-base);
   font-weight: 600;
   display: block;
 }
 
-.pr-sub {
-  font-size: var(--font-sm);
+.fm-wc-pr-sub {
+  font-size: var(--fm-font-sm);
   opacity: 0.8;
 }
 
-.week-dots {
+.fm-wc-dots {
   display: flex;
   gap: 14rpx;
   margin-top: 28rpx;
@@ -212,7 +235,7 @@ const dashOffset = computed(() => {
   z-index: 1;
 }
 
-.week-dot {
+.fm-wc-dot {
   width: 60rpx;
   height: 60rpx;
   border-radius: 50%;
@@ -224,20 +247,20 @@ const dashOffset = computed(() => {
   font-size: 22rpx;
   font-weight: 600;
   transition: all 0.3s ease;
-}
 
-.week-dot.checked {
-  background: rgba(255, 255, 255, 0.95);
-  color: var(--color-primary);
-  font-weight: 700;
-  box-shadow: 0 2px 8px rgba(255, 255, 255, 0.3);
-  transform: scale(1.05);
-}
+  &.checked {
+    background: rgba(255, 255, 255, 0.95);
+    color: $fm-peach-deep;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(255, 255, 255, 0.3);
+    transform: scale(1.05);
+  }
 
-.week-dot.today {
-  background: #FFFFFF;
-  color: var(--color-primary);
-  box-shadow: 0 0 0 6rpx rgba(255, 255, 255, 0.35);
-  font-weight: 700;
+  &.today {
+    background: #FFFFFF;
+    color: $fm-peach-deep;
+    box-shadow: 0 0 0 6rpx rgba(255, 255, 255, 0.35);
+    font-weight: 700;
+  }
 }
 </style>

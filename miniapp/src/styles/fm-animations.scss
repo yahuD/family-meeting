@@ -1,0 +1,149 @@
+/* ═══════════════════════════════════════════════════════════
+   家晤 Family Meeting — Animations
+   继承父母型格手绘动画风格
+   =========================================================== */
+
+/* ═══════════════════════════════════════════
+   Fade In Up —— 卡片入场
+   =========================════════════════════ */
+@keyframes fmFadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20rpx);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ═══════════════════════════════════════════
+   Fade In —— 通用淡入
+   =========================════════════════════ */
+@keyframes fmFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ═══════════════════════════════════════════
+   Crayon Shimmer —— 彩铅骨架屏（多色扫光）
+   =========================════════════════════ */
+@keyframes fmCrayonShimmer {
+  0%   { background-position: -300% 0; }
+  100% { background-position: 300% 0; }
+}
+
+/* ═══════════════════════════════════════════
+   Dot Bounce —— 彩色点点跳动（加载/输入中）
+   =========================════════════════════ */
+@keyframes fmDotBounce {
+  0%, 80%, 100% {
+    opacity: 0.25;
+    transform: translateY(0) scale(0.7);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-10rpx) scale(1.1);
+  }
+}
+
+/* ═══════════════════════════════════════════
+   Wiggle —— 轻微摇摆（加载中的卡片，用于成就徽章）
+   =========================════════════════════ */
+@keyframes fmWiggle {
+  0%, 100% { transform: rotate(-0.3deg); }
+  50%      { transform: rotate(0.3deg); }
+}
+
+/* ═══════════════════════════════════════════
+   Draw In —— 涂鸦绘制（SVG stroke 动画）
+   =========================════════════════════ */
+@keyframes fmDrawIn {
+  from { stroke-dashoffset: 100; }
+  to   { stroke-dashoffset: 0; }
+}
+
+/* ═══════════════════════════════════════════
+   Pop In —— 徽章弹入（成就/完成态）
+   =========================════════════════════ */
+@keyframes fmPopIn {
+  0%   { opacity: 0; transform: scale(0.5) rotate(-10deg); }
+  60%  { opacity: 1; transform: scale(1.1) rotate(3deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+/* ═══════════════════════════════════════════
+   Slide In Right —— 消息气泡等右侧滑入
+   =========================════════════════════ */
+@keyframes fmSlideInRight {
+  from { opacity: 0; transform: translateX(20rpx); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ═══════════════════════════════════════════
+   Slide In Left —— 消息气泡等左侧滑入
+   =========================════════════════════ */
+@keyframes fmSlideInLeft {
+  from { opacity: 0; transform: translateX(-20rpx); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   工具类
+   =========================================================== */
+.fm-fade-in {
+  animation: fmFadeInUp 0.5s var(--fm-ease-out);
+}
+
+.fm-fade-in-simple {
+  animation: fmFadeIn 0.3s var(--fm-ease-out);
+}
+
+.fm-pop-in {
+  animation: fmPopIn 0.5s var(--fm-ease-spring);
+}
+
+.fm-slide-in-right {
+  animation: fmSlideInRight 0.3s var(--fm-ease-out);
+}
+
+.fm-slide-in-left {
+  animation: fmSlideInLeft 0.3s var(--fm-ease-out);
+}
+
+.fm-wiggle {
+  animation: fmWiggle 2s ease-in-out infinite;
+}
+
+/* 彩色点点组 —— 3 个点，颜色依次为 peach / mint / lavender */
+.fm-loading-dots {
+  display: inline-flex;
+  gap: 8rpx;
+  align-items: center;
+
+  .fm-dot {
+    width: 12rpx;
+    height: 12rpx;
+    border-radius: 50%;
+    animation: fmDotBounce 1.4s infinite ease-in-out both;
+
+    &:nth-child(1) { background: $fm-peach; animation-delay: -0.32s; }
+    &:nth-child(2) { background: $fm-mint; animation-delay: -0.16s; }
+    &:nth-child(3) { background: $fm-lavender; }
+  }
+}
+
+/* 彩铅骨架屏 —— 多色渐变扫光 */
+.fm-skeleton {
+  background: linear-gradient(
+    90deg,
+    $fm-kraft-soft 0%,
+    $fm-peach-soft 25%,
+    $fm-mint-soft 50%,
+    $fm-lavender-soft 75%,
+    $fm-kraft-soft 100%
+  );
+  background-size: 300% 100%;
+  animation: fmCrayonShimmer 2.4s ease-in-out infinite;
+  border-radius: var(--fm-radius-record);
+}

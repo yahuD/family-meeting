@@ -1,39 +1,44 @@
 <template>
-  <view class="my-favorites-page">
-    <scroll-view class="fav-content" scroll-y>
+  <view class="fm-my-favorites-page">
+    <scroll-view class="fm-fav-content" scroll-y>
       <!-- Info tip -->
-      <view class="info-tip">
-        <text class="tip-text">
-          💡 在对话中，每条沟通脚本下方都有<text class="highlight">"收藏"</text>按钮，点击后话术自动保存到这里，方便反复练习。
+      <view class="fm-info-tip fm-fade-in">
+        <view class="fm-tip-icon-wrap">
+          <app-icon name="heart-doodle" :size="36" color="#D98B9E" />
+        </view>
+        <text class="fm-tip-text">
+          在对话中，每条沟通脚本下方都有<text class="fm-tip-highlight">"收藏"</text>按钮，点击后话术自动保存到这里，方便反复练习。
         </text>
       </view>
 
       <!-- Favorites list -->
       <view v-if="favorites.length === 0">
         <empty-state
-          icon="⭐"
+          icon-name="heart-doodle"
+          icon-color="#D98B9E"
           title="暂无收藏"
-          description="在对话中点击沟通脚本旁的收藏按钮，\n话术就会出现在这里"
+          description="在对话中点击沟通脚本旁的收藏按钮，话术就会出现在这里"
         />
       </view>
 
       <view
         v-for="fav in favorites"
         :key="fav.id"
-        class="fav-item"
+        class="fm-fav-item fm-fade-in"
       >
-        <text class="fav-content-text">{{ fav.content }}</text>
-        <view class="fav-footer">
-          <text class="fav-source">{{ fav.source }}</text>
-          <view class="fav-actions">
-            <button class="fav-btn share" open-type="share" @click="prepareShare(fav)" hover-class="none">
-              📤 分享
+        <text class="fm-fav-content-text">{{ fav.content }}</text>
+        <view class="fm-fav-footer">
+          <text class="fm-fav-source">{{ fav.source }}</text>
+          <view class="fm-fav-actions">
+            <button class="fm-fav-btn share" open-type="share" @click="prepareShare(fav)" hover-class="none">
+              <app-icon name="share-doodle" :size="20" color="#FFFFFF" />
+              <text>分享</text>
             </button>
-            <button class="fav-btn copy" @click="copyFav(fav)" hover-class="none">
-              📋 复制
+            <button class="fm-fav-btn copy" @click="copyFav(fav)" hover-class="none">
+              <text>复制</text>
             </button>
-            <button class="fav-btn unfav" @click="removeFav(fav)" hover-class="none">
-              取消收藏
+            <button class="fm-fav-btn unfav" @click="removeFav(fav)" hover-class="none">
+              <text>取消收藏</text>
             </button>
           </view>
         </view>
@@ -46,6 +51,7 @@
 import { ref, onMounted } from 'vue'
 import { onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import EmptyState from '@/components/empty-state/empty-state.vue'
+import AppIcon from '@/components/app-icon/app-icon.vue'
 import insightApi from '@/api/insight'
 
 const favorites = ref([])
@@ -138,101 +144,125 @@ async function removeFav(fav) {
 }
 </script>
 
-<style scoped>
-.my-favorites-page {
+<style lang="scss" scoped>
+.fm-my-favorites-page {
   height: 100vh;
-  background: var(--bg);
+  background: $fm-paper;
 }
 
-.fav-content {
+.fm-fav-content {
   height: 100%;
   padding: 32rpx;
 }
 
-.info-tip {
+.fm-info-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 14rpx;
   margin-bottom: 24rpx;
   padding: 20rpx 24rpx;
-  background: linear-gradient(135deg, var(--color-primary-50), #FFF7F0);
-  border-radius: var(--radius-md);
-  border: 1rpx solid var(--color-primary-100);
+  background: $fm-rose-soft;
+  border-radius: var(--fm-radius-record);
+  border: 2rpx dashed $fm-rose;
   line-height: 1.6;
 }
 
-.tip-text {
-  font-size: var(--font-sm);
-  color: var(--text-secondary);
+.fm-tip-icon-wrap {
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: var(--fm-radius-badge);
+  background: $fm-card;
+  border: 1.5rpx dashed $fm-rose;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transform: var(--fm-tilt-left);
 }
 
-.highlight {
-  color: var(--color-primary-dark);
+.fm-tip-text {
+  flex: 1;
+  font-size: 24rpx;
+  color: $fm-ink-soft;
+  line-height: 1.6;
+}
+
+.fm-tip-highlight {
+  color: $fm-rose;
   font-weight: 700;
 }
 
-.fav-item {
-  background: #FFFFFF;
-  border-radius: var(--radius-md);
+.fm-fav-item {
+  background: $fm-lavender-soft;
+  border-radius: var(--fm-radius-record);
   padding: 28rpx;
-  box-shadow: var(--shadow-card);
-  border: 1rpx solid var(--border-light);
+  box-shadow: var(--fm-shadow-card);
+  border: 1.5rpx dashed rgba(155, 142, 199, 0.4);
   margin-bottom: 16rpx;
 }
 
-.fav-content-text {
-  font-size: var(--font-base);
-  color: var(--text-primary);
+.fm-fav-content-text {
+  font-size: var(--fm-font-base);
+  color: $fm-ink;
   line-height: 1.7;
   display: block;
   margin-bottom: 18rpx;
 }
 
-.fav-footer {
+.fm-fav-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding-top: 16rpx;
-  border-top: 1rpx solid var(--border-light);
+  border-top: 1.5rpx dashed rgba(155, 142, 199, 0.4);
+  flex-wrap: wrap;
+  gap: 12rpx;
 }
 
-.fav-source {
-  font-size: var(--font-xs);
-  color: var(--text-tertiary);
+.fm-fav-source {
+  font-size: 22rpx;
+  color: $fm-lavender;
   flex: 1;
+  min-width: 200rpx;
+  font-weight: 500;
 }
 
-.fav-actions {
+.fm-fav-actions {
   display: flex;
   gap: 10rpx;
   flex-shrink: 0;
 }
 
-.fav-btn {
-  padding: 8rpx 20rpx;
-  border-radius: 20rpx;
+.fm-fav-btn {
+  padding: 8rpx 18rpx;
+  border-radius: var(--fm-radius-badge);
   font-size: 20rpx;
   border: none;
   display: flex;
   align-items: center;
   gap: 4rpx;
   font-weight: 600;
-  transition: all 0.15s;
+  line-height: 1;
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
+  &::after { border: none; }
+  &:active { transform: scale(0.95); }
 }
 
-.fav-btn:active {
-  transform: scale(0.95);
-}
-
-.fav-btn.share {
-  background: var(--color-secondary, #F59E4B);
+.fm-fav-btn.share {
+  background: $fm-warning;
   color: #FFFFFF;
+  box-shadow: var(--fm-shadow-xs);
 }
 
-.fav-btn.copy {
-  background: var(--color-primary);
+.fm-fav-btn.copy {
+  background: $fm-peach;
   color: #FFFFFF;
+  box-shadow: var(--fm-shadow-xs);
 }
 
-.fav-btn.unfav {
-  background: var(--color-primary-50);
-  color: var(--color-primary-dark);
+.fm-fav-btn.unfav {
+  background: $fm-card;
+  color: $fm-lavender;
+  border: 1.5rpx dashed $fm-lavender;
 }
 </style>

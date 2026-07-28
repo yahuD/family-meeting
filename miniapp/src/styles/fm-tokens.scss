@@ -1,0 +1,220 @@
+/* ═══════════════════════════════════════════════════════════
+   家晤 Family Meeting — Design Tokens
+   继承父母型格「彩铅涂鸦」设计语言，为记录场景降强度
+   =========================================================== */
+
+page {
+  /* ═══════════════════════════════════════════
+     配色 · 主色收敛（3 主色）
+     ═══════════════════════════════════════════ */
+
+  /* 主 CTA · 情感强调 —— 珊瑚粉（继承父母型格） */
+  --fm-peach: #E8815A;
+  --fm-peach-soft: #FDF0EA;
+  --fm-peach-deep: #D0704A;
+
+  /* 成功 · 成长 —— 薄荷绿 */
+  --fm-mint: #7EB8A0;
+  --fm-mint-soft: #EDF6F2;
+  --fm-mint-deep: #6AA48C;
+
+  /* 记录 · 长文本区 —— 暖棕（家晤专属，比父母型格 kraft 略暖） */
+  --fm-kraft-warm: #B89A6E;
+  --fm-kraft-soft: #F5EEE0;
+
+  /* ═══════════════════════════════════════════
+     配色 · 装饰色（限时/特殊场景使用）
+     ═══════════════════════════════════════════ */
+  --fm-lavender: #9B8EC7;         /* AI 洞察 · 收藏 */
+  --fm-lavender-soft: #F3F1FA;
+  --fm-butter: #F0D875;           /* 挑战徽章 · 高亮 */
+  --fm-butter-soft: #FDF8E8;
+  --fm-sky: #7EA8C7;              /* 冷静提示 · 链接 */
+  --fm-sky-soft: #EDF3F8;
+  --fm-rose: #D98B9E;             /* 情绪温馨 */
+  --fm-rose-soft: #FCF2F5;
+
+  /* ═══════════════════════════════════════════
+     配色 · 心情色系（对应观察记录 mood 选项）
+     ═══════════════════════════════════════════ */
+  --fm-mood-happy: #F0D875;       /* 😊 开心 */
+  --fm-mood-surprise: #E8815A;    /* 🤩 惊喜 */
+  --fm-mood-calm: #7EA8C7;        /* 😌 平静 */
+  --fm-mood-sad: #9B8EC7;         /* 😢 委屈 */
+  --fm-mood-angry: #D97676;       /* 😠 生气 */
+  --fm-mood-proud: #7EB8A0;       /* 💪 骄傲 */
+
+  /* ═══════════════════════════════════════════
+     配色 · 中性（记录场景加强）
+     ═══════════════════════════════════════════ */
+  --fm-ink: #3D3228;              /* 正文 */
+  --fm-ink-soft: #5A4A3D;         /* 次级正文，长文阅读更柔和 */
+  --fm-pencil: #8B7D6E;           /* 辅助文 */
+  --fm-paper: #FDF9F1;            /* 页面背景（比父母型格 #FFF8F0 略暖） */
+  --fm-card: #FFFEFA;             /* 卡片表面 */
+  --fm-kraft-border: #C4A882;     /* 边框 */
+  --fm-kraft-border-soft: rgba(196, 168, 130, 0.4);
+
+  /* ═══════════════════════════════════════════
+     配色 · 语义
+     ═══════════════════════════════════════════ */
+  --fm-success: #7EB8A0;
+  --fm-success-soft: #EDF6F2;
+  --fm-warning: #E0A860;
+  --fm-warning-soft: #FDF5EA;
+  --fm-danger: #D97676;
+  --fm-danger-soft: #FEF3F3;
+
+  /* ═══════════════════════════════════════════
+     叠加层
+     ═══════════════════════════════════════════ */
+  --fm-overlay: rgba(61, 50, 40, 0.45);
+
+  /* ═══════════════════════════════════════════
+     圆角 · 家晤记录场景（比父母型格更微妙的不对称）
+     ═══════════════════════════════════════════ */
+  --fm-radius-record: 22rpx 26rpx 22rpx 24rpx;      /* 观察卡/对话卡 */
+  --fm-radius-input: 18rpx 20rpx 16rpx 18rpx;       /* 输入框 */
+  --fm-radius-btn: 40rpx 44rpx 38rpx 42rpx;         /* 按钮 */
+  --fm-radius-badge: 12rpx 14rpx 10rpx 12rpx;       /* 标签/pill */
+  --fm-radius-hero: 34rpx 40rpx 30rpx 36rpx;        /* 周报/挑战大卡 */
+  --fm-radius-avatar: 40rpx 44rpx 40rpx 44rpx;      /* 头像框 */
+
+  /* ═══════════════════════════════════════════
+     阴影 · 剪纸偏移感（偏移量减半，记录场景更平稳）
+     ═══════════════════════════════════════════ */
+  --fm-shadow-xs: 1rpx 1rpx 0 rgba(61, 50, 40, 0.05);
+  --fm-shadow-card: 1rpx 2rpx 0 rgba(61, 50, 40, 0.06),
+                    0 2px 8px rgba(61, 50, 40, 0.03);
+  --fm-shadow-btn: 2rpx 3rpx 0 rgba(61, 50, 40, 0.10);
+  --fm-shadow-btn-active: 1rpx 1rpx 0 rgba(61, 50, 40, 0.08);
+  --fm-shadow-hero: 3rpx 5rpx 0 rgba(61, 50, 40, 0.10),
+                    0 4px 16px rgba(61, 50, 40, 0.04);
+
+  /* ═══════════════════════════════════════════
+     边框
+     ═══════════════════════════════════════════ */
+  --fm-border: 2rpx solid var(--fm-kraft-border);
+  --fm-border-light: 1.5rpx solid var(--fm-kraft-border-soft);
+  --fm-border-dashed: 2rpx dashed var(--fm-kraft-border);
+
+  /* ═══════════════════════════════════════════
+     字体
+     ═══════════════════════════════════════════ */
+  --fm-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --fm-font-mono: 'SFMono-Regular', 'Consolas', 'Liberation Mono',
+    'Menlo', 'Courier', monospace;
+
+  --fm-font-xs: 22rpx;
+  --fm-font-sm: 24rpx;
+  --fm-font-base: 28rpx;
+  --fm-font-md: 30rpx;
+  --fm-font-lg: 34rpx;
+  --fm-font-xl: 40rpx;
+  --fm-font-2xl: 48rpx;
+  --fm-font-3xl: 56rpx;
+
+  --fm-tracking-tight: -0.01em;
+  --fm-tracking-normal: 0.02em;
+  --fm-tracking-wide: 0.05em;
+
+  /* ═══════════════════════════════════════════
+     间距
+     ═══════════════════════════════════════════ */
+  --fm-space-xs: 8rpx;
+  --fm-space-sm: 16rpx;
+  --fm-space-md: 24rpx;
+  --fm-space-lg: 36rpx;
+  --fm-space-xl: 48rpx;
+
+  /* ═══════════════════════════════════════════
+     过渡
+     ═══════════════════════════════════════════ */
+  --fm-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --fm-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --fm-duration-fast: 0.12s;
+  --fm-duration-base: 0.2s;
+
+  /* ═══════════════════════════════════════════
+     微旋转（仅用于成就徽章/空状态，不用于常规卡片）
+     ═══════════════════════════════════════════ */
+  --fm-tilt-none: rotate(0deg);
+  --fm-tilt-left: rotate(-0.5deg);
+  --fm-tilt-right: rotate(0.4deg);
+
+  /* ═══════════════════════════════════════════
+     全局应用
+     ═══════════════════════════════════════════ */
+  font-family: var(--fm-font-sans);
+  font-size: var(--fm-font-base);
+  color: var(--fm-ink);
+  background-color: var(--fm-paper);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SCSS 变量 —— 供页面 scoped style 使用
+   保留向后兼容别名，让老代码无需大改
+   =========================================================== */
+
+/* 家晤色系 */
+$fm-peach: #E8815A;
+$fm-peach-soft: #FDF0EA;
+$fm-peach-deep: #D0704A;
+$fm-mint: #7EB8A0;
+$fm-mint-soft: #EDF6F2;
+$fm-mint-deep: #6AA48C;
+$fm-kraft-warm: #B89A6E;
+$fm-kraft-soft: #F5EEE0;
+
+$fm-lavender: #9B8EC7;
+$fm-lavender-soft: #F3F1FA;
+$fm-butter: #F0D875;
+$fm-butter-soft: #FDF8E8;
+$fm-sky: #7EA8C7;
+$fm-sky-soft: #EDF3F8;
+$fm-rose: #D98B9E;
+$fm-rose-soft: #FCF2F5;
+
+$fm-mood-happy: #F0D875;
+$fm-mood-surprise: #E8815A;
+$fm-mood-calm: #7EA8C7;
+$fm-mood-sad: #9B8EC7;
+$fm-mood-angry: #D97676;
+$fm-mood-proud: #7EB8A0;
+
+$fm-ink: #3D3228;
+$fm-ink-soft: #5A4A3D;
+$fm-pencil: #8B7D6E;
+$fm-paper: #FDF9F1;
+$fm-card: #FFFEFA;
+$fm-kraft-border: #C4A882;
+$fm-kraft-border-soft: rgba(196, 168, 130, 0.4);
+
+$fm-success: #7EB8A0;
+$fm-success-soft: #EDF6F2;
+$fm-warning: #E0A860;
+$fm-warning-soft: #FDF5EA;
+$fm-danger: #D97676;
+$fm-danger-soft: #FEF3F3;
+
+/* ═══════════════════════════════════════════
+   向后兼容别名 —— 保留现有页面变量名可用
+   =========================================== */
+$accent: $fm-peach;
+$accent-soft: $fm-peach-soft;
+$accent-deep: $fm-peach-deep;
+$bg: $fm-paper;
+$surface: $fm-card;
+$fg: $fm-ink;
+$muted: $fm-pencil;
+$border: $fm-kraft-border;
+$border-soft: $fm-kraft-border-soft;
+$success: $fm-success;
+$success-soft: $fm-success-soft;
+$warning: $fm-warning;
+$warning-soft: $fm-warning-soft;
+$danger: $fm-danger;
+$danger-soft: $fm-danger-soft;

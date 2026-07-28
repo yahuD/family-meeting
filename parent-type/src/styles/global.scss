@@ -1,177 +1,13 @@
 /* ===========================================
-   家晤 Family Meeting — Global Design System
-   "专业信赖风" Professional Trust Style
-   方案 B — 体现专业水平
+   父母型格 — Global Design System
+   "彩铅涂鸦" · 手绘蜡笔质感
    =========================================== */
 
-page {
-  /* Primary Palette — Indigo Blue (专业信赖) */
-  --color-primary: #4A6CF7;
-  --color-primary-light: #6B8AFF;
-  --color-primary-lighter: #8DA6FF;
-  --color-primary-dark: #3451D1;
-  --color-primary-darker: #293DB5;
-  --color-primary-50: #EDF1FF;
-  --color-primary-100: #D6DEFF;
-  --color-primary-200: #B1C0FF;
+@import '@/styles/handdrawn-tokens.scss';
 
-  /* Secondary Palette — Slate Blue */
-  --color-secondary: #6366F1;
-  --color-secondary-light: #818CF8;
-  --color-secondary-dark: #4F46E5;
-
-  /* Accent — Warm Amber */
-  --color-accent: #F59E0B;
-  --color-accent-light: #FBBF24;
-  --color-accent-dark: #D97706;
-
-  /* Accent — Indigo Deep */
-  --color-sage: #4A6CF7;
-  --color-sage-light: #6B8AFF;
-  --color-sage-dark: #3451D1;
-
-  /* Fun — 不再使用，但保留兼容 */
-  --color-fun: #F59E0B;
-  --color-fun-light: #FBBF24;
-  --color-fun-dark: #D97706;
-  --color-fun-50: #FFFBEB;
-  --color-fun-100: #FEF3C7;
-
-  /* Surfaces — 冷调灰白 */
-  --bg: #F8FAFC;
-  --bg-warm: #F1F5F9;
-  --bg-card: #FFFFFF;
-  --bg-card-hover: #FAFBFC;
-  --bg-overlay: rgba(0, 0, 0, 0.5);
-
-  /* Text — 冷灰色 */
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --text-tertiary: #94A3B8;
-  --text-placeholder: #CBD5E1;
-  --text-inverse: #FFFFFF;
-
-  /* Borders — 冷灰 */
-  --border: #E2E8F0;
-  --border-light: #F1F5F9;
-  --border-card: #E2E8F0;
-
-  /* Semantic */
-  --success: #10B981;
-  --success-light: #ECFDF5;
-  --success-dark: #059669;
-  --warning: #F59E0B;
-  --warning-light: #FFFBEB;
-  --warning-dark: #D97706;
-  --danger: #EF4444;
-  --danger-light: #FEF2F2;
-  --danger-dark: #DC2626;
-  --info: #3B82F6;
-  --info-light: #EFF6FF;
-
-  /* Shadows — 冷灰蓝调 */
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 1px 4px rgba(15, 23, 42, 0.06);
-  --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.06);
-  --shadow-lg: 0 8px 32px rgba(15, 23, 42, 0.08);
-  --shadow-xl: 0 16px 48px rgba(15, 23, 42, 0.10);
-  --shadow-glow: 0 4px 20px rgba(74, 108, 247, 0.25);
-  --shadow-card: 0 1px 8px rgba(15, 23, 42, 0.06);
-  --shadow-button: 0 4px 16px rgba(74, 108, 247, 0.2);
-
-  /* Radii — 适中圆角（专业感） */
-  --radius-xs: 8rpx;
-  --radius-sm: 14rpx;
-  --radius-md: 20rpx;
-  --radius-lg: 26rpx;
-  --radius-xl: 32rpx;
-  --radius-2xl: 40rpx;
-  --radius-full: 9999rpx;
-
-  /* Spacing */
-  --space-xs: 8rpx;
-  --space-sm: 16rpx;
-  --space-md: 24rpx;
-  --space-lg: 32rpx;
-  --space-xl: 44rpx;
-  --space-2xl: 60rpx;
-  --space-3xl: 80rpx;
-
-  /* Typography */
-  --font-xs: 22rpx;
-  --font-sm: 24rpx;
-  --font-base: 28rpx;
-  --font-md: 30rpx;
-  --font-lg: 34rpx;
-  --font-xl: 38rpx;
-  --font-2xl: 44rpx;
-  --font-3xl: 54rpx;
-  --font-display: 64rpx;
-
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
-    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-
-  /* Transitions */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
-  --duration-fast: 0.15s;
-  --duration-base: 0.25s;
-  --duration-slow: 0.4s;
-
-  /* Gradients — 克制专业 */
-  --gradient-primary: linear-gradient(135deg, #4A6CF7 0%, #6B8AFF 100%);
-  --gradient-warm: linear-gradient(135deg, #4A6CF7 0%, #5B7CF7 100%);
-  --gradient-cool: linear-gradient(135deg, #6366F1 0%, #818CF8 100%);
-  --gradient-nature: linear-gradient(135deg, #10B981 0%, #34D399 100%);
-  --gradient-sunset: linear-gradient(160deg, #4A6CF7 0%, #6366F1 40%, #818CF8 100%);
-  --gradient-card: linear-gradient(145deg, #FFFFFF 0%, #F8FAFC 100%);
-
-  /* Insight Block — 专业色系 */
-  --insight-emotions: #F97316;
-  --insight-scripts: #4A6CF7;
-  --insight-pitfalls: #EAB308;
-  --insight-methodology: #6366F1;
-  --insight-principle: #3B82F6;
-
-  /* Decorative — 装饰元素用 */
-  --deco-primary: rgba(74, 108, 247, 0.05);
-  --deco-secondary: rgba(99, 102, 241, 0.04);
-  --deco-accent: rgba(245, 158, 11, 0.03);
-  --deco-glow: rgba(74, 108, 247, 0.18);
-  --deco-glow-sm: rgba(74, 108, 247, 0.06);
-  --deco-shadow: rgba(74, 108, 247, 0.2);
-  --deco-shadow-card: rgba(74, 108, 247, 0.1);
-  --deco-shadow-base: rgba(15, 23, 42, 0.06);
-  --deco-breathe: rgba(74, 108, 247, 0.25);
-
-  font-family: var(--font-sans);
-  font-size: var(--font-base);
-  color: var(--text-primary);
-  background-color: var(--bg);
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* ── SCSS Variables ── */
-$color-primary: #4A6CF7;
-$color-primary-light: #6B8AFF;
-$color-primary-dark: #3451D1;
-$color-secondary: #6366F1;
-$color-accent: #F59E0B;
-$color-sage: #4A6CF7;
-$color-fun: #F59E0B;
-$color-fun-light: #FBBF24;
-$color-fun-dark: #D97706;
-$bg: #F8FAFC;
-$bg-warm: #F1F5F9;
-$bg-card: #FFFFFF;
-$text-primary: #0F172A;
-$text-secondary: #475569;
-$text-tertiary: #94A3B8;
-$border: #E2E8F0;
-$border-light: #F1F5F9;
-
-/* ── Reset ── */
+/* ═══════════════════════════════════════════
+   Reset
+   ═══════════════════════════════════════════ */
 view, text, image, scroll-view, button, input, textarea {
   box-sizing: border-box;
   margin: 0;
@@ -180,237 +16,180 @@ view, text, image, scroll-view, button, input, textarea {
 
 ::-webkit-scrollbar { display: none; }
 
-/* ── Utilities ── */
-.flex-center { display: flex; align-items: center; justify-content: center; }
-.flex-between { display: flex; align-items: center; justify-content: space-between; }
-.text-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ═══════════════════════════════════════════
+   纸张纹理背景 — 纯 CSS 点阵，兼容微信 WebView
+   ═══════════════════════════════════════════ */
+page {
+  background-color: $crayon-paper;
+  background-image:
+    radial-gradient(circle, rgba(196, 168, 130, 0.12) 0.5rpx, transparent 0.5rpx);
+  background-size: 36rpx 36rpx;
+  background-position: 8rpx 8rpx;
+}
 
-/* ── Typography ── */
-.text-xs { font-size: var(--font-xs); }
-.text-sm { font-size: var(--font-sm); }
-.text-base { font-size: var(--font-base); }
-.text-md { font-size: var(--font-md); }
-.text-lg { font-size: var(--font-lg); }
-.text-xl { font-size: var(--font-xl); }
-.text-2xl { font-size: var(--font-2xl); }
-.text-3xl { font-size: var(--font-3xl); }
+/* ═══════════════════════════════════════════
+   Card — 不对称圆角 + 剪纸阴影 + 微旋转
+   ═══════════════════════════════════════════ */
+.card {
+  background: $surface;
+  border-radius: var(--radius-sketchy-md);
+  padding: 36rpx;
+  border: var(--border-doodle);
+  box-shadow: var(--shadow-card);
+  transform: var(--tilt-right);
+  transition: transform var(--duration-fast) var(--ease-out);
 
-.text-bold { font-weight: 700; }
-.text-semibold { font-weight: 600; }
-.text-medium { font-weight: 500; }
+  &:active {
+    transform: var(--tilt-right) scale(0.99);
+  }
+}
 
-.text-primary { color: var(--color-primary); }
-.text-secondary { color: var(--text-secondary); }
-.text-muted { color: var(--text-tertiary); }
-.text-center { text-align: center; }
+/* 交替倾斜的卡片 */
+.card-tilt-left {
+  transform: var(--tilt-left);
+  &:active { transform: var(--tilt-left) scale(0.99); }
+}
 
-/* ── Keyframes ── */
+/* ═══════════════════════════════════════════
+   Button: Primary — 彩铅珊瑚色，按压剪纸阴影
+   ═══════════════════════════════════════════ */
+.btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22rpx 44rpx;
+  background: $accent;
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-btn-primary);
+  font-size: 28rpx;
+  font-weight: 600;
+  letter-spacing: var(--tracking-wide);
+  text-align: center;
+  box-shadow: var(--shadow-btn-press);
+  transition: all var(--duration-fast) var(--ease-out);
+
+  &:active {
+    background: $accent-deep;
+    transform: translate(1rpx, 2rpx) scale(0.96);
+    box-shadow: var(--shadow-btn-active);
+  }
+}
+
+/* ═══════════════════════════════════════════
+   Button: Outline — 虚线涂鸦边框
+   ═══════════════════════════════════════════ */
+.btn-outline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22rpx 44rpx;
+  background: transparent;
+  color: $accent;
+  border: var(--border-doodle-dashed);
+  border-radius: var(--radius-btn-outline);
+  font-size: 28rpx;
+  font-weight: 550;
+  letter-spacing: var(--tracking-normal);
+  text-align: center;
+  transition: all var(--duration-fast) var(--ease-out);
+
+  &:active {
+    background: $accent-soft;
+    transform: scale(0.97);
+  }
+}
+
+/* ═══════════════════════════════════════════
+   Pill / Badge — 不对称圆角 + 虚线边框
+   ═══════════════════════════════════════════ */
+.pill {
+  display: inline-block;
+  padding: 8rpx 22rpx;
+  border-radius: var(--radius-sketchy-sm);
+  border: 1.5rpx dashed currentColor;
+  font-size: 22rpx;
+  font-weight: 600;
+  letter-spacing: var(--tracking-normal);
+}
+
+.pill-solid {
+  border-style: solid;
+}
+
+/* ═══════════════════════════════════════════
+   Keyframes — 手绘风格动画
+   ═══════════════════════════════════════════ */
+
+/* 卡片淡入上升 */
 @keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20rpx); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(20rpx) rotate(-0.3deg); }
+  to   { opacity: 1; transform: translateY(0) rotate(0deg); }
 }
-@keyframes fadeInScale {
-  from { opacity: 0; transform: scale(0.94); }
-  to { opacity: 1; transform: scale(1); }
-}
+
+/* 淡入 */
 @keyframes fadeIn {
   from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(40rpx); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-@keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(74, 108, 247, 0.3); }
-  50% { box-shadow: 0 0 0 16rpx rgba(74, 108, 247, 0); }
-}
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8rpx); }
-}
-@keyframes breathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.03); }
-}
-@keyframes waveBar {
-  0%, 100% { transform: scaleY(1); }
-  50% { transform: scaleY(0.25); }
+  to   { opacity: 1; }
 }
 
-.fade-in { animation: fadeInUp 0.45s var(--ease-out); }
-.fade-in-scale { animation: fadeInScale 0.35s var(--ease-out); }
-.slide-up { animation: slideUp 0.5s var(--ease-out); }
-
-/* ── Safe Area ── */
-.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
-.safe-top { padding-top: env(safe-area-inset-top); }
-
-/* ── Header Bar ── */
-.header-bar {
-  flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border-bottom: 1rpx solid var(--border-light);
-  height: 88rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.header-bar-title {
-  font-size: var(--font-xl);
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: 0.5rpx;
+/* 彩铅骨架屏 — 多色渐变扫光 */
+@keyframes crayonShimmer {
+  0%   { background-position: -300% 0; }
+  100% { background-position: 300% 0; }
 }
 
-/* ── Card ── */
-.card {
-  background: var(--bg-card);
-  border-radius: var(--radius-lg);
-  padding: 36rpx;
-  box-shadow: var(--shadow-card);
-  border: 1rpx solid var(--border-card);
-}
-.card-elevated {
-  background: var(--bg-card);
-  border-radius: var(--radius-lg);
-  padding: 36rpx;
-  box-shadow: var(--shadow-md);
+/* 彩色点点跳动 — 像撒了彩色铅笔屑 */
+@keyframes dotBounce {
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0) scale(0.7); }
+  40%           { opacity: 1;    transform: translateY(-10rpx) scale(1.1); }
 }
 
-/* ── Section Label ── */
-.section-label {
-  display: flex;
-  align-items: center;
-  gap: 14rpx;
-  margin-bottom: 24rpx;
-  padding: 0 4rpx;
-}
-.section-dot {
-  width: 6rpx;
-  height: 24rpx;
-  border-radius: 3rpx;
-  background: var(--gradient-warm);
-}
-.section-label text {
-  font-size: var(--font-lg);
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: 0.5rpx;
+/* 轻微摇摆 — 加载中的卡片 */
+@keyframes wiggle {
+  0%, 100% { transform: rotate(-0.3deg); }
+  50%      { transform: rotate(0.3deg); }
 }
 
-/* ── Buttons ── */
-.btn-primary {
-  width: 100%;
-  padding: 28rpx;
-  background: var(--gradient-primary);
-  color: #FFFFFF;
+/* 涂鸦绘制动画 — 模拟画笔描边 */
+@keyframes drawIn {
+  from { stroke-dashoffset: 100; }
+  to   { stroke-dashoffset: 0; }
+}
+
+/* ═══════════════════════════════════════════
+   工具类
+   ═══════════════════════════════════════════ */
+.fade-in {
+  animation: fadeInUp 0.5s var(--ease-out);
+}
+
+/* 涂鸦波浪分隔线 */
+.doodle-divider {
+  height: 6rpx;
   border: none;
-  border-radius: var(--radius-full);
-  font-size: var(--font-lg);
-  font-weight: 700;
-  text-align: center;
-  box-shadow: var(--shadow-glow);
-  transition: all 0.2s var(--ease-out);
-  letter-spacing: 1rpx;
-}
-.btn-primary:active {
-  opacity: 0.9;
-  transform: scale(0.97);
-  box-shadow: 0 2px 8px rgba(74, 108, 247, 0.2);
-}
-.btn-primary:disabled {
-  background: var(--border-light);
-  color: var(--text-placeholder);
-  box-shadow: none;
-}
-
-.btn-outline {
-  width: 100%;
-  padding: 24rpx;
-  background: transparent;
-  color: var(--color-primary);
-  border: 2rpx solid var(--color-primary-light);
-  border-radius: var(--radius-full);
-  font-size: var(--font-md);
-  font-weight: 600;
-  text-align: center;
-}
-.btn-outline:active {
-  background: var(--color-primary-50);
-}
-
-/* ── Empty State ── */
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 100rpx 48rpx;
-  text-align: center;
-}
-.empty-icon-box {
-  width: 140rpx;
-  height: 140rpx;
-  border-radius: 36rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 28rpx;
-  font-size: 64rpx;
-  box-shadow: var(--shadow-md);
-}
-.empty-title {
-  font-size: var(--font-lg);
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 8rpx;
-}
-.empty-desc {
-  font-size: var(--font-sm);
-  color: var(--text-tertiary);
-  line-height: 1.6;
-}
-
-/* ── Skeleton ── */
-.skeleton {
-  background: linear-gradient(90deg, var(--bg-warm) 25%, var(--border-light) 50%, var(--bg-warm) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s ease-in-out infinite;
-  border-radius: var(--radius-sm);
-}
-
-/* ── Divider ── */
-.divider {
-  height: 1rpx;
-  background: var(--border-light);
+  background: repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent 4rpx,
+    $border 4rpx,
+    $border 16rpx
+  );
   margin: var(--space-md) 0;
 }
 
-/* ── Badge ── */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 4rpx 14rpx;
-  border-radius: var(--radius-full);
-  font-size: var(--font-xs);
-  font-weight: 600;
-}
-.badge-warm {
-  background: var(--color-primary-50);
-  color: var(--color-primary-dark);
-}
-.badge-sage {
-  background: var(--info-light);
-  color: var(--color-sage-dark);
-}
-.badge-accent {
-  background: var(--color-primary-50);
-  color: var(--color-accent-dark);
+/* 手绘下划线 */
+.doodle-underline {
+  text-decoration: none;
+  background-image: repeating-linear-gradient(
+    90deg,
+    $accent,
+    $accent 2rpx,
+    transparent 2rpx,
+    transparent 8rpx
+  );
+  background-position: 0 100%;
+  background-size: 100% 4rpx;
+  background-repeat: no-repeat;
+  padding-bottom: 4rpx;
 }

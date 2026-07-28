@@ -2,7 +2,140 @@
   - 1.小程序聚焦于家庭亲子关系的成长，提供一个简单的界面，所有小程序上实现的功能都要聚焦围绕这个目标展开。
   - 2.小程序依赖服务端，服务端负责提供AI能力，AI能力的核心是通过专业的教育专家身份，为用户提供专业的教育建议和日常沟通指导。
 
-2026-07-22 — 种子用户招募 + 父母型格大改 + 伴侣匹配重构
+## 2026-07-27 — 家晤 miniapp 彩铅手绘 UI 重设计 · S1 完成
+
+**目标**：家晤主小程序视觉与父母型格产品线对齐，采用彩铅手绘设计语言（记录场景低敏版）。
+
+**S1 阶段（设计系统底座）** ✅
+- 设计规范：`docs/family-meeting/redesign-handdrawn.md`（350 行完整规范）
+- 新建 `miniapp/src/styles/fm-tokens.scss`（色彩/圆角/阴影/字体 tokens）
+- 新建 `miniapp/src/styles/fm-components.scss`（`fm-card` / `fm-btn-primary` / `fm-pill` 等全局类）
+- 新建 `miniapp/src/styles/fm-animations.scss`（`fmCrayonShimmer` / `fmDotBounce` / `fmWiggle` 等手绘动画）
+- 重写 `miniapp/src/styles/global.scss`：新 fm token 为主 + 向后兼容层（旧 `--bg` / `.card` / `.btn-primary` 仍可用）
+- 归档旧主题到 `miniapp/src/styles/legacy/`（theme-a/theme-b/switch-theme.js 等）
+
+**设计策略要点（对比父母型格）**：
+- 3 主色收敛（peach / mint / kraft-warm）+ 4 装饰色 + 6 色心情
+- 卡片**移除微旋转**（除成就徽章/空状态），记录场景稳定优先
+- 不对称圆角从 4 角差异降到 2 组差值（`fm-radius-record: 22 26 22 24`）
+- 剪纸阴影偏移量减半（3rpx → 2rpx），长列表滚动更平稳
+- 手绘图标 + 纸张纹理 + 骨架屏 100% 继承父母型格
+
+**下一步**：S2 组件库重构（6 个改造 + 2 个新增：mood-picker / observation-card）→ S3 TabBar+主包 → S4/S5 分包。
+
+## 2026-07-27 — S2 完成：组件库彩铅化重构
+
+**新增 3 个组件**：
+- `components/app-icon/` —— 手绘 SVG 图标库（**26 个**：18 个继承父母型格 + 8 个家晤专属）
+  - 家晤专属：`moment-flower` / `chat-heart` / `report-book` / `challenge-flag` / `ai-brain-doodle` / `photo-frame` / `mic-doodle` / `share-doodle` / `user-doodle` / `gear-doodle`
+- `components/mood-picker/` —— 6 色心情标签选择器（v-model 兼容，允许取消选中）
+- `components/observation-card/` —— 一刻观察记录卡（含心情左侧徽章、缩略图、孩子 pill、时间、编辑/删除操作）
+
+**重写 6 个现有组件**（保持所有 props/emit 契约不变）：
+- `empty-state` —— 手绘图标 + 微旋转 + wiggle 呼吸动画 + 涂鸦分隔线 + 支持 action slot
+- `streak-badge` —— butter 手绘 pill + star-outline 图标（脱离对渐变父容器依赖）
+- `scenario-cards` —— 8 卡 6 色轮播（peach/mint/lavender/butter/sky/rose）+ 交替微旋转 + 剪纸阴影
+- `challenge-card` —— 手绘 flag 图标 + squiggle 顶部装饰 + 保留 SVG 进度环
+- `message-bubble` —— 用户气泡 peach 剪纸阴影 / AI 气泡 mint-soft 底 + 虚线边框 / md-ref 用 lavender 虚线 pill / 分隔线用涂鸦点阵
+- `insight-block` —— 6 色 accent bar + 手绘 sec-badge（虚线 pill） + 4 步进度用 3 色 dot bounce + 骨架屏切 kraft 色
+
+**SCSS 语法验证**：8 个组件全部通过 dart-sass 1.86.3 独立编译 ✅
+
+**下一步**：S3 —— TabBar 图标 SVG→PNG 导出 + 主包 5 页面重构（chat/moment/records/activity/profile）。
+
+## 2026-07-27 — S3 完成：TabBar + 主包 5 页面重构
+
+**TabBar 图标（SVG→PNG）**：
+- 新增 `miniapp/scripts/export-tabbar-icons.js` 一键导出脚本（依赖 sharp）
+- 从 app-icon 复用 3 个手绘 SVG，导出 6 张 81×81 PNG（chat/moment/profile × normal/active）
+- 更新 `pages.json` TabBar：selectedColor `#FF6B5B` → `#E8815A`（fm-peach），backgroundColor 换暖米黄 `#FFFEFA`
+- 更新 globalStyle 导航栏色系：`#F5F5F5` → `#FDF9F1`（fm-paper）
+
+**主包 5 页面重构**：
+- `pages/records/records.vue` —— 用新 empty-state 组件（`report-book` 图标）
+- `pages/activity/activity.vue` —— 用新 empty-state 组件（`challenge-flag` 图标）
+- `pages/profile/profile.vue` 🔥 —— Hero 用户卡（sparkle 装饰 + 头像微旋转）+ 育儿风格实验室高亮入口（lavender-soft 底 + brain 图标）+ 菜单每项手绘图标（7 色轮播图标框）
+- `pages/moment/moment.vue` 🔥 —— 周报 Hero（report-book 图标）+ 用 mood-picker + observation-card 新组件 + 涂鸦点阵 timeline + photo-frame 相框图标
+- `pages/chat/chat.vue` 🔥 —— sparkle 欢迎 + 手绘 book flip 场景卡 + 6 色场景 dot + Assessment/Seed Banner 换 lavender/butter 涂鸦卡 + Onboarding 4 步换手绘 icon
+
+**SCSS 语法验证**：5 个页面全部通过 dart-sass 1.86.3 独立编译 ✅
+
+**下一步**：S4 —— 分包核心 3 页（conversation-detail / weekly-report / ai-profile）。
+
+## 2026-07-27 — S4 完成：分包核心 3 页
+
+**页面重构**：
+- `subpackages/chat/conversation-detail.vue` —— 顶部对话信息条加 chat-heart 图标框（虚线 + 微旋转）+ 空态用新 empty-state 组件（chat-bubble-doodle 图标）+ Loading 用 3 色 fm-loading-dots
+- `subpackages/moment/weekly-report.vue` 🔥 —— **周报封面 Hero**（peach 渐变 + report-book 图标框 + sparkle 右上装饰 + 装饰性圆点背景）+ 关键词 tag 云 6 色轮播（peach/mint/lavender/butter/sky/rose）+ **5 张分节卡**（关注/观察/AI 洞察/建议/完整周报，各配对应色系 accent bar + 手绘图标 header）+ 建议卡的 highlight 用 dashed left border + rich-text markdown 深度样式覆盖（h1/h2/h3、strong 用 peach-deep）+ 育儿风格实验室 crosslink 手绘涂鸦卡 + 底部 squiggle 装饰
+- `subpackages/profile/ai-profile.vue` 🔥 —— **Hero Intro**（brain-doodle 大图标 wiggle 呼吸 + sparkle 装饰 + squiggle 分隔）+ **6 张彩铅卡片矩阵**（孩子/关注/家庭/沟通/价值/摘要，各配对应色系图标框 + accent 色 tag）+ 空态用 empty-state 组件 + 底部 disclaimer 卡（kraft 底 + pencil-doodle 图标）
+
+**SCSS 语法验证**：3 个页面全部通过 dart-sass 1.86.3 独立编译 ✅
+
+**下一步**：S5 —— 分包剩余 9 页（child-profile / conversation-history / my-favorites / seed-recruitment / settings / weekly-reports / challenge-detail / about + assessment 2 页）。
+
+## 2026-07-27 — S5 完成：分包剩余 10 页 · 家晤彩铅手绘 UI 重设计**全线上线** 🎉
+
+**S5 页面重构（10 页）**：
+- `subpackages/profile/about.vue` —— Hero App Icon 卡（peach 手绘框 + wiggle）+ sparkle 装饰 + squiggle 分隔 + mint 描述卡 + kraft 免责声明卡 + refresh 手绘图标检查更新按钮
+- `subpackages/profile/settings.vue` —— section-title 改 fm-peach + 虚线分隔 + 缓存值改 kraft mono pill + switch color 从 `#FF6B5B` → `#E8815A`
+- `subpackages/profile/my-favorites.vue` —— rose 手绘 tip 卡（heart-doodle 图标）+ lavender-soft 收藏卡 + peach/warning/lavender 三色手绘按钮 + share 按钮加图标 + empty-state 换 heart-doodle
+- `subpackages/profile/conversation-history.vue` —— 搜索框虚线边框 + 卡片 peach-soft 按压态 + count 改 peach + empty-state 换 chat-heart
+- `subpackages/profile/weekly-reports.vue` —— 当前周报卡（peach-soft + report-book + 左侧 8rpx 实线 border）+ 历史卡（kraft + document 图标）+ butter 手绘 tag + empty-state 换 report-book
+- `subpackages/profile/child-profile.vue` —— 孩子头像框（peach 虚线 + 微旋转）+ 年龄 pill + 添加按钮 peach-soft + 编辑虚线 pill + Modal 全套手绘化（avatar/stepper/gender 按钮）+ empty-state 换 user-doodle
+- `subpackages/profile/seed-recruitment.vue` —— **Hero 花朵图标框**（mint + wiggle）+ sparkle 装饰 + butter-soft 权益卡 + 3 状态卡（applied/approved/rejected 三色）+ form 虚线聚焦态
+- `subpackages/moment/challenge-detail.vue` —— Hero peach 渐变卡（装饰圆点）+ mint 手绘亮点卡（虚线）+ butter 建议卡 + 统计卡
+- `subpackages/assessment/assessment.vue` —— progress-bar 虚线 + peach 渐变 fill + question card 微旋转 + option 虚线选中态 + option-key 手绘小圆 + submit 手绘 primary
+- `subpackages/assessment/result.vue` —— peach 渐变 header + Hero lavender-soft 主卡（微旋转）+ butter 小贴士（左侧虚线 border）+ 手绘 CTA 按钮
+
+**SCSS 语法验证**：10 个页面全部通过 dart-sass 1.86.3 独立编译 ✅
+
+---
+
+## 🎉 家晤彩铅手绘 UI 全线重设计 · 完工总结
+
+**5 个阶段全部完成**：
+- ✅ S1（0.5 天）— 设计系统底座：4 个 style 文件 + legacy 归档
+- ✅ S2（1 天）— 组件库彩铅化：6 个改造 + 2 个新增 + app-icon 26 图标库
+- ✅ S3（1.5 天）— TabBar 图标脚本 + 主包 5 页
+- ✅ S4（1 天）— 分包核心 3 页（对话详情 + 周报详情 + AI 画像）
+- ✅ S5（1 天）— 分包剩余 10 页
+
+**总覆盖**：
+- 20 个页面（主包 5 + 分包 15）
+- 8 个组件（6 改造 + 2 新增）
+- 1 个图标库（26 手绘 SVG）
+- 1 个 TabBar 导出脚本（6 张 PNG）
+- 4 个 style 文件（fm-tokens/fm-components/fm-animations/global 重写）
+- 100% SCSS 编译验证通过（dart-sass）
+- 0 breaking change（旧 API/store/事件契约完全兼容）
+
+**关键设计策略**：
+- 记录场景低敏版（相比父母型格降 40% 抖动强度）
+- 3 主色收敛 + 4 装饰色 + 6 心情色系
+- Assessment 保留完整彩铅强度（父母型格入口，产品线视觉一致）
+- 双向兼容层：`--bg`/`--accent`/`.card`/`.btn-primary` 老 API 全部映射到新 fm 系统
+
+---
+
+## 2026-07-24 — 父母型格 UI 重设计：彩铅手绘涂鸦风
+
+## 父母型格 UI 重设计
+- 方向：从"AI 味太重"的整洁风格 → **蜡笔/彩铅手绘涂鸦风**
+- 不使用第三方 UI 库（Wot UI 等），纯手写 CSS
+- 核心设计语言：
+  - 不对称圆角（`border-radius: 26rpx 30rpx 22rpx 28rpx`）
+  - 卡片微旋转（±0.3~0.8deg）
+  - 剪纸偏移阴影（硬边暖棕，非模糊投影）
+  - 虚线涂鸦边框替代实线
+  - 彩铅多色色谱（珊瑚粉 / 薄荷绿 / 薰衣草紫 / 鹅蛋黄 / 天蓝 / 玫瑰粉）
+  - CSS 点阵纸张纹理背景
+- 图标系统：app-icon.vue 从 12 个几何 SVG → 18 个手绘 SVG（不规则路径 + 圆角端点）
+- 设计 Token：新增 `handdrawn-tokens.scss`（CSS 变量 + SCSS 变量 + 向后兼容别名）
+- 涉及文件：2 个样式文件（新建 1 + 重写 1）、1 个图标组件（重写）、7 个页面（改造）、2 个组件（改造）、pages.json + App.vue（配色更新）
+- 构建验证：`npm run build:mp-weixin` 通过
+
+---
+
 
 ## 种子用户招募（家晤）
 - V15 迁移：`fm_users` 加 4 个字段

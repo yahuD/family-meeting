@@ -1,14 +1,15 @@
 <template>
-  <view class="scenario-grid">
+  <view class="fm-scenario-grid">
     <view
-      v-for="card in cards"
+      v-for="(card, idx) in cards"
       :key="card.id"
-      class="scenario-card"
+      class="fm-scenario-card"
+      :class="[colorClass(idx), tiltClass(idx)]"
       @click="$emit('select', card)"
     >
-      <text class="sc-emoji">{{ card.emoji }}</text>
-      <text class="sc-title">{{ card.title }}</text>
-      <text class="sc-desc">{{ card.desc }}</text>
+      <text class="fm-sc-emoji">{{ card.emoji }}</text>
+      <text class="fm-sc-title">{{ card.title }}</text>
+      <text class="fm-sc-desc">{{ card.desc }}</text>
     </view>
   </view>
 </template>
@@ -23,67 +24,72 @@ defineProps({
 })
 
 defineEmits(['select'])
+
+// 6 色循环（peach → mint → lavender → butter → sky → rose）
+const COLORS = ['peach', 'mint', 'lavender', 'butter', 'sky', 'rose']
+function colorClass(idx) {
+  return `fm-sc-${COLORS[idx % COLORS.length]}`
+}
+
+// 轻微倾斜：偶数右倾，奇数左倾
+function tiltClass(idx) {
+  return idx % 2 === 0 ? 'tilt-right' : 'tilt-left'
+}
 </script>
 
-<style scoped>
-.scenario-grid {
+<style lang="scss" scoped>
+.fm-scenario-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16rpx;
+  gap: 20rpx;
 }
 
-.scenario-card {
-  background: #FFFFFF;
-  border-radius: var(--radius-md);
-  padding: 24rpx 20rpx;
+.fm-scenario-card {
+  border-radius: var(--fm-radius-record);
+  padding: 26rpx 22rpx;
   text-align: left;
-  box-shadow: var(--shadow-card);
-  border: 1rpx solid var(--border-light);
-  transition: all 0.15s ease;
+  box-shadow: var(--fm-shadow-card);
+  border: var(--fm-border-light);
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
   position: relative;
   overflow: hidden;
+
+  &:active {
+    transform: scale(0.97) rotate(0deg) !important;
+    box-shadow: var(--fm-shadow-xs);
+  }
 }
 
-.scenario-card::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 4rpx;
-  background: linear-gradient(90deg, var(--color-primary), var(--color-primary-light));
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
+.tilt-right { transform: var(--fm-tilt-right); }
+.tilt-left { transform: var(--fm-tilt-left); }
 
-.scenario-card:active {
-  transform: scale(0.96);
-  box-shadow: var(--shadow-xs);
-  background: var(--color-primary-50);
-  border-color: var(--color-primary-100);
-}
+/* 6 色底 —— 每卡不同色 soft 底 */
+.fm-sc-peach { background: $fm-peach-soft; border-color: rgba(232, 129, 90, 0.3); }
+.fm-sc-mint { background: $fm-mint-soft; border-color: rgba(126, 184, 160, 0.3); }
+.fm-sc-lavender { background: $fm-lavender-soft; border-color: rgba(155, 142, 199, 0.3); }
+.fm-sc-butter { background: $fm-butter-soft; border-color: rgba(240, 216, 117, 0.4); }
+.fm-sc-sky { background: $fm-sky-soft; border-color: rgba(126, 168, 199, 0.3); }
+.fm-sc-rose { background: $fm-rose-soft; border-color: rgba(217, 139, 158, 0.3); }
 
-.scenario-card:active::after {
-  opacity: 1;
-}
-
-.sc-emoji {
-  font-size: 40rpx;
+.fm-sc-emoji {
+  font-size: 44rpx;
   display: block;
   margin-bottom: 10rpx;
+  line-height: 1.2;
 }
 
-.sc-title {
-  font-size: var(--font-sm);
+.fm-sc-title {
+  font-size: var(--fm-font-sm);
   font-weight: 700;
-  color: var(--text-primary);
+  color: $fm-ink;
   display: block;
   margin-bottom: 6rpx;
+  letter-spacing: var(--fm-tracking-normal);
 }
 
-.sc-desc {
-  font-size: var(--font-xs);
-  color: var(--text-tertiary);
+.fm-sc-desc {
+  font-size: var(--fm-font-xs);
+  color: $fm-ink-soft;
   line-height: 1.5;
 }
 </style>

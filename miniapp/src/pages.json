@@ -59,9 +59,9 @@
   ],
   "tabBar": {
     "color": "#999999",
-    "selectedColor": "#FF6B5B",
-    "backgroundColor": "#FFFFFF",
-    "borderStyle": "black",
+    "selectedColor": "#E8815A",
+    "backgroundColor": "#FFFEFA",
+    "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/chat/chat",
@@ -86,8 +86,8 @@
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "家晤",
-    "navigationBarBackgroundColor": "#FFFFFF",
-    "backgroundColor": "#F5F5F5"
+    "navigationBarBackgroundColor": "#FDF9F1",
+    "backgroundColor": "#FDF9F1"
   },
   "easycom": {
     "autoscan": true,

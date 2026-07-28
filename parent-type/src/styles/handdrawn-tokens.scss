@@ -1,0 +1,198 @@
+/* ===========================================
+   父母型格 — Hand-Drawn Design Tokens
+   "彩铅涂鸦" · 蜡笔质感 · 多色彩铅笔盒
+   =========================================== */
+
+page {
+  /* ═══════════════════════════════════════════
+     彩铅色谱 — Colored Pencil Box
+     ═══════════════════════════════════════════ */
+
+  /* 主色：珊瑚粉 — CTA / 强调 */
+  --crayon-peach: #E8815A;
+  --crayon-peach-soft: #FDF0EA;
+  --crayon-peach-deep: #D0704A;
+
+  /* 次要：薄荷绿 — 成功 / 互补 */
+  --crayon-mint: #7EB8A0;
+  --crayon-mint-soft: #EDF6F2;
+
+  /* 强调：薰衣草紫 — 次要 / 装饰 */
+  --crayon-lavender: #9B8EC7;
+  --crayon-lavender-soft: #F3F1FA;
+
+  /* 高亮：鹅蛋黄 — 趣味 / 提醒 */
+  --crayon-butter: #F0D875;
+  --crayon-butter-soft: #FDF8E8;
+
+  /* 信息：天蓝 — 冷静 / 链接 */
+  --crayon-sky: #7EA8C7;
+  --crayon-sky-soft: #EDF3F8;
+
+  /* 温馨：玫瑰粉 — 女性 / 柔和 */
+  --crayon-rose: #D98B9E;
+  --crayon-rose-soft: #FCF2F5;
+
+  /* 中性色 */
+  --crayon-kraft: #C4A882;       /* 牛皮纸 — 边框 / 分隔 */
+  --crayon-ink: #3D3228;         /* 暖棕墨 — 正文 */
+  --crayon-pencil: #8B7D6E;      /* 铅笔灰 — 辅助文 */
+  --crayon-paper: #FFF8F0;       /* 素描纸 — 页面背景 */
+  --crayon-card: #FFFEF9;        /* 卡纸 — 卡片表面 */
+
+  /* 语义色 */
+  --crayon-success: #7EB8A0;
+  --crayon-success-soft: #EDF6F2;
+  --crayon-warning: #E0A860;
+  --crayon-warning-soft: #FDF5EA;
+  --crayon-danger: #D97676;
+  --crayon-danger-soft: #FEF3F3;
+
+  /* ═══════════════════════════════════════════
+     有机圆角 — 每角不同，模拟手绘不规则感
+     ═══════════════════════════════════════════ */
+  --radius-sketchy-xs: 8rpx 12rpx 6rpx 10rpx;
+  --radius-sketchy-sm: 14rpx 18rpx 11rpx 16rpx;
+  --radius-sketchy-md: 26rpx 30rpx 22rpx 28rpx;
+  --radius-sketchy-lg: 34rpx 38rpx 30rpx 36rpx;
+  --radius-sketchy-xl: 44rpx 50rpx 40rpx 48rpx;
+
+  /* 按钮专用 — 不对称 pill */
+  --radius-btn-primary: 40rpx 48rpx 36rpx 44rpx;
+  --radius-btn-outline: 38rpx 44rpx 34rpx 42rpx;
+
+  /* ═══════════════════════════════════════════
+     剪纸阴影 — 暖棕硬边偏移，像纸片层叠
+     ═══════════════════════════════════════════ */
+  --shadow-doodle-xs: 1rpx 2rpx 0 rgba(61, 50, 40, 0.06);
+  --shadow-doodle-sm: 2rpx 3rpx 0 rgba(61, 50, 40, 0.08);
+  --shadow-doodle-md: 3rpx 5rpx 0 rgba(61, 50, 40, 0.10);
+  --shadow-doodle-lg: 4rpx 7rpx 0 rgba(61, 50, 40, 0.12);
+
+  /* 按钮专用 — 按压感 */
+  --shadow-btn-press: 2rpx 3rpx 0 rgba(61, 50, 40, 0.14);
+  --shadow-btn-active: 1rpx 1rpx 0 rgba(61, 50, 40, 0.10);
+
+  /* 卡片阴影 — 剪纸 + 柔光双层 */
+  --shadow-card: 2rpx 3rpx 0 rgba(61, 50, 40, 0.07),
+                 0 2px 10px rgba(61, 50, 40, 0.03);
+
+  /* ═══════════════════════════════════════════
+     涂鸦边框
+     ═══════════════════════════════════════════ */
+  --border-doodle: 2rpx solid var(--crayon-kraft);
+  --border-doodle-light: 1.5rpx solid rgba(196, 168, 130, 0.5);
+  --border-doodle-dashed: 2rpx dashed var(--crayon-kraft);
+
+  /* ═══════════════════════════════════════════
+     叠加层
+     ═══════════════════════════════════════════ */
+  --overlay: rgba(61, 50, 40, 0.45);
+
+  /* ═══════════════════════════════════════════
+     字体 — 保留系统字体，通过字重/字距增加个性
+     ═══════════════════════════════════════════ */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'SFMono-Regular', 'Consolas', 'Liberation Mono',
+    'Menlo', 'Courier', monospace;
+
+  --font-xs: 22rpx;
+  --font-sm: 24rpx;
+  --font-base: 28rpx;
+  --font-md: 30rpx;
+  --font-lg: 34rpx;
+  --font-xl: 40rpx;
+  --font-2xl: 48rpx;
+  --font-3xl: 56rpx;
+
+  --tracking-tight: -0.01em;
+  --tracking-normal: 0.02em;
+  --tracking-wide: 0.05em;
+
+  /* ═══════════════════════════════════════════
+     间距
+     ═══════════════════════════════════════════ */
+  --space-xs: 8rpx;
+  --space-sm: 16rpx;
+  --space-md: 24rpx;
+  --space-lg: 36rpx;
+  --space-xl: 48rpx;
+
+  /* ═══════════════════════════════════════════
+     过渡
+     ═══════════════════════════════════════════ */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-fast: 0.12s;
+  --duration-base: 0.2s;
+
+  /* ═══════════════════════════════════════════
+     卡片微旋转
+     ═══════════════════════════════════════════ */
+  --tilt-left: rotate(-0.5deg);
+  --tilt-right: rotate(0.4deg);
+  --tilt-none: rotate(0deg);
+
+  /* 应用到全局 */
+  font-family: var(--font-sans);
+  font-size: var(--font-base);
+  color: var(--crayon-ink);
+  background-color: var(--crayon-paper);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===========================================
+   SCSS 变量 — 向后兼容，供页面 scoped style 使用
+   =========================================== */
+
+/* 彩铅主色 */
+$crayon-peach: #E8815A;
+$crayon-peach-soft: #FDF0EA;
+$crayon-peach-deep: #D0704A;
+$crayon-mint: #7EB8A0;
+$crayon-mint-soft: #EDF6F2;
+$crayon-lavender: #9B8EC7;
+$crayon-lavender-soft: #F3F1FA;
+$crayon-butter: #F0D875;
+$crayon-butter-soft: #FDF8E8;
+$crayon-sky: #7EA8C7;
+$crayon-sky-soft: #EDF3F8;
+$crayon-rose: #D98B9E;
+$crayon-rose-soft: #FCF2F5;
+
+/* 中性色 */
+$crayon-kraft: #C4A882;
+$crayon-ink: #3D3228;
+$crayon-pencil: #8B7D6E;
+$crayon-paper: #FFF8F0;
+$crayon-card: #FFFEF9;
+
+/* 语义色 */
+$crayon-success: #7EB8A0;
+$crayon-success-soft: #EDF6F2;
+$crayon-warning: #E0A860;
+$crayon-warning-deep: #D49A4F;
+$crayon-warning-soft: #FDF5EA;
+$crayon-danger: #D97676;
+$crayon-danger-soft: #FEF3F3;
+
+/* ═══════════════════════════════════════════
+   向后兼容别名 — 让现有页面 scoped style 无需改动变量名
+   ═══════════════════════════════════════════ */
+$accent: $crayon-peach;
+$accent-soft: $crayon-peach-soft;
+$accent-deep: $crayon-peach-deep;
+$bg: $crayon-paper;
+$surface: $crayon-card;
+$fg: $crayon-ink;
+$muted: $crayon-pencil;
+$border: $crayon-kraft;
+$border-soft: rgba(196, 168, 130, 0.4);
+$success: $crayon-success;
+$success-soft: $crayon-success-soft;
+$warning: $crayon-warning;
+$warning-soft: $crayon-warning-soft;
+$danger: $crayon-danger;
+$danger-soft: $crayon-danger-soft;

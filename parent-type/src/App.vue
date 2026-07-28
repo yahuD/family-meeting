@@ -84,14 +84,13 @@ onError((err) => {
 </script>
 
 <style lang="scss">
-/* Global styles — global.scss 已通过 vite.config.ts additionalData 全局注入 */
+/* Global styles — handdrawn-tokens + global.scss 已通过 vite.config.ts additionalData 全局注入 */
 .app-root {
   min-height: 100vh;
 }
 
-/* 全局页面过渡 */
+/* 页面背景 — 彩铅素描纸纹理由 global.scss 的 page 选择器提供 */
 page {
-  background-color: $bg;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
 }
