@@ -81,15 +81,14 @@ onError((err) => {
 </script>
 
 <style lang="scss">
-/* Global styles — global.scss 已通过 vite.config.ts additionalData 全局注入 */
+/* ═══════════════════════════════════════════════════════════
+   全局样式入口 —— 仅在此处引入一次，输出到 app.wxss
+   SCSS 变量已通过 vite additionalData（_inject.scss）注入各组件
+   global.scss 内部按序导入 fm-tokens / fm-components / fm-animations
+   =========================================================== */
+@import '@/styles/global.scss';
+
 .app-root {
   min-height: 100vh;
-}
-
-/* 全局页面过渡 */
-page {
-  background-color: $bg;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
-    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
 }
 </style>

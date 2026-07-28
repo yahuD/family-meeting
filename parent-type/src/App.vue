@@ -81,14 +81,13 @@ onError((err) => {
 </script>
 
 <style lang="scss">
-/* Global styles — handdrawn-tokens + global.scss 已通过 vite.config.ts additionalData 全局注入 */
+/* ═══════════════════════════════════════════════════════════
+   全局样式入口 —— 仅在此处引入一次，输出到 app.wxss
+   SCSS 变量已通过 vite additionalData（_inject.scss）注入各组件
+   =========================================================== */
+@import '@/styles/global.scss';
+
 .app-root {
   min-height: 100vh;
-}
-
-/* 页面背景 — 彩铅素描纸纹理由 global.scss 的 page 选择器提供 */
-page {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
-    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
 }
 </style>

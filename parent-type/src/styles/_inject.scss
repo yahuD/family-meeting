@@ -1,0 +1,66 @@
+/* ═══════════════════════════════════════════════════════════
+   父母型格 Parent-Type — SCSS 变量注入文件（零 CSS 输出）
+   仅通过 vite additionalData 注入到每个组件的 SCSS 编译上下文中。
+   不包含任何 CSS 规则、自定义属性或 @keyframes —— 全局样式
+   统一在 App.vue 中引入一次即可。
+   =========================================================== */
+
+/* ── 彩铅主色 ── */
+$crayon-peach: #E8815A;
+$crayon-peach-soft: #FDF0EA;
+$crayon-peach-deep: #D0704A;
+$crayon-mint: #7EB8A0;
+$crayon-mint-soft: #EDF6F2;
+$crayon-lavender: #9B8EC7;
+$crayon-lavender-soft: #F3F1FA;
+$crayon-butter: #F0D875;
+$crayon-butter-soft: #FDF8E8;
+$crayon-sky: #7EA8C7;
+$crayon-sky-soft: #EDF3F8;
+$crayon-rose: #D98B9E;
+$crayon-rose-soft: #FCF2F5;
+
+/* ── 中性色 ── */
+$crayon-kraft: #C4A882;
+$crayon-ink: #3D3228;
+$crayon-pencil: #8B7D6E;
+$crayon-paper: #FFF8F0;
+$crayon-card: #FFFEF9;
+
+/* ── 语义色 ── */
+$crayon-success: #7EB8A0;
+$crayon-success-soft: #EDF6F2;
+$crayon-warning: #E0A860;
+$crayon-warning-deep: #D49A4F;
+$crayon-warning-soft: #FDF5EA;
+$crayon-danger: #D97676;
+$crayon-danger-soft: #FEF3F3;
+
+/* ── 向后兼容别名 ── */
+$accent: $crayon-peach;
+$accent-soft: $crayon-peach-soft;
+$accent-deep: $crayon-peach-deep;
+$bg: $crayon-paper;
+$surface: $crayon-card;
+$fg: $crayon-ink;
+$muted: $crayon-pencil;
+$border: $crayon-kraft;
+$border-soft: rgba(196, 168, 130, 0.4);
+$success: $crayon-success;
+$success-soft: $crayon-success-soft;
+$warning: $crayon-warning;
+$warning-soft: $crayon-warning-soft;
+$danger: $crayon-danger;
+$danger-soft: $crayon-danger-soft;
+
+/* ── uni.scss 旧的向后兼容别名 ── */
+$brand-color: $crayon-peach;
+$brand-light: $crayon-peach-soft;
+$brand-dark: $crayon-peach-deep;
+$text-primary: $crayon-ink;
+$text-secondary: $crayon-pencil;
+$text-light: $crayon-pencil;
+$bg-page: $crayon-paper;
+$bg-card: $crayon-card;
+$info: $crayon-sky;
+$purple: $crayon-lavender;

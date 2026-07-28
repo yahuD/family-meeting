@@ -127,13 +127,25 @@ const props = defineProps({
 })
 
 /**
+ * 将字符串转为 ArrayBuffer（UTF-8）
+ * 微信小程序不支持 TextEncoder，用纯 JS 实现
+ */
+function stringToArrayBuffer(str) {
+  const bytes = new Uint8Array(str.length)
+  for (let i = 0; i < str.length; i++) {
+    bytes[i] = str.charCodeAt(i) & 0xFF
+  }
+  return bytes.buffer
+}
+
+/**
  * 将 SVG 字符串转为 Base64 Data URI
  * 兼容微信小程序（uni.arrayBufferToBase64）和 H5（btoa）
  */
 function svgToDataUri(svg, color) {
   const filled = svg.replace(/\{color\}/g, color)
   const encoded = uni.arrayBufferToBase64
-    ? uni.arrayBufferToBase64(new TextEncoder().encode(filled))
+    ? uni.arrayBufferToBase64(stringToArrayBuffer(filled))
     : btoa(unescape(encodeURIComponent(filled)))
   return `data:image/svg+xml;base64,${encoded}`
 }

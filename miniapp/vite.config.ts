@@ -10,8 +10,8 @@ export default defineConfig({
   css: {
     preprocessorOptions: {
       scss: {
-        additionalData: '@import "@/styles/global.scss";',
-        silenceDeprecations: ['import', 'legacy-js-api'],  // 🆕 屏蔽 @import 弃用警告
+        additionalData: '@import "@/styles/_inject.scss";',
+        silenceDeprecations: ['import', 'legacy-js-api'],
       },
     },
   },

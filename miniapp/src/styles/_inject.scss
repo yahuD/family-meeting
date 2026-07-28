@@ -1,0 +1,78 @@
+/* ═══════════════════════════════════════════════════════════
+   家晤 Family Meeting — SCSS 变量注入文件（零 CSS 输出）
+   仅通过 vite additionalData 注入到每个组件的 SCSS 编译上下文中。
+   不包含任何 CSS 规则、自定义属性或 @keyframes —— 全局样式
+   统一在 App.vue 中引入一次即可。
+   =========================================================== */
+
+/* ── 家晤色系 ── */
+$fm-peach: #E8815A;
+$fm-peach-soft: #FDF0EA;
+$fm-peach-deep: #D0704A;
+$fm-mint: #7EB8A0;
+$fm-mint-soft: #EDF6F2;
+$fm-mint-deep: #6AA48C;
+$fm-kraft-warm: #B89A6E;
+$fm-kraft-soft: #F5EEE0;
+
+$fm-lavender: #9B8EC7;
+$fm-lavender-soft: #F3F1FA;
+$fm-butter: #F0D875;
+$fm-butter-soft: #FDF8E8;
+$fm-sky: #7EA8C7;
+$fm-sky-soft: #EDF3F8;
+$fm-rose: #D98B9E;
+$fm-rose-soft: #FCF2F5;
+
+$fm-mood-happy: #F0D875;
+$fm-mood-surprise: #E8815A;
+$fm-mood-calm: #7EA8C7;
+$fm-mood-sad: #9B8EC7;
+$fm-mood-angry: #D97676;
+$fm-mood-proud: #7EB8A0;
+
+/* ── 中性色 ── */
+$fm-ink: #3D3228;
+$fm-ink-soft: #5A4A3D;
+$fm-pencil: #8B7D6E;
+$fm-paper: #FDF9F1;
+$fm-card: #FFFEFA;
+$fm-kraft-border: #C4A882;
+$fm-kraft-border-soft: rgba(196, 168, 130, 0.4);
+
+/* ── 语义色 ── */
+$fm-success: #7EB8A0;
+$fm-success-soft: #EDF6F2;
+$fm-warning: #E0A860;
+$fm-warning-soft: #FDF5EA;
+$fm-danger: #D97676;
+$fm-danger-soft: #FEF3F3;
+
+/* ── 向后兼容别名 ── */
+$accent: $fm-peach;
+$accent-soft: $fm-peach-soft;
+$accent-deep: $fm-peach-deep;
+$bg: $fm-paper;
+$surface: $fm-card;
+$fg: $fm-ink;
+$muted: $fm-pencil;
+$border: $fm-kraft-border;
+$border-soft: $fm-kraft-border-soft;
+$success: $fm-success;
+$success-soft: $fm-success-soft;
+$warning: $fm-warning;
+$warning-soft: $fm-warning-soft;
+$danger: $fm-danger;
+$danger-soft: $fm-danger-soft;
+
+/* ── uni.scss 旧的向后兼容别名 ── */
+$brand-color: $fm-peach;
+$brand-light: $fm-peach-soft;
+$brand-dark: $fm-peach-deep;
+$text-primary: $fm-ink;
+$text-secondary: $fm-ink-soft;
+$text-light: $fm-pencil;
+$bg-page: $fm-paper;
+$bg-card: $fm-card;
+$info: $fm-sky;
+$purple: $fm-lavender;

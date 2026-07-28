@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -114,12 +115,54 @@ public class GlobalExceptionHandler
     }
 
     /**
+     * JSON 反序列化异常（请求体格式/类型错误）
+     * Jackson 异常消息中可能直接包含攻击 payload，需要检测并封禁 IP
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public AjaxResult handleHttpMessageNotReadableException(HttpMessageNotReadableException e, HttpServletRequest request)
+    {
+        String requestURI = request.getRequestURI();
+        String msg = e.getMessage();
+
+        // 检测 Jackson 异常消息中的攻击特征（如 "1 union select..." 等 SQL 注入 payload）
+        if (msg != null) {
+            String attackType = AttackDetector.detect(msg);
+            if (attackType != null) {
+                String ip = IpUtils.getIpAddr(request);
+                if (!IpUtils.internalIp(ip)) {
+                    ipBlacklistService.block(ip, attackType);
+                    log.warn("检测到攻击请求并封禁IP(JSON): ip={}, attackType={}, uri={}",
+                            ip, attackType, requestURI);
+                }
+            }
+        }
+
+        log.error("请求参数格式异常'{}'", requestURI, e);
+        return AjaxResult.error("请求参数格式错误");
+    }
+
+    /**
      * 拦截未知的运行时异常
      */
     @ExceptionHandler(RuntimeException.class)
     public AjaxResult handleRuntimeException(RuntimeException e, HttpServletRequest request)
     {
         String requestURI = request.getRequestURI();
+
+        // 兜底攻击检测：扫描异常消息
+        String msg = e.getMessage();
+        if (msg != null) {
+            String attackType = AttackDetector.detect(msg);
+            if (attackType != null) {
+                String ip = IpUtils.getIpAddr(request);
+                if (!IpUtils.internalIp(ip)) {
+                    ipBlacklistService.block(ip, attackType);
+                    log.warn("检测到攻击请求并封禁IP(Runtime): ip={}, attackType={}, uri={}",
+                            ip, attackType, requestURI);
+                }
+            }
+        }
+
         log.error("请求地址'{}',发生未知异常.", requestURI, e);
         return AjaxResult.error("服务器内部错误，请稍后重试");
     }

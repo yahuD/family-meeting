@@ -18,7 +18,7 @@
     "@dcloudio/uni-automator": "3.0.0-alpha-5010320260611001",
     "@dcloudio/uni-cli-shared": "3.0.0-alpha-5010320260611001",
     "@dcloudio/vite-plugin-uni": "3.0.0-alpha-5010320260611001",
-    "sass": "^1.69.0",
+    "sass": "~1.69.0",
     "vite": "^5.0.0"
   }
 }
