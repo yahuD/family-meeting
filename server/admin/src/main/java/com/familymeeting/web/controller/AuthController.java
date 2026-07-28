@@ -49,7 +49,9 @@ public class AuthController extends BaseController {
     private static final String WECHAT_CODE2SESSION_URL =
         "https://api.weixin.qq.com/sns/jscode2session?appid=%s&secret=%s&js_code=%s&grant_type=authorization_code";
 
-    private final HttpClient httpClient = HttpClient.newHttpClient();
+    private final HttpClient httpClient = HttpClient.newBuilder()
+        .connectTimeout(java.time.Duration.ofSeconds(3))
+        .build();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
@@ -149,18 +151,14 @@ public class AuthController extends BaseController {
             return error("获取微信用户信息失败");
         }
 
-        // 查找或创建用户（UnionID 跨小程序打通）
-        FmUser user = userMapper.findByOpenid(realOpenid);
+        // 一次查询同时匹配 openid 和 unionid（优先 openid 精确匹配）
+        FmUser user = userMapper.findByOpenidOrUnionid(realOpenid, realUnionid);
 
-        // 如果 openid 未找到但有 unionid，尝试通过 unionid 找到跨小程序已有用户
-        if (user == null && realUnionid != null && !realUnionid.isEmpty()) {
-            user = userMapper.findByUnionid(realUnionid);
-            if (user != null) {
-                logger.info("UnionID跨小程序匹配: 父母型格openid={} 匹配到家晤用户 userId={}", realOpenid, user.getId());
-            }
-        }
+        boolean isNewUser = (user == null);
+        boolean needUpdateUnionid = false;
 
-        if (user == null) {
+        if (isNewUser) {
+            // 新用户注册（last_login_at 由数据库 DEFAULT CURRENT_TIMESTAMP 自动设置）
             user = new FmUser();
             user.setOpenid(realOpenid);
             user.setUnionid(realUnionid);
@@ -169,13 +167,23 @@ public class AuthController extends BaseController {
             user.setAvatarUrl("");
             userMapper.insert(user);
             logger.info("新用户注册: appSource={}, openid={}, userId={}", appSource, realOpenid, user.getId());
-        } else if ((realUnionid != null && !realUnionid.isEmpty()) && !realUnionid.equals(user.getUnionid())) {
-            userMapper.updateUnionid(realOpenid, realUnionid);
-            user.setUnionid(realUnionid);
+        } else {
+            // 已有用户：检查 unionid 是否需要补全
+            if (realUnionid != null && !realUnionid.isEmpty()
+                && !realUnionid.equals(user.getUnionid())) {
+                needUpdateUnionid = true;
+            }
         }
 
-        // 更新最近登录时间
-        userMapper.updateLastLogin(user.getId());
+        // 一次写入：合并 unionid 补全 + last_login_at 更新
+        if (needUpdateUnionid) {
+            userMapper.updateUnionidAndLastLogin(realOpenid, realUnionid);
+            user.setUnionid(realUnionid);
+            logger.info("UnionID补全: openid={}, unionid={}", realOpenid, realUnionid);
+        } else if (!isNewUser) {
+            // 已有用户仅更新登录时间
+            userMapper.updateLastLogin(user.getId());
+        }
 
         LoginUser loginUser = buildLoginUser(user);
         String token = tokenService.createToken(loginUser);
@@ -200,6 +208,7 @@ public class AuthController extends BaseController {
 
         HttpRequest httpRequest = HttpRequest.newBuilder()
             .uri(URI.create(url))
+            .timeout(java.time.Duration.ofSeconds(5))
             .GET()
             .build();
 

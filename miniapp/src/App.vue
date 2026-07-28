@@ -11,39 +11,36 @@ import { useUserStore } from '@/store/user'
 import { useAppStore } from '@/store/app'
 import { getAppConfig } from '@/api/app'
 
-onLaunch(async () => {
+onLaunch(() => {
   console.log('[家晤] App 启动')
-  // 初始化用户状态
   const userStore = useUserStore()
   const appStore = useAppStore()
-  const restored = userStore.restoreFromStorage()
 
-  // 启用分享到朋友和朋友圈
+  // ── 同步阶段：立即恢复本地状态，让页面能渲染 ──
+  const restored = userStore.restoreFromStorage()
   uni.showShareMenu({
     withShareTicket: true,
     menus: ['shareAppMessage', 'shareTimeline']
   })
-
-  // 先从本地缓存恢复开关状态，避免闪屏
   appStore.restoreFlags()
 
-  // 如果没有 token 或需要刷新，自动登录
+  // ── 异步阶段：后台并行执行，不阻塞页面渲染 ──
+  // 1. 登录（需要时）— request.js 的 ensureLogin() 会自动等待
   if (!restored || !userStore.token) {
-    console.log('[家晤] 发起自动登录...')
-    await userStore.login()
+    console.log('[家晤] 发起后台自动登录...')
+    userStore.login()
   }
 
-  // 从服务端获取功能开关
-  try {
-    const res = await getAppConfig()
+  // 2. 服务端配置 — 与登录并行，不依赖 token
+  getAppConfig().then(res => {
     const aiChatEnabled = res?.data?.aiChatEnabled ?? res?.aiChatEnabled ?? true
     appStore.setAiChatEnabled(aiChatEnabled)
     console.log('[家晤] AI对话开关:', aiChatEnabled)
-  } catch (e) {
+  }).catch(e => {
     console.warn('[家晤] 获取功能开关失败，使用本地缓存或默认值', e)
-  }
+  })
 
-  // 获取系统信息
+  // 3. 系统信息（fire-and-forget）
   uni.getSystemInfo({
     success: (res) => {
       console.log('[家晤] 系统信息:', res.platform, res.version)

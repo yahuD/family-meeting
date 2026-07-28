@@ -6,6 +6,14 @@
     </view>
 
     <scroll-view class="fm-content" scroll-y>
+      <!-- Skeleton — 加载中且无缓存数据时显示 -->
+      <view v-if="observationStore.loading && observationStore.totalCount === 0" class="fm-skeleton">
+        <view class="fm-skel-card fm-skel-card--hero" />
+        <view class="fm-skel-card" />
+        <view class="fm-skel-card fm-skel-card--short" />
+        <view class="fm-skel-card fm-skel-card--medium" />
+      </view>
+
       <!-- Weekly Report Card -->
       <view v-if="weekReport && weekReport.status !== 'PENDING'" class="fm-card-hero fm-fade-in" @click="openWeeklyReport">
         <view class="fm-wr-top">
@@ -220,7 +228,17 @@ function formatGroupDate(dateStr) { if (!dateStr) return ''; const d = new Date(
 onShareAppMessage(() => ({ title: '每日家晤，让爱清晰', path: '/pages/moment/moment', imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/share-logo.png` }))
 onShareTimeline(() => ({ title: '每日家晤，让爱清晰', imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/share-logo.png` }))
 
-onMounted(async () => { if (!userStore.isInitialized) userStore.restoreFromStorage(); observationStore.fetchAll(); await observationStore.checkToday(); if (observationStore.todayRecorded) observationStore.fetchToday(); fetchWeekReport(); observationStore.fetchReferencedIds() })
+onMounted(async () => {
+  if (!userStore.isInitialized) userStore.restoreFromStorage()
+  // 先渲染缓存，让用户立即看到内容
+  observationStore.restoreFromStorage()
+  // 后台刷新数据
+  observationStore.fetchAll()
+  await observationStore.checkToday()
+  if (observationStore.todayRecorded) observationStore.fetchToday()
+  fetchWeekReport()
+  observationStore.fetchReferencedIds()
+})
 onUnmounted(() => { stopPolling() })
 
 async function choosePhoto() { try { const res = await uni.chooseImage({ count: 1, sizeType: ['compressed'], sourceType: ['album', 'camera'] }); const filePath = res.tempFilePaths[0]; selectedImage.value = filePath; uploading.value = true; try { const urls = await observationStore.uploadImage(filePath); pendingImageUrl.value = urls.imageUrl; pendingThumbUrl.value = urls.thumbUrl } catch (e) { uni.showToast({ title: '照片上传失败', icon: 'none' }); selectedImage.value = '' } finally { uploading.value = false } } catch (e) {} }
@@ -749,4 +767,34 @@ function onDelete(record) { uni.showModal({ title: '删除记录', content: '确
 
 .fm-text-center { text-align: center; }
 .fm-text-muted { color: $fm-pencil; }
+
+/* ─── 骨架屏 ─── */
+.fm-skeleton {
+  padding: 0 0 32rpx;
+}
+
+.fm-skel-card {
+  height: 160rpx;
+  border-radius: var(--fm-radius-record);
+  background: linear-gradient(90deg, $fm-kraft-soft 0%, $fm-peach-soft 50%, $fm-kraft-soft 100%);
+  background-size: 300% 100%;
+  animation: shimmer 1.8s ease-in-out infinite;
+  margin-bottom: 24rpx;
+
+  &--hero {
+    height: 200rpx;
+    background: linear-gradient(90deg, $fm-peach-soft 0%, $fm-kraft-soft 50%, $fm-peach-soft 100%);
+    background-size: 300% 100%;
+  }
+
+  &--short {
+    height: 120rpx;
+    width: 65%;
+  }
+
+  &--medium {
+    height: 140rpx;
+    width: 80%;
+  }
+}
 </style>

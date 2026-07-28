@@ -50,6 +50,19 @@ public interface FmUserMapper {
     @ResultMap("fmUserResult")
     FmUser findByUnionid(@Param("unionid") String unionid);
 
+    /**
+     * 合并查询：一次匹配 openid 或 unionid（优先 openid 精确匹配）
+     */
+    @Select("SELECT " + SELECT_COLUMNS
+        + " FROM fm_users WHERE openid = #{openid}"
+        + " OR (unionid IS NOT NULL AND unionid = #{unionid})"
+        + " ORDER BY CASE WHEN openid = #{openid} THEN 0 ELSE 1 END LIMIT 1")
+    @ResultMap("fmUserResult")
+    FmUser findByOpenidOrUnionid(
+        @Param("openid") String openid,
+        @Param("unionid") String unionid
+    );
+
     @Select("SELECT " + SELECT_COLUMNS + " FROM fm_users WHERE id = #{id}")
     @ResultMap("fmUserResult")
     FmUser findById(@Param("id") Long id);
@@ -63,6 +76,16 @@ public interface FmUserMapper {
 
     @Update("UPDATE fm_users SET unionid = #{unionid} WHERE openid = #{openid} AND (unionid IS NULL OR unionid = '')")
     int updateUnionid(@Param("openid") String openid, @Param("unionid") String unionid);
+
+    /**
+     * 合并写入：unionid 补全 + last_login_at 更新，减少一次 DB 往返
+     */
+    @Update("UPDATE fm_users SET unionid = #{unionid}, last_login_at = NOW()"
+        + " WHERE openid = #{openid} AND (unionid IS NULL OR unionid = '')")
+    int updateUnionidAndLastLogin(
+        @Param("openid") String openid,
+        @Param("unionid") String unionid
+    );
 
     @Select("<script>SELECT " + SELECT_COLUMNS + " FROM fm_users"
         + "<where>"

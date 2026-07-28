@@ -141,6 +141,12 @@ AI 通过三层记忆机制"越来越懂用户"：
 
 **前端 API 修复**：`miniapp/src/api/chat.js` 的 `sendMessageStream` / `sendMessage` 请求体需显式传递 `scenarioId` 和 `childAge`（之前 store 传了但 API 层漏掉了）。
 
+**模块循环依赖修复（2026-07-28）**：`store/user.js` → `api/profile.js` → `api/request.js` → `store/user.js` 形成闭环，导致 `profileApi undefined` 运行时错误。
+
+- **request.js**（miniapp + parent-type）：改用 `getActivePinia()._s.get('user')` 获取 store 实例，不再直接 `import { useUserStore }`——Pinia 内部注册表不参与模块依赖图，彻底打破循环
+- **user.js**（miniapp + parent-type）：`needsUnionidUpdate` 重新登录后 `userInfo.value` 改用展开合并 `{ ...userInfo.value, ...res.userInfo }`，防止丢失 `id` 字段
+- **chat.vue**（miniapp）：`checkOnboarding()` 重构为 5 层递进检查（children → onboarding_completed 标记 → fetchProfile → 已登录用户兜底 → 真正新用户），不再删除已完成的引导标记；新增 watch 监听 children 到达自动关闭引导
+
 **管理后台菜单结构**（左侧栏按产品分组）：
 
 ```

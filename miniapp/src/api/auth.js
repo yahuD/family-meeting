@@ -42,7 +42,12 @@ export function wechatLogin() {
             const data = res.data || res
             resolve({
               token: data.token,
-              userInfo: data.userInfo || data.user
+              userInfo: data.userInfo || data.user || {
+                id: data.userId,
+                nickname: data.nickname,
+                avatarUrl: data.avatarUrl || '',
+                openid: data.openid
+              }
             })
           })
           .catch((err) => {

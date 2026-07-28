@@ -1,18 +1,5 @@
 <template>
   <view class="fm-wr-page">
-    <!-- Header -->
-    <view class="fm-wr-header">
-      <view class="fm-wr-back" @click="goBack">
-        <app-icon name="chevron-right" :size="28" color="#FFFFFF" style="transform: rotate(180deg);" />
-        <text>返回</text>
-      </view>
-      <text class="fm-wr-header-title">成长周报</text>
-      <view class="fm-wr-share" @click="onShare">
-        <app-icon name="share-doodle" :size="28" color="#FFFFFF" />
-        <text>分享</text>
-      </view>
-    </view>
-
     <scroll-view v-if="report" class="fm-wr-content" scroll-y>
       <!-- Hero Title Card -->
       <view class="fm-wr-hero fm-fade-in">
@@ -192,14 +179,6 @@ function formatDate(dateStr) {
   return `${d.getMonth() + 1}月${d.getDate()}日`
 }
 
-function goBack() {
-  uni.navigateBack()
-}
-
-function onShare() {
-  // 触发分享
-}
-
 // 跳转父母型格小程序
 const PARENT_TYPE_APPID = 'wxc2208ee33835b8fe'
 
@@ -227,39 +206,6 @@ onShareAppMessage(() => ({
   flex-direction: column;
   height: 100vh;
   background: $fm-paper;
-}
-
-/* ─── Header ─── */
-.fm-wr-header {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 88rpx;
-  padding: 0 28rpx;
-  background: linear-gradient(135deg, $fm-peach 0%, $fm-peach-deep 100%);
-  box-shadow: var(--fm-shadow-xs);
-}
-
-.fm-wr-back, .fm-wr-share {
-  display: flex;
-  align-items: center;
-  gap: 6rpx;
-  font-size: var(--fm-font-base);
-  color: #ffffff;
-  font-weight: 600;
-  padding: 8rpx 12rpx;
-  border-radius: var(--fm-radius-badge);
-  transition: background var(--fm-duration-fast) var(--fm-ease-out);
-
-  &:active { background: rgba(255, 255, 255, 0.15); }
-}
-
-.fm-wr-header-title {
-  font-size: var(--fm-font-lg);
-  font-weight: 700;
-  color: #ffffff;
-  letter-spacing: var(--fm-tracking-tight);
 }
 
 .fm-wr-content {

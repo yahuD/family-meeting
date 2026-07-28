@@ -40,6 +40,7 @@ export const useObservationStore = defineStore('observation', () => {
     try {
       const res = await observationApi.list()
       observations.value = (res.data || res) || []
+      persistToStorage()
     } catch (e) {
       console.error('[ObservationStore] 获取记录失败:', e)
     } finally {
@@ -62,6 +63,7 @@ export const useObservationStore = defineStore('observation', () => {
       const res = await observationApi.list(today)
       todayRecords.value = (res.data || res) || []
       todayRecorded.value = todayRecords.value.length > 0
+      persistToStorage()
     } catch (e) {
       console.error('[ObservationStore] 获取今日记录失败:', e)
     }
@@ -113,6 +115,35 @@ export const useObservationStore = defineStore('observation', () => {
     }
   }
 
+  const CACHE_KEY = 'obs-cache'
+
+  function persistToStorage() {
+    try {
+      uni.setStorageSync(CACHE_KEY, JSON.stringify({
+        observations: observations.value,
+        todayRecords: todayRecords.value,
+        todayRecorded: todayRecorded.value,
+        referencedIds: referencedIds.value,
+        cachedAt: Date.now()
+      }))
+    } catch (e) { /* ignore */ }
+  }
+
+  function restoreFromStorage() {
+    try {
+      const stored = uni.getStorageSync(CACHE_KEY)
+      if (stored) {
+        const parsed = JSON.parse(stored)
+        observations.value = parsed.observations || []
+        todayRecords.value = parsed.todayRecords || []
+        todayRecorded.value = parsed.todayRecorded || false
+        referencedIds.value = parsed.referencedIds || []
+        return true
+      }
+    } catch (e) { /* ignore */ }
+    return false
+  }
+
   async function deleteRecord(id) {
     try {
       await observationApi.remove(id)
@@ -140,6 +171,8 @@ export const useObservationStore = defineStore('observation', () => {
     submit,
     editRecord,
     deleteRecord,
-    fetchReferencedIds
+    fetchReferencedIds,
+    persistToStorage,
+    restoreFromStorage
   }
 })

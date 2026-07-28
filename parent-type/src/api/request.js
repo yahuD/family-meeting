@@ -5,9 +5,18 @@
  * - 统一错误处理
  */
 
-import { useUserStore } from '@/store/user'
+import { getActivePinia } from 'pinia'
 
 const BASE_URL = import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'
+
+/**
+ * 获取 userStore 实例（通过 Pinia 内部引用，避免循环依赖）
+ * request.js 不能直接 import { useUserStore } from '@/store/user'
+ * 因为 user.js → profile.js → request.js → user.js 形成闭环
+ */
+function getUserStore() {
+  return getActivePinia()._s.get('user')
+}
 
 // 认证接口白名单 — 不需要预先登录
 const AUTH_PATHS = ['/api/v1/auth/', '/api/v1/app/']
@@ -25,7 +34,7 @@ function isAuthExpired(statusCode, data) {
  * 执行一次请求（带 token 的 uni.request 封装）
  */
 function doRequest(url, method, data, headers, rest) {
-  const userStore = useUserStore()
+  const userStore = getUserStore()
   const mergedHeaders = {
     'Content-Type': 'application/json',
     ...headers
@@ -77,7 +86,7 @@ function doRequest(url, method, data, headers, rest) {
  */
 async function request(options) {
   const { url, method = 'GET', data = {}, header = {}, ...rest } = options
-  const userStore = useUserStore()
+  const userStore = getUserStore()
 
   const isAuthRequest = AUTH_PATHS.some(p => url.includes(p))
   if (!isAuthRequest) {
@@ -150,7 +159,7 @@ export function del(url, data = {}) {
  * 上传文件 — 带 ensureLogin 和 401 重试
  */
 export async function upload(url, filePath, formData = {}) {
-  const userStore = useUserStore()
+  const userStore = getUserStore()
 
   const isAuthRequest = AUTH_PATHS.some(p => url.includes(p))
   if (!isAuthRequest) {

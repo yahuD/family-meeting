@@ -272,11 +272,50 @@ const obChildAge = ref('')
 const obChildGender = ref('')
 
 async function checkOnboarding() {
+  console.log('[Onboarding] checkOnboarding 开始 — token:', !!userStore.token, 'userId:', userStore.userInfo?.id, 'children:', userStore.children?.length, 'flag:', uni.getStorageSync('onboarding_completed'))
+
+  // 1. 已有孩子数据（缓存或 login 中的 fetchProfile 已返回），直接跳过引导
+  if (userStore.children && userStore.children.length > 0) {
+    console.log('[Onboarding] ✅ step1: children 已存在，跳过引导')
+    uni.setStorageSync('onboarding_completed', true)
+    showOnboarding.value = false
+    return
+  }
+
+  // 2. 之前已完成过引导，跳过
   try {
+    if (uni.getStorageSync('onboarding_completed')) {
+      console.log('[Onboarding] ✅ step2: onboarding_completed 标记存在，跳过引导')
+      showOnboarding.value = false
+      return
+    }
+  } catch (_) {}
+
+  // 3. 孩子数据未加载，等待 fetchProfile 返回
+  try {
+    console.log('[Onboarding] step3: 开始 fetchProfile...')
     await userStore.fetchProfile()
-    if (userStore.children && userStore.children.length > 0) { uni.setStorageSync('onboarding_completed', true); showOnboarding.value = false; return }
-  } catch (e) { try { if (uni.getStorageSync('onboarding_completed')) { showOnboarding.value = false; return } } catch (_) {} }
-  try { uni.removeStorageSync('onboarding_completed') } catch (_) {}
+    console.log('[Onboarding] step3: fetchProfile 完成 — children:', userStore.children?.length, 'userId:', userStore.userInfo?.id)
+    if (userStore.children && userStore.children.length > 0) {
+      console.log('[Onboarding] ✅ step3: fetchProfile 返回了 children，跳过引导')
+      uni.setStorageSync('onboarding_completed', true)
+      showOnboarding.value = false
+      return
+    }
+  } catch (e) {
+    console.warn('[Onboarding] step3 catch:', e)
+  }
+
+  // 4. 已登录用户（有 userId）不应再看引导
+  if (userStore.userInfo && userStore.userInfo.id) {
+    console.log('[Onboarding] ✅ step4: 已登录用户(userId=' + userStore.userInfo.id + ')，跳过引导')
+    uni.setStorageSync('onboarding_completed', true)
+    showOnboarding.value = false
+    return
+  }
+
+  // 5. 真正的新用户：显示引导
+  console.log('[Onboarding] ⚠️ step5: 新用户，显示引导')
   showOnboarding.value = true
 }
 function onOnboardingChange(e) { onboardingStep.value = e.detail.current }
@@ -332,7 +371,16 @@ function jumpToCard(index) { if (isFlipping.value || index === currentCardIndex.
 function selectCurrentCard() { if (isFlipping.value) return; onScenarioSelect(currentCard.value) }
 
 onMounted(() => { if (!userStore.isInitialized) userStore.restoreFromStorage(); coldSelectedChild.value = userStore.children[0] || null; checkOnboarding(); fetchQuota(); refreshAssessmentStatus(); checkSeedBanner(); const sysInfo = uni.getSystemInfoSync(); statusBarHeight.value = sysInfo.statusBarHeight || 20; uni.getNetworkType({ success: (res) => { isOffline.value = !res.networkType || res.networkType === 'none' } }); uni.onNetworkStatusChange((res) => { isOffline.value = !res.isConnected }) })
-watch(() => userStore.children, (newChildren) => { if (!coldSelectedChild.value && newChildren && newChildren.length > 0) coldSelectedChild.value = newChildren[0]; if (!newChildren || newChildren.length === 0) coldSelectedChild.value = null }, { immediate: false })
+watch(() => userStore.children, (newChildren) => {
+    if (!coldSelectedChild.value && newChildren && newChildren.length > 0) coldSelectedChild.value = newChildren[0]
+    if (!newChildren || newChildren.length === 0) coldSelectedChild.value = null
+    // 兜底：children 数据到达时自动关闭引导页
+    if (showOnboarding.value && newChildren && newChildren.length > 0) {
+      console.log('[Onboarding] watch: children 已到达，自动关闭引导')
+      showOnboarding.value = false
+      uni.setStorageSync('onboarding_completed', true)
+    }
+  }, { immediate: false })
 watch(() => chatStore.isLoading, (loading, prevLoading) => { if (prevLoading && !loading) setTimeout(() => fetchQuota(), 500) })
 onHide(() => { if (chatStore.isInChat) { chatStore.clearMessages(); uni.showTabBar({ animation: false }) } })
 onShow(() => { fetchQuota(); try { const cached = uni.getStorageSync('assessment_primary_label'); if (cached) assessmentLabel.value = cached } catch (_) {}; consumePendingStyleChat() })

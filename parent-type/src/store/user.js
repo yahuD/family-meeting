@@ -31,7 +31,10 @@ export const useUserStore = defineStore('user', () => {
     // 如果已有正在进行的登录，直接返回该 Promise
     if (loginPromise) return loginPromise
 
-    const silent = opts.silent === true
+    // 有缓存用户数据时静默登录（不显示 loading 遮罩阻挡 UI）
+    const hasCachedProfile = userInfo.value && userInfo.value.id
+    const silent = opts.silent === true || hasCachedProfile
+
     if (!silent) uni.showLoading({ title: '登录中...' })
 
     const promise = (async () => {
@@ -42,10 +45,14 @@ export const useUserStore = defineStore('user', () => {
         }
         token.value = res.token
         if (res.userInfo) {
-          userInfo.value = res.userInfo
+          userInfo.value = { ...userInfo.value, ...res.userInfo }
         }
+        isInitialized.value = true
         persistToStorage()
-        await fetchProfile()
+
+        // 后台刷新 profile，不阻塞 login 返回
+        fetchProfile().catch(() => {})
+
         return true
       } catch (e) {
         console.error('[UserStore] 登录失败:', e)
@@ -116,7 +123,7 @@ export const useUserStore = defineStore('user', () => {
           const res = await authApi.wechatLogin()
           if (res && res.token) {
             token.value = res.token
-            if (res.userInfo) userInfo.value = res.userInfo
+            if (res.userInfo) userInfo.value = { ...userInfo.value, ...res.userInfo }
             persistToStorage()
             await fetchProfile()
           }
@@ -134,7 +141,10 @@ export const useUserStore = defineStore('user', () => {
       if (!userInfo.value.id) {
         userInfo.value = {}
       }
-      children.value = []
+      // 只有之前没有孩子数据时才清空，避免并发 fetchProfile 失败覆盖已有数据
+      if (children.value.length === 0) {
+        children.value = []
+      }
       isInitialized.value = true
     }
   }
@@ -260,9 +270,9 @@ export const useUserStore = defineStore('user', () => {
         children.value = parsed.children || []
         isInitialized.value = true
 
-        // 缓存超过 5 分钟，后台刷新
+        // 缓存超过 5 分钟，且 token 有效时后台刷新（token 无效时 login 会处理）
         const cacheAge = Date.now() - (parsed.cachedAt || 0)
-        if (cacheAge > CACHE_TTL) {
+        if (token.value && cacheAge > CACHE_TTL) {
           fetchProfile().catch(() => {})
         }
         return true
