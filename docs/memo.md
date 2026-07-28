@@ -2,6 +2,37 @@
   - 1.小程序聚焦于家庭亲子关系的成长，提供一个简单的界面，所有小程序上实现的功能都要聚焦围绕这个目标展开。
   - 2.小程序依赖服务端，服务端负责提供AI能力，AI能力的核心是通过专业的教育专家身份，为用户提供专业的教育建议和日常沟通指导。
 
+## 2026-07-28 — 父母型格「风格日记」功能缺陷诊断
+
+### 发现：风格日记 Tab 永远无数据
+
+**问题**：工具箱 → 风格日记 Tab，在任何情况下都不会显示数据，始终展示空态"完成一周训练后，这里会出现你的风格周报"。
+
+**根因分析**：
+
+| 层级 | 状态 | 详情 |
+|------|------|------|
+| 后端 API | ✅ 已就绪 | `GET /v1/scenarios/weekly-summary` 返回本周训练统计（totalScenes/categoryBreakdown/totalCollections/triedStrategies/latestFeedback） |
+| 前端 API 封装 | ✅ 已就绪 | `parent-type/src/api/scenario.js:39` — `getWeeklySummary()` 方法已定义 |
+| 前端调用 | ❌ 未接入 | `toolbox.vue` 的 `loadCollections()` 只调了 `getCollections()`，从未调用 `getWeeklySummary()` |
+| 数据绑定 | ❌ 死值 | `diaryText = ref('')` 初始化后从未被赋值，`v-if="diaryText"` 永远为 falsy → 永远走 else 空态分支 |
+| 数据形态 | ❌ 不匹配 | 后端返回**结构化统计数据**（counts），前端模板期望**叙事文本**（`diaryText` 字符串），即使接入了也需要转换层 |
+
+**数据库依赖**：`fm_scenario_records`（场景训练记录）+ `fm_strategy_collections`（策略收藏），无独立日记表，数据由 `ScenarioService.getWeeklySummary()` 实时动态聚合（窗口：本周一~今天）。
+
+**修复方向**（两级 Gap）：
+1. **Gap 1 — 前端接入**（~0.5h）：`toolbox.vue` 调用 `getWeeklySummary()`，用统计数据渲染有意义 UI
+2. **Gap 2 — AI 叙事生成**（~1-2d）：后端新增 AI prompt 将周统计转为叙事性"日记"文本，对标产品设计文档中的"每周趋势总结，看见自己三个月的变化轨迹"
+
+**设计文档引用**：`docs/parent-type/design-prompt.md` 第 687-748 行定义了日记 Tab 的 UI/UX 规范（笔记本纸感、周报叙事文本），当前实现与设计存在 Gap 2 级的差距。
+
+**相关文件**：
+- `parent-type/src/pages/toolbox/toolbox.vue` — 前端页面（问题所在）
+- `parent-type/src/api/scenario.js` — API 封装（已就绪）
+- `server/.../controller/ScenarioController.java:133-137` — 后端接口（已就绪）
+- `server/.../service/ScenarioService.java:462-504` — 周报聚合逻辑（已就绪，但只返回统计数字）
+- `server/sql/V13__parent_type.sql` — 数据表定义
+
 ## 2026-07-27 — 家晤 miniapp 彩铅手绘 UI 重设计 · S1 完成
 
 **目标**：家晤主小程序视觉与父母型格产品线对齐，采用彩铅手绘设计语言（记录场景低敏版）。
