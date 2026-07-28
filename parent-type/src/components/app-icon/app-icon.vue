@@ -86,6 +86,8 @@ const props = defineProps({
     validator: (v) => VALID_NAMES.includes(v)
   },
   size: { type: [Number, String], default: 48 },
+  width: { type: [Number, String], default: '' },
+  height: { type: [Number, String], default: '' },
   color: { type: String, default: '' }
 })
 
@@ -109,8 +111,12 @@ const dataUri = computed(() => {
 })
 
 const iconStyle = computed(() => {
-  const s = typeof props.size === 'number' ? `${props.size}rpx` : props.size
-  return { width: s, height: s }
+  const toRpx = (v) => {
+    if (v) return typeof v === 'number' ? `${v}rpx` : v
+    const s = typeof props.size === 'number' ? `${props.size}rpx` : props.size
+    return s
+  }
+  return { width: toRpx(props.width), height: toRpx(props.height) }
 })
 </script>
 

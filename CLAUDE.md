@@ -48,7 +48,7 @@ family-meeting/
 ├── server/      # Spring Boot 若依多模块 → REST API + AI 引擎
 ├── legacy/      # 旧版微信原生小程序 → 迁移参考（勿直接修改）
 ├── docker/      # Dockerfile + Nginx 配置（历史遗留，已不使用）
-├── docs/        # project.md（核心文档）、memo.md（需求备忘录）
+├── docs/        # project.md（核心文档）、memo.md（需求备忘录）、按产品线分子目录
 └── scripts/     # 数据迁移/部署脚本
 ```
 
@@ -176,7 +176,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 
 #### 育儿风格探索（2026-07-17 上线）
 
-12 道自研生活场景单选题（Baumrind 四型教养理论），后端规则计分得出主导/次要风格，结果写入 `ai_user_profile.parentingStyle`，AI 对话个性化即刻生效。题库全文、计分规则、合规红线、API 契约见 `docs/assessment-parenting-style.md`（唯一事实来源）。
+12 道自研生活场景单选题（Baumrind 四型教养理论），后端规则计分得出主导/次要风格，结果写入 `ai_user_profile.parentingStyle`，AI 对话个性化即刻生效。题库全文、计分规则、合规红线、API 契约见 `docs/parent-type/assessment-parenting-style.md`（唯一事实来源）。
 
 - **合规红线**：对外措辞只用"探索/测一测"（禁用"量表/测评/诊断/心理"等临床词汇）；结果页不呈现分数刻度 + 免责声明；分享自愿
 - **后端**：`AssessmentService`（计分/判型/traits）+ `AssessmentController`（`/v1/assessments`）+ `fm_assessment_results` 表（V12 迁移，每次提交一行保留历史）
@@ -188,7 +188,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 
 项目处于 **V2 功能完整，早期运营与迭代阶段**。四个迁移阶段基本完成（阶段一~四），核心功能已上线：AI 对话引擎（流式+记忆系统）、一刻观察记录（含照片）、成长周报、冷启动引导、反馈闭环。管理后台（Vue3 + TDesign Vue）已完成仪表盘、对话监控、用户管理、AI 配置、周报管理等功能。管理后台菜单已按产品分组（家晤/父母型格），新增评估总览页。
 
-**新产品线**：父母型格小程序（`parent-type/`）——基于 Baurnrind 四型理论的育儿风格探索独立产品，参赛 2026 微信小程序开发大赛。与家晤共用后端，通过 `app_source` 字段区分用户来源，UnionID 跨小程序打通。详细策略见 `docs/competition-strategy-discussion.md`。
+**新产品线**：父母型格小程序（`parent-type/`）——基于 Baurnrind 四型理论的育儿风格探索独立产品，参赛 2026 微信小程序开发大赛。与家晤共用后端，通过 `app_source` 字段区分用户来源，UnionID 跨小程序打通。详细策略见 `docs/competition/competition-strategy-discussion.md`。
 
 **父母型格 UI 设计系统**（2026-07-24）：「彩铅手绘涂鸦风」— 完全自定义风格，不使用第三方 UI 库。
 - **设计理念**：模拟蜡笔/彩色铅笔的涂鸦质感——不对称圆角、卡片微旋转、虚线边框、剪纸偏移阴影
@@ -198,9 +198,9 @@ AI 通过三层记忆机制"越来越懂用户"：
 - **全局样式**：`styles/global.scss` — 纸张纹理背景（CSS 点阵）、手绘卡片/按钮/pill 基础类、涂鸦动画（crayonShimmer / dotBounce / wiggle）
 - **页面**：7 页面（index / mine / toolbox / assessment / result / invite-landing / match-report）+ 2 组件（app-icon / empty-state），全部采用不对称圆角 + 微旋转 + 彩铅配色
 
-**UnionID 用户合并**：家晤老用户 unionid 可能为空，父母型格上线前需先完成开放平台绑定 + 1-2 周静默补全期，避免同一真人产生两条记录。详见 `docs/competition-strategy-discussion.md` 第九节。
+**UnionID 用户合并**：家晤老用户 unionid 可能为空，父母型格上线前需先完成开放平台绑定 + 1-2 周静默补全期，避免同一真人产生两条记录。详见 `docs/competition/competition-strategy-discussion.md` 第九节。
 
-**种子用户招募**：家晤首页增加种子用户招募入口，种子用户享无限制对话等特权。详见 `docs/competition-strategy-discussion.md` 第十节。
+**种子用户招募**：家晤首页增加种子用户招募入口，种子用户享无限制对话等特权。详见 `docs/competition/competition-strategy-discussion.md` 第十节。
 
 **双人伴侣匹配系统**（2026-07-22 重构）：父母型格的核心社交功能。A 生成邀请码 → B 输入码完成测评 → 后端自动匹配 + AI 生成兼容性报告。匹配状态由服务端 `GET /v1/match/my-status` API 驱动（非本地缓存），清除缓存后关系不丢失。支持独立用户后期绑定（`POST /v1/match/bind/{code}`），已测评用户可跳过重做直接匹配。`generateInviteCode` 复用已有 pending 记录，避免垃圾数据。`fm_match_records` 表记录完整匹配链（邀请码/双方风格/AI 报告/状态）。
 

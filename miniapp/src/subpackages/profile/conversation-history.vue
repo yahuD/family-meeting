@@ -30,7 +30,8 @@
       <!-- Empty state -->
       <empty-state
         v-else-if="filteredConversations.length === 0"
-        icon="💬"
+        icon-name="chat-heart"
+        icon-color="#E8815A"
         title="暂无对话记录"
         description="去对话页面开启第一次沟通吧"
       />
@@ -147,10 +148,10 @@ function formatTimeStr(dateStr) {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
 .conversation-history-page {
   height: 100vh;
-  background: var(--bg);
+  background: $fm-paper;
   display: flex;
   flex-direction: column;
 }
@@ -164,11 +165,11 @@ function formatTimeStr(dateStr) {
   position: relative;
   display: flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: var(--radius-full);
+  background: $fm-card;
+  border-radius: var(--fm-radius-btn);
   padding: 0 28rpx;
-  box-shadow: var(--shadow-card);
-  border: 1rpx solid var(--border-light);
+  box-shadow: var(--fm-shadow-card);
+  border: 2rpx dashed $fm-kraft-border;
 }
 
 .search-icon {
@@ -180,7 +181,7 @@ function formatTimeStr(dateStr) {
 .search-input {
   flex: 1;
   height: 76rpx;
-  font-size: var(--font-base);
+  font-size: var(--fm-font-base);
   border: none;
   outline: none;
   background: transparent;
@@ -188,7 +189,7 @@ function formatTimeStr(dateStr) {
 
 .clear-btn {
   font-size: 28rpx;
-  color: var(--text-tertiary);
+  color: $fm-pencil;
   padding: 8rpx;
 }
 
@@ -204,56 +205,61 @@ function formatTimeStr(dateStr) {
 }
 
 .loading-text {
-  font-size: var(--font-sm);
-  color: var(--text-tertiary);
+  font-size: var(--fm-font-sm);
+  color: $fm-pencil;
 }
 
 .conv-item {
-  background: #FFFFFF;
-  border-radius: var(--radius-md);
+  background: $fm-card;
+  border-radius: var(--fm-radius-record);
   padding: 28rpx;
-  box-shadow: var(--shadow-card);
-  border: 1rpx solid var(--border-light);
+  box-shadow: var(--fm-shadow-card);
+  border: var(--fm-border-light);
   margin-bottom: 16rpx;
-  transition: all 0.15s;
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
 }
 
 .conv-item:active {
-  background: var(--bg-warm);
+  background: $fm-peach-soft;
   transform: scale(0.98);
 }
 
 .ci-title {
-  font-size: var(--font-md);
+  font-size: var(--fm-font-md);
   font-weight: 700;
-  color: var(--text-primary);
+  color: $fm-ink;
   display: block;
   margin-bottom: 10rpx;
+  letter-spacing: var(--fm-tracking-tight);
 }
 
 .ci-preview {
-  font-size: var(--font-sm);
-  color: var(--text-tertiary);
+  font-size: var(--fm-font-sm);
+  color: $fm-ink-soft;
   display: block;
-  margin-bottom: 10rpx;
+  margin-bottom: 12rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  line-height: 1.5;
 }
 
 .ci-footer {
   display: flex;
   justify-content: space-between;
+  padding-top: 10rpx;
+  border-top: 1.5rpx dashed rgba(196, 168, 130, 0.3);
 }
 
 .ci-time {
-  font-size: var(--font-xs);
-  color: var(--text-tertiary);
+  font-size: var(--fm-font-xs);
+  color: $fm-pencil;
 }
 
 .ci-count {
-  font-size: var(--font-xs);
-  color: var(--text-tertiary);
+  font-size: var(--fm-font-xs);
+  color: $fm-peach;
+  font-weight: 500;
 }
 
 .list-footer {
@@ -262,7 +268,7 @@ function formatTimeStr(dateStr) {
 }
 
 .footer-hint {
-  font-size: var(--font-xs);
-  color: var(--text-tertiary);
+  font-size: var(--fm-font-xs);
+  color: $fm-pencil;
 }
 </style>

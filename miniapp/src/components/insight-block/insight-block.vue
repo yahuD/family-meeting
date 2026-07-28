@@ -158,88 +158,207 @@ function copyScript(text) { uni.setClipboardData({ data: text, success: () => { 
 
 <style lang="scss" scoped>
 // ── Card ──
-.card { background: $surface; border-radius: 20rpx; border: 1px solid $border-soft; box-shadow: 0 2px 12px rgba(45,36,32,0.04); overflow: hidden; }
+.card {
+  background: $surface;
+  border-radius: var(--fm-radius-record);
+  border: var(--fm-border-light);
+  box-shadow: var(--fm-shadow-card);
+  overflow: hidden;
+}
 
 // ── Section ──
-.sec { border-bottom: 1px solid $border-soft; &:last-child { border-bottom: none; } &.open { background: $accent-soft; } }
+.sec { border-bottom: 1.5rpx dashed rgba(196, 168, 130, 0.35); &:last-child { border-bottom: none; } &.open { background: $accent-soft; } }
 .sec-hd { display: flex; align-items: center; justify-content: space-between; padding: 24rpx 28rpx; &:active { background: rgba(0,0,0,0.02); } }
 .sec-hd-left { display: flex; align-items: center; gap: 12rpx; }
-.accent-bar { width: 4rpx; height: 30rpx; border-radius: 2rpx; flex-shrink: 0; }
-.bar-emotions { background: $accent; }
-.bar-scripts { background: $warning; }
-.bar-pitfalls { background: #e8b84b; }
-.bar-methodology { background: $success; }
-.bar-principle { background: #8b7ec7; }
-.bar-fulltext { background: $accent; }
+.accent-bar { width: 6rpx; height: 30rpx; border-radius: 3rpx; flex-shrink: 0; }
+.bar-emotions { background: $fm-peach; }
+.bar-scripts { background: $fm-butter; }
+.bar-pitfalls { background: $fm-warning; }
+.bar-methodology { background: $fm-mint; }
+.bar-principle { background: $fm-lavender; }
+.bar-fulltext { background: $fm-peach; }
 .sec-title { font-size: 28rpx; font-weight: 600; color: $fg; }
-.sec-badge { font-size: 22rpx; color: $muted; background: $bg; padding: 2rpx 14rpx; border-radius: 20rpx; }
+.sec-badge {
+  font-size: 22rpx;
+  color: $fm-kraft-warm;
+  background: $fm-kraft-soft;
+  padding: 2rpx 14rpx;
+  border-radius: var(--fm-radius-badge);
+  border: 1.5rpx dashed $fm-kraft-warm;
+  font-weight: 600;
+}
 .sec-arrow { font-size: 18rpx; color: $muted; transition: transform 0.25s; &.open { transform: rotate(180deg); } }
 .sec-bd { padding: 0 28rpx 28rpx 56rpx; animation: fadeSlideIn 0.2s ease-out; }
 @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(-6rpx); } to { opacity: 1; transform: translateY(0); } }
 
 // ── Emotions ──
 .emotion-tags { display: flex; gap: 14rpx; flex-wrap: wrap; }
-.emotion-tag { padding: 10rpx 24rpx; border-radius: 24rpx; font-size: 26rpx; font-weight: 600; }
+.emotion-tag {
+  padding: 8rpx 22rpx;
+  border-radius: var(--fm-radius-badge);
+  font-size: 24rpx;
+  font-weight: 600;
+  border: 1.5rpx dashed currentColor;
+}
 
 // ── Script Cards ──
-.script-card { background: $accent-soft; border-radius: 16rpx; padding: 20rpx 24rpx; margin-bottom: 14rpx; border: 1px solid rgba(224,123,90,0.15); &:last-child { margin-bottom: 0; } }
+.script-card {
+  background: $fm-butter-soft;
+  border-radius: var(--fm-radius-input);
+  padding: 20rpx 24rpx;
+  margin-bottom: 14rpx;
+  border: 1.5rpx dashed rgba(240, 216, 117, 0.6);
+  &:last-child { margin-bottom: 0; }
+}
 .script-hd { display: flex; align-items: center; gap: 14rpx; margin-bottom: 14rpx; }
-.script-num { width: 40rpx; height: 40rpx; border-radius: 50%; background: $accent; color: #fff; font-size: 24rpx; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.script-num {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: var(--fm-radius-avatar);
+  background: $fm-peach;
+  color: #fff;
+  font-size: 24rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: var(--fm-shadow-xs);
+}
 .script-goal { font-size: 26rpx; font-weight: 600; color: $fg; }
 .script-bd { margin-bottom: 16rpx; }
-.script-content { font-size: 28rpx; color: $accent; line-height: 1.6; font-style: italic; }
+.script-content { font-size: 28rpx; color: $fm-peach-deep; line-height: 1.6; font-style: italic; }
 .script-actions { display: flex; justify-content: flex-end; gap: 20rpx; }
-.script-act { display: flex; align-items: center; gap: 6rpx; padding: 8rpx 18rpx; border-radius: 16rpx; background: $surface; border: 1px solid $border-soft; font-size: 22rpx; color: $muted; font-weight: 500; &:active { background: $bg; } &.active { background: $warning-soft; border-color: $warning; color: $warning; } }
+.script-act {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 8rpx 20rpx;
+  border-radius: var(--fm-radius-badge);
+  background: $fm-card;
+  border: 1.5rpx dashed $fm-kraft-border;
+  font-size: 22rpx;
+  color: $fm-ink-soft;
+  font-weight: 500;
+  &:active { background: $fm-kraft-soft; }
+  &.active {
+    background: $fm-warning-soft;
+    border-color: $fm-warning;
+    color: $fm-warning;
+  }
+}
 
 // ── Pitfalls ──
-.pit-row { display: flex; align-items: flex-start; gap: 16rpx; padding: 14rpx 0; border-bottom: 1px solid $border-soft; &:last-child { border-bottom: none; } }
-.pit-dot { width: 8rpx; height: 8rpx; border-radius: 50%; background: #e8b84b; margin-top: 10rpx; flex-shrink: 0; }
+.pit-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+  padding: 14rpx 0;
+  border-bottom: 1.5rpx dashed rgba(196, 168, 130, 0.3);
+  &:last-child { border-bottom: none; }
+}
+.pit-dot { width: 10rpx; height: 10rpx; border-radius: 50%; background: $fm-warning; margin-top: 10rpx; flex-shrink: 0; }
 .pit-text { font-size: 26rpx; color: $fg; line-height: 1.6; flex: 1; }
 
 // ── Methodology / Principle ──
-.meth-text { font-size: 26rpx; color: $muted; line-height: 1.7; }
-.prin-text { font-size: 28rpx; color: $warning; line-height: 1.7; font-weight: 500; }
+.meth-text { font-size: 26rpx; color: $fm-ink-soft; line-height: 1.7; }
+.prin-text { font-size: 28rpx; color: $fm-lavender; line-height: 1.7; font-weight: 500; }
 
 // ── Full Text ──
-.ft-sec { background: $accent-soft; border-radius: 16rpx; margin: 8rpx 12rpx 12rpx; border: 1px solid rgba(224,123,90,0.15); }
-.ft-title { color: $accent !important; font-weight: 700 !important; }
+.ft-sec {
+  background: $fm-peach-soft;
+  border-radius: var(--fm-radius-input);
+  margin: 8rpx 12rpx 12rpx;
+  border: 1.5rpx dashed rgba(232, 129, 90, 0.35);
+}
+.ft-title { color: $fm-peach-deep !important; font-weight: 700 !important; }
 .ft-content { font-size: 26rpx; color: $fg; line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
 
 // ── Streaming ──
-.streaming-bar { display: flex; align-items: center; justify-content: center; gap: 14rpx; padding: 20rpx 28rpx; background: $accent-soft; border-top: 1px solid rgba(224,123,90,0.12); }
+.streaming-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14rpx;
+  padding: 20rpx 28rpx;
+  background: $fm-peach-soft;
+  border-top: 1.5rpx dashed rgba(232, 129, 90, 0.3);
+}
 .streaming-dots { display: flex; gap: 8rpx; }
-.sdot { width: 10rpx; height: 10rpx; border-radius: 50%; background: $accent; animation: pulse 1.4s ease-in-out infinite; &:nth-child(2) { animation-delay: 0.2s; } &:nth-child(3) { animation-delay: 0.4s; } }
-.streaming-label { font-size: 24rpx; color: $accent; font-weight: 500; }
+.sdot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  animation: fmDotBounce 1.4s ease-in-out infinite;
+  &:nth-child(1) { background: $fm-peach; animation-delay: -0.32s; }
+  &:nth-child(2) { background: $fm-mint; animation-delay: -0.16s; }
+  &:nth-child(3) { background: $fm-lavender; }
+}
+.streaming-label { font-size: 24rpx; color: $fm-peach-deep; font-weight: 500; }
 
 // ── Thinking ──
 .thinking-card { padding: 44rpx; text-align: center; }
 .thinking-row { display: flex; align-items: center; justify-content: center; gap: 16rpx; }
 .thinking-dots { display: flex; gap: 8rpx; }
-.tdot { width: 12rpx; height: 12rpx; border-radius: 50%; background: $accent; animation: pulse 1.4s ease-in-out infinite; &:nth-child(2) { animation-delay: 0.2s; } &:nth-child(3) { animation-delay: 0.4s; } }
+.tdot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  animation: fmDotBounce 1.4s ease-in-out infinite;
+  &:nth-child(1) { background: $fm-peach; animation-delay: -0.32s; }
+  &:nth-child(2) { background: $fm-mint; animation-delay: -0.16s; }
+  &:nth-child(3) { background: $fm-lavender; }
+}
 .thinking-text { font-size: 26rpx; color: $muted; }
 
 @keyframes pulse { 0%, 80%, 100% { opacity: 0.2; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1); } }
 
 // ── Skeleton ──
 .skeleton-card .sec-hd { opacity: 0.7; }
-.sk-icon { width: 28rpx; height: 28rpx; border-radius: 6rpx; background: $border-soft; animation: shimmer 1.5s ease-in-out infinite; }
-.sk-line { height: 24rpx; border-radius: 6rpx; background: $border-soft; animation: shimmer 1.5s ease-in-out infinite; }
+.sk-icon { width: 28rpx; height: 28rpx; border-radius: 6rpx; background: $fm-kraft-soft; animation: shimmer 1.5s ease-in-out infinite; }
+.sk-line { height: 24rpx; border-radius: 6rpx; background: $fm-kraft-soft; animation: shimmer 1.5s ease-in-out infinite; }
 .sk-title { width: 120rpx; } .sk-goal { width: 100rpx; } .sk-content { width: 100%; height: 48rpx; margin-top: 12rpx; }
 .sk-pit { flex: 1; height: 28rpx; } .sk-meth { width: 240rpx; height: 28rpx; } .sk-prin { width: 200rpx; height: 32rpx; }
-.sk-badge { width: 60rpx; height: 24rpx; border-radius: 20rpx; background: $border-soft; animation: shimmer 1.5s ease-in-out infinite; }
-.sk-arrow { width: 18rpx; height: 18rpx; border-radius: 4rpx; background: $border-soft; animation: shimmer 1.5s ease-in-out infinite; }
-.sk-tag { width: 100rpx; height: 44rpx; border-radius: 24rpx; background: $border-soft; animation: shimmer 1.5s ease-in-out infinite; }
-.sk-script { background: $border-soft; border-radius: 16rpx; padding: 20rpx 24rpx; margin-bottom: 14rpx; animation: shimmer 1.5s ease-in-out infinite; }
-.sk-step { width: 40rpx; height: 40rpx; border-radius: 50%; background: $border; }
+.sk-badge { width: 60rpx; height: 24rpx; border-radius: var(--fm-radius-badge); background: $fm-kraft-soft; animation: shimmer 1.5s ease-in-out infinite; }
+.sk-arrow { width: 18rpx; height: 18rpx; border-radius: 4rpx; background: $fm-kraft-soft; animation: shimmer 1.5s ease-in-out infinite; }
+.sk-tag { width: 100rpx; height: 44rpx; border-radius: var(--fm-radius-badge); background: $fm-kraft-soft; animation: shimmer 1.5s ease-in-out infinite; }
+.sk-script { background: $fm-kraft-soft; border-radius: var(--fm-radius-input); padding: 20rpx 24rpx; margin-bottom: 14rpx; animation: shimmer 1.5s ease-in-out infinite; }
+.sk-step { width: 40rpx; height: 40rpx; border-radius: 50%; background: $fm-kraft-border; }
 
 @keyframes shimmer { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
 
 // ── Progress Steps ──
 .progress-steps { display: flex; align-items: flex-start; justify-content: center; padding: 16rpx 24rpx 8rpx; gap: 0; }
 .step { display: flex; flex-direction: column; align-items: center; flex: 1; position: relative; }
-.step-dot { width: 40rpx; height: 40rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20rpx; font-weight: 600; background: $border-soft; color: $muted; transition: all 0.3s ease; &.active { background: $accent; color: #fff; box-shadow: 0 2px 12px rgba(224,123,90,0.3); } &.done { background: $accent; color: #fff; } }
+.step-dot {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20rpx;
+  font-weight: 600;
+  background: $fm-kraft-soft;
+  color: $fm-pencil;
+  transition: all 0.3s ease;
+  border: 1.5rpx dashed $fm-kraft-border;
+  &.active {
+    background: $fm-peach;
+    color: #fff;
+    border-color: $fm-peach;
+    border-style: solid;
+    box-shadow: var(--fm-shadow-btn);
+  }
+  &.done {
+    background: $fm-peach;
+    color: #fff;
+    border-color: $fm-peach;
+    border-style: solid;
+  }
+}
 .step-check { font-size: 18rpx; font-weight: 700; }
 .step-inner { width: 10rpx; height: 10rpx; border-radius: 50%; background: currentColor; }
 .step-label { font-size: 18rpx; margin-top: 8rpx; text-align: center; line-height: 1.3; max-width: 100rpx; word-break: break-all; transition: color 0.3s ease; color: $muted; &.on { color: $fg; font-weight: 600; } }
-.step-line { position: absolute; top: 20rpx; left: calc(50% + 28rpx); width: calc(100% - 56rpx); height: 2rpx; background: $border-soft; transition: background 0.3s ease; &.done { background: $accent; } }
+.step-line { position: absolute; top: 22rpx; left: calc(50% + 32rpx); width: calc(100% - 64rpx); height: 2rpx; background: repeating-linear-gradient(90deg, transparent, transparent 3rpx, $fm-kraft-border 3rpx, $fm-kraft-border 6rpx); transition: background 0.3s ease; &.done { background: $fm-peach; } }
 </style>

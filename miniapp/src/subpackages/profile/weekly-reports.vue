@@ -2,16 +2,18 @@
   <view class="wrp-page">
     <scroll-view class="wrp-content" scroll-y @scrolltolower="loadMore">
       <!-- 当前周报 -->
-      <view v-if="currentReport" class="wrp-current fade-in">
+      <view v-if="currentReport" class="wrp-current fm-fade-in">
         <text class="wrp-section-title">本周</text>
         <view class="wrp-card current" @click="openReport(currentReport.weekStart)">
           <view class="wrp-card-top">
-            <text class="wrp-card-icon">📊</text>
+            <view class="wrp-card-icon-wrap peach-bg">
+              <app-icon name="report-book" :size="36" color="#E8815A" />
+            </view>
             <view class="wrp-card-info">
               <text class="wrp-card-date">{{ formatRange(currentReport.weekStart, currentReport.weekEnd) }}</text>
               <text class="wrp-card-preview">{{ previewText(currentReport) }}</text>
             </view>
-            <text class="wrp-card-arrow">›</text>
+            <app-icon name="chevron-right" :size="28" color="#E8815A" />
           </view>
           <view v-if="currentReport.keywords" class="wrp-card-tags">
             <text v-for="tag in parseTags(currentReport.keywords)" :key="tag" class="wrp-tag">{{ tag }}</text>
@@ -25,16 +27,18 @@
         <view
           v-for="item in historyList"
           :key="item.id"
-          class="wrp-card"
+          class="wrp-card fm-fade-in"
           @click="openReport(item.weekStart)"
         >
           <view class="wrp-card-top">
-            <text class="wrp-card-icon">📋</text>
+            <view class="wrp-card-icon-wrap kraft-bg">
+              <app-icon name="document" :size="32" color="#B89A6E" />
+            </view>
             <view class="wrp-card-info">
               <text class="wrp-card-date">{{ formatRange(item.weekStart, item.weekEnd) }}</text>
               <text class="wrp-card-preview">{{ previewText(item) }}</text>
             </view>
-            <text class="wrp-card-arrow">›</text>
+            <app-icon name="chevron-right" :size="24" color="#C4A882" />
           </view>
           <view v-if="item.keywords" class="wrp-card-tags">
             <text v-for="tag in parseTags(item.keywords)" :key="tag" class="wrp-tag">{{ tag }}</text>
@@ -44,15 +48,18 @@
 
       <!-- 加载更多 -->
       <view v-if="loading" class="wrp-loading">
+        <view class="fm-loading-dots"><view class="fm-dot" /><view class="fm-dot" /><view class="fm-dot" /></view>
         <text>加载中...</text>
       </view>
 
       <!-- 空状态 -->
-      <view v-if="!loading && historyList.length === 0 && !currentReport" class="wrp-empty">
-        <text class="wrp-empty-icon">📊</text>
-        <text class="wrp-empty-title">暂无周报</text>
-        <text class="wrp-empty-desc">在一刻页面多记录几个瞬间，每周日自动为你生成成长周报</text>
-      </view>
+      <empty-state
+        v-if="!loading && historyList.length === 0 && !currentReport"
+        icon-name="report-book"
+        icon-color="#E8815A"
+        title="暂无周报"
+        description="在一刻页面多记录几个瞬间，每周日自动为你生成成长周报"
+      />
 
       <view v-if="!loading && historyList.length > 0 && !hasMore" class="wrp-end">
         <text>— 已经到底了 —</text>
@@ -65,6 +72,8 @@
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import chatApi from '@/api/chat'
+import AppIcon from '@/components/app-icon/app-icon.vue'
+import EmptyState from '@/components/empty-state/empty-state.vue'
 const { getCurrentReport, getReportHistory } = chatApi
 
 const currentReport = ref(null)
@@ -98,7 +107,6 @@ async function fetchHistory() {
     const data = res.data || res
     const list = data.list || data || []
     if (Array.isArray(list) && list.length > 0) {
-      // 过滤掉当前周的
       const filtered = list.filter(item => {
         if (!currentReport.value) return true
         return item.weekStart !== currentReport.value.weekStart
@@ -152,12 +160,12 @@ function parseTags(keywords) {
 
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
 .wrp-page {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: var(--bg);
+  background: $fm-paper;
 }
 
 .wrp-content {
@@ -166,44 +174,56 @@ function parseTags(keywords) {
 }
 
 .wrp-section-title {
-  font-size: var(--font-sm);
+  font-size: 22rpx;
   font-weight: 700;
-  color: var(--text-tertiary);
+  color: $fm-peach;
   margin-bottom: 16rpx;
   display: block;
-  text-transform: uppercase;
-  letter-spacing: 2rpx;
+  letter-spacing: var(--fm-tracking-wide);
 }
 
 /* ── Cards ── */
 .wrp-card {
-  background: #FFFFFF;
-  border-radius: var(--radius-md);
-  padding: 28rpx 32rpx;
+  background: $fm-card;
+  border-radius: var(--fm-radius-record);
+  padding: 24rpx 28rpx;
   margin-bottom: 16rpx;
-  box-shadow: var(--shadow-sm);
-  border: 1rpx solid var(--border-light);
-  transition: all 0.15s;
+  box-shadow: var(--fm-shadow-card);
+  border: var(--fm-border-light);
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
 }
 
 .wrp-card:active {
-  background: var(--bg-warm, #FFFBF7);
+  background: $fm-peach-soft;
+  transform: scale(0.98);
 }
 
 .wrp-card.current {
-  border-left: 6rpx solid var(--color-primary);
-  background: linear-gradient(155deg, #FFFBF7 0%, #FFFFFF 100%);
+  background: $fm-peach-soft;
+  border: 2rpx dashed $fm-peach;
+  border-left-width: 8rpx;
+  border-left-style: solid;
 }
 
 .wrp-card-top {
   display: flex;
   align-items: center;
-  gap: 16rpx;
+  gap: 14rpx;
 }
 
-.wrp-card-icon {
-  font-size: 36rpx;
+.wrp-card-icon-wrap {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: var(--fm-radius-badge);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  border: 1.5rpx dashed transparent;
+  transform: var(--fm-tilt-left);
+
+  &.peach-bg { background: $fm-card; border-color: $fm-peach; }
+  &.kraft-bg { background: $fm-kraft-soft; border-color: $fm-kraft-border; }
 }
 
 .wrp-card-info {
@@ -215,38 +235,35 @@ function parseTags(keywords) {
 }
 
 .wrp-card-date {
-  font-size: var(--font-sm);
-  font-weight: 600;
-  color: var(--text-primary);
+  font-size: var(--fm-font-sm);
+  font-weight: 700;
+  color: $fm-ink;
+  letter-spacing: var(--fm-tracking-tight);
 }
 
 .wrp-card-preview {
-  font-size: var(--font-xs);
-  color: var(--text-tertiary);
+  font-size: var(--fm-font-xs);
+  color: $fm-ink-soft;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.wrp-card-arrow {
-  font-size: 28rpx;
-  color: var(--text-tertiary);
-  flex-shrink: 0;
+  line-height: 1.5;
 }
 
 .wrp-card-tags {
   display: flex;
   gap: 10rpx;
   flex-wrap: wrap;
-  margin-top: 14rpx;
-  padding-left: 52rpx;
+  margin-top: 12rpx;
+  padding-left: 74rpx;
 }
 
 .wrp-tag {
   padding: 4rpx 14rpx;
-  background: var(--color-primary-50);
-  color: var(--color-primary-dark);
-  border-radius: var(--radius-full);
+  background: $fm-butter-soft;
+  color: $fm-warning;
+  border: 1.5rpx dashed $fm-butter;
+  border-radius: var(--fm-radius-badge);
   font-size: 20rpx;
   font-weight: 600;
 }
@@ -258,41 +275,19 @@ function parseTags(keywords) {
 
 /* ── Loading / Empty ── */
 .wrp-loading {
-  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12rpx;
   padding: 32rpx;
-  color: var(--text-tertiary);
-  font-size: var(--font-sm);
-}
-
-.wrp-empty {
-  text-align: center;
-  padding: 120rpx 48rpx;
-}
-
-.wrp-empty-icon {
-  font-size: 80rpx;
-  display: block;
-  margin-bottom: 24rpx;
-}
-
-.wrp-empty-title {
-  font-size: var(--font-lg);
-  font-weight: 700;
-  color: var(--text-primary);
-  display: block;
-  margin-bottom: 12rpx;
-}
-
-.wrp-empty-desc {
-  font-size: var(--font-sm);
-  color: var(--text-tertiary);
-  line-height: 1.6;
+  color: $fm-pencil;
+  font-size: var(--fm-font-sm);
 }
 
 .wrp-end {
   text-align: center;
   padding: 32rpx;
-  font-size: var(--font-xs);
-  color: var(--text-tertiary);
+  font-size: var(--fm-font-xs);
+  color: $fm-pencil;
 }
 </style>

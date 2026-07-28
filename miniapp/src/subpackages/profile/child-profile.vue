@@ -37,9 +37,10 @@
       <!-- Empty state -->
       <empty-state
         v-if="userStore.children.length === 0"
-        icon="👶"
+        icon-name="user-doodle"
+        icon-color="#E8815A"
         title="还未添加孩子信息"
-        description="添加孩子后，系统将根据孩子年龄\n提供更精准的沟通建议"
+        description="添加孩子后，系统将根据孩子年龄提供更精准的沟通建议"
       />
     </scroll-view>
 
@@ -245,10 +246,10 @@ async function onDelete() {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
 .child-profile-page {
   height: 100vh;
-  background: var(--bg);
+  background: $fm-paper;
 }
 
 .cp-content {
@@ -257,16 +258,21 @@ async function onDelete() {
 }
 
 .info-tip {
-  font-size: 26rpx;
-  color: var(--text-tertiary);
+  font-size: 24rpx;
+  color: $fm-ink-soft;
   line-height: 1.6;
   margin-bottom: 32rpx;
+  padding: 20rpx 24rpx;
+  background: $fm-kraft-soft;
+  border: 1.5rpx dashed $fm-kraft-border;
+  border-radius: var(--fm-radius-input);
 }
 
 .menu-section {
-  background: #FFFFFF;
-  border-radius: 32rpx;
-  box-shadow: var(--shadow-card);
+  background: $fm-card;
+  border-radius: var(--fm-radius-record);
+  border: var(--fm-border-light);
+  box-shadow: var(--fm-shadow-card);
   overflow: hidden;
 }
 
@@ -274,69 +280,84 @@ async function onDelete() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 24rpx 40rpx;
-  border-bottom: 1px solid var(--border);
+  padding: 24rpx 32rpx;
+  border-bottom: 1.5rpx dashed rgba(196, 168, 130, 0.3);
 }
 
-.child-row:last-child {
-  border-bottom: none;
-}
+.child-row:last-child { border-bottom: none; }
 
 .child-info {
   display: flex;
   align-items: center;
-  gap: 24rpx;
+  gap: 20rpx;
 }
 
 .child-avatar {
   width: 88rpx;
   height: 88rpx;
-  border-radius: 50%;
-  background: var(--color-primary-light);
+  border-radius: var(--fm-radius-avatar);
+  background: $fm-peach-soft;
+  border: 2rpx dashed $fm-peach;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 40rpx;
+  transform: var(--fm-tilt-left);
+  box-shadow: var(--fm-shadow-xs);
 }
 
 .child-details {
   display: flex;
   flex-direction: column;
+  gap: 4rpx;
 }
 
 .child-name {
   font-size: 30rpx;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-weight: 700;
+  color: $fm-ink;
+  letter-spacing: var(--fm-tracking-tight);
 }
 
 .child-age {
-  font-size: 24rpx;
-  color: var(--text-tertiary);
+  font-size: 22rpx;
+  color: $fm-peach;
+  background: $fm-peach-soft;
+  padding: 2rpx 12rpx;
+  border-radius: var(--fm-radius-badge);
+  border: 1.5rpx dashed $fm-peach;
+  font-weight: 600;
+  display: inline-block;
+  width: fit-content;
 }
 
 .child-edit-btn {
-  font-size: 26rpx;
-  color: var(--color-primary);
-  background: none;
-  border: none;
-  padding: 8rpx 16rpx;
+  font-size: 24rpx;
+  color: $fm-peach;
+  background: transparent;
+  border: 1.5rpx dashed $fm-peach;
+  border-radius: var(--fm-radius-badge);
+  padding: 6rpx 16rpx;
+  line-height: 1.4;
+
+  &::after { border: none; }
+  &:active { background: $fm-peach-soft; }
 }
 
 .add-child-btn {
   padding: 32rpx;
-  border: 4rpx dashed var(--border);
+  border-top: 2rpx dashed $fm-kraft-border;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12rpx;
-  color: var(--text-tertiary);
+  color: $fm-peach;
   font-size: 28rpx;
-}
+  font-weight: 600;
+  background: $fm-peach-soft;
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
 
-.add-child-btn:active {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+  &:active { background: rgba(232, 129, 90, 0.15); }
 }
 
 .add-icon {
@@ -347,37 +368,35 @@ async function onDelete() {
 /* Modal */
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: var(--fm-overlay);
   z-index: 100;
   display: none;
   align-items: center;
   justify-content: center;
 }
 
-.modal-overlay.show {
-  display: flex;
-}
+.modal-overlay.show { display: flex; }
 
 .modal-content {
-  background: #FFFFFF;
-  border-radius: 32rpx;
+  background: $fm-card;
+  border: var(--fm-border);
+  border-radius: var(--fm-radius-hero);
   padding: 48rpx 40rpx;
   width: 620rpx;
   max-height: 80vh;
   overflow-y: auto;
+  box-shadow: var(--fm-shadow-hero);
 }
 
 .modal-title {
   font-size: 34rpx;
   font-weight: 700;
-  color: var(--text-primary);
+  color: $fm-ink;
   text-align: center;
   display: block;
   margin-bottom: 40rpx;
+  letter-spacing: var(--fm-tracking-tight);
 }
 
 .form-group {
@@ -385,9 +404,9 @@ async function onDelete() {
 }
 
 .form-label {
-  font-size: 28rpx;
+  font-size: 26rpx;
   font-weight: 600;
-  color: var(--text-primary);
+  color: $fm-ink-soft;
   display: block;
   margin-bottom: 16rpx;
 }
@@ -395,12 +414,17 @@ async function onDelete() {
 .form-input {
   width: 100%;
   height: 80rpx;
-  border: 1px solid var(--border);
-  border-radius: 16rpx;
+  border: 2rpx dashed $fm-kraft-border;
+  border-radius: var(--fm-radius-input);
   padding: 0 24rpx;
   font-size: 28rpx;
-  background: var(--bg);
+  background: $fm-paper;
   box-sizing: border-box;
+
+  &:focus {
+    border-color: $fm-peach;
+    background: $fm-peach-soft;
+  }
 }
 
 .avatar-picker {
@@ -412,18 +436,21 @@ async function onDelete() {
 .avatar-option {
   width: 80rpx;
   height: 80rpx;
-  border-radius: 50%;
+  border-radius: var(--fm-radius-avatar);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 40rpx;
-  border: 4rpx solid transparent;
-  background: var(--bg);
-}
+  border: 2rpx dashed $fm-kraft-border;
+  background: $fm-card;
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
 
-.avatar-option.selected {
-  border-color: var(--color-primary);
-  background: var(--color-primary-light);
+  &.selected {
+    border-color: $fm-peach;
+    border-style: solid;
+    background: $fm-peach-soft;
+    transform: scale(1.08);
+  }
 }
 
 .age-stepper {
@@ -437,80 +464,90 @@ async function onDelete() {
   width: 72rpx;
   height: 72rpx;
   border-radius: 50%;
-  border: 2rpx solid var(--border);
-  background: #FFFFFF;
+  border: 2rpx dashed $fm-kraft-border;
+  background: $fm-card;
   font-size: 40rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
-  color: var(--text-primary);
+  color: $fm-ink;
   line-height: 1;
-}
 
-.stepper-btn:disabled {
-  opacity: 0.3;
+  &::after { border: none; }
+  &:active { background: $fm-peach-soft; border-color: $fm-peach; }
+  &:disabled { opacity: 0.3; }
 }
 
 .age-value {
   font-size: 40rpx;
   font-weight: 700;
-  color: var(--color-primary);
+  color: $fm-peach;
   min-width: 100rpx;
   text-align: center;
 }
 
 .gender-buttons {
   display: flex;
-  gap: 24rpx;
+  gap: 20rpx;
 }
 
 .gender-btn {
   flex: 1;
-  padding: 24rpx;
-  border-radius: 24rpx;
-  border: 4rpx solid var(--border);
-  background: #FFFFFF;
+  padding: 20rpx;
+  border-radius: var(--fm-radius-btn);
+  border: 2rpx dashed $fm-kraft-border;
+  background: $fm-card;
   font-size: 28rpx;
-  color: var(--text-secondary);
+  color: $fm-ink-soft;
   text-align: center;
-}
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
 
-.gender-btn.selected {
-  border-color: var(--color-primary);
-  background: var(--color-primary-light);
-  color: var(--color-primary-dark);
-  font-weight: 600;
+  &.selected {
+    border-color: $fm-peach;
+    border-style: solid;
+    background: $fm-peach-soft;
+    color: $fm-peach-deep;
+    font-weight: 600;
+  }
 }
 
 .modal-actions {
   display: flex;
-  gap: 20rpx;
+  gap: 16rpx;
   margin-top: 16rpx;
 }
 
 .action-btn {
   flex: 1;
-  padding: 24rpx;
-  border-radius: 24rpx;
-  font-size: 30rpx;
+  padding: 22rpx;
+  border-radius: var(--fm-radius-btn);
+  font-size: 28rpx;
   font-weight: 600;
   border: none;
   text-align: center;
-}
+  letter-spacing: var(--fm-tracking-wide);
 
-.action-btn.primary {
-  background: var(--color-primary);
-  color: #FFFFFF;
-}
+  &::after { border: none; }
 
-.action-btn.primary:disabled {
-  background: #CCC;
-}
+  &.primary {
+    background: $fm-peach;
+    color: #FFFFFF;
+    box-shadow: var(--fm-shadow-btn);
+    &:active { background: $fm-peach-deep; transform: translate(1rpx, 2rpx); }
+  }
 
-.action-btn.danger {
-  background: #FFFFFF;
-  color: var(--danger);
-  border: 2rpx solid var(--danger);
+  &.primary:disabled {
+    background: $fm-kraft-border;
+    opacity: 0.6;
+    box-shadow: none;
+  }
+
+  &.danger {
+    background: $fm-card;
+    color: $fm-danger;
+    border: 2rpx dashed $fm-danger;
+    &:active { background: $fm-danger-soft; }
+  }
 }
 </style>

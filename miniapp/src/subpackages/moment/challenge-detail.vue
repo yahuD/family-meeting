@@ -99,10 +99,10 @@ onMounted(() => {
 })
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
 .challenge-detail-page {
   height: 100vh;
-  background: var(--bg);
+  background: $fm-paper;
 }
 
 .detail-content {
@@ -110,20 +110,38 @@ onMounted(() => {
   padding: 32rpx;
 }
 
-/* Challenge card */
+/* Challenge card - Hero */
 .cd-card {
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
-  border-radius: 32rpx;
-  padding: 48rpx;
+  position: relative;
+  background: linear-gradient(135deg, $fm-peach 0%, $fm-peach-deep 100%);
+  border-radius: var(--fm-radius-hero);
+  padding: 40rpx;
   color: #FFFFFF;
   margin-bottom: 32rpx;
+  border: var(--fm-border);
+  box-shadow: var(--fm-shadow-hero);
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 340rpx;
+    height: 340rpx;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
+  }
 }
 
 .cd-week {
-  font-size: 26rpx;
-  opacity: 0.8;
+  font-size: 24rpx;
+  opacity: 0.85;
   display: block;
   margin-bottom: 8rpx;
+  letter-spacing: 1rpx;
+  position: relative;
+  z-index: 1;
 }
 
 .cd-title {
@@ -131,6 +149,9 @@ onMounted(() => {
   font-weight: 700;
   display: block;
   margin-bottom: 24rpx;
+  letter-spacing: var(--fm-tracking-tight);
+  position: relative;
+  z-index: 1;
 }
 
 .cd-rate {
@@ -138,6 +159,8 @@ onMounted(() => {
   font-weight: 300;
   display: block;
   margin-bottom: 16rpx;
+  position: relative;
+  z-index: 1;
 }
 
 .cd-rate-unit {
@@ -147,14 +170,18 @@ onMounted(() => {
 }
 
 .cd-days {
-  font-size: 26rpx;
-  opacity: 0.8;
+  font-size: 24rpx;
+  opacity: 0.85;
+  position: relative;
+  z-index: 1;
 }
 
 .week-dots-row {
   display: flex;
-  gap: 16rpx;
-  margin-top: 24rpx;
+  gap: 14rpx;
+  margin-top: 28rpx;
+  position: relative;
+  z-index: 1;
 }
 
 .week-dot-item {
@@ -164,13 +191,15 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24rpx;
+  font-size: 22rpx;
   font-weight: 600;
 }
 
 .week-dot-item.checked {
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--color-primary);
+  background: rgba(255, 255, 255, 0.95);
+  color: $fm-peach-deep;
+  box-shadow: 0 2rpx 8rpx rgba(255, 255, 255, 0.3);
+  transform: scale(1.05);
 }
 
 .week-dot-item.missed {
@@ -180,24 +209,26 @@ onMounted(() => {
 
 /* AI Review */
 .ai-review-card {
-  background: #FFFFFF;
-  border-radius: 32rpx;
-  padding: 40rpx;
-  box-shadow: var(--shadow-card);
+  background: $fm-card;
+  border-radius: var(--fm-radius-record);
+  padding: 32rpx;
+  box-shadow: var(--fm-shadow-card);
+  border: var(--fm-border-light);
   margin-bottom: 32rpx;
 }
 
 .ar-title {
-  font-size: 32rpx;
+  font-size: 30rpx;
   font-weight: 700;
-  color: var(--text-primary);
+  color: $fm-ink;
   display: block;
-  margin-bottom: 24rpx;
+  margin-bottom: 20rpx;
+  letter-spacing: var(--fm-tracking-tight);
 }
 
 .ar-text {
   font-size: 28rpx;
-  color: var(--text-secondary);
+  color: $fm-ink;
   line-height: 1.8;
   display: block;
 }
@@ -207,49 +238,54 @@ onMounted(() => {
 }
 
 .ar-highlight {
-  padding: 16rpx 24rpx;
-  background: var(--color-primary-light);
-  border-radius: 16rpx;
-  margin-bottom: 16rpx;
+  padding: 16rpx 22rpx;
+  background: $fm-mint-soft;
+  border: 1.5rpx dashed $fm-mint;
+  border-radius: var(--fm-radius-input);
+  margin-bottom: 12rpx;
   font-size: 26rpx;
-  color: var(--color-primary-dark);
+  color: $fm-mint-deep;
   line-height: 1.6;
 }
 
 .ar-hl-label {
   font-weight: 700;
+  color: $fm-mint-deep;
 }
 
 .ar-suggestion {
   margin-top: 24rpx;
-  padding: 24rpx;
-  background: var(--color-primary-50);
-  border-radius: 16rpx;
-  border: 1rpx solid var(--color-primary-100);
+  padding: 20rpx 24rpx;
+  background: $fm-butter-soft;
+  border-radius: var(--fm-radius-input);
+  border: 2rpx dashed $fm-butter;
   font-size: 28rpx;
-  color: var(--text-primary);
+  color: $fm-ink;
   line-height: 1.6;
 }
 
 .ar-sg-label {
   font-weight: 700;
+  color: $fm-warning;
 }
 
 /* Stats card */
 .stats-card {
-  background: #FFFFFF;
-  border-radius: 32rpx;
-  padding: 40rpx;
-  box-shadow: var(--shadow-card);
+  background: $fm-card;
+  border-radius: var(--fm-radius-record);
+  padding: 32rpx;
+  box-shadow: var(--fm-shadow-card);
+  border: var(--fm-border-light);
   margin-bottom: 32rpx;
 }
 
 .stats-title {
   font-size: 30rpx;
   font-weight: 700;
-  color: var(--text-primary);
+  color: $fm-ink;
   display: block;
   margin-bottom: 32rpx;
+  letter-spacing: var(--fm-tracking-tight);
 }
 
 .stats-row {
@@ -264,13 +300,14 @@ onMounted(() => {
 .stat-value {
   font-size: 48rpx;
   font-weight: 700;
-  color: var(--color-primary);
+  color: $fm-peach;
   display: block;
   margin-bottom: 8rpx;
+  letter-spacing: var(--fm-tracking-tight);
 }
 
 .stat-label {
-  font-size: 24rpx;
-  color: var(--text-tertiary);
+  font-size: 22rpx;
+  color: $fm-pencil;
 }
 </style>

@@ -1,142 +1,146 @@
-/* ===========================================
+/* ═══════════════════════════════════════════════════════════
    家晤 Family Meeting — Global Design System
-   "温暖手作" · 有温度的亲子沟通工具
-   =========================================== */
+   彩铅手绘（记录场景低敏版）
+   ─────────────────────────────────────────────────────────
+   注入顺序：tokens → components → animations
+   =========================================================== */
+
+@import '@/styles/fm-tokens.scss';
+@import '@/styles/fm-components.scss';
+@import '@/styles/fm-animations.scss';
+
+/* ═══════════════════════════════════════════════════════════
+   向后兼容层 —— 旧 CSS 变量保留为 fm token 别名
+   目的：让 S1 底座落地后，S3-S5 的页面改造可以逐页迁移，
+         而非一次性 breaking change
+   =========================================================== */
 
 page {
-  /* ── Palette ── */
-  --bg: #faf7f2;
-  --surface: #fffdf9;
-  --fg: #2d2420;
-  --muted: #8b7d72;
-  --border: #e8e0d5;
-  --border-soft: #f0ebe3;
-  --accent: #e07b5a;
-  --accent-soft: #fdf0ea;
-  --accent-deep: #c56a4a;
+  /* ── Palette 别名 ── */
+  --bg: var(--fm-paper);
+  --surface: var(--fm-card);
+  --fg: var(--fm-ink);
+  --muted: var(--fm-pencil);
+  --border: var(--fm-kraft-border);
+  --border-soft: rgba(196, 168, 130, 0.4);
+  --accent: var(--fm-peach);
+  --accent-soft: var(--fm-peach-soft);
+  --accent-deep: var(--fm-peach-deep);
 
-  /* ── Semantic ── */
-  --success: #5b9a6b;
-  --success-soft: #edf7ef;
-  --warning: #d48c3c;
-  --warning-soft: #fdf5ea;
-  --danger: #d95c5c;
-  --danger-soft: #fef3f3;
+  /* ── Semantic 别名 ── */
+  --success: var(--fm-success);
+  --success-soft: var(--fm-success-soft);
+  --warning: var(--fm-warning);
+  --warning-soft: var(--fm-warning-soft);
+  --danger: var(--fm-danger);
+  --danger-soft: var(--fm-danger-soft);
 
-  /* ── Overlay ── */
-  --overlay: rgba(45, 36, 32, 0.45);
+  /* ── Overlay 别名 ── */
+  --overlay: var(--fm-overlay);
 
-  /* ── Radii ── */
+  /* ── Radii 别名（旧 UI 圆角映射到新 fm 圆角） ── */
   --radius-xs: 6rpx;
   --radius-sm: 12rpx;
-  --radius-md: 20rpx;
-  --radius-lg: 28rpx;
-  --radius-xl: 36rpx;
+  --radius-md: var(--fm-radius-record);
+  --radius-lg: var(--fm-radius-hero);
+  --radius-xl: var(--fm-radius-hero);
   --radius-full: 9999rpx;
 
-  /* ── Spacing ── */
-  --space-xs: 8rpx;
-  --space-sm: 16rpx;
-  --space-md: 24rpx;
-  --space-lg: 36rpx;
-  --space-xl: 48rpx;
+  /* ── Spacing 别名 ── */
+  --space-xs: var(--fm-space-xs);
+  --space-sm: var(--fm-space-sm);
+  --space-md: var(--fm-space-md);
+  --space-lg: var(--fm-space-lg);
+  --space-xl: var(--fm-space-xl);
 
-  /* ── Typography ── */
-  --font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  --font-mono: 'SFMono-Regular', 'Consolas', 'Liberation Mono', 'Menlo', 'Courier', monospace;
+  /* ── Typography 别名 ── */
+  --font-display: var(--fm-font-sans);
+  --font-body: var(--fm-font-sans);
+  --font-mono: var(--fm-font-mono);
 
-  --font-xs: 22rpx;
-  --font-sm: 24rpx;
-  --font-base: 28rpx;
-  --font-md: 30rpx;
-  --font-lg: 34rpx;
-  --font-xl: 40rpx;
-  --font-2xl: 48rpx;
-  --font-3xl: 56rpx;
+  --font-xs: var(--fm-font-xs);
+  --font-sm: var(--fm-font-sm);
+  --font-base: var(--fm-font-base);
+  --font-md: var(--fm-font-md);
+  --font-lg: var(--fm-font-lg);
+  --font-xl: var(--fm-font-xl);
+  --font-2xl: var(--fm-font-2xl);
+  --font-3xl: var(--fm-font-3xl);
 
   --tracking-tight: -0.02em;
   --tracking-normal: 0;
-  --tracking-wide: 0.02em;
+  --tracking-wide: var(--fm-tracking-wide);
   --tracking-caps: 0.06em;
 
-  /* ── Shadows (warm-tinted) ── */
-  --shadow-xs: 0 1px 2px rgba(45, 36, 32, 0.03);
-  --shadow-sm: 0 2px 8px rgba(45, 36, 32, 0.05);
-  --shadow-md: 0 6px 20px rgba(45, 36, 32, 0.06);
-  --shadow-lg: 0 12px 36px rgba(45, 36, 32, 0.08);
-  --shadow-btn: 0 4px 14px rgba(224, 123, 90, 0.25);
+  /* ── Shadows 别名 ── */
+  --shadow-xs: var(--fm-shadow-xs);
+  --shadow-sm: var(--fm-shadow-card);
+  --shadow-md: var(--fm-shadow-card);
+  --shadow-lg: var(--fm-shadow-hero);
+  --shadow-btn: var(--fm-shadow-btn);
 
-  /* ── Transitions ── */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --duration-fast: 0.15s;
-  --duration-base: 0.25s;
-
-  font-family: var(--font-body);
-  font-size: var(--font-base);
-  color: var(--fg);
-  background-color: var(--bg);
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
+  /* ── Transitions 别名 ── */
+  --ease-out: var(--fm-ease-out);
+  --duration-fast: var(--fm-duration-fast);
+  --duration-base: var(--fm-duration-base);
 }
 
-/* ── SCSS Variables ── */
-$bg: #faf7f2;
-$surface: #fffdf9;
-$fg: #2d2420;
-$muted: #8b7d72;
-$border: #e8e0d5;
-$border-soft: #f0ebe3;
-$accent: #e07b5a;
-$accent-soft: #fdf0ea;
-$accent-deep: #c56a4a;
+/* ═══════════════════════════════════════════════════════════
+   兼容旧 class —— 老页面还在用 .card / .btn-primary / .btn-outline
+   映射到新 fm 视觉，无需改动旧代码
+   =========================================================== */
 
-$success: #5b9a6b;
-$success-soft: #edf7ef;
-$warning: #d48c3c;
-$warning-soft: #fdf5ea;
-$danger: #d95c5c;
-$danger-soft: #fef3f3;
-
-/* ── Reset ── */
-view, text, image, scroll-view, button, input, textarea {
-  box-sizing: border-box; margin: 0; padding: 0;
-}
-::-webkit-scrollbar { display: none; }
-
-/* ── Card ── */
+/* 旧 .card → 新 fm-card 效果 */
 .card {
-  background: $surface;
-  border-radius: 24rpx;
+  background: $fm-card;
+  border-radius: var(--fm-radius-record);
   padding: 36rpx;
-  border: 1px solid $border-soft;
-  box-shadow: 0 2px 12px rgba(45, 36, 32, 0.04);
+  border: var(--fm-border-light);
+  box-shadow: var(--fm-shadow-card);
+  transition: transform var(--fm-duration-fast) var(--fm-ease-out);
 }
 
-/* ── Button: Primary (pill, coral) ── */
+/* 旧 .btn-primary → 新 fm 手绘按钮效果 */
 .btn-primary {
   display: flex; align-items: center; justify-content: center;
   padding: 22rpx 44rpx;
-  background: $accent; color: #ffffff; border: none;
-  border-radius: 48rpx;
-  font-size: 28rpx; font-weight: 600; letter-spacing: 0.02em; text-align: center;
-  box-shadow: 0 4px 14px rgba(224, 123, 90, 0.22);
-  transition: all 0.2s var(--ease-out);
+  background: $fm-peach;
+  color: #ffffff;
+  border: none;
+  border-radius: var(--fm-radius-btn);
+  font-size: 28rpx;
+  font-weight: 600;
+  letter-spacing: var(--fm-tracking-wide);
+  text-align: center;
+  box-shadow: var(--fm-shadow-btn);
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
 }
-.btn-primary:active { background: $accent-deep; transform: scale(0.97); }
+.btn-primary:active {
+  background: $fm-peach-deep;
+  transform: translate(1rpx, 2rpx) scale(0.96);
+  box-shadow: var(--fm-shadow-btn-active);
+}
 
-/* ── Button: Outline ── */
+/* 旧 .btn-outline → 新 fm 手绘虚线按钮 */
 .btn-outline {
   display: flex; align-items: center; justify-content: center;
   padding: 22rpx 44rpx;
-  background: transparent; color: $accent;
-  border: 1.5px solid $accent; border-radius: 48rpx;
-  font-size: 28rpx; font-weight: 550; letter-spacing: 0.02em; text-align: center;
-  transition: all 0.15s var(--ease-out);
+  background: transparent;
+  color: $fm-peach;
+  border: var(--fm-border-dashed);
+  border-radius: var(--fm-radius-btn);
+  font-size: 28rpx;
+  font-weight: 550;
+  letter-spacing: var(--fm-tracking-normal);
+  text-align: center;
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
 }
-.btn-outline:active { background: $accent-soft; }
+.btn-outline:active {
+  background: $fm-peach-soft;
+  transform: scale(0.97);
+}
 
-/* ── Keyframes ── */
+/* 旧动画 keyframes 别名 —— 保持向后兼容 */
 @keyframes fadeInUp {
   from { opacity: 0; transform: translateY(16rpx); }
   to { opacity: 1; transform: translateY(0); }
@@ -151,4 +155,4 @@ view, text, image, scroll-view, button, input, textarea {
   40% { opacity: 1; transform: scale(1); }
 }
 
-.fade-in { animation: fadeInUp 0.5s var(--ease-out); }
+.fade-in { animation: fmFadeInUp 0.5s var(--fm-ease-out); }

@@ -1,127 +1,160 @@
 <template>
-  <view class="page">
-    <view class="header-bar">
-      <text class="header-title">一刻</text>
-      <text v-if="observationStore.totalCount > 0" class="header-count">{{ observationStore.totalCount }} 条记录</text>
+  <view class="fm-page">
+    <view class="fm-header-bar">
+      <text class="fm-header-title">一刻</text>
+      <text v-if="observationStore.totalCount > 0" class="fm-header-count">{{ observationStore.totalCount }} 条记录</text>
     </view>
 
-    <scroll-view class="content" scroll-y>
+    <scroll-view class="fm-content" scroll-y>
       <!-- Weekly Report Card -->
-      <view v-if="weekReport && weekReport.status !== 'PENDING'" class="card wr-ready fade-in" @click="openWeeklyReport">
-        <view class="wr-top">
-          <view class="wr-icon-box"><view class="icon-report"></view></view>
-          <view class="wr-info">
-            <text class="wr-title">本周成长周报</text>
-            <text class="wr-date">{{ weekDateRange }}</text>
+      <view v-if="weekReport && weekReport.status !== 'PENDING'" class="fm-card-hero fm-fade-in" @click="openWeeklyReport">
+        <view class="fm-wr-top">
+          <view class="fm-wr-icon-wrap">
+            <app-icon name="report-book" :size="44" color="#E8815A" />
           </view>
-          <text class="wr-arrow">→</text>
+          <view class="fm-wr-info">
+            <text class="fm-wr-title">本周成长周报</text>
+            <text class="fm-wr-date">{{ weekDateRange }}</text>
+          </view>
+          <app-icon name="chevron-right" :size="32" color="#E8815A" />
         </view>
-        <view v-if="weekTags.length > 0" class="wr-tags">
-          <text v-for="tag in weekTags" :key="tag" class="wr-tag">{{ tag }}</text>
+        <view v-if="weekTags.length > 0" class="fm-wr-tags">
+          <text v-for="tag in weekTags" :key="tag" class="fm-wr-tag">{{ tag }}</text>
         </view>
-        <text class="wr-preview">{{ weekPreview }}</text>
+        <text class="fm-wr-preview">{{ weekPreview }}</text>
       </view>
 
-      <view v-else-if="weekGenerating || (weekReport && weekReport.status === 'PENDING')" class="card wr-generating fade-in">
-        <view class="wr-dots"><view class="wr-dot" /><view class="wr-dot" /><view class="wr-dot" /></view>
-        <text class="wr-gen-title">正在为你生成周报</text>
-        <text class="wr-gen-sub">综合本周的对话和观察记录，提炼成长洞察</text>
+      <view v-else-if="weekGenerating || (weekReport && weekReport.status === 'PENDING')" class="fm-card-hero fm-fade-in fm-wr-generating">
+        <view class="fm-loading-dots"><view class="fm-dot" /><view class="fm-dot" /><view class="fm-dot" /></view>
+        <text class="fm-wr-gen-title">正在为你生成周报</text>
+        <text class="fm-wr-gen-sub">综合本周的对话和观察记录，提炼成长洞察</text>
       </view>
 
-      <view v-else-if="weekActivityCount >= 2" class="card wr-cta fade-in text-center">
-        <text class="wr-cta-title">本周已记录 {{ weekActivityCount }} 个成长瞬间</text>
-        <text class="wr-cta-desc">这些记录里，藏着孩子这一周的成长故事</text>
-        <view class="btn-primary wr-cta-btn" @click.stop="generateWeekReport"><text>生成成长周报</text></view>
+      <view v-else-if="weekActivityCount >= 2" class="fm-card-hero fm-fade-in fm-text-center">
+        <text class="fm-wr-cta-title">本周已记录 {{ weekActivityCount }} 个成长瞬间</text>
+        <text class="fm-wr-cta-desc">这些记录里，藏着孩子这一周的成长故事</text>
+        <view class="fm-btn-primary fm-wr-cta-btn" @click.stop="generateWeekReport"><text>生成成长周报</text></view>
       </view>
 
-      <view v-else-if="weekActivityCount > 0" class="card wr-dim text-center">
-        <text class="wr-dim-text">再记录几个瞬间，就能生成周报啦</text>
+      <view v-else-if="weekActivityCount > 0" class="fm-card-hero fm-fade-in fm-text-center">
+        <text class="fm-wr-cta-desc">再记录几个瞬间，就能生成周报啦</text>
       </view>
 
-      <!-- Today -->
-      <view class="today-section fade-in">
-        <text class="section-label">今天 · {{ todayDateStr }}</text>
+      <!-- Today Section -->
+      <view class="fm-today-section fm-fade-in">
+        <text class="fm-section-label">今天 · {{ todayDateStr }}</text>
 
-        <view v-if="showInput" class="card input-card">
-          <view v-if="userStore.children.length > 0" class="child-row">
-            <text class="child-label">关于</text>
-            <view v-for="child in userStore.children" :key="child.id" class="child-chip" :class="{ active: selectedChildId === child.id }" @click="selectedChildId = selectedChildId === child.id ? null : child.id">
+        <!-- Input Card -->
+        <view v-if="showInput" class="fm-card fm-input-card">
+          <view v-if="userStore.children.length > 0" class="fm-child-row">
+            <text class="fm-child-label">关于</text>
+            <view
+              v-for="child in userStore.children"
+              :key="child.id"
+              class="fm-child-chip"
+              :class="{ active: selectedChildId === child.id }"
+              @click="selectedChildId = selectedChildId === child.id ? null : child.id"
+            >
               <text>{{ child.avatar }} {{ child.name }}</text>
             </view>
-            <view class="child-chip" :class="{ active: selectedChildId === null }" @click="selectedChildId = null"><text>通用</text></view>
+            <view class="fm-child-chip" :class="{ active: selectedChildId === null }" @click="selectedChildId = null"><text>通用</text></view>
           </view>
 
-          <textarea class="obs-input" v-model="inputContent" placeholder="记录今天观察到的瞬间，比如：今天主动和我分享了学校里的趣事" :maxlength="500" auto-height :focus="autoFocus" />
+          <textarea
+            class="fm-obs-input"
+            v-model="inputContent"
+            placeholder="记录今天观察到的瞬间，比如：今天主动和我分享了学校里的趣事"
+            :maxlength="500"
+            auto-height
+            :focus="autoFocus"
+          />
 
-          <view class="photo-row">
-            <view v-if="selectedImage" class="photo-preview-wrap">
-              <image class="photo-preview" :src="fullUrl(selectedImage)" mode="aspectFill" @click="previewPhoto(selectedImage)" />
-              <view class="photo-remove" @click="removePhoto"><text>✕</text></view>
+          <view class="fm-photo-row">
+            <view v-if="selectedImage" class="fm-photo-preview-wrap">
+              <image class="fm-photo-preview" :src="fullUrl(selectedImage)" mode="aspectFill" @click="previewPhoto(selectedImage)" />
+              <view class="fm-photo-remove" @click="removePhoto"><text>✕</text></view>
             </view>
-            <view v-else class="photo-add" @click="choosePhoto"><text>添加照片</text></view>
+            <view v-else class="fm-photo-add" @click="choosePhoto">
+              <app-icon name="photo-frame" :size="28" color="#E8815A" />
+              <text>添加照片</text>
+            </view>
           </view>
 
-          <view class="input-bottom">
-            <view class="mood-row">
-              <view v-for="m in moods" :key="m.value" class="mood-chip" :class="{ active: inputMood === m.value }" @click="inputMood = inputMood === m.value ? '' : m.value">{{ m.emoji }}</view>
-            </view>
-            <view class="input-actions">
-              <button v-if="editingId" class="btn-text" @click="cancelEdit" hover-class="none">取消</button>
-              <button class="btn-primary btn-submit" :class="{ active: inputContent.trim() }" :disabled="!inputContent.trim() || observationStore.submitting" @click="onSubmit" hover-class="none">{{ editingId ? '保存' : '记录' }}</button>
+          <view class="fm-input-bottom">
+            <mood-picker v-model="inputMood" />
+            <view class="fm-input-actions">
+              <button v-if="editingId" class="fm-btn-ghost" @click="cancelEdit" hover-class="none">取消</button>
+              <button class="fm-btn-primary" :class="{ disabled: !inputContent.trim() }" :disabled="!inputContent.trim() || observationStore.submitting" @click="onSubmit" hover-class="none">{{ editingId ? '保存' : '记录' }}</button>
             </view>
           </view>
         </view>
 
-        <view v-if="observationStore.todayRecords.length > 0" class="today-list">
-          <view v-for="record in observationStore.todayRecords" :key="record.id" class="card record-item fade-in">
-            <view class="ri-top">
-              <text v-if="record.mood" class="ri-mood">{{ moodEmoji(record.mood) }}</text>
-              <text class="ri-text">{{ record.content }}</text>
-              <image v-if="record.thumbUrl || record.thumb_url" class="ri-thumb" :src="fullUrl(record.thumbUrl || record.thumb_url)" mode="aspectFill" @click.stop="previewPhoto(fullUrl(record.imageUrl || record.image_url))" />
-            </view>
-            <view class="ri-footer">
-              <text v-if="childName(record.childProfileId)" class="ri-child">{{ childName(record.childProfileId) }}</text>
-              <text v-if="isReferenced(record)" class="ri-ref">已关联</text>
-              <text class="ri-time">{{ formatTime(record.createdAt || record.created_at) }}</text>
-              <text class="ri-action" @click="talkAbout(record)">聊聊</text>
-              <text class="ri-action" @click="startEdit(record)">编辑</text>
-              <text class="ri-action danger" @click="onDelete(record)">删除</text>
-            </view>
+        <!-- Today Records -->
+        <view v-if="observationStore.todayRecords.length > 0" class="fm-today-list">
+          <observation-card
+            v-for="record in observationStore.todayRecords"
+            :key="record.id"
+            :content="record.content"
+            :mood="record.mood"
+            :thumb-url="fullUrl(record.thumbUrl || record.thumb_url)"
+            :child-name="childName(record.childProfileId)"
+            :created-at="record.createdAt || record.created_at"
+            :show-actions="true"
+            @preview="previewPhoto(fullUrl(record.imageUrl || record.image_url))"
+            @edit="startEdit(record)"
+            @delete="onDelete(record)"
+          />
+          <view v-if="!showInput" class="fm-add-more" @click="openInput">
+            <app-icon name="pencil-doodle" :size="28" color="#E8815A" />
+            <text>再记一条</text>
           </view>
-          <view v-if="!showInput" class="add-more" @click="openInput"><text>+ 再记一条</text></view>
         </view>
 
-        <view v-if="!observationStore.todayRecorded && !showInput && !observationStore.submitting" class="card empty-today fade-in text-center" @click="openInput">
-          <view class="empty-icon-box"><view class="icon-pen"></view></view>
-          <text class="empty-title">记录今天的一个瞬间</text>
-          <text class="empty-desc">一句话就好，孩子的成长值得被看见</text>
+        <!-- Empty Today -->
+        <view
+          v-if="!observationStore.todayRecorded && !showInput && !observationStore.submitting"
+          class="fm-card fm-empty-today fm-fade-in"
+          @click="openInput"
+        >
+          <view class="fm-empty-icon-wrap">
+            <app-icon name="pencil-doodle" :size="64" color="#E8815A" />
+          </view>
+          <text class="fm-empty-title">记录今天的一个瞬间</text>
+          <text class="fm-empty-desc">一句话就好，孩子的成长值得被看见</text>
         </view>
       </view>
 
-      <!-- History -->
-      <view v-if="observationStore.groupedByDate.length > 0" class="history-section">
-        <text class="section-label">历史记录</text>
-        <view class="timeline">
-          <view v-for="group in observationStore.groupedByDate" :key="group.date" class="tl-group">
-            <view class="tl-date-row">
-              <text class="tl-date">{{ formatGroupDate(group.date) }}</text>
-              <text class="tl-count">{{ group.items.length }} 条</text>
+      <!-- History Timeline -->
+      <view v-if="observationStore.groupedByDate.length > 0" class="fm-history-section">
+        <text class="fm-section-label">历史记录</text>
+        <view class="fm-timeline">
+          <view v-for="group in observationStore.groupedByDate" :key="group.date" class="fm-tl-group">
+            <view class="fm-tl-date-row">
+              <view class="fm-tl-date-dot" />
+              <text class="fm-tl-date">{{ formatGroupDate(group.date) }}</text>
+              <text class="fm-tl-count">{{ group.items.length }} 条</text>
             </view>
-            <view v-for="record in group.items" :key="record.id" class="tl-item">
-              <view class="tl-dot"></view>
-              <view class="card tl-card">
-                <view class="tl-card-top">
-                  <text v-if="record.mood" class="tl-mood">{{ moodEmoji(record.mood) }}</text>
-                  <text v-if="childName(record.childProfileId)" class="tl-child">{{ childName(record.childProfileId) }}</text>
-                  <text v-if="isReferenced(record)" class="tl-ref">已关联</text>
-                  <text class="tl-time">{{ formatTime(record.createdAt || record.created_at) }}</text>
+            <view v-for="record in group.items" :key="record.id" class="fm-tl-item">
+              <view class="fm-tl-dot" />
+              <view class="fm-card fm-tl-card">
+                <view class="fm-tl-card-top">
+                  <text v-if="record.mood" class="fm-tl-mood">{{ moodEmoji(record.mood) }}</text>
+                  <text v-if="childName(record.childProfileId)" class="fm-tl-child">{{ childName(record.childProfileId) }}</text>
+                  <text v-if="isReferenced(record)" class="fm-tl-ref">已关联</text>
+                  <text class="fm-tl-time">{{ formatTime(record.createdAt || record.created_at) }}</text>
                 </view>
-                <text class="tl-content">{{ record.content }}</text>
-                <image v-if="record.thumbUrl || record.thumb_url" class="tl-thumb" :src="fullUrl(record.thumbUrl || record.thumb_url)" mode="aspectFill" @click.stop="previewPhoto(fullUrl(record.imageUrl || record.image_url))" />
-                <view class="tl-actions">
-                  <text class="tl-action" @click="talkAbout(record)">聊聊</text>
-                  <text class="tl-action" @click="startEdit(record)">编辑</text>
-                  <text class="tl-action danger" @click="onDelete(record)">删除</text>
+                <text class="fm-tl-content">{{ record.content }}</text>
+                <image
+                  v-if="record.thumbUrl || record.thumb_url"
+                  class="fm-tl-thumb"
+                  :src="fullUrl(record.thumbUrl || record.thumb_url)"
+                  mode="aspectFill"
+                  @click.stop="previewPhoto(fullUrl(record.imageUrl || record.image_url))"
+                />
+                <view class="fm-tl-actions">
+                  <text class="fm-tl-action" @click="talkAbout(record)">聊聊</text>
+                  <text class="fm-tl-action" @click="startEdit(record)">编辑</text>
+                  <text class="fm-tl-action danger" @click="onDelete(record)">删除</text>
                 </view>
               </view>
             </view>
@@ -129,8 +162,8 @@
         </view>
       </view>
 
-      <view v-if="!observationStore.loading && observationStore.totalCount === 0 && observationStore.todayRecorded" class="text-center" style="padding:64rpx;">
-        <text class="muted" style="font-size:24rpx;">还没有历史记录</text>
+      <view v-if="!observationStore.loading && observationStore.totalCount === 0 && observationStore.todayRecorded" class="fm-text-center" style="padding:64rpx;">
+        <text class="fm-text-muted" style="font-size:24rpx;">还没有历史记录</text>
       </view>
     </scroll-view>
   </view>
@@ -143,6 +176,9 @@ import { useObservationStore } from '@/store/observation'
 import { useUserStore } from '@/store/user'
 import { useChatStore } from '@/store/chat'
 import chatApi from '@/api/chat'
+import AppIcon from '@/components/app-icon/app-icon.vue'
+import MoodPicker from '@/components/mood-picker/mood-picker.vue'
+import ObservationCard from '@/components/observation-card/observation-card.vue'
 const { getCurrentReport, generateReport: genReport } = chatApi
 
 const observationStore = useObservationStore()
@@ -198,99 +234,519 @@ function onDelete(record) { uni.showModal({ title: '删除记录', content: '确
 </script>
 
 <style lang="scss" scoped>
-.page { display: flex; flex-direction: column; height: 100vh; background: $bg; }
-.header-bar { flex-shrink: 0; background: $surface; border-bottom: 1px solid $border-soft; height: 88rpx; display: flex; align-items: center; justify-content: center; gap: 12rpx; }
-.header-title { font-size: var(--font-xl); font-weight: 700; color: $fg; letter-spacing: -0.01em; }
-.header-count { font-size: var(--font-xs); color: $accent; background: $accent-soft; padding: 4rpx 16rpx; border-radius: var(--radius-full); font-weight: 500; }
-.content { flex: 1; overflow-y: auto; padding: var(--space-md); padding-bottom: var(--space-xl); }
+.fm-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: $fm-paper;
+}
 
-// ── Weekly Report ──
-.wr-ready { position: relative; overflow: hidden; margin-bottom: 32rpx; }
-.wr-top { display: flex; align-items: center; gap: 16rpx; margin-bottom: 16rpx; }
-.wr-icon-box { width: 56rpx; height: 56rpx; border-radius: 16rpx; background: $accent-soft; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.icon-report { width: 28rpx; height: 28rpx; border: 2px solid $accent; border-radius: 6rpx; position: relative; &::after { content: ''; position: absolute; top: 8rpx; left: 6rpx; right: 6rpx; height: 1.5px; background: $accent; box-shadow: 0 6rpx 0 $accent; } }
-.wr-info { flex: 1; display: flex; flex-direction: column; gap: 4rpx; }
-.wr-title { font-size: var(--font-md); font-weight: 700; color: $fg; }
-.wr-date { font-size: var(--font-xs); color: $muted; }
-.wr-arrow { font-size: 32rpx; color: $accent; font-weight: 700; }
-.wr-tags { display: flex; gap: 10rpx; flex-wrap: wrap; margin-bottom: 12rpx; }
-.wr-tag { padding: 6rpx 18rpx; background: $warning-soft; color: $warning; border-radius: var(--radius-full); font-size: var(--font-xs); font-weight: 600; letter-spacing: 0.02em; }
-.wr-preview { font-size: var(--font-sm); color: $muted; line-height: 1.7; display: block; }
-.wr-generating { padding: 44rpx 32rpx; text-align: center; margin-bottom: 32rpx; }
-.wr-dots { display: flex; justify-content: center; gap: 12rpx; margin-bottom: 20rpx; }
-.wr-dot { width: 14rpx; height: 14rpx; border-radius: 50%; background: $accent; opacity: 0.3; animation: dotPulse 1.4s ease-in-out infinite; &:nth-child(2) { animation-delay: 0.2s; } &:nth-child(3) { animation-delay: 0.4s; } }
-.wr-gen-title { font-size: var(--font-md); font-weight: 700; color: $fg; display: block; margin-bottom: 8rpx; }
-.wr-gen-sub { font-size: var(--font-sm); color: $muted; display: block; }
-.wr-cta { margin-bottom: 32rpx; padding: 40rpx 32rpx 36rpx; }
-.wr-cta-title { font-size: var(--font-lg); font-weight: 700; color: $fg; display: block; margin-bottom: 8rpx; }
-.wr-cta-desc { font-size: var(--font-sm); color: $muted; display: block; margin-bottom: 24rpx; line-height: 1.5; }
-.wr-cta-btn { display: inline-flex; padding: 22rpx 48rpx; }
-.wr-dim { margin-bottom: 32rpx; padding: 36rpx 32rpx; }
-.wr-dim-text { font-size: var(--font-sm); color: $muted; line-height: 1.6; }
+.fm-header-bar {
+  flex-shrink: 0;
+  padding: 32rpx 32rpx 20rpx;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
 
-// ── Today Section ──
-.today-section { margin-bottom: 48rpx; }
-.section-label { font-size: var(--font-md); font-weight: 700; color: $fg; letter-spacing: -0.01em; display: block; margin-bottom: 20rpx; }
+.fm-header-title {
+  font-size: var(--fm-font-2xl);
+  font-weight: 700;
+  color: $fm-ink;
+  letter-spacing: var(--fm-tracking-tight);
+}
 
-// ── Input Card ──
-.input-card { margin-bottom: 20rpx; }
-.child-row { display: flex; align-items: center; gap: 10rpx; margin-bottom: 20rpx; flex-wrap: wrap; }
-.child-label { font-size: var(--font-xs); color: $muted; margin-right: 4rpx; }
-.child-chip { padding: 8rpx 20rpx; border-radius: var(--radius-full); font-size: 22rpx; font-weight: 500; background: $bg; color: $muted; border: 1.5px solid $border; transition: all 0.15s; &.active { background: $accent-soft; color: $accent; border-color: $accent; font-weight: 600; } }
-.obs-input { width: 100%; min-height: 140rpx; border: 1.5px solid $border; border-radius: var(--radius-md); padding: 20rpx 24rpx; font-size: var(--font-base); background: $bg; box-sizing: border-box; line-height: 1.7; transition: border-color 0.2s; margin-bottom: 20rpx; &:focus { border-color: $accent; background: $surface; } }
-.photo-row { margin-bottom: 20rpx; }
-.photo-add { display: flex; align-items: center; justify-content: center; padding: 24rpx; border: 1.5px dashed $border; border-radius: var(--radius-md); background: $bg; font-size: var(--font-sm); color: $accent; font-weight: 600; transition: all 0.15s; &:active { background: $accent-soft; border-color: $accent; } }
-.photo-preview-wrap { position: relative; display: inline-block; border-radius: var(--radius-md); overflow: hidden; }
-.photo-preview { width: 160rpx; height: 160rpx; border-radius: var(--radius-md); border: 1.5px solid $border; }
-.photo-remove { position: absolute; top: 6rpx; right: 6rpx; width: 40rpx; height: 40rpx; border-radius: 50%; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 22rpx; font-weight: 700; }
-.input-bottom { display: flex; align-items: center; justify-content: space-between; }
-.mood-row { display: flex; gap: 8rpx; }
-.mood-chip { width: 60rpx; height: 60rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32rpx; background: $bg; border: 1.5px solid $border; transition: all 0.15s; &.active { border-color: $accent; background: $accent-soft; transform: scale(1.12); } }
-.input-actions { display: flex; gap: 12rpx; }
-.btn-text { padding: 16rpx 32rpx; border: none; background: transparent; color: $muted; font-size: var(--font-base); font-weight: 600; letter-spacing: 0.02em; }
-.btn-submit { padding: 16rpx 32rpx; font-size: var(--font-base); background: $border; box-shadow: none; &.active { background: $accent; box-shadow: 0 4px 14px rgba(224,123,90,0.22); } }
+.fm-header-count {
+  font-size: 22rpx;
+  color: $fm-peach;
+  background: $fm-peach-soft;
+  padding: 4rpx 16rpx;
+  border: 1.5rpx dashed $fm-peach;
+  border-radius: var(--fm-radius-badge);
+  font-weight: 600;
+}
 
-// ── Empty Today ──
-.empty-today { padding: 60rpx 48rpx !important; border: 1.5px dashed $border; transition: all 0.15s; &:active { background: $accent-soft; border-color: $accent; } }
-.empty-icon-box { width: 104rpx; height: 104rpx; border-radius: 28rpx; background: $accent-soft; display: flex; align-items: center; justify-content: center; margin: 0 auto 24rpx; }
-.icon-pen { width: 36rpx; height: 36rpx; border: 2px solid $accent; border-radius: 4rpx 4rpx 0 0; position: relative; &::after { content: ''; position: absolute; bottom: -12rpx; left: 50%; width: 2px; height: 14rpx; background: $accent; clip-path: polygon(0 0, 100% 0, 60% 100%, 40% 100%); } }
-.empty-title { font-size: var(--font-lg); font-weight: 700; color: $fg; letter-spacing: -0.01em; display: block; margin-bottom: 10rpx; }
-.empty-desc { font-size: var(--font-sm); color: $muted; display: block; }
+.fm-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--fm-space-md);
+  padding-bottom: var(--fm-space-xl);
+}
 
-// ── Today Records ──
-.today-list { display: flex; flex-direction: column; gap: 16rpx; }
-.record-item { padding: 28rpx 32rpx !important; border-top: 3rpx solid $accent; }
-.ri-top { display: flex; gap: 10rpx; align-items: flex-start; margin-bottom: 16rpx; }
-.ri-mood { font-size: 36rpx; flex-shrink: 0; }
-.ri-text { font-size: var(--font-base); color: $fg; line-height: 1.7; flex: 1; }
-.ri-thumb { width: 120rpx; height: 120rpx; border-radius: var(--radius-sm); border: 1.5px solid $border; }
-.ri-footer { display: flex; align-items: center; gap: 16rpx; }
-.ri-child { font-size: var(--font-xs); color: $accent; font-weight: 500; }
-.ri-ref { font-size: var(--font-xs); color: $warning; font-weight: 500; }
-.ri-time { font-size: var(--font-xs); color: $muted; flex: 1; }
-.ri-action { font-size: var(--font-xs); color: $muted; &:active { color: $accent; } &.danger:active { color: $danger; } }
-.add-more { text-align: center; padding: 24rpx; color: $accent; font-size: var(--font-sm); font-weight: 600; border: 1.5px dashed $border; border-radius: var(--radius-md); background: $accent-soft; &:active { background: $accent-soft; border-color: $accent; } }
+/* ─── Weekly Report ─── */
+.fm-wr-top {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 16rpx;
+}
 
-// ── History ──
-.history-section { margin-top: 48rpx; }
-.timeline { position: relative; padding-left: 28rpx; &::before { content: ''; position: absolute; top: 0; bottom: 0; left: 9rpx; width: 2rpx; background: $border; } }
-.tl-group { margin-bottom: 36rpx; }
-.tl-date-row { display: flex; align-items: center; gap: 12rpx; margin-bottom: 16rpx; }
-.tl-date { font-size: var(--font-sm); font-weight: 600; color: $muted; }
-.tl-count { font-size: var(--font-xs); color: $muted; }
-.tl-item { position: relative; margin-bottom: 16rpx; display: flex; gap: 20rpx; }
-.tl-dot { position: absolute; left: -19rpx; top: 24rpx; width: 16rpx; height: 16rpx; border-radius: 50%; background: $border; border: 3px solid $bg; z-index: 1; &::after { content: ''; position: absolute; top: 50%; left: 50%; width: 6rpx; height: 6rpx; border-radius: 50%; background: $accent; transform: translate(-50%,-50%); } }
-.tl-card { flex: 1; padding: 24rpx 28rpx !important; }
-.tl-card-top { display: flex; align-items: center; gap: 10rpx; margin-bottom: 10rpx; }
-.tl-mood { font-size: 28rpx; }
-.tl-child { font-size: var(--font-xs); color: $accent; font-weight: 500; }
-.tl-ref { font-size: var(--font-xs); color: $warning; font-weight: 500; }
-.tl-time { font-size: var(--font-xs); color: $muted; flex: 1; text-align: right; }
-.tl-content { font-size: var(--font-sm); color: $fg; line-height: 1.65; display: block; margin-bottom: 12rpx; }
-.tl-thumb { width: 140rpx; height: 140rpx; border-radius: var(--radius-sm); border: 1.5px solid $border; margin-bottom: 12rpx; }
-.tl-actions { display: flex; gap: 20rpx; }
-.tl-action { font-size: var(--font-xs); color: $muted; &:active { color: $accent; } &.danger:active { color: $danger; } }
+.fm-wr-icon-wrap {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: var(--fm-radius-badge);
+  background: $fm-peach-soft;
+  border: 1.5rpx dashed $fm-peach;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transform: var(--fm-tilt-left);
+}
 
-.text-center { text-align: center; }
-.muted { color: $muted; }
+.fm-wr-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.fm-wr-title {
+  font-size: var(--fm-font-md);
+  font-weight: 700;
+  color: $fm-ink;
+}
+
+.fm-wr-date {
+  font-size: var(--fm-font-xs);
+  color: $fm-pencil;
+}
+
+.fm-wr-tags {
+  display: flex;
+  gap: 10rpx;
+  flex-wrap: wrap;
+  margin-bottom: 12rpx;
+}
+
+.fm-wr-tag {
+  padding: 6rpx 18rpx;
+  background: $fm-butter-soft;
+  color: $fm-warning;
+  border: 1.5rpx dashed $fm-butter;
+  border-radius: var(--fm-radius-badge);
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.fm-wr-preview {
+  font-size: var(--fm-font-sm);
+  color: $fm-ink-soft;
+  line-height: 1.7;
+  display: block;
+}
+
+.fm-wr-generating {
+  text-align: center;
+  padding: 48rpx 32rpx;
+}
+
+.fm-wr-gen-title {
+  font-size: var(--fm-font-md);
+  font-weight: 700;
+  color: $fm-ink;
+  display: block;
+  margin-top: 20rpx;
+  margin-bottom: 8rpx;
+}
+
+.fm-wr-gen-sub {
+  font-size: var(--fm-font-sm);
+  color: $fm-pencil;
+  display: block;
+}
+
+.fm-wr-cta-title {
+  font-size: var(--fm-font-lg);
+  font-weight: 700;
+  color: $fm-ink;
+  display: block;
+  margin-bottom: 8rpx;
+}
+
+.fm-wr-cta-desc {
+  font-size: var(--fm-font-sm);
+  color: $fm-pencil;
+  display: block;
+  margin-bottom: 24rpx;
+  line-height: 1.5;
+}
+
+.fm-wr-cta-btn {
+  display: inline-flex;
+  padding: 22rpx 48rpx;
+}
+
+/* ─── Today Section ─── */
+.fm-today-section {
+  margin-top: 32rpx;
+  margin-bottom: 48rpx;
+}
+
+.fm-section-label {
+  font-size: var(--fm-font-md);
+  font-weight: 700;
+  color: $fm-ink;
+  letter-spacing: var(--fm-tracking-tight);
+  display: block;
+  margin-bottom: 20rpx;
+}
+
+/* ─── Input Card ─── */
+.fm-input-card {
+  margin-bottom: 20rpx;
+}
+
+.fm-child-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-bottom: 20rpx;
+  flex-wrap: wrap;
+}
+
+.fm-child-label {
+  font-size: var(--fm-font-xs);
+  color: $fm-pencil;
+  margin-right: 4rpx;
+}
+
+.fm-child-chip {
+  padding: 8rpx 20rpx;
+  border-radius: var(--fm-radius-badge);
+  font-size: 22rpx;
+  font-weight: 500;
+  background: $fm-kraft-soft;
+  color: $fm-ink-soft;
+  border: 1.5rpx dashed $fm-kraft-border;
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
+
+  &.active {
+    background: $fm-peach-soft;
+    color: $fm-peach-deep;
+    border-color: $fm-peach;
+    border-style: solid;
+    font-weight: 600;
+  }
+}
+
+.fm-obs-input {
+  width: 100%;
+  min-height: 140rpx;
+  border: 2rpx dashed $fm-kraft-border;
+  border-radius: var(--fm-radius-input);
+  padding: 20rpx 24rpx;
+  font-size: var(--fm-font-base);
+  background: $fm-paper;
+  box-sizing: border-box;
+  line-height: 1.7;
+  transition: border-color 0.2s;
+  margin-bottom: 20rpx;
+
+  &:focus {
+    border-color: $fm-peach;
+    background: $fm-peach-soft;
+  }
+}
+
+.fm-photo-row {
+  margin-bottom: 20rpx;
+}
+
+.fm-photo-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  padding: 24rpx;
+  border: 2rpx dashed $fm-kraft-border;
+  border-radius: var(--fm-radius-input);
+  background: $fm-paper;
+  font-size: var(--fm-font-sm);
+  color: $fm-peach;
+  font-weight: 600;
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
+
+  &:active {
+    background: $fm-peach-soft;
+    border-color: $fm-peach;
+  }
+}
+
+.fm-photo-preview-wrap {
+  position: relative;
+  display: inline-block;
+  border-radius: var(--fm-radius-badge);
+  overflow: hidden;
+}
+
+.fm-photo-preview {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: var(--fm-radius-badge);
+  border: var(--fm-border-light);
+  box-shadow: var(--fm-shadow-xs);
+}
+
+.fm-photo-remove {
+  position: absolute;
+  top: 6rpx;
+  right: 6rpx;
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  background: rgba(61, 50, 40, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+.fm-input-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.fm-input-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12rpx;
+}
+
+.fm-btn-primary.disabled {
+  background: $fm-kraft-border;
+  box-shadow: none;
+  opacity: 0.6;
+}
+
+/* ─── Empty Today ─── */
+.fm-empty-today {
+  padding: 60rpx 48rpx !important;
+  text-align: center;
+  border: 2rpx dashed $fm-kraft-border;
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
+  background: $fm-card;
+
+  &:active {
+    background: $fm-peach-soft;
+    border-color: $fm-peach;
+  }
+}
+
+.fm-empty-icon-wrap {
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: var(--fm-radius-hero);
+  background: $fm-peach-soft;
+  border: var(--fm-border-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 24rpx;
+  transform: var(--fm-tilt-left);
+  box-shadow: var(--fm-shadow-card);
+}
+
+.fm-empty-title {
+  font-size: var(--fm-font-lg);
+  font-weight: 700;
+  color: $fm-ink;
+  letter-spacing: var(--fm-tracking-tight);
+  display: block;
+  margin-bottom: 10rpx;
+}
+
+.fm-empty-desc {
+  font-size: var(--fm-font-sm);
+  color: $fm-pencil;
+  display: block;
+}
+
+/* ─── Today Records ─── */
+.fm-today-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.fm-add-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  padding: 24rpx;
+  color: $fm-peach;
+  font-size: var(--fm-font-sm);
+  font-weight: 600;
+  border: 2rpx dashed $fm-kraft-border;
+  border-radius: var(--fm-radius-record);
+  background: $fm-peach-soft;
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
+
+  &:active {
+    background: $fm-peach-soft;
+    border-color: $fm-peach;
+  }
+}
+
+/* ─── History Timeline ─── */
+.fm-history-section {
+  margin-top: 48rpx;
+}
+
+.fm-timeline {
+  position: relative;
+  padding-left: 28rpx;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 9rpx;
+    width: 2rpx;
+    background: repeating-linear-gradient(
+      to bottom,
+      $fm-kraft-border 0,
+      $fm-kraft-border 4rpx,
+      transparent 4rpx,
+      transparent 8rpx
+    );
+  }
+}
+
+.fm-tl-group {
+  margin-bottom: 36rpx;
+}
+
+.fm-tl-date-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 16rpx;
+  position: relative;
+}
+
+.fm-tl-date-dot {
+  position: absolute;
+  left: -19rpx;
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: $fm-peach-soft;
+  border: 3rpx solid $fm-peach;
+  z-index: 1;
+}
+
+.fm-tl-date {
+  font-size: var(--fm-font-sm);
+  font-weight: 600;
+  color: $fm-peach-deep;
+  padding-left: 8rpx;
+}
+
+.fm-tl-count {
+  font-size: var(--fm-font-xs);
+  color: $fm-pencil;
+}
+
+.fm-tl-item {
+  position: relative;
+  margin-bottom: 16rpx;
+  display: flex;
+  gap: 20rpx;
+}
+
+.fm-tl-dot {
+  position: absolute;
+  left: -19rpx;
+  top: 24rpx;
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: $fm-kraft-soft;
+  border: 2rpx dashed $fm-kraft-border;
+  z-index: 1;
+}
+
+.fm-tl-card {
+  flex: 1;
+  padding: 24rpx 28rpx !important;
+}
+
+.fm-tl-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-bottom: 10rpx;
+}
+
+.fm-tl-mood {
+  font-size: 28rpx;
+}
+
+.fm-tl-child {
+  font-size: 22rpx;
+  color: $fm-peach;
+  background: $fm-peach-soft;
+  padding: 2rpx 14rpx;
+  border-radius: var(--fm-radius-badge);
+  font-weight: 600;
+  border: 1.5rpx dashed $fm-peach;
+}
+
+.fm-tl-ref {
+  font-size: 22rpx;
+  color: $fm-mint;
+  background: $fm-mint-soft;
+  padding: 2rpx 14rpx;
+  border-radius: var(--fm-radius-badge);
+  font-weight: 600;
+  border: 1.5rpx dashed $fm-mint;
+}
+
+.fm-tl-time {
+  font-size: var(--fm-font-xs);
+  color: $fm-pencil;
+  flex: 1;
+  text-align: right;
+}
+
+.fm-tl-content {
+  font-size: var(--fm-font-sm);
+  color: $fm-ink;
+  line-height: 1.65;
+  display: block;
+  margin-bottom: 12rpx;
+}
+
+.fm-tl-thumb {
+  width: 140rpx;
+  height: 140rpx;
+  border-radius: var(--fm-radius-badge);
+  border: var(--fm-border-light);
+  margin-bottom: 12rpx;
+  box-shadow: var(--fm-shadow-xs);
+}
+
+.fm-tl-actions {
+  display: flex;
+  gap: 20rpx;
+}
+
+.fm-tl-action {
+  font-size: 22rpx;
+  color: $fm-pencil;
+  padding: 4rpx 12rpx;
+  border-radius: var(--fm-radius-badge);
+
+  &:active { background: $fm-kraft-soft; color: $fm-peach; }
+  &.danger:active { color: $fm-danger; }
+}
+
+.fm-text-center { text-align: center; }
+.fm-text-muted { color: $fm-pencil; }
 </style>

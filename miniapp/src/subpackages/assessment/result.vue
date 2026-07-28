@@ -131,12 +131,12 @@ onShareAppMessage(() => ({
 }))
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
 .rs-page {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: var(--bg);
+  background: $fm-paper;
 }
 
 .rs-header {
@@ -146,20 +146,25 @@ onShareAppMessage(() => ({
   justify-content: space-between;
   height: 88rpx;
   padding: 0 28rpx;
-  background: linear-gradient(135deg, var(--color-primary-50), var(--color-primary-100));
-  border-bottom: 2rpx solid var(--color-primary-200);
+  background: linear-gradient(135deg, $fm-peach 0%, $fm-peach-deep 100%);
+  box-shadow: var(--fm-shadow-xs);
 }
 
 .rs-back {
-  font-size: var(--font-base);
-  color: var(--color-primary-dark);
-  font-weight: 500;
+  font-size: 28rpx;
+  color: #FFFFFF;
+  font-weight: 600;
+  padding: 8rpx 16rpx;
+  border-radius: var(--fm-radius-badge);
+
+  &:active { background: rgba(255, 255, 255, 0.15); }
 }
 
 .rs-header-title {
-  font-size: var(--font-lg);
+  font-size: 32rpx;
   font-weight: 700;
-  color: var(--color-primary-dark);
+  color: #FFFFFF;
+  letter-spacing: var(--fm-tracking-tight);
 }
 
 .rs-header-space {
@@ -173,55 +178,60 @@ onShareAppMessage(() => ({
 }
 
 .rs-main-card {
-  background: linear-gradient(160deg, #FFFFFF, var(--color-primary-50));
-  border-radius: var(--radius-lg);
-  border: 1rpx solid var(--color-primary-200);
-  box-shadow: var(--shadow-sm);
+  background: linear-gradient(160deg, $fm-card 0%, $fm-lavender-soft 100%);
+  border-radius: var(--fm-radius-hero);
+  border: 2rpx dashed $fm-lavender;
+  box-shadow: var(--fm-shadow-hero);
   padding: 48rpx 36rpx;
   text-align: center;
+  transform: var(--fm-tilt-right);
 }
 
 .rs-emoji {
   font-size: 88rpx;
   display: block;
   margin-bottom: 16rpx;
+  line-height: 1;
 }
 
 .rs-label {
   display: block;
   font-size: 44rpx;
   font-weight: 700;
-  color: var(--text-primary);
+  color: $fm-lavender;
   margin-bottom: 12rpx;
+  letter-spacing: var(--fm-tracking-tight);
 }
 
 .rs-tagline {
   display: block;
-  font-size: var(--font-base);
-  color: var(--color-primary-dark);
+  font-size: 28rpx;
+  color: $fm-peach-deep;
   font-weight: 600;
   margin-bottom: 24rpx;
 }
 
 .rs-desc {
   display: block;
-  font-size: var(--font-base);
-  color: var(--text-secondary);
+  font-size: 28rpx;
+  color: $fm-ink;
   line-height: 1.8;
   text-align: left;
 }
 
 .rs-secondary-row {
   margin-top: 20rpx;
-  padding: 18rpx 24rpx;
-  background: var(--color-primary-50);
-  border-radius: var(--radius-md);
+  padding: 16rpx 24rpx;
+  background: $fm-mint-soft;
+  border: 1.5rpx dashed $fm-mint;
+  border-radius: var(--fm-radius-input);
   text-align: center;
 }
 
 .rs-secondary-text {
-  font-size: var(--font-sm);
-  color: var(--color-primary-dark);
+  font-size: 24rpx;
+  color: $fm-mint-deep;
+  font-weight: 500;
 }
 
 .rs-section {
@@ -229,12 +239,12 @@ onShareAppMessage(() => ({
 }
 
 .rs-section-label {
-  font-size: var(--font-sm);
+  font-size: 24rpx;
   font-weight: 700;
-  color: var(--color-primary);
+  color: $fm-peach;
   margin-bottom: 16rpx;
   display: block;
-  letter-spacing: 1rpx;
+  letter-spacing: var(--fm-tracking-wide);
 }
 
 .rs-tip {
@@ -242,30 +252,31 @@ onShareAppMessage(() => ({
   align-items: flex-start;
   gap: 16rpx;
   padding: 20rpx 24rpx;
-  background: #FFFFFF;
-  border-radius: var(--radius-md);
-  border-left: 4rpx solid var(--color-primary);
-  box-shadow: var(--shadow-sm);
-  margin-bottom: 16rpx;
+  background: $fm-butter-soft;
+  border-radius: var(--fm-radius-record);
+  border-left: 6rpx dashed $fm-butter;
+  box-shadow: var(--fm-shadow-card);
+  margin-bottom: 14rpx;
 }
 
 .rs-tip-num {
   flex-shrink: 0;
-  width: 36rpx;
-  height: 36rpx;
-  line-height: 36rpx;
+  width: 40rpx;
+  height: 40rpx;
+  line-height: 40rpx;
   text-align: center;
   border-radius: 50%;
-  background: var(--color-primary-100);
-  color: var(--color-primary-dark);
-  font-size: var(--font-xs, 20rpx);
+  background: $fm-butter;
+  color: $fm-peach-deep;
+  font-size: 22rpx;
   font-weight: 700;
+  border: 1.5rpx solid $fm-warning;
 }
 
 .rs-tip-text {
   flex: 1;
-  font-size: var(--font-base);
-  color: var(--text-primary);
+  font-size: 28rpx;
+  color: $fm-ink;
   line-height: 1.7;
 }
 
@@ -276,8 +287,8 @@ onShareAppMessage(() => ({
 
 .rs-cta-hint {
   display: block;
-  font-size: var(--font-sm);
-  color: var(--text-secondary);
+  font-size: 24rpx;
+  color: $fm-ink-soft;
   line-height: 1.7;
   margin-bottom: 24rpx;
   padding: 0 16rpx;
@@ -286,31 +297,33 @@ onShareAppMessage(() => ({
 .rs-cta-btn {
   display: inline-block;
   padding: 22rpx 64rpx;
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
-  border-radius: var(--radius-full);
-  box-shadow: 0 6px 20px rgba(255, 107, 91, 0.35);
-  transition: all 0.15s;
-}
+  background: $fm-peach;
+  border-radius: var(--fm-radius-btn);
+  box-shadow: var(--fm-shadow-btn);
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
 
-.rs-cta-btn:active {
-  transform: scale(0.97);
+  &:active {
+    background: $fm-peach-deep;
+    transform: translate(1rpx, 2rpx) scale(0.97);
+  }
 }
 
 .rs-cta-btn text {
   color: #FFFFFF;
-  font-size: var(--font-base);
-  font-weight: 600;
+  font-size: 28rpx;
+  font-weight: 700;
+  letter-spacing: var(--fm-tracking-wide);
 }
 
 .rs-cta-btn--ghost {
   margin-top: 20rpx;
   background: transparent;
-  border: 2rpx solid var(--color-primary-200);
+  border: 2rpx dashed $fm-peach;
   box-shadow: none;
 }
 
 .rs-cta-btn--ghost text {
-  color: var(--color-primary-dark);
+  color: $fm-peach-deep;
 }
 
 .rs-share-btn {
@@ -318,47 +331,42 @@ onShareAppMessage(() => ({
   width: auto;
   margin-top: 20rpx;
   padding: 20rpx 64rpx;
-  border-radius: var(--radius-full);
-  font-size: var(--font-base);
-  font-weight: 600;
+  border-radius: var(--fm-radius-btn);
+  font-size: 28rpx;
+  font-weight: 700;
   line-height: 1.4;
-  transition: all 0.15s;
-}
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
 
-.rs-share-btn::after {
-  border: none;
-}
-
-.rs-share-btn:active {
-  transform: scale(0.97);
+  &::after { border: none; }
+  &:active { transform: scale(0.97); }
 }
 
 .rs-share-btn--secondary {
   background: transparent;
-  border: 2rpx solid var(--color-primary);
-  color: var(--color-primary-dark);
+  border: 2rpx dashed $fm-peach;
+  color: $fm-peach-deep;
 }
 
 .rs-share-btn--primary {
-  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+  background: $fm-peach;
   border: none;
   color: #FFFFFF;
-  box-shadow: 0 6px 20px rgba(255, 107, 91, 0.35);
+  box-shadow: var(--fm-shadow-btn);
 }
 
 .rs-retest {
   display: block;
   margin-top: 28rpx;
-  font-size: var(--font-sm);
-  color: var(--text-tertiary);
+  font-size: 24rpx;
+  color: $fm-pencil;
   text-decoration: underline;
 }
 
 .rs-disclaimer {
   display: block;
   margin-top: 48rpx;
-  font-size: var(--font-xs, 20rpx);
-  color: var(--text-tertiary);
+  font-size: 22rpx;
+  color: $fm-pencil;
   line-height: 1.6;
   text-align: center;
   padding: 0 16rpx;
@@ -373,6 +381,6 @@ onShareAppMessage(() => ({
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-tertiary);
+  color: $fm-pencil;
 }
 </style>

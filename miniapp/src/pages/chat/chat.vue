@@ -1,192 +1,236 @@
 <template>
-  <view class="chat-page">
-    <view v-if="isOffline" class="offline-banner" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <text class="offline-text">当前网络不可用</text>
+  <view class="fm-chat-page">
+    <view v-if="isOffline" class="fm-offline-banner" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <text class="fm-offline-text">当前网络不可用</text>
     </view>
 
-    <view class="chat-header" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="chat-header-bar">
-        <text class="header-title" v-if="!chatStore.isInChat">家晤</text>
-        <view class="header-actions" v-else>
-          <button class="header-btn" @click="goHome" hover-class="none">← 返回</button>
-          <view class="child-context-wrapper">
-            <view class="child-picker-trigger" @click="toggleChildPicker">
-              <text v-if="chatStore.currentChildContext" class="trigger-text">{{ chatStore.currentChildContext.name }}</text>
+    <view class="fm-chat-header" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <view class="fm-chat-header-bar">
+        <text class="fm-header-title" v-if="!chatStore.isInChat">家晤</text>
+        <view class="fm-header-actions" v-else>
+          <button class="fm-header-back" @click="goHome" hover-class="none">
+            <app-icon name="arrow-right" :size="28" color="#E8815A" />
+            <text>返回</text>
+          </button>
+          <view class="fm-child-context-wrapper">
+            <view class="fm-child-context-trigger" @click="toggleChildPicker">
+              <app-icon name="user-doodle" :size="24" color="#FFFFFF" />
+              <text v-if="chatStore.currentChildContext" class="fm-trigger-text">{{ chatStore.currentChildContext.name }}</text>
               <text v-else>通用</text>
-              <text class="arrow-down">▾</text>
+              <text class="fm-arrow-down">▾</text>
             </view>
           </view>
         </view>
       </view>
     </view>
 
-    <scroll-view class="chat-content" scroll-y :scroll-into-view="scrollToId" :scroll-with-animation="true">
-      <view v-if="!chatStore.isInChat" class="cold-start">
-        <view class="welcome-section fade-in">
-          <view class="welcome-icon">
-            <view class="icon-coach"></view>
+    <scroll-view class="fm-chat-content" scroll-y :scroll-into-view="scrollToId" :scroll-with-animation="true">
+      <view v-if="!chatStore.isInChat" class="fm-cold-start">
+        <!-- Welcome Section -->
+        <view class="fm-welcome-section fm-fade-in">
+          <view class="fm-welcome-icon-wrap">
+            <app-icon name="sparkle" :size="64" color="#E8815A" />
           </view>
-          <text class="welcome-title">你好，我是你的亲子沟通顾问</text>
-          <text class="welcome-sub">有什么我可以帮你的吗？轻触下方卡片或直接输入 ↓</text>
+          <text class="fm-welcome-title">你好，我是你的亲子沟通顾问</text>
+          <text class="fm-welcome-sub">有什么我可以帮你的吗？轻触下方卡片或直接输入 ↓</text>
         </view>
 
-        <view class="cold-child-wrapper fade-in">
-          <view class="child-picker-trigger cold-trigger" @click="toggleColdChildPicker">
-            <view class="cold-trigger-label">参考对象</view>
-            <view v-if="coldSelectedChild" class="cold-trigger-name">{{ coldSelectedChild.name }}（{{ coldSelectedChild.age }}岁）</view>
-            <view v-else class="cold-trigger-name">通用模式</view>
-            <view class="cold-trigger-arrow">▾</view>
+        <!-- Cold Child Picker -->
+        <view class="fm-cold-child-wrapper fm-fade-in">
+          <view class="fm-cold-trigger" @click="toggleColdChildPicker">
+            <app-icon name="user-doodle" :size="28" color="#E8815A" />
+            <text class="fm-cold-trigger-label">参考对象</text>
+            <text v-if="coldSelectedChild" class="fm-cold-trigger-name">{{ coldSelectedChild.name }}（{{ coldSelectedChild.age }}岁）</text>
+            <text v-else class="fm-cold-trigger-name">通用模式</text>
+            <text class="fm-cold-trigger-arrow">▾</text>
           </view>
         </view>
 
-        <view class="book-section fade-in">
-          <view class="book-arrow book-arrow-left" :class="{ disabled: currentCardIndex >= scenarioCards.length - 1 }" @tap="flipTo(1)"><text>‹</text></view>
-          <view class="book-stage" @touchstart="onTouchStart" @touchend="onTouchEnd">
-            <view class="book-page" :class="{ folded: isFolded, forward: flipForward, backward: !flipForward }" @tap="selectCurrentCard">
-              <view class="bp-inner">
-                <text class="bp-headline">{{ currentCard.title }}</text>
-                <text class="bp-desc">{{ currentCard.desc }}</text>
+        <!-- Book Flip Section -->
+        <view class="fm-book-section fm-fade-in">
+          <view class="fm-book-arrow fm-book-arrow-left" :class="{ disabled: currentCardIndex >= scenarioCards.length - 1 }" @tap="flipTo(1)">
+            <app-icon name="chevron-right" :size="36" color="#C4A882" />
+          </view>
+          <view class="fm-book-stage" @touchstart="onTouchStart" @touchend="onTouchEnd">
+            <view class="fm-book-page" :class="{ folded: isFolded, forward: flipForward, backward: !flipForward }" @tap="selectCurrentCard">
+              <view class="fm-bp-inner">
+                <text class="fm-bp-emoji">{{ currentCard.emoji }}</text>
+                <text class="fm-bp-headline">{{ currentCard.title }}</text>
+                <text class="fm-bp-desc">{{ currentCard.desc }}</text>
               </view>
-              <view class="bp-hint"><text>轻触开始对话</text><text class="bp-hint-arrow">→</text></view>
+              <view class="fm-bp-hint">
+                <app-icon name="chat-heart" :size="24" color="#E8815A" />
+                <text>轻触开始对话</text>
+                <app-icon name="arrow-right" :size="24" color="#E8815A" />
+              </view>
             </view>
           </view>
-          <view class="book-arrow book-arrow-right" :class="{ disabled: currentCardIndex === 0 }" @tap="flipTo(-1)"><text>›</text></view>
+          <view class="fm-book-arrow fm-book-arrow-right" :class="{ disabled: currentCardIndex === 0 }" @tap="flipTo(-1)">
+            <app-icon name="chevron-right" :size="36" color="#C4A882" />
+          </view>
         </view>
 
-        <view class="book-dots fade-in">
-          <view v-for="(card, i) in scenarioCards" :key="i" class="book-dot" :class="{ active: i === currentCardIndex, seen: i < currentCardIndex }" @tap="jumpToCard(i)" />
+        <view class="fm-book-dots fm-fade-in">
+          <view v-for="(card, i) in scenarioCards" :key="i" class="fm-book-dot" :class="{ active: i === currentCardIndex, seen: i < currentCardIndex }" @tap="jumpToCard(i)" />
         </view>
-        <text class="book-counter fade-in">{{ currentCardIndex + 1 }} / {{ scenarioCards.length }}</text>
+        <text class="fm-book-counter fm-fade-in">{{ currentCardIndex + 1 }} / {{ scenarioCards.length }}</text>
 
-        <view v-if="appStore.aiChatEnabled" class="free-chat-entry fade-in" @click="onFreeChat">
+        <!-- Free Chat Entry -->
+        <view class="fm-free-chat-entry fm-fade-in" @click="onFreeChat">
+          <app-icon name="pencil-doodle" :size="28" color="#E8815A" />
           <text>直接说说我的困扰</text>
-          <text class="free-chat-arrow">→</text>
+          <app-icon name="arrow-right" :size="24" color="#E8815A" />
         </view>
 
-        <view class="assessment-banner fade-in" @click="goToAssessment">
-          <view class="ab-icon-box"><view class="icon-compass"></view></view>
-          <view class="ab-texts">
-            <text class="ab-title">{{ assessmentLabel ? `我的育儿风格：${assessmentLabel}` : '2 分钟测一测你的育儿风格' }}</text>
-            <text class="ab-desc">{{ assessmentLabel ? '点击回顾结果与沟通建议' : '让 AI 的建议更懂你' }}</text>
+        <!-- Assessment Banner -->
+        <view class="fm-assessment-banner fm-fade-in" @click="goToAssessment">
+          <view class="fm-ab-icon-wrap">
+            <app-icon name="compass" :size="40" color="#E8815A" />
           </view>
-          <text class="ab-arrow">›</text>
+          <view class="fm-ab-texts">
+            <text class="fm-ab-title">{{ assessmentLabel ? `我的育儿风格：${assessmentLabel}` : '2 分钟测一测你的育儿风格' }}</text>
+            <text class="fm-ab-desc">{{ assessmentLabel ? '点击回顾结果与沟通建议' : '让 AI 的建议更懂你' }}</text>
+          </view>
+          <app-icon name="chevron-right" :size="28" color="#C4A882" />
         </view>
 
-        <view class="seed-banner fade-in" v-if="showSeedBanner" @click="goToSeedRecruit">
-          <view class="sb-icon-box"><view class="icon-seed"></view></view>
-          <view class="sb-texts">
-            <text class="sb-title">成为种子用户，解锁无限对话</text>
-            <text class="sb-desc">限时招募中 →</text>
+        <!-- Seed Banner -->
+        <view class="fm-seed-banner fm-fade-in" v-if="showSeedBanner" @click="goToSeedRecruit">
+          <view class="fm-seed-icon-wrap">
+            <app-icon name="sparkle" :size="36" color="#D49A4F" />
           </view>
-          <view class="sb-close" @click.stop="dismissSeedBanner"><text>✕</text></view>
+          <view class="fm-seed-texts">
+            <text class="fm-seed-title">成为种子用户，解锁无限对话</text>
+            <text class="fm-seed-desc">限时招募中 →</text>
+          </view>
+          <view class="fm-seed-close" @click.stop="dismissSeedBanner">
+            <text>✕</text>
+          </view>
         </view>
 
-        <view class="dual-cards fade-in">
-          <view class="dual-card">
-            <text class="dual-card-headline">你留下的，都会被看见</text>
-            <text class="dual-card-desc">每次对话与记录，都在帮你把模糊的焦虑，变成清晰的答案。</text>
+        <!-- Dual Cards -->
+        <view class="fm-dual-cards fm-fade-in">
+          <view class="fm-dual-card">
+            <view class="fm-dual-card-icon">
+              <app-icon name="moment-flower" :size="36" color="#7EB8A0" />
+            </view>
+            <text class="fm-dual-card-headline">你留下的，都会被看见</text>
+            <text class="fm-dual-card-desc">每次对话与记录，都在帮你把模糊的焦虑，变成清晰的答案。</text>
           </view>
-          <view class="dual-card" @click="goToWeeklyReports">
-            <text class="dual-card-headline">每周日，成长自动归档</text>
-            <text class="dual-card-desc">一周记录 2 次以上，自动生成专属周报，把散落的日常串成清晰的成长脉络。</text>
+          <view class="fm-dual-card" @click="goToWeeklyReports">
+            <view class="fm-dual-card-icon">
+              <app-icon name="report-book" :size="36" color="#7EB8A0" />
+            </view>
+            <text class="fm-dual-card-headline">每周日，成长自动归档</text>
+            <text class="fm-dual-card-desc">一周记录 2 次以上，自动生成专属周报，把散落的日常串成清晰的成长脉络。</text>
           </view>
         </view>
       </view>
 
-      <view v-else class="chat-area" id="chat-messages">
+      <view v-else class="fm-chat-area" id="chat-messages">
         <message-bubble v-for="msg in chatStore.messages" :key="msg.id" :message="msg" :id="'msg-' + msg.id" @favorite="onFavoriteInsight" @copy="onCopyScript" />
-        <view v-if="lastAiMsg && !lastAiMsg.isStreaming" class="msg-actions fade-in">
-          <button v-if="lastAiMsg.isError" class="msg-action-btn retry" @click="chatStore.retryMessage(lastAiMsg.messageId || lastAiMsg.id)" hover-class="none">重试发送</button>
-          <button v-else class="msg-action-btn regenerate" @click="chatStore.regenerateLast()" hover-class="none">重新生成</button>
+        <view v-if="lastAiMsg && !lastAiMsg.isStreaming" class="fm-msg-actions fm-fade-in">
+          <button v-if="lastAiMsg.isError" class="fm-msg-action-btn retry" @click="chatStore.retryMessage(lastAiMsg.messageId || lastAiMsg.id)" hover-class="none">重试发送</button>
+          <button v-else class="fm-msg-action-btn" @click="chatStore.regenerateLast()" hover-class="none">重新生成</button>
         </view>
       </view>
 
       <view id="chat-bottom" style="height: 16rpx;"></view>
     </scroll-view>
 
-    <view v-if="chatStore.isInChat" class="input-spacer" :style="{ height: inputBarHeight + 'px' }" />
+    <view v-if="chatStore.isInChat" class="fm-input-spacer" :style="{ height: inputBarHeight + 'px' }" />
 
-    <view class="chat-input-wrapper" :class="{ visible: chatStore.isInChat && appStore.aiChatEnabled }" :style="{ bottom: keyboardHeight + 'px' }">
-      <view class="chat-input-bar">
-        <text class="quota-hint" v-if="chatStore.isInChat && quotaRemaining <= 3 && quotaRemaining >= 0">剩余{{ quotaRemaining }}次</text>
-        <input class="chat-input" v-model="inputText" type="text" placeholder="输入你的困扰..." confirm-type="send" :disabled="chatStore.isLoading" @confirm="onSend" :adjust-position="false" @focus="onInputFocus" @blur="onInputBlur" />
-        <button v-if="chatStore.isLoading" class="stop-btn" @click="chatStore.abortStream()" hover-class="none">停止</button>
-        <button v-else class="send-btn" :class="{ active: inputText.trim() }" :disabled="!inputText.trim()" @click="onSend" hover-class="none">发送</button>
+    <view class="fm-chat-input-wrapper" :class="{ visible: chatStore.isInChat && appStore.aiChatEnabled }" :style="{ bottom: keyboardHeight + 'px' }">
+      <view class="fm-chat-input-bar">
+        <text class="fm-quota-hint" v-if="chatStore.isInChat && quotaRemaining <= 3 && quotaRemaining >= 0">剩余{{ quotaRemaining }}次</text>
+        <input class="fm-chat-input" v-model="inputText" type="text" placeholder="输入你的困扰..." confirm-type="send" :disabled="chatStore.isLoading" @confirm="onSend" :adjust-position="false" @focus="onInputFocus" @blur="onInputBlur" />
+        <button v-if="chatStore.isLoading" class="fm-stop-btn" @click="chatStore.abortStream()" hover-class="none">停止</button>
+        <button v-else class="fm-send-btn" :class="{ active: inputText.trim() }" :disabled="!inputText.trim()" @click="onSend" hover-class="none">发送</button>
       </view>
     </view>
 
-    <view v-if="showOnboarding" class="ob-overlay" @click.stop="() => {}">
-      <view class="ob-mask" />
-      <view class="ob-card">
-        <text class="ob-close" @click="skipOnboarding">跳过</text>
-        <swiper class="ob-swiper" :current="onboardingStep" @change="onOnboardingChange" :indicator-dots="false" :touchable="true">
+    <!-- Onboarding -->
+    <view v-if="showOnboarding" class="fm-ob-overlay" @click.stop="() => {}">
+      <view class="fm-ob-mask" />
+      <view class="fm-ob-card">
+        <text class="fm-ob-close" @click="skipOnboarding">跳过</text>
+        <swiper class="fm-ob-swiper" :current="onboardingStep" @change="onOnboardingChange" :indicator-dots="false" :touchable="true">
           <swiper-item>
-            <view class="ob-slide">
-              <view class="ob-icon-box"><view class="icon-coach-lg"></view></view>
-              <text class="ob-title">你好，我是你的\nAI 亲子沟通教练</text>
-              <view class="ob-features">
-                <text class="ob-feat">分析孩子的情绪和行为</text>
-                <text class="ob-feat">给出分步骤的沟通话术</text>
-                <text class="ob-feat">提醒常见的育儿误区</text>
-                <text class="ob-feat">越来越了解你的家庭情况</text>
+            <view class="fm-ob-slide">
+              <view class="fm-ob-icon-wrap">
+                <app-icon name="chat-bubble-doodle" :size="56" color="#E8815A" />
+              </view>
+              <text class="fm-ob-title">你好，我是你的\nAI 亲子沟通教练</text>
+              <view class="fm-ob-features">
+                <text class="fm-ob-feat">分析孩子的情绪和行为</text>
+                <text class="fm-ob-feat">给出分步骤的沟通话术</text>
+                <text class="fm-ob-feat">提醒常见的育儿误区</text>
+                <text class="fm-ob-feat">越来越了解你的家庭情况</text>
               </view>
             </view>
           </swiper-item>
           <swiper-item>
-            <view class="ob-slide">
-              <view class="ob-icon-box"><view class="icon-child"></view></view>
-              <text class="ob-title">设置孩子年龄\n我会给出更匹配的建议</text>
-              <view class="ob-child-form">
-                <input class="ob-input" v-model="obChildName" placeholder="孩子昵称（选填）" @click.stop />
-                <input class="ob-input" v-model="obChildAge" type="number" placeholder="年龄" @click.stop />
-                <view class="ob-gender-row">
-                  <view class="ob-gender-chip" :class="{ active: obChildGender === 'boy' }" @click="obChildGender = 'boy'">男孩</view>
-                  <view class="ob-gender-chip" :class="{ active: obChildGender === 'girl' }" @click="obChildGender = 'girl'">女孩</view>
+            <view class="fm-ob-slide">
+              <view class="fm-ob-icon-wrap">
+                <app-icon name="user-doodle" :size="56" color="#E8815A" />
+              </view>
+              <text class="fm-ob-title">设置孩子年龄\n我会给出更匹配的建议</text>
+              <view class="fm-ob-child-form">
+                <input class="fm-ob-input" v-model="obChildName" placeholder="孩子昵称（选填）" @click.stop />
+                <input class="fm-ob-input" v-model="obChildAge" type="number" placeholder="年龄" @click.stop />
+                <view class="fm-ob-gender-row">
+                  <view class="fm-ob-gender-chip" :class="{ active: obChildGender === 'boy' }" @click="obChildGender = 'boy'">男孩</view>
+                  <view class="fm-ob-gender-chip" :class="{ active: obChildGender === 'girl' }" @click="obChildGender = 'girl'">女孩</view>
                 </view>
               </view>
             </view>
           </swiper-item>
           <swiper-item>
-            <view class="ob-slide">
-              <view class="ob-icon-box"><view class="icon-explore"></view></view>
-              <text class="ob-title">2 分钟\n了解你的育儿风格</text>
-              <text class="ob-desc">回答 12 个日常小场景，\n让我的建议更贴合你的沟通习惯</text>
-              <text class="ob-hint-text">凭第一感觉选择，没有对错之分</text>
+            <view class="fm-ob-slide">
+              <view class="fm-ob-icon-wrap">
+                <app-icon name="compass" :size="56" color="#E8815A" />
+              </view>
+              <text class="fm-ob-title">2 分钟\n了解你的育儿风格</text>
+              <text class="fm-ob-desc">回答 12 个日常小场景，\n让我的建议更贴合你的沟通习惯</text>
+              <text class="fm-ob-hint-text">凭第一感觉选择，没有对错之分</text>
             </view>
           </swiper-item>
           <swiper-item>
-            <view class="ob-slide">
-              <view class="ob-icon-box"><view class="icon-ready"></view></view>
-              <text class="ob-title">准备好了吗？</text>
-              <text class="ob-desc">试试告诉我你的困扰，\n或者点击下方卡片选择常见场景</text>
-              <text class="ob-hint-text">不用担心问得不好——\n你越具体，我能帮得越到位</text>
+            <view class="fm-ob-slide">
+              <view class="fm-ob-icon-wrap">
+                <app-icon name="check-circle" :size="56" color="#E8815A" />
+              </view>
+              <text class="fm-ob-title">准备好了吗？</text>
+              <text class="fm-ob-desc">试试告诉我你的困扰，\n或者点击下方卡片选择常见场景</text>
+              <text class="fm-ob-hint-text">不用担心问得不好——\n你越具体，我能帮得越到位</text>
             </view>
           </swiper-item>
         </swiper>
-        <view class="ob-dots">
-          <view v-for="s in 4" :key="s" class="ob-dot" :class="{ active: onboardingStep === s - 1 }" />
+        <view class="fm-ob-dots">
+          <view v-for="s in 4" :key="s" class="fm-ob-dot" :class="{ active: onboardingStep === s - 1 }" />
         </view>
-        <view class="ob-btn-row">
-          <view class="btn-primary ob-btn" @click="onboardingNext"><text>{{ obBtnText }}</text></view>
+        <view class="fm-ob-btn-row">
+          <view class="fm-btn-primary fm-ob-btn" @click="onboardingNext"><text>{{ obBtnText }}</text></view>
         </view>
-        <text v-if="onboardingStep === 2" class="ob-skip-link" @click="onboardingStep = 3">稍后再说</text>
+        <text v-if="onboardingStep === 2" class="fm-ob-skip-link" @click="onboardingStep = 3">稍后再说</text>
       </view>
     </view>
 
-    <view v-if="showPicker" class="picker-overlay" @click="closePicker">
-      <view class="picker-sheet" @click.stop>
-        <text class="picker-sheet-title">选择参考对象</text>
-        <scroll-view class="picker-sheet-list" scroll-y>
-          <view v-for="child in userStore.children" :key="child.id" class="picker-sheet-item" @click="handlePickerSelect(child)">
+    <!-- Picker Sheet -->
+    <view v-if="showPicker" class="fm-picker-overlay" @click="closePicker">
+      <view class="fm-picker-sheet" @click.stop>
+        <text class="fm-picker-sheet-title">选择参考对象</text>
+        <scroll-view class="fm-picker-sheet-list" scroll-y>
+          <view v-for="child in userStore.children" :key="child.id" class="fm-picker-sheet-item" @click="handlePickerSelect(child)">
             <text>{{ child.avatar }} {{ child.name }}（{{ child.age }}岁）</text>
-            <text v-if="isPickerSelected(child)" class="check-mark">✓</text>
+            <text v-if="isPickerSelected(child)" class="fm-check-mark">✓</text>
           </view>
-          <view class="picker-sheet-item" @click="handlePickerSelect(null)">
+          <view class="fm-picker-sheet-item" @click="handlePickerSelect(null)">
             <text>通用模式</text>
-            <text v-if="isPickerSelected(null)" class="check-mark">✓</text>
+            <text v-if="isPickerSelected(null)" class="fm-check-mark">✓</text>
           </view>
         </scroll-view>
-        <view class="picker-cancel" @click="closePicker">取消</view>
+        <view class="fm-picker-cancel" @click="closePicker">取消</view>
       </view>
     </view>
   </view>
@@ -203,6 +247,7 @@ import { getLatestAssessment } from '@/api/assessment'
 import recruitmentApi from '@/api/recruitment'
 import shareApi from '@/api/share'
 import MessageBubble from '@/components/message-bubble/message-bubble.vue'
+import AppIcon from '@/components/app-icon/app-icon.vue'
 import insightApi from '@/api/insight'
 
 const chatStore = useChatStore()
@@ -315,138 +360,282 @@ function onCopyScript(text) { uni.setClipboardData({ data: text, success: () => 
 </script>
 
 <style lang="scss" scoped>
-.chat-page { display: flex; flex-direction: column; height: 100vh; background: $bg; }
+.fm-chat-page { display: flex; flex-direction: column; height: 100vh; background: $fm-paper; }
 
 // ── Header ──
-.chat-header { flex-shrink: 0; background: $surface; border-bottom: 1px solid $border-soft; }
-.chat-header-bar { display: flex; align-items: center; justify-content: center; height: 88rpx; padding: 0 16rpx; position: relative; }
-.header-title { font-size: var(--font-xl); font-weight: 700; color: $fg; letter-spacing: -0.01em; }
-.header-actions { display: flex; align-items: center; width: 100%; gap: 12rpx; }
-.header-btn { font-size: 26rpx; color: $accent; background: none; border: none; padding: 8rpx 12rpx; white-space: nowrap; line-height: 1.5; border-radius: var(--radius-sm); transition: background 0.15s; &:active { background: $accent-soft; } }
-.child-context-wrapper { display: flex; align-items: center; gap: 6rpx; font-size: 22rpx; color: $muted; position: relative; }
-.child-picker-trigger { background: $accent; color: #ffffff; padding: 8rpx 20rpx; border-radius: var(--radius-full); font-weight: 600; font-size: 22rpx; white-space: nowrap; display: flex; align-items: center; gap: 4rpx; max-width: 160rpx; transition: all 0.15s; &:active { background: $accent-deep; } }
-.trigger-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.arrow-down { font-size: 18rpx; }
+.fm-chat-header { flex-shrink: 0; background: $fm-card; border-bottom: 1.5rpx dashed rgba(196, 168, 130, 0.3); }
+.fm-chat-header-bar { display: flex; align-items: center; justify-content: center; height: 88rpx; padding: 0 16rpx; position: relative; }
+.fm-header-title { font-size: var(--fm-font-xl); font-weight: 700; color: $fm-ink; letter-spacing: var(--fm-tracking-tight); }
+.fm-header-actions { display: flex; align-items: center; width: 100%; gap: 12rpx; }
+.fm-header-back {
+  display: flex; align-items: center; gap: 4rpx;
+  font-size: 26rpx; color: $fm-peach; background: none; border: none; padding: 8rpx 12rpx;
+  white-space: nowrap; line-height: 1.5; border-radius: var(--fm-radius-badge);
+  transition: background 0.15s; &:active { background: $fm-peach-soft; }
+}
+.fm-child-context-wrapper { display: flex; align-items: center; gap: 6rpx; font-size: 22rpx; color: $fm-pencil; position: relative; }
+.fm-child-context-trigger {
+  display: flex; align-items: center; gap: 6rpx;
+  background: $fm-peach; color: #ffffff; padding: 6rpx 16rpx 6rpx 12rpx;
+  border-radius: var(--fm-radius-btn); font-weight: 600; font-size: 22rpx;
+  white-space: nowrap; box-shadow: var(--fm-shadow-xs);
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
+  &:active { background: $fm-peach-deep; transform: translate(1rpx, 2rpx); }
+}
+.fm-trigger-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120rpx; }
+.fm-arrow-down { font-size: 18rpx; }
 
-// ── Picker ──
-.picker-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.45); z-index: 200; display: flex; align-items: flex-end; animation: fadeIn 0.2s ease-out; }
-.picker-sheet { width: 100%; background: $surface; border-radius: 24rpx 24rpx 0 0; padding: 32rpx 32rpx calc(32rpx + env(safe-area-inset-bottom)); animation: slideUpSheet 0.25s ease-out; }
-@keyframes slideUpSheet { from { transform: translateY(100%); } to { transform: translateY(0); } }
-.picker-sheet-title { font-size: 30rpx; font-weight: 700; color: $fg; text-align: center; display: block; margin-bottom: 24rpx; }
-.picker-sheet-list { max-height: 480rpx; }
-.picker-sheet-item { display: flex; align-items: center; justify-content: space-between; padding: 28rpx 16rpx; font-size: 28rpx; color: $fg; border-bottom: 1px solid $border-soft; transition: background 0.15s; &:active { background: $accent-soft; } }
-.picker-cancel { margin-top: 24rpx; padding: 24rpx; text-align: center; font-size: 28rpx; color: $muted; background: $bg; border-radius: var(--radius-full); &:active { background: $border-soft; } }
-.check-mark { color: $accent; font-size: 24rpx; font-weight: 700; }
+// ── Picker Sheet ──
+.fm-picker-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--fm-overlay); z-index: 200; display: flex; align-items: flex-end; animation: fmFadeIn 0.2s ease-out; }
+.fm-picker-sheet { width: 100%; background: $fm-card; border-radius: var(--fm-radius-hero) var(--fm-radius-hero) 0 0; padding: 32rpx 32rpx calc(32rpx + env(safe-area-inset-bottom)); border-top: var(--fm-border); }
+.fm-picker-sheet-title { font-size: 30rpx; font-weight: 700; color: $fm-ink; text-align: center; display: block; margin-bottom: 24rpx; }
+.fm-picker-sheet-list { max-height: 480rpx; }
+.fm-picker-sheet-item { display: flex; align-items: center; justify-content: space-between; padding: 28rpx 16rpx; font-size: 28rpx; color: $fm-ink; border-bottom: 1.5rpx dashed rgba(196, 168, 130, 0.3); transition: background 0.15s; &:active { background: $fm-peach-soft; } }
+.fm-picker-cancel { margin-top: 24rpx; padding: 24rpx; text-align: center; font-size: 28rpx; color: $fm-pencil; background: $fm-kraft-soft; border-radius: var(--fm-radius-btn); &:active { background: $fm-kraft-soft; } }
+.fm-check-mark { color: $fm-peach; font-size: 24rpx; font-weight: 700; }
 
 // ── Content ──
-.chat-content { flex: 1; overflow-y: auto; overflow-x: hidden; }
+.fm-chat-content { flex: 1; overflow-y: auto; overflow-x: hidden; }
 
 // ── Cold Start ──
-.cold-start { padding: 48rpx 32rpx 64rpx; display: flex; flex-direction: column; align-items: center; }
+.fm-cold-start { padding: 48rpx 32rpx 64rpx; display: flex; flex-direction: column; align-items: center; }
 
 // ── Welcome ──
-.welcome-section { text-align: center; margin-bottom: 32rpx; }
-.welcome-icon { width: 120rpx; height: 120rpx; border-radius: 32rpx; background: $accent-soft; display: flex; align-items: center; justify-content: center; margin: 0 auto 24rpx; }
-.icon-coach { width: 52rpx; height: 52rpx; border: 2.5px solid $accent; border-radius: 50%; position: relative; &::after { content: ''; position: absolute; top: 50%; left: 50%; width: 14rpx; height: 14rpx; border-radius: 50%; background: $accent; transform: translate(-50%,-50%); } }
-.welcome-title { font-size: var(--font-xl); font-weight: 700; color: $fg; letter-spacing: -0.015em; display: block; margin-bottom: 10rpx; line-height: 1.4; }
-.welcome-sub { font-size: var(--font-sm); color: $muted; letter-spacing: 0.01em; display: block; line-height: 1.6; }
+.fm-welcome-section { text-align: center; margin-bottom: 32rpx; }
+.fm-welcome-icon-wrap {
+  width: 120rpx; height: 120rpx; border-radius: var(--fm-radius-hero);
+  background: $fm-peach-soft; border: var(--fm-border-light);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 24rpx; box-shadow: var(--fm-shadow-xs);
+  transform: var(--fm-tilt-left);
+}
+.fm-welcome-title { font-size: var(--fm-font-xl); font-weight: 700; color: $fm-ink; letter-spacing: var(--fm-tracking-tight); display: block; margin-bottom: 10rpx; line-height: 1.4; }
+.fm-welcome-sub { font-size: var(--fm-font-sm); color: $fm-pencil; letter-spacing: 0.01em; display: block; line-height: 1.6; }
 
 // ── Cold Child Picker ──
-.cold-child-wrapper { position: relative; display: flex; justify-content: center; align-items: flex-start; margin-bottom: 44rpx; }
-.cold-trigger { display: flex; align-items: center; flex-shrink: 0; gap: 10rpx; max-width: none; background: $accent-soft; color: $accent; padding: 16rpx 32rpx; border-radius: var(--radius-full); font-size: 26rpx; font-weight: 600; border: 1.5px solid $accent; transition: all 0.15s ease; &:active { background: $accent-soft; transform: scale(0.97); } }
-.cold-trigger-label { font-size: 24rpx; }
-.cold-trigger-name { font-weight: 700; }
-.cold-trigger-arrow { font-size: 20rpx; opacity: 0.7; }
+.fm-cold-child-wrapper { position: relative; display: flex; justify-content: center; align-items: flex-start; margin-bottom: 44rpx; }
+.fm-cold-trigger {
+  display: flex; align-items: center; flex-shrink: 0; gap: 8rpx; max-width: none;
+  background: $fm-peach-soft; color: $fm-peach-deep;
+  padding: 14rpx 28rpx; border-radius: var(--fm-radius-btn);
+  font-size: 26rpx; font-weight: 600;
+  border: 1.5rpx dashed $fm-peach;
+  box-shadow: var(--fm-shadow-xs);
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
+  &:active { background: $fm-peach-soft; transform: scale(0.97); }
+}
+.fm-cold-trigger-label { font-size: 24rpx; }
+.fm-cold-trigger-name { font-weight: 700; }
+.fm-cold-trigger-arrow { font-size: 20rpx; opacity: 0.7; }
 
 // ── Book Flip ──
-.book-section { display: flex; align-items: center; justify-content: center; gap: 8rpx; margin-bottom: 24rpx; width: 100%; }
-.book-arrow { width: 64rpx; height: 64rpx; border-radius: 50%; background: $surface; border: 1px solid $border-soft; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s ease; text { font-size: 44rpx; color: $fg; font-weight: 300; line-height: 1; margin-top: -4rpx; } &:active:not(.disabled) { background: $accent-soft; transform: scale(0.92); } &.disabled { opacity: 0.25; pointer-events: none; } }
-.book-stage { flex: 1; position: relative; height: 340rpx; max-width: 560rpx; }
-.book-page { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: $surface; border-radius: var(--radius-lg); padding: 36rpx 32rpx 28rpx; border: 1px solid $border-soft; box-shadow: 0 4px 20px rgba(45,36,32,0.06); display: flex; flex-direction: column; transform-origin: left center; transition: transform 0.24s cubic-bezier(0.22,0.61,0.36,1), opacity 0.20s ease; z-index: 2; overflow: hidden; &.forward.folded { transform: rotateY(-82deg) scale(0.96); opacity: 0.3; } &.backward.folded { transform: rotateY(82deg) scale(0.96); opacity: 0.3; transform-origin: right center; } }
-.bp-inner { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; z-index: 1; }
-.bp-headline { font-size: var(--font-xl); font-weight: 700; color: $fg; letter-spacing: -0.015em; display: block; margin-bottom: 12rpx; }
-.bp-desc { font-size: var(--font-sm); color: $muted; letter-spacing: 0.01em; line-height: 1.5; }
-.bp-hint { display: flex; align-items: center; justify-content: center; gap: 8rpx; font-size: var(--font-xs); color: $accent; font-weight: 600; letter-spacing: 0.02em; padding-top: 12rpx; border-top: 1px solid $border-soft; position: relative; z-index: 1; }
-.bp-hint-arrow { transition: transform 0.2s; }
+.fm-book-section { display: flex; align-items: center; justify-content: center; gap: 8rpx; margin-bottom: 24rpx; width: 100%; }
+.fm-book-arrow {
+  width: 64rpx; height: 64rpx; border-radius: 50%;
+  background: $fm-card; border: var(--fm-border-light);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: all var(--fm-duration-fast) var(--fm-ease-out);
+  box-shadow: var(--fm-shadow-xs);
+  &:active:not(.disabled) { background: $fm-peach-soft; transform: scale(0.92); }
+  &.disabled { opacity: 0.25; pointer-events: none; }
+}
+.fm-book-arrow-left { transform: rotate(180deg); }
+.fm-book-stage { flex: 1; position: relative; height: 340rpx; max-width: 560rpx; }
+.fm-book-page {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: $fm-card; border-radius: var(--fm-radius-hero);
+  padding: 36rpx 32rpx 28rpx;
+  border: var(--fm-border); box-shadow: var(--fm-shadow-hero);
+  display: flex; flex-direction: column;
+  transform-origin: left center;
+  transition: transform 0.24s var(--fm-ease-out), opacity 0.20s ease;
+  z-index: 2; overflow: hidden;
+  &.forward.folded { transform: rotateY(-82deg) scale(0.96); opacity: 0.3; }
+  &.backward.folded { transform: rotateY(82deg) scale(0.96); opacity: 0.3; transform-origin: right center; }
+}
+.fm-bp-inner { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; z-index: 1; }
+.fm-bp-emoji { font-size: 72rpx; display: block; margin-bottom: 16rpx; line-height: 1; }
+.fm-bp-headline { font-size: var(--fm-font-xl); font-weight: 700; color: $fm-ink; letter-spacing: var(--fm-tracking-tight); display: block; margin-bottom: 12rpx; }
+.fm-bp-desc { font-size: var(--fm-font-sm); color: $fm-ink-soft; letter-spacing: 0.01em; line-height: 1.5; }
+.fm-bp-hint {
+  display: flex; align-items: center; justify-content: center; gap: 8rpx;
+  font-size: var(--fm-font-xs); color: $fm-peach; font-weight: 600;
+  letter-spacing: 0.02em; padding-top: 12rpx;
+  border-top: 2rpx dashed $fm-kraft-border;
+  position: relative; z-index: 1;
+}
 
 // ── Dots ──
-.book-dots { display: flex; gap: 14rpx; justify-content: center; margin-bottom: 4rpx; }
-.book-dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: $border; transition: all 0.3s ease; &.active { background: $accent; transform: scale(1.15); } &.seen { background: $accent-soft; } }
-.book-counter { font-size: var(--font-xs); color: $muted; margin-bottom: 36rpx; font-weight: 500; }
+.fm-book-dots { display: flex; gap: 14rpx; justify-content: center; margin-bottom: 4rpx; }
+.fm-book-dot {
+  width: 14rpx; height: 14rpx; border-radius: 50%;
+  background: $fm-kraft-soft; border: 1.5rpx dashed $fm-kraft-border;
+  transition: all 0.3s ease;
+  &.active {
+    background: $fm-peach; border-color: $fm-peach;
+    transform: scale(1.15); border-style: solid;
+  }
+  &.seen { background: $fm-peach-soft; border-color: $fm-peach-soft; }
+}
+.fm-book-counter { font-size: var(--fm-font-xs); color: $fm-pencil; margin-bottom: 36rpx; font-weight: 500; }
 
 // ── Free Chat Entry ──
-.free-chat-entry { display: inline-flex; align-items: center; gap: 8rpx; color: $accent; font-size: var(--font-md); padding: 24rpx 44rpx; background: $surface; border-radius: var(--radius-full); font-weight: 600; letter-spacing: 0.02em; border: 1.5px solid $accent; transition: all 0.15s ease; &:active { background: $accent-soft; transform: scale(0.97); } }
-.free-chat-arrow { transition: transform 0.2s; }
+.fm-free-chat-entry {
+  display: inline-flex; align-items: center; gap: 10rpx;
+  color: $fm-peach; font-size: var(--fm-font-md);
+  padding: 24rpx 44rpx; background: $fm-card;
+  border-radius: var(--fm-radius-btn); font-weight: 600;
+  letter-spacing: var(--fm-tracking-wide);
+  border: var(--fm-border-dashed);
+  box-shadow: var(--fm-shadow-card);
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
+  &:active { background: $fm-peach-soft; transform: scale(0.97); }
+}
 
 // ── Dual Cards ──
-.dual-cards { display: flex; gap: 20rpx; margin-top: 32rpx; }
-.dual-card { flex: 1; min-width: 0; padding: 28rpx 24rpx; background: $surface; border-radius: var(--radius-lg); border: 1px solid $border-soft; box-shadow: 0 2px 8px rgba(45,36,32,0.04); text-align: center; transition: all 0.15s; &:active { background: $bg; transform: scale(0.97); } }
-.dual-card-headline { font-size: 26rpx; font-weight: 700; color: $fg; letter-spacing: -0.005em; display: block; margin-bottom: 8rpx; line-height: 1.4; }
-.dual-card-desc { font-size: 22rpx; color: $muted; letter-spacing: 0.01em; line-height: 1.6; display: block; }
+.fm-dual-cards { display: flex; gap: 20rpx; margin-top: 32rpx; }
+.fm-dual-card {
+  flex: 1; min-width: 0;
+  padding: 32rpx 24rpx;
+  background: $fm-card; border-radius: var(--fm-radius-record);
+  border: var(--fm-border-light); box-shadow: var(--fm-shadow-card);
+  text-align: center;
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
+  &:active { background: $fm-kraft-soft; transform: scale(0.97); }
+}
+.fm-dual-card-icon {
+  width: 72rpx; height: 72rpx; border-radius: var(--fm-radius-badge);
+  background: $fm-mint-soft; border: 1.5rpx dashed $fm-mint;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 16rpx; transform: var(--fm-tilt-left);
+}
+.fm-dual-card-headline { font-size: 26rpx; font-weight: 700; color: $fm-ink; letter-spacing: var(--fm-tracking-tight); display: block; margin-bottom: 8rpx; line-height: 1.4; }
+.fm-dual-card-desc { font-size: 22rpx; color: $fm-ink-soft; letter-spacing: 0.01em; line-height: 1.6; display: block; }
 
 // ── Assessment Banner ──
-.assessment-banner { display: flex; align-items: center; gap: 20rpx; margin-top: 24rpx; padding: 26rpx 28rpx; background: $surface; border-radius: var(--radius-lg); border: 1px solid $border-soft; box-shadow: 0 2px 8px rgba(45,36,32,0.04); transition: all 0.15s; &:active { background: $bg; transform: scale(0.98); } }
-.ab-icon-box { width: 56rpx; height: 56rpx; border-radius: 16rpx; background: $accent-soft; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.icon-compass { width: 28rpx; height: 28rpx; border: 2px solid $accent; border-radius: 50%; position: relative; &::before { content: ''; position: absolute; top: 50%; left: 4rpx; right: 4rpx; height: 1.5px; background: $accent; transform: translateY(-50%); } &::after { content: ''; position: absolute; left: 50%; top: 4rpx; bottom: 4rpx; width: 1.5px; background: $accent; transform: translateX(-50%); } }
-.ab-texts { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx; }
-.ab-title { font-size: 28rpx; font-weight: 700; color: $fg; letter-spacing: -0.005em; line-height: 1.4; }
-.ab-desc { font-size: 22rpx; color: $muted; letter-spacing: 0.01em; line-height: 1.5; }
-.ab-arrow { font-size: 40rpx; color: $border; flex-shrink: 0; }
+.fm-assessment-banner {
+  display: flex; align-items: center; gap: 20rpx;
+  margin-top: 24rpx; padding: 26rpx 28rpx;
+  background: $fm-lavender-soft; border-radius: var(--fm-radius-record);
+  border: 1.5rpx dashed $fm-lavender;
+  box-shadow: var(--fm-shadow-card);
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
+  &:active { background: rgba(155, 142, 199, 0.15); transform: scale(0.98); }
+}
+.fm-ab-icon-wrap {
+  width: 64rpx; height: 64rpx; border-radius: var(--fm-radius-badge);
+  background: $fm-card; border: 1.5rpx dashed $fm-lavender;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  transform: var(--fm-tilt-left);
+}
+.fm-ab-texts { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx; }
+.fm-ab-title { font-size: 28rpx; font-weight: 700; color: $fm-lavender; letter-spacing: var(--fm-tracking-tight); line-height: 1.4; }
+.fm-ab-desc { font-size: 22rpx; color: $fm-ink-soft; letter-spacing: 0.01em; line-height: 1.5; }
 
 // ── Seed Banner ──
-.seed-banner { display: flex; align-items: center; gap: 20rpx; margin-top: 24rpx; padding: 26rpx 28rpx; background: $warning-soft; border-radius: var(--radius-lg); border: 1px solid rgba(212,140,60,0.2); box-shadow: 0 2px 8px rgba(45,36,32,0.04); transition: all 0.15s; position: relative; &:active { background: #fef0d5; transform: scale(0.98); } }
-.sb-icon-box { width: 56rpx; height: 56rpx; border-radius: 16rpx; background: rgba(212,140,60,0.15); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.icon-seed { width: 24rpx; height: 32rpx; border: 2px solid $warning; border-radius: 12rpx 12rpx 4rpx 4rpx; position: relative; &::after { content: ''; position: absolute; top: 4rpx; left: 50%; width: 2px; height: 10rpx; background: $warning; transform: translateX(-50%); } }
-.sb-texts { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx; }
-.sb-title { font-size: 28rpx; font-weight: 700; color: #92400E; letter-spacing: -0.005em; line-height: 1.4; }
-.sb-desc { font-size: 22rpx; color: #B45309; letter-spacing: 0.01em; line-height: 1.5; }
-.sb-close { flex-shrink: 0; width: 44rpx; height: 44rpx; display: flex; align-items: center; justify-content: center; text { font-size: 26rpx; color: #D97706; } }
+.fm-seed-banner {
+  display: flex; align-items: center; gap: 20rpx;
+  margin-top: 24rpx; padding: 26rpx 28rpx;
+  background: $fm-butter-soft; border-radius: var(--fm-radius-record);
+  border: 1.5rpx dashed $fm-butter;
+  box-shadow: var(--fm-shadow-card);
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
+  position: relative;
+  &:active { background: rgba(240, 216, 117, 0.35); transform: scale(0.98); }
+}
+.fm-seed-icon-wrap {
+  width: 64rpx; height: 64rpx; border-radius: var(--fm-radius-badge);
+  background: $fm-card; border: 1.5rpx dashed $fm-butter;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.fm-seed-texts { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx; }
+.fm-seed-title { font-size: 28rpx; font-weight: 700; color: $fm-peach-deep; letter-spacing: var(--fm-tracking-tight); line-height: 1.4; }
+.fm-seed-desc { font-size: 22rpx; color: $fm-peach-deep; letter-spacing: 0.01em; line-height: 1.5; }
+.fm-seed-close { flex-shrink: 0; width: 44rpx; height: 44rpx; display: flex; align-items: center; justify-content: center; text { font-size: 26rpx; color: $fm-kraft-warm; } }
 
 // ── Chat Area ──
-.chat-area { padding: 32rpx; }
+.fm-chat-area { padding: 32rpx; }
 
 // ── Input Bar ──
-.input-spacer { flex-shrink: 0; }
-.chat-input-wrapper { position: fixed; bottom: 0; left: 0; right: 0; background: $surface; border-top: 1px solid transparent; transform: translateY(100%); transition: transform 0.25s ease, border-color 0.2s; z-index: 100; &.visible { transform: translateY(0); border-top-color: $border-soft; } }
-.quota-hint { font-size: 22rpx; color: $warning; margin-right: 12rpx; white-space: nowrap; align-self: center; }
-.chat-input-bar { display: flex; align-items: center; gap: 16rpx; padding: 16rpx 24rpx; padding-bottom: calc(16rpx + env(safe-area-inset-bottom)); }
-.chat-input { flex: 1; height: 76rpx; border: 1.5px solid $border; border-radius: var(--radius-full); padding: 0 28rpx; font-size: var(--font-base); background: $bg; outline: none; transition: border-color 0.2s, background 0.2s; &:focus { border-color: $accent; background: $surface; } }
-.send-btn { padding: 16rpx 32rpx; border-radius: var(--radius-full); border: none; background: $border; color: #ffffff; font-size: var(--font-base); font-weight: 600; letter-spacing: 0.02em; flex-shrink: 0; transition: all 0.2s ease; &.active { background: $accent; box-shadow: 0 4px 14px rgba(224,123,90,0.22); &:active { opacity: 0.85; transform: scale(0.96); } } }
-.stop-btn { padding: 16rpx 32rpx; border-radius: var(--radius-full); border: none; background: $danger; color: #ffffff; font-size: var(--font-base); font-weight: 600; letter-spacing: 0.02em; flex-shrink: 0; box-shadow: 0 4px 16px rgba(217,92,92,0.35); transition: all 0.2s ease; &:active { opacity: 0.85; transform: scale(0.96); } }
+.fm-input-spacer { flex-shrink: 0; }
+.fm-chat-input-wrapper {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: $fm-card; border-top: 1.5rpx dashed rgba(196, 168, 130, 0.3);
+  transform: translateY(100%); transition: transform 0.25s ease, border-color 0.2s; z-index: 100;
+  &.visible { transform: translateY(0); }
+}
+.fm-quota-hint { font-size: 22rpx; color: $fm-warning; margin-right: 12rpx; white-space: nowrap; align-self: center; }
+.fm-chat-input-bar { display: flex; align-items: center; gap: 16rpx; padding: 16rpx 24rpx; padding-bottom: calc(16rpx + env(safe-area-inset-bottom)); }
+.fm-chat-input {
+  flex: 1; height: 76rpx;
+  border: 2rpx dashed $fm-kraft-border; border-radius: var(--fm-radius-btn);
+  padding: 0 28rpx; font-size: var(--fm-font-base); background: $fm-paper;
+  outline: none; transition: border-color 0.2s, background 0.2s;
+  &:focus { border-color: $fm-peach; background: $fm-peach-soft; }
+}
+.fm-send-btn {
+  padding: 16rpx 32rpx; border-radius: var(--fm-radius-btn);
+  border: none; background: $fm-kraft-border; color: #ffffff;
+  font-size: var(--fm-font-base); font-weight: 600; letter-spacing: var(--fm-tracking-wide);
+  flex-shrink: 0; transition: all 0.2s ease;
+  &.active { background: $fm-peach; box-shadow: var(--fm-shadow-btn); &:active { opacity: 0.85; transform: scale(0.96); } }
+}
+.fm-stop-btn {
+  padding: 16rpx 32rpx; border-radius: var(--fm-radius-btn);
+  border: none; background: $fm-danger; color: #ffffff;
+  font-size: var(--fm-font-base); font-weight: 600; letter-spacing: var(--fm-tracking-wide);
+  flex-shrink: 0; box-shadow: var(--fm-shadow-btn);
+  transition: all 0.2s ease; &:active { opacity: 0.85; transform: scale(0.96); }
+}
 
 // ── Offline Banner ──
-.offline-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 300; background: $danger; text-align: center; padding: 16rpx 32rpx 12rpx; }
-.offline-text { color: #ffffff; font-size: 24rpx; font-weight: 600; }
+.fm-offline-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 300; background: $fm-danger; text-align: center; padding: 16rpx 32rpx 12rpx; }
+.fm-offline-text { color: #ffffff; font-size: 24rpx; font-weight: 600; }
 
-// ── Onboarding Overlay ──
-.ob-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; }
-.ob-mask { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.55); }
-.ob-card { position: relative; width: 640rpx; background: $surface; border-radius: 24rpx; padding: 48rpx 36rpx 36rpx; box-shadow: 0 16px 48px rgba(0,0,0,0.18); animation: obFadeIn 0.35s ease; }
+// ── Onboarding ──
+.fm-ob-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; }
+.fm-ob-mask { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.55); }
+.fm-ob-card {
+  position: relative; width: 640rpx;
+  background: $fm-card; border-radius: var(--fm-radius-hero);
+  padding: 48rpx 36rpx 36rpx;
+  border: var(--fm-border); box-shadow: 0 16rpx 48rpx rgba(0,0,0,0.18);
+  animation: obFadeIn 0.35s ease;
+}
 @keyframes obFadeIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
-.ob-close { position: absolute; top: 20rpx; right: 28rpx; font-size: 26rpx; color: $muted; z-index: 1; padding: 8rpx 12rpx; }
-.ob-swiper { height: 560rpx; }
-.ob-slide { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; padding: 20rpx 16rpx; }
-.ob-icon-box { width: 104rpx; height: 104rpx; border-radius: 28rpx; background: $accent-soft; display: flex; align-items: center; justify-content: center; margin-bottom: 24rpx; }
-.icon-coach-lg { width: 48rpx; height: 48rpx; border: 2.5px solid $accent; border-radius: 50%; position: relative; &::after { content: ''; position: absolute; top: 50%; left: 50%; width: 14rpx; height: 14rpx; border-radius: 50%; background: $accent; transform: translate(-50%,-50%); } }
-.icon-child { width: 48rpx; height: 48rpx; border: 2.5px solid $accent; border-radius: 50%; position: relative; &::before { content: ''; position: absolute; top: 10rpx; left: 50%; width: 16rpx; height: 16rpx; border-radius: 50%; background: $accent; transform: translateX(-50%); } &::after { content: ''; position: absolute; bottom: 6rpx; left: 50%; width: 30rpx; height: 14rpx; border-radius: 14rpx 14rpx 0 0; border: 2.5px solid $accent; border-bottom: none; transform: translateX(-50%); } }
-.icon-explore { width: 48rpx; height: 48rpx; border: 2.5px solid $accent; border-radius: 50%; position: relative; &::before { content: ''; position: absolute; top: 50%; left: 4rpx; right: 4rpx; height: 1.5px; background: $accent; transform: translateY(-50%); } &::after { content: ''; position: absolute; left: 50%; top: 4rpx; bottom: 4rpx; width: 1.5px; background: $accent; transform: translateX(-50%); } }
-.icon-ready { width: 36rpx; height: 48rpx; border: 2.5px solid $accent; border-radius: 18rpx; position: relative; &::after { content: ''; position: absolute; top: 10rpx; left: 50%; width: 2.5px; height: 14rpx; background: $accent; border-radius: 2px; transform: translateX(-50%); } }
-.ob-title { font-size: 34rpx; font-weight: 700; color: $fg; letter-spacing: -0.015em; white-space: pre-line; line-height: 1.5; display: block; margin-bottom: 32rpx; }
-.ob-desc { font-size: var(--font-base); color: $muted; letter-spacing: 0.01em; white-space: pre-line; line-height: 1.6; display: block; margin-bottom: 16rpx; }
-.ob-hint-text { font-size: var(--font-sm); color: $muted; letter-spacing: 0.01em; white-space: pre-line; line-height: 1.5; display: block; }
-.ob-features { display: flex; flex-direction: column; gap: 14rpx; align-items: flex-start; }
-.ob-feat { font-size: var(--font-base); color: $fg; padding: 10rpx 24rpx; background: $accent-soft; border-radius: var(--radius-full); line-height: 1.5; }
-.ob-child-form { width: 100%; display: flex; flex-direction: column; gap: 16rpx; }
-.ob-input { width: 100%; height: 76rpx; border: 1.5px solid $border; border-radius: var(--radius-md); padding: 0 24rpx; font-size: var(--font-base); background: $bg; box-sizing: border-box; }
-.ob-gender-row { display: flex; gap: 16rpx; justify-content: center; }
-.ob-gender-chip { padding: 14rpx 36rpx; border-radius: var(--radius-full); font-size: var(--font-base); background: $bg; border: 1.5px solid $border; color: $muted; transition: all 0.15s; &.active { background: $accent-soft; border-color: $accent; color: $accent; font-weight: 600; } }
-.ob-dots { display: flex; gap: 12rpx; justify-content: center; margin: 24rpx 0; }
-.ob-dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: $border; transition: all 0.3s; &.active { background: $accent; width: 28rpx; border-radius: 6rpx; } }
-.ob-btn-row { display: flex; justify-content: center; padding-top: 8rpx; }
-.ob-skip-link { display: block; text-align: center; margin-top: 16rpx; font-size: var(--font-sm); color: $muted; }
-.ob-btn { padding: 20rpx 72rpx; display: inline-flex; align-items: center; justify-content: center; text { font-size: 30rpx; font-weight: 700; } }
+.fm-ob-close { position: absolute; top: 20rpx; right: 28rpx; font-size: 26rpx; color: $fm-pencil; z-index: 1; padding: 8rpx 12rpx; }
+.fm-ob-swiper { height: 560rpx; }
+.fm-ob-slide { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; padding: 20rpx 16rpx; }
+.fm-ob-icon-wrap {
+  width: 104rpx; height: 104rpx; border-radius: var(--fm-radius-hero);
+  background: $fm-peach-soft; border: var(--fm-border-light);
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 24rpx; box-shadow: var(--fm-shadow-xs);
+}
+.fm-ob-title { font-size: 34rpx; font-weight: 700; color: $fm-ink; letter-spacing: var(--fm-tracking-tight); white-space: pre-line; line-height: 1.5; display: block; margin-bottom: 32rpx; }
+.fm-ob-desc { font-size: var(--fm-font-base); color: $fm-ink-soft; letter-spacing: 0.01em; white-space: pre-line; line-height: 1.6; display: block; margin-bottom: 16rpx; }
+.fm-ob-hint-text { font-size: var(--fm-font-sm); color: $fm-pencil; letter-spacing: 0.01em; white-space: pre-line; line-height: 1.5; display: block; }
+.fm-ob-features { display: flex; flex-direction: column; gap: 14rpx; align-items: flex-start; }
+.fm-ob-feat { font-size: var(--fm-font-base); color: $fm-ink; padding: 10rpx 24rpx; background: $fm-peach-soft; border: 1.5rpx dashed $fm-peach; border-radius: var(--fm-radius-btn); line-height: 1.5; }
+.fm-ob-child-form { width: 100%; display: flex; flex-direction: column; gap: 16rpx; }
+.fm-ob-input { width: 100%; height: 76rpx; border: 2rpx dashed $fm-kraft-border; border-radius: var(--fm-radius-input); padding: 0 24rpx; font-size: var(--fm-font-base); background: $fm-paper; box-sizing: border-box; }
+.fm-ob-gender-row { display: flex; gap: 16rpx; justify-content: center; }
+.fm-ob-gender-chip { padding: 14rpx 36rpx; border-radius: var(--fm-radius-btn); font-size: var(--fm-font-base); background: $fm-kraft-soft; border: 1.5rpx dashed $fm-kraft-border; color: $fm-ink-soft; transition: all 0.15s; &.active { background: $fm-peach-soft; border-color: $fm-peach; color: $fm-peach-deep; font-weight: 600; } }
+.fm-ob-dots { display: flex; gap: 12rpx; justify-content: center; margin: 24rpx 0; }
+.fm-ob-dot { width: 14rpx; height: 14rpx; border-radius: 50%; background: $fm-kraft-soft; border: 1.5rpx dashed $fm-kraft-border; transition: all 0.3s; &.active { background: $fm-peach; border-color: $fm-peach; border-style: solid; width: 32rpx; border-radius: 7rpx; } }
+.fm-ob-btn-row { display: flex; justify-content: center; padding-top: 8rpx; }
+.fm-ob-skip-link { display: block; text-align: center; margin-top: 16rpx; font-size: var(--fm-font-sm); color: $fm-pencil; }
+.fm-ob-btn { padding: 20rpx 72rpx; display: inline-flex; align-items: center; justify-content: center; text { font-size: 30rpx; font-weight: 700; } }
 
 // ── Message Actions ──
-.msg-actions { display: flex; justify-content: flex-start; padding: 0 0 24rpx 0; }
-.msg-action-btn { padding: 14rpx 28rpx; border-radius: var(--radius-full); border: 1.5px solid $border; background: $surface; color: $fg; font-size: 24rpx; font-weight: 600; letter-spacing: 0.02em; transition: all 0.15s ease; &:active { background: $accent-soft; border-color: $accent; } &.retry { border-color: $danger; color: $danger; background: $danger-soft; &:active { background: #fdd; } } }
+.fm-msg-actions { display: flex; justify-content: flex-start; padding: 0 0 24rpx 0; }
+.fm-msg-action-btn {
+  padding: 14rpx 28rpx; border-radius: var(--fm-radius-btn);
+  border: 1.5rpx dashed $fm-kraft-border; background: $fm-card;
+  color: $fm-ink; font-size: 24rpx; font-weight: 600;
+  letter-spacing: var(--fm-tracking-wide);
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
+  &:active { background: $fm-peach-soft; border-color: $fm-peach; }
+  &.retry { border-color: $fm-danger; color: $fm-danger; background: $fm-danger-soft; &:active { background: #fdd; } }
+}
 </style>

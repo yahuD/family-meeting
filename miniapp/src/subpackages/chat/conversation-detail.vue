@@ -1,24 +1,33 @@
 <template>
-  <view class="conversation-detail-page">
+  <view class="fm-conversation-detail-page">
     <!-- Header info -->
-    <view class="conv-info-bar">
-      <text class="conv-title">{{ conversationTitle }}</text>
-      <text class="conv-meta">{{ conversationTime }} · {{ messageCount }} 条消息</text>
+    <view class="fm-conv-info-bar">
+      <view class="fm-conv-icon-wrap">
+        <app-icon name="chat-heart" :size="36" color="#E8815A" />
+      </view>
+      <view class="fm-conv-info">
+        <text class="fm-conv-title">{{ conversationTitle }}</text>
+        <text class="fm-conv-meta">{{ conversationTime }} · {{ messageCount }} 条消息</text>
+      </view>
     </view>
 
-    <scroll-view class="conv-messages" scroll-y :scroll-into-view="scrollToBottom">
+    <scroll-view class="fm-conv-messages" scroll-y :scroll-into-view="scrollToBottom">
       <!-- Loading -->
-      <view v-if="loading" class="empty-conv">
-        <text class="empty-text">加载中...</text>
+      <view v-if="loading" class="fm-empty-conv">
+        <view class="fm-loading-dots"><view class="fm-dot" /><view class="fm-dot" /><view class="fm-dot" /></view>
+        <text class="fm-empty-text">加载中...</text>
       </view>
 
       <!-- Empty -->
-      <view v-else-if="messages.length === 0" class="empty-conv">
-        <text class="empty-icon">💬</text>
-        <text class="empty-text">暂无对话内容</text>
-      </view>
+      <empty-state
+        v-else-if="messages.length === 0"
+        icon-name="chat-bubble-doodle"
+        icon-color="#B89A6E"
+        title="暂无对话内容"
+        description="这个对话还没有消息记录"
+      />
 
-      <view v-else class="messages-area">
+      <view v-else class="fm-messages-area">
         <message-bubble
           v-for="msg in messages"
           :key="msg.id"
@@ -36,6 +45,7 @@
 <script setup>
 import { ref, onMounted, nextTick } from 'vue'
 import MessageBubble from '@/components/message-bubble/message-bubble.vue'
+import AppIcon from '@/components/app-icon/app-icon.vue'
 import conversationApi from '@/api/conversation'
 import insightApi from '@/api/insight'
 
@@ -135,58 +145,79 @@ function onCopyScript(text) {
 }
 </script>
 
-<style scoped>
-.conversation-detail-page {
+<style lang="scss" scoped>
+.fm-conversation-detail-page {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: var(--bg);
+  background: $fm-paper;
 }
 
-.conv-info-bar {
-  background: #FFFFFF;
+.fm-conv-info-bar {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  background: $fm-card;
   padding: 24rpx 32rpx;
-  border-bottom: 1rpx solid var(--border-light);
+  border-bottom: 2rpx dashed rgba(196, 168, 130, 0.3);
   flex-shrink: 0;
 }
 
-.conv-title {
+.fm-conv-icon-wrap {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: var(--fm-radius-badge);
+  background: $fm-peach-soft;
+  border: 1.5rpx dashed $fm-peach;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transform: var(--fm-tilt-left);
+}
+
+.fm-conv-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.fm-conv-title {
   font-size: 30rpx;
-  font-weight: 600;
-  color: var(--text-primary);
-  display: block;
-  margin-bottom: 4rpx;
+  font-weight: 700;
+  color: $fm-ink;
+  letter-spacing: var(--fm-tracking-tight);
 }
 
-.conv-meta {
-  font-size: 24rpx;
-  color: var(--text-tertiary);
+.fm-conv-meta {
+  font-size: var(--fm-font-xs);
+  color: $fm-pencil;
 }
 
-.conv-messages {
+.fm-conv-messages {
   flex: 1;
   overflow-y: auto;
   padding: 32rpx;
 }
 
-.messages-area {
+.fm-messages-area {
   display: flex;
   flex-direction: column;
 }
 
-.empty-conv {
+.fm-empty-conv {
   text-align: center;
   padding-top: 200rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24rpx;
 }
 
-.empty-icon {
-  font-size: 96rpx;
-  display: block;
-  margin-bottom: 24rpx;
-}
-
-.empty-text {
+.fm-empty-text {
   font-size: 28rpx;
-  color: var(--text-tertiary);
+  color: $fm-pencil;
 }
 </style>
