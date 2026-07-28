@@ -11,7 +11,7 @@ family-meeting:
   # AI配置
   ai:
     model: deepseek-v4-flash
-    api-key: ${AI_API_KEY:sk-36fbad02928449b39ceb0e781f9ac612}
+    api-key: ${AI_API_KEY:}
     max-context-messages: 20
   # 获取ip地址开关
   addressEnabled: false
@@ -114,3 +114,8 @@ xss:
   enabled: true
   excludes: /system/notice
   urlPatterns: /system/*,/monitor/*,/tool/*
+
+# IP黑名单自动防御
+ip-blacklist:
+  enabled: true
+  ttl-hours: 1

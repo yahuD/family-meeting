@@ -1,5 +1,8 @@
 package com.familymeeting.web.model;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 /**
  * AI 对话流式请求
  *
@@ -8,6 +11,9 @@ package com.familymeeting.web.model;
 public class ChatStreamRequest {
 
     private Long conversationId;
+
+    @NotBlank(message = "消息内容不能为空")
+    @Size(max = 4000, message = "消息内容不能超过4000字")
     private String message;
     private Integer childAge;
     private ChildContext childContext;

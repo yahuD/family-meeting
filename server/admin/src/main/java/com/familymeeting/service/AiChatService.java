@@ -173,6 +173,8 @@ public class AiChatService {
 
     private static final String CONFIG_KEY_DAILY_LIMIT = "familymeeting.chat.dailyLimit";
     private static final String CONFIG_KEY_SHARE_REWARD = "familymeeting.share.rewardCount";
+    private static final String CONFIG_KEY_MAX_CONTEXT = "familymeeting.chat.maxContextMessages";
+
     private static final String CONFIG_KEY_AI_MODEL = "familymeeting.chat.model";
     private static final String CONFIG_KEY_AI_API_KEY = "familymeeting.chat.apiKey";
     private static final String CONFIG_KEY_AI_API_URL = "familymeeting.chat.apiUrl";
@@ -744,6 +746,14 @@ public class AiChatService {
             if (v != null && !v.isEmpty()) return v;
         } catch (Exception e) { log.warn("读取API URL配置失败", e); }
         return aiConfig.getApiUrl();
+    }
+
+    private int getEffectiveMaxContextMessages() {
+        try {
+            String v = sysConfigService.selectConfigByKey(CONFIG_KEY_MAX_CONTEXT);
+            if (v != null && !v.isEmpty()) return Integer.parseInt(v);
+        } catch (Exception e) { log.warn("读取最大上下文消息数配置失败", e); }
+        return aiConfig.getMaxContextMessages();
     }
 
     /**
@@ -1382,12 +1392,12 @@ public class AiChatService {
     /**
      * 构建历史消息上下文。
      * 从当前对话中获取最近 N 条消息，反转为时间正序后返回。
-     * N 由 {@link AiConfig#getMaxContextMessages()} 控制。
+     * N 由数据库配置或 application.yml 控制（DB 优先）。
      */
     private List<Map<String, String>> buildPriorMessages(Long conversationId) {
         if (conversationId == null) return Collections.emptyList();
 
-        int maxMessages = aiConfig.getMaxContextMessages();
+        int maxMessages = getEffectiveMaxContextMessages();
         if (maxMessages <= 0) return Collections.emptyList();
 
         List<FmMessage> recent = messageMapper.findRecentByConversationId(conversationId, maxMessages);

@@ -5,6 +5,9 @@ import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.common.core.domain.entity.SysUser;
 import com.familymeeting.common.core.domain.model.LoginUser;
+import com.familymeeting.common.core.ip.IpBlacklistService;
+import com.familymeeting.common.utils.ip.AttackDetector;
+import com.familymeeting.common.utils.ip.IpUtils;
 import com.familymeeting.framework.web.service.TokenService;
 import com.familymeeting.web.config.WechatProperties;
 import com.familymeeting.web.domain.FmUser;
@@ -18,13 +21,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.Collections;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -46,8 +52,14 @@ public class AuthController extends BaseController {
     @Autowired
     private WechatProperties wechatProperties;
 
+    @Autowired
+    private IpBlacklistService ipBlacklistService;
+
     private static final String WECHAT_CODE2SESSION_URL =
         "https://api.weixin.qq.com/sns/jscode2session?appid=%s&secret=%s&js_code=%s&grant_type=authorization_code";
+
+    /** 微信 js_code 白名单：仅允许字母数字、短横线、下划线，长度 1-128 */
+    private static final Pattern WX_CODE_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{1,128}$");
 
     private final HttpClient httpClient = HttpClient.newBuilder()
         .connectTimeout(java.time.Duration.ofSeconds(3))
@@ -115,6 +127,22 @@ public class AuthController extends BaseController {
     public AjaxResult wechatLogin(@RequestBody WechatLoginRequest request) {
         if (request.getCode() == null || request.getCode().isEmpty()) {
             return error("登录凭证code不能为空");
+        }
+
+        // 白名单校验：微信 js_code 仅含字母数字/短横线/下划线，防止 JNDI/SQL/XSS 等注入攻击
+        if (!WX_CODE_PATTERN.matcher(request.getCode()).matches()) {
+            // 如果包含高置信度攻击特征，自动封禁 IP
+            String attackType = AttackDetector.detect(request.getCode());
+            if (attackType != null) {
+                String clientIp = IpUtils.getIpAddr();
+                if (!IpUtils.internalIp(clientIp)) {
+                    ipBlacklistService.block(clientIp, attackType);
+                    logger.warn("检测到攻击请求并封禁IP: ip={}, attackType={}, code={}",
+                            clientIp, attackType, request.getCode());
+                }
+            }
+            logger.warn("拒绝非法格式的js_code: {}", request.getCode());
+            return error("登录凭证code格式非法");
         }
 
         String appSource = request.getAppSource() != null ? request.getAppSource() : "family_meeting";
@@ -204,7 +232,9 @@ public class AuthController extends BaseController {
      */
     @SuppressWarnings("unchecked")
     private Map<String, Object> code2Session(String appid, String secret, String code) throws Exception {
-        String url = String.format(WECHAT_CODE2SESSION_URL, appid, secret, code);
+        // URL 编码防御深度：即使绕过上层白名单校验，特殊字符也会被编码从而无法注入
+        String encodedCode = URLEncoder.encode(code, StandardCharsets.UTF_8);
+        String url = String.format(WECHAT_CODE2SESSION_URL, appid, secret, encodedCode);
 
         HttpRequest httpRequest = HttpRequest.newBuilder()
             .uri(URI.create(url))

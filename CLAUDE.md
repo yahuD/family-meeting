@@ -217,6 +217,57 @@ AI 通过三层记忆机制"越来越懂用户"：
 
 **下一步重点**：接入埋点数据、观察聊天体验优化效果、解决审核问题。
 
+#### 安全加固 — 全局异常处理与信息泄露修复（2026-07-28）
+
+在一次自动化扫描攻击中，攻击者先后用 Log4Shell JNDI 注入和 SQL 时间盲注探测了 `/v1/auth/wechat-login` 和 `/v1/conversations` 接口。两次攻击均被 Spring 类型转换层拦截（`URI.create()` / `MethodArgumentTypeMismatchException`），未造成实际危害。
+
+**已完成的全局安全加固**：
+
+| 文件 | 修复内容 |
+|------|----------|
+| `AuthController.java` | js_code 白名单 `^[A-Za-z0-9_-]{1,128}$` + URLEncoder 防御深度 |
+| `GlobalExceptionHandler.java` | `MethodArgumentTypeMismatchException` → 返回通用消息，不再泄露参数名/类型/值 |
+| `GlobalExceptionHandler.java` | `RuntimeException` / `Exception` → 返回通用消息，不再泄露异常详情 |
+| `GlobalExceptionHandler.java` | `MissingPathVariableException` → 返回通用消息，不再泄露变量名 |
+| `ChatController.java` | 修复 2 处 `e.getMessage()` 泄露（文件保存/JSON解析异常） |
+| `ChatController.java` | `ChatStreamRequest.message` 添加 `@NotBlank` + `@Size(max=4000)` 校验 |
+| `ObservationController.java` | 修复 2 处 `e.getMessage()` 泄露（照片上传异常） |
+| `CommonController.java` | 修复 2 处 `e.getMessage()` 泄露（文件上传异常） |
+| `CaptchaController.java` | 修复 1 处 `e.getMessage()` 泄露（验证码生成异常） |
+| `WeeklyReportController.java` | `LocalDate.parse()` 添加 try-catch 异常处理 |
+
+**已知风险（框架层面，优先级较低）**：
+- `TestController` — Swagger 测试控制器含硬编码凭据，部署时需确认不可访问
+- `CacheController` — Redis 缓存键操作缺少白名单校验（依赖 `@PreAuthorize` 保护）
+- 部分 Controller 的 `catch (RuntimeException)` 仍使用 `e.getMessage()`——若未来 Service 层抛出含内部信息的异常可能泄露，建议逐步改造为结构化错误码
+
+#### IP 黑名单自动防御（2026-07-28）
+
+基于 Redis 的全局 IP 黑名单机制。当请求参数中检测到高置信度攻击特征（JNDI 注入、SQL 注入探测等）时，自动将攻击者 IP 封禁 1 小时。被禁 IP 在 Filter 层直接返回 403，不进入任何 Controller。
+
+**新增文件**：
+
+| 文件 | 路径 | 说明 |
+|------|------|------|
+| `AttackDetector.java` | `common/utils/ip/` | 攻击特征检测工具（正则匹配，静态方法） |
+| `IpBlacklistService.java` | `common/core/ip/` | Redis 黑名单管理（block/isBlocked/unblock） |
+| `IpBlacklistFilter.java` | `common/filter/` | Filter 层 IP 拦截（最高优先级，内网白名单） |
+
+**修改文件**：
+- `FilterConfig.java` — 注册 `IpBlacklistFilter`（`HIGHEST_PRECEDENCE`，条件启用 `ip-blacklist.enabled=true`）
+- `GlobalExceptionHandler.java` — `MethodArgumentTypeMismatchException` 处理中增加攻击检测 + IP 封禁
+- `AuthController.java` — 微信 code 白名单拒绝时，若含攻击特征则自动封禁 IP
+- `CacheConstants.java` — 新增 `IP_BLACKLIST_KEY = "ip_blacklist:"`
+- `application.yml` — 新增 `ip-blacklist.enabled` / `ip-blacklist.ttl-hours` 配置
+
+**攻击检测规则**：`${jndi:` / `rmi://` / `ldap://` / `SLEEP()` / `BENCHMARK()` / `UNION SELECT` / `EXEC()` / 路径遍历 / 命令注入
+
+**白名单**：内网 IP（`10.x`、`172.16-31.x`、`192.168.x`、`127.0.0.1`）永不被封禁
+
+**Redis 存储**：Key `ip_blacklist:{ip}`，Value JSON `{"reason":"JNDI_INJECTION","blockedAt":"..."}`，TTL 1 小时
+
+**禁用方式**：`ip-blacklist.enabled: false`（Filter 不注册，服务调用封禁为 no-op）
+
 ### 关键环境信息
 
 - CloudBase 环境 ID: `family-meeting-1gqrg61m913ef94c` (ap-guangzhou)

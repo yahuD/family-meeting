@@ -9,6 +9,7 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import com.familymeeting.common.constant.Constants;
+import com.familymeeting.common.filter.IpBlacklistFilter;
 import com.familymeeting.common.filter.RefererFilter;
 import com.familymeeting.common.filter.RepeatableFilter;
 import com.familymeeting.common.filter.XssFilter;
@@ -30,6 +31,21 @@ public class FilterConfig
 
     @Value("${referer.allowed-domains}")
     private String allowedDomains;
+
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    @Bean
+    @ConditionalOnProperty(value = "ip-blacklist.enabled", havingValue = "true", matchIfMissing = true)
+    public FilterRegistrationBean ipBlacklistFilterRegistration()
+    {
+        FilterRegistrationBean registration = new FilterRegistrationBean();
+        registration.setDispatcherTypes(DispatcherType.REQUEST);
+        registration.setFilter(new IpBlacklistFilter());
+        registration.addUrlPatterns("/*");
+        registration.setName("ipBlacklistFilter");
+        // 最高优先级：在所有其他 Filter 之前执行
+        registration.setOrder(FilterRegistrationBean.HIGHEST_PRECEDENCE);
+        return registration;
+    }
 
     @SuppressWarnings({ "rawtypes", "unchecked" })
     @Bean

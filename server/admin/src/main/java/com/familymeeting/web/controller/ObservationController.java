@@ -152,9 +152,11 @@ public class ObservationController extends BaseController {
             urls.put("thumbUrl", domain + urls.get("thumbUrl"));
             return success(urls);
         } catch (IOException e) {
-            return error("照片上传失败: " + e.getMessage());
+            logger.error("照片上传失败", e);
+            return error("照片上传失败，请稍后重试");
         } catch (Exception e) {
-            return error(e.getMessage());
+            logger.error("照片上传异常", e);
+            return error("照片上传失败，请稍后重试");
         }
     }
 }

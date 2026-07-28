@@ -4,6 +4,7 @@ import com.familymeeting.common.annotation.Anonymous;
 import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.service.AiChatService;
+import jakarta.validation.Valid;
 import com.familymeeting.service.UserProfileService;
 import com.familymeeting.service.ScenarioCacheService;
 import com.familymeeting.service.WechatService;
@@ -85,7 +86,7 @@ public class ChatController extends BaseController {
      *   ~3s: insights 真实数据 + text 流式输出 + done
      */
     @PostMapping("/stream")
-    public void chatStream(@RequestBody ChatStreamRequest request, HttpServletResponse response) throws IOException {
+    public void chatStream(@Valid @RequestBody ChatStreamRequest request, HttpServletResponse response) throws IOException {
         Long userId = getUserId();
 
         // 1. 立即设置响应头 + 发送 2KB 填充，冲开微信 enableChunked 客户端缓冲区
@@ -151,7 +152,7 @@ public class ChatController extends BaseController {
      * 非流式对话 — 返回 JSON，兼容不支持 enableChunked 的环境
      */
     @PostMapping("/send")
-    public AjaxResult chatSend(@RequestBody ChatStreamRequest request) {
+    public AjaxResult chatSend(@Valid @RequestBody ChatStreamRequest request) {
         Long userId = getUserId();
 
         if (aiChatService.isDailyLimitExceeded(userId)) {
@@ -374,7 +375,7 @@ public class ChatController extends BaseController {
             return success("提示词文件已更新");
         } catch (IOException e) {
             logger.error("保存提示词文件失败", e);
-            return error("保存失败: " + e.getMessage());
+            return error("保存失败，请稍后重试");
         }
     }
 
@@ -448,7 +449,7 @@ public class ChatController extends BaseController {
         try {
             objectMapper.readTree(profileJson);
         } catch (Exception e) {
-            return error("profileJson 格式无效: " + e.getMessage());
+            return error("profileJson 格式无效");
         }
         Integer version = body.get("version") != null ? (Integer) body.get("version") : 1;
         AiUserProfile saved = userProfileService.saveOrUpdate(userId, profileJson, version);

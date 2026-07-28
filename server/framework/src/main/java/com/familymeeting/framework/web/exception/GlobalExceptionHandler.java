@@ -13,11 +13,15 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import com.familymeeting.common.constant.HttpStatus;
 import com.familymeeting.common.core.domain.AjaxResult;
+import com.familymeeting.common.core.ip.IpBlacklistService;
 import com.familymeeting.common.core.text.Convert;
 import com.familymeeting.common.exception.DemoModeException;
 import com.familymeeting.common.exception.ServiceException;
 import com.familymeeting.common.utils.StringUtils;
 import com.familymeeting.common.utils.html.EscapeUtil;
+import com.familymeeting.common.utils.ip.AttackDetector;
+import com.familymeeting.common.utils.ip.IpUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * 全局异常处理器
@@ -28,6 +32,9 @@ import com.familymeeting.common.utils.html.EscapeUtil;
 public class GlobalExceptionHandler
 {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @Autowired
+    private IpBlacklistService ipBlacklistService;
 
     /**
      * 权限校验异常
@@ -70,8 +77,8 @@ public class GlobalExceptionHandler
     public AjaxResult handleMissingPathVariableException(MissingPathVariableException e, HttpServletRequest request)
     {
         String requestURI = request.getRequestURI();
-        log.error("请求路径中缺少必需的路径变量'{}',发生系统异常.", requestURI, e);
-        return AjaxResult.error(String.format("请求路径中缺少必需的路径变量[%s]", e.getVariableName()));
+        log.error("请求路径中缺少必需的路径变量'{}',变量名={}", requestURI, e.getVariableName(), e);
+        return AjaxResult.error("请求路径不完整");
     }
 
     /**
@@ -81,13 +88,29 @@ public class GlobalExceptionHandler
     public AjaxResult handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException e, HttpServletRequest request)
     {
         String requestURI = request.getRequestURI();
-        String value = Convert.toStr(e.getValue());
+        String rawValue = Convert.toStr(e.getValue());
+
+        // 检测攻击特征：如果参数值包含 JNDI/SQL注入等高置信度特征，封禁 IP
+        if (StringUtils.isNotEmpty(rawValue)) {
+            String attackType = AttackDetector.detect(rawValue);
+            if (attackType != null) {
+                String ip = IpUtils.getIpAddr(request);
+                if (!IpUtils.internalIp(ip)) {
+                    ipBlacklistService.block(ip, attackType);
+                    log.warn("检测到攻击请求并封禁IP: ip={}, attackType={}, uri={}, param={}",
+                            ip, attackType, requestURI, EscapeUtil.clean(rawValue));
+                }
+            }
+        }
+
+        String value = rawValue;
         if (StringUtils.isNotEmpty(value))
         {
             value = EscapeUtil.clean(value);
         }
-        log.error("请求参数类型不匹配'{}',发生系统异常.", requestURI, e);
-        return AjaxResult.error(String.format("请求参数类型不匹配，参数[%s]要求类型为：'%s'，但输入值为：'%s'", e.getName(), e.getRequiredType().getName(), value));
+        // 记录详细错误信息到日志（供内部审计），但只返回通用错误给客户端，防止信息泄露
+        log.error("请求参数类型不匹配'{}',参数名={},要求类型={},实际值={}", requestURI, e.getName(), e.getRequiredType().getName(), value, e);
+        return AjaxResult.error("请求参数格式错误");
     }
 
     /**
@@ -98,7 +121,7 @@ public class GlobalExceptionHandler
     {
         String requestURI = request.getRequestURI();
         log.error("请求地址'{}',发生未知异常.", requestURI, e);
-        return AjaxResult.error(e.getMessage());
+        return AjaxResult.error("服务器内部错误，请稍后重试");
     }
 
     /**
@@ -109,7 +132,7 @@ public class GlobalExceptionHandler
     {
         String requestURI = request.getRequestURI();
         log.error("请求地址'{}',发生系统异常.", requestURI, e);
-        return AjaxResult.error(e.getMessage());
+        return AjaxResult.error("服务器内部错误，请稍后重试");
     }
 
     /**

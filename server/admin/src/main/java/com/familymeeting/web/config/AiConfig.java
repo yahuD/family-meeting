@@ -15,8 +15,8 @@ public class AiConfig {
     /** AI 模型名称 */
     private String model = "deepseek-v4-flash";
 
-    /** API 密钥 */
-    private String apiKey = "sk-36fbad02928449b39ceb0e781f9ac612";
+    /** API 密钥（生产环境通过环境变量 AI_API_KEY 注入） */
+    private String apiKey = "";
 
     /** API 请求地址 */
     private String apiUrl = "https://api.deepseek.com/v1/chat/completions";

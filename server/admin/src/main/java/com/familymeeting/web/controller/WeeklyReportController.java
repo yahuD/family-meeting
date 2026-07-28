@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,7 +38,11 @@ public class WeeklyReportController extends BaseController {
         Long userId = getUserId();
         LocalDate start;
         if (weekStart != null && !weekStart.isEmpty()) {
-            start = LocalDate.parse(weekStart);
+            try {
+                start = LocalDate.parse(weekStart);
+            } catch (DateTimeParseException e) {
+                return error("日期格式错误，请使用 YYYY-MM-DD 格式");
+            }
         } else {
             start = WeeklyReportService.getCurrentWeekStart();
         }
@@ -61,7 +66,11 @@ public class WeeklyReportController extends BaseController {
         Long userId = getUserId();
         LocalDate weekStart;
         if (body != null && body.get("weekStart") != null && !body.get("weekStart").isEmpty()) {
-            weekStart = LocalDate.parse(body.get("weekStart"));
+            try {
+                weekStart = LocalDate.parse(body.get("weekStart"));
+            } catch (DateTimeParseException e) {
+                return error("日期格式错误，请使用 YYYY-MM-DD 格式");
+            }
         } else {
             weekStart = WeeklyReportService.getCurrentWeekStart();
         }
