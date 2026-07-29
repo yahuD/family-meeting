@@ -73,19 +73,6 @@ public interface FmWeeklyReportMapper {
         + "ORDER BY r.created_at DESC "
         + "LIMIT #{limit} OFFSET #{offset}"
         + "</script>")
-    @Results({
-        @Result(column = "user_id", property = "userId"),
-        @Result(column = "week_start", property = "weekStart"),
-        @Result(column = "week_end", property = "weekEnd"),
-        @Result(column = "concerns_summary", property = "concernsSummary"),
-        @Result(column = "observations_summary", property = "observationsSummary"),
-        @Result(column = "ai_insight", property = "aiInsight"),
-        @Result(column = "weekly_tip", property = "weeklyTip"),
-        @Result(column = "full_content", property = "fullContent"),
-        @Result(column = "activity_count", property = "activityCount"),
-        @Result(column = "is_manual", property = "isManual"),
-        @Result(column = "created_at", property = "createdAt")
-    })
     List<Map<String, Object>> findAllWithUser(@Param("userId") Long userId,
                                                @Param("status") String status,
                                                @Param("offset") int offset,
@@ -106,19 +93,6 @@ public interface FmWeeklyReportMapper {
         + "u.nickname AS user_nickname "
         + "FROM fm_weekly_reports r LEFT JOIN fm_users u ON r.user_id = u.id "
         + "WHERE r.id = #{id}")
-    @Results({
-        @Result(column = "user_id", property = "userId"),
-        @Result(column = "week_start", property = "weekStart"),
-        @Result(column = "week_end", property = "weekEnd"),
-        @Result(column = "concerns_summary", property = "concernsSummary"),
-        @Result(column = "observations_summary", property = "observationsSummary"),
-        @Result(column = "ai_insight", property = "aiInsight"),
-        @Result(column = "weekly_tip", property = "weeklyTip"),
-        @Result(column = "full_content", property = "fullContent"),
-        @Result(column = "activity_count", property = "activityCount"),
-        @Result(column = "is_manual", property = "isManual"),
-        @Result(column = "created_at", property = "createdAt")
-    })
     Map<String, Object> findByIdWithUser(@Param("id") Long id);
 
     @Delete("DELETE FROM fm_weekly_reports WHERE user_id = #{userId}")

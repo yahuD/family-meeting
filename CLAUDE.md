@@ -190,6 +190,62 @@ AI 通过三层记忆机制"越来越懂用户"：
 - **小程序入口**：冷启动引导第 3 步（可跳过）、聊天页全宽横幅卡（未测/已测双态）、结果页 CTA 导流开聊（`pending_style_chat` intent，尊重 aiChatEnabled）；分包 `subpackages/assessment`
 - **管理后台**：用户管理列表"育儿风格"列 + 详情"育儿风格"卡片（四型得分仅管理端可见）；评估总览页（独立菜单，全量测评结果 + 风格分布统计 + 按风格/来源筛选）；一键清空已纳入测评记录
 
+#### 场景训练与风格日记（2026-07-29 上线）
+
+详细产品文档见 `docs/parent-type/scenario-style-diary.md`（题库、API 契约、数据表、文件索引）。
+
+场景训练是父母型格小程序的核心互动功能：用户在生活场景中做选择 → AI 反馈育儿风格 → 收藏策略 → 每周汇总为"风格日记"。位于工具箱页面（`toolbox.vue`），包含"我的策略"和"风格日记"两个 Tab。
+
+**场景训练核心流程**：
+
+| 步骤 | API | 说明 |
+|------|-----|------|
+| 获取今日场景 | `GET /v1/scenarios/today?childAge=X&exclude=id1,id2` | 按年龄桶（3-6/7-9岁）随机返回未做过的场景，含标题、描述、3 个选项（A/B/C） |
+| 提交选择 | `POST /v1/scenarios/{id}/choice` | 调用 AI 生成反馈，落库 `fm_scenario_records`（含 `feedback_summary` + `feedback_detail` JSON） |
+| AI 反馈结构 | — | 第一行为一句话总结（summary），后续为 JSON 对象（analysis / alternative / styleInsight / weeklyChallenge） |
+| 收藏策略 | `POST /v1/scenarios/collect` | 将 AI 反馈保存到 `fm_strategy_collections`，策略按类别归类 |
+| 策略列表 | `GET /v1/scenarios/collections` | 按类别筛选、展开查看详情（5 个 detail block）、标记已尝试 |
+
+**风格日记（Style Diary）**：
+
+- **API**：`GET /v1/scenarios/weekly-summary` → 返回本周一至今日的场景记录汇总
+- **数据结构**：`{ weekStart, weekEnd, totalScenes, categoryBreakdown, totalCollections, triedStrategies, latestFeedback: { scenarioTitle, summary, completedAt }, diaryText }`
+- **双路径渲染**（`toolbox.vue`）：
+
+| 路径 | 条件 | 展示内容 |
+|------|------|----------|
+| AI 叙事日记（优先） | `diaryData.diaryText` 不为空 | 关键词标签 + AI 叙事正文 + 最近一次训练反馈摘要 |
+| 统计卡片回退 | `diaryData.diaryText` 为空 | 三列核心数据（训练场景/收藏策略/已尝试）+ 类别分布 + 最近反馈摘要 |
+| 空态 | `totalScenes === 0` | 引导文案 + pencil-doodle 插画 |
+
+- **AI 叙事生成**：`ScenarioService.generateDiaryEntry()` → Redis 优先读取（Key: `style_diary:{userId}:{weekStart}`，TTL 至本周日 23:59:59），未命中则调 AI 生成
+- **AI 叙事 Prompt**：`DIARY_SYSTEM_PROMPT`（常量），以温暖书信格式输出本周育儿风格叙事，第一行包含 `#tag1 #tag2` 关键词
+- **反馈摘要**：取自 `fm_scenario_records.feedback_summary`（AI 反馈第一行），在两种渲染路径下均展示
+- **缓存键**：`CacheConstants.STYLE_DIARY_KEY = "style_diary:"`
+
+**关键数据表**：
+
+| 表名 | 关键字段 | 说明 |
+|------|----------|------|
+| `fm_scenario_records` | user_id, scenario_id, scenario_title, scenario_category, selected_option, feedback_summary, feedback_detail, age_bucket | 每次场景训练一行 |
+| `fm_strategy_collections` | user_id, scenario_record_id, strategy_title, strategy_content, category, tried | 收藏策略，tried=1 表示已尝试 |
+
+**关键文件**：
+
+| 文件 | 说明 |
+|------|------|
+| `server/.../service/ScenarioService.java` | submitChoice / getFeedback / collectStrategy / getCollections / getWeeklySummary / generateDiaryEntry / callAiForDiary / parseAiFeedback |
+| `server/.../controller/ScenarioController.java` | `/v1/scenarios/*` 全部 7 个端点 |
+| `server/.../constant/CacheConstants.java` | `STYLE_DIARY_KEY = "style_diary:"` |
+| `parent-type/src/pages/toolbox/toolbox.vue` | 工具箱页面，含"我的策略"和"风格日记"两个 Tab，双路径渲染 |
+| `parent-type/src/api/scenario.js` | 6 个 API 函数：getTodaysScene / submitChoice / getFeedback / collectStrategy / getCollections / getWeeklySummary |
+
+**前后端交互要点**：
+- `getWeeklySummary()` 在 Tab 切换到"风格日记"时触发（watch activeTab），`onShow` 时如果当前在 diary Tab 也会刷新
+- `latestFeedback.summary` 可能为空（AI 生成失败或摘要提取失败），前端用 `v-if` 保护
+- 类别标签中文映射：emotion=情绪冲突 / rule=规则执行 / study=学习习惯 / habit=生活习惯 / social=社交冲突 / independence=自主独立
+- 底部 crosslink 可跳转家晤小程序聊天页（`wx55340aa5e9d3729c` → `/pages/chat/chat`）
+
 ## 项目当前状态
 
 项目处于 **V2 功能完整，早期运营与迭代阶段**。四个迁移阶段基本完成（阶段一~四），核心功能已上线：AI 对话引擎（流式+记忆系统）、一刻观察记录（含照片）、成长周报、冷启动引导、反馈闭环。管理后台（Vue3 + TDesign Vue）已完成仪表盘、对话监控、用户管理、AI 配置、周报管理等功能。管理后台菜单已按产品分组（家晤/父母型格），新增评估总览页。

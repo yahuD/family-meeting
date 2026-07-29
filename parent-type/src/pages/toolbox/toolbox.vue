@@ -98,9 +98,77 @@
 
     <!-- 风格日记 — 笔记本纸感 -->
     <template v-if="activeTab === 'diary'">
-      <view class="card diary-card card-tilt-left" v-if="diaryText">
-        <text class="diary-text">{{ diaryText }}</text>
+      <!-- 加载骨架 -->
+      <view class="card diary-card diary-skeleton card-tilt-left" v-if="diaryLoading">
+        <view class="skel-line skel-title" style="width: 60%"></view>
+        <view class="skel-line skel-text"></view>
+        <view class="skel-line skel-text" style="width: 70%"></view>
       </view>
+      <!-- 有数据：AI 叙事日记（优先）或统计卡片（回退） -->
+      <template v-else-if="diaryData && diaryData.totalScenes > 0">
+        <!-- AI 叙事日记 -->
+        <view class="card diary-card diary-narrative card-tilt-left" v-if="diaryData.diaryText">
+          <view class="diary-week-label">
+            <AppIcon name="document" :size="16" color="#8B7D6E" />
+            <text>{{ diaryData.weekStart }} ~ {{ diaryData.weekEnd }}</text>
+          </view>
+          <view class="diary-keywords" v-if="extractDiaryKeywords(diaryData.diaryText).length">
+            <view class="diary-kw-tag" v-for="(kw, i) in extractDiaryKeywords(diaryData.diaryText)" :key="i" :style="{ backgroundColor: kwColors[i % kwColors.length] }">
+              {{ kw }}
+            </view>
+          </view>
+          <text class="diary-narrative-text">{{ extractDiaryBody(diaryData.diaryText) }}</text>
+          <!-- 最近一次训练反馈摘要 -->
+          <view class="diary-latest" v-if="diaryData.latestFeedback">
+            <text class="diary-section-label">最近一次训练</text>
+            <text class="diary-latest-title">{{ diaryData.latestFeedback.scenarioTitle }}</text>
+            <text class="diary-latest-summary" v-if="diaryData.latestFeedback.summary">{{ diaryData.latestFeedback.summary }}</text>
+          </view>
+        </view>
+        <!-- 统计卡片（无 AI 叙事时回退） -->
+        <view class="card diary-card card-tilt-left" v-else>
+          <view class="diary-week-label">
+            <AppIcon name="document" :size="16" color="#8B7D6E" />
+            <text>{{ diaryData.weekStart }} ~ {{ diaryData.weekEnd }}</text>
+          </view>
+          <!-- 三列核心数据 -->
+          <view class="diary-stats-row">
+            <view class="diary-stat">
+              <text class="diary-stat-num">{{ diaryData.totalScenes }}</text>
+              <text class="diary-stat-label">训练场景</text>
+            </view>
+            <view class="diary-stat">
+              <text class="diary-stat-num">{{ diaryData.totalCollections }}</text>
+              <text class="diary-stat-label">收藏策略</text>
+            </view>
+            <view class="diary-stat">
+              <text class="diary-stat-num">{{ diaryData.triedStrategies }}</text>
+              <text class="diary-stat-label">已尝试</text>
+            </view>
+          </view>
+          <!-- 类别分布 -->
+          <view class="diary-categories" v-if="diaryData.categoryBreakdown && Object.keys(diaryData.categoryBreakdown).length > 0">
+            <text class="diary-section-label">训练分布</text>
+            <view class="diary-tag-row">
+              <view
+                class="diary-cat-tag"
+                :class="'cat-' + cat"
+                v-for="(count, cat) in diaryData.categoryBreakdown"
+                :key="cat"
+              >
+                {{ getCategoryLabel(cat) }} ×{{ count }}
+              </view>
+            </view>
+          </view>
+          <!-- 最近一次训练 -->
+          <view class="diary-latest" v-if="diaryData.latestFeedback">
+            <text class="diary-section-label">最近一次训练</text>
+            <text class="diary-latest-title">{{ diaryData.latestFeedback.scenarioTitle }}</text>
+            <text class="diary-latest-summary" v-if="diaryData.latestFeedback.summary">{{ diaryData.latestFeedback.summary }}</text>
+          </view>
+        </view>
+      </template>
+      <!-- 无数据：空态 -->
       <view class="card diary-card diary-empty card-tilt-left" v-else>
         <view class="diary-empty-icon">
           <AppIcon name="pencil-doodle" :size="34" color="#8b7d72" />
@@ -116,9 +184,9 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { getCollections, markStrategyTried } from '@/api/scenario'
+import { getCollections, getWeeklySummary, markStrategyTried } from '@/api/scenario'
 import AppIcon from '@/components/app-icon/app-icon.vue'
 
 const categories = [
@@ -136,7 +204,8 @@ const activeTab = ref('strategies')
 const activeCategory = ref('all')
 const strategies = ref([])
 const loading = ref(true)
-const diaryText = ref('')
+const diaryData = ref(null)
+const diaryLoading = ref(false)
 const FAMILY_MEETING_APPID = 'wx55340aa5e9d3729c'
 
 function openFamilyMeeting() {
@@ -146,7 +215,24 @@ function openFamilyMeeting() {
 }
 
 onMounted(() => { loadCollections() })
-onShow(() => { loadCollections() })
+onShow(() => { loadCollections(); if (activeTab.value === 'diary') loadDiary() })
+
+// 切换到日记 Tab 时拉取数据
+watch(activeTab, (tab) => { if (tab === 'diary') loadDiary() })
+
+async function loadDiary() {
+  if (diaryLoading.value) return
+  diaryLoading.value = true
+  try {
+    const res = await getWeeklySummary()
+    diaryData.value = (res && res.data) ? res.data : res
+  } catch (e) {
+    console.warn('[父母型格] 获取风格日记失败:', e)
+    diaryData.value = null
+  } finally {
+    diaryLoading.value = false
+  }
+}
 
 async function loadCollections() {
   loading.value = true
@@ -186,9 +272,28 @@ async function markTried(item) {
   try { await markStrategyTried(item.id); item.tried = !item.tried; uni.showToast({ title: item.tried ? '已标记为已尝试' : '已取消标记', icon: 'success' }) }
   catch (e) { console.warn('[父母型格] 标记已尝试 API 失败:', e); item.tried = !item.tried; uni.showToast({ title: item.tried ? '已标记为已尝试' : '已取消标记', icon: 'success' }) }
 }
-function formatDate(dateStr) { if (!dateStr) return '--'; try { const d = new Date(dateStr); return `${d.getMonth() + 1}月${d.getDate()}日` } catch (_) { return dateStr } }
+function formatDate(dateStr) { if (!dateStr) return '--'; try { const d = new Date(dateStr.replace(/-/g, '/')); return `${d.getMonth() + 1}月${d.getDate()}日` } catch (_) { return dateStr } }
 function getCategoryLabel(category) { const labels = { emotion: '情绪冲突', rule: '规则执行', study: '学习习惯', habit: '生活习惯', social: '社交冲突', independence: '自主独立', general: '通用' }; return labels[category] || '通用' }
 function goToHome() { uni.switchTab({ url: '/pages/index/index' }) }
+
+// 风格日记：从 AI 叙事文本中提取关键词（第一行 #tag1 #tag2）
+function extractDiaryKeywords(text) {
+  if (!text) return []
+  const firstLine = text.split('\n')[0] || ''
+  const matches = firstLine.match(/#[^\s#]+/g)
+  return matches ? matches.slice(0, 3) : []
+}
+// 风格日记：提取正文（跳过第一行关键词和空行）
+function extractDiaryBody(text) {
+  if (!text) return ''
+  const lines = text.split('\n')
+  // 跳过关键词行和紧随的空行
+  let start = 0
+  if (lines[0] && lines[0].startsWith('#')) start = 1
+  if (lines[start] && lines[start].trim() === '') start++
+  return lines.slice(start).join('\n').trim()
+}
+const kwColors = ['#FDF0EB', '#F0F7F4', '#F3F1F9', '#FDF8E8', '#EEF4F8', '#F9EDF1']
 </script>
 
 <style lang="scss" scoped>
@@ -361,6 +466,122 @@ function goToHome() { uni.switchTab({ url: '/pages/index/index' }) }
   background: repeating-linear-gradient(
     transparent, transparent 47rpx, rgba(196,168,130,0.08) 47rpx, rgba(196,168,130,0.08) 48rpx
   );
+}
+.diary-week-label {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  font-size: 24rpx;
+  color: $muted;
+  letter-spacing: var(--tracking-normal);
+  margin-bottom: 24rpx;
+  padding-bottom: 16rpx;
+  border-bottom: 1.5rpx dashed $border;
+}
+.diary-stats-row {
+  display: flex;
+  justify-content: space-around;
+  margin-bottom: 24rpx;
+  padding: 20rpx 0;
+}
+.diary-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6rpx;
+}
+.diary-stat-num {
+  font-size: 44rpx;
+  font-weight: 800;
+  color: $accent;
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.1;
+}
+.diary-stat-label {
+  font-size: 22rpx;
+  color: $muted;
+  letter-spacing: var(--tracking-normal);
+}
+.diary-section-label {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: $muted;
+  letter-spacing: var(--tracking-normal);
+  display: block;
+  margin-bottom: 12rpx;
+}
+.diary-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-bottom: 10rpx;
+}
+.diary-cat-tag {
+  font-size: 22rpx;
+  padding: 8rpx 18rpx;
+  border-radius: var(--radius-sketchy-sm);
+  background: $bg;
+  border: 1.5rpx dashed $border;
+  color: $muted;
+  font-weight: 550;
+  letter-spacing: var(--tracking-normal);
+
+  &.cat-emotion { color: $crayon-peach; border-color: rgba($crayon-peach, 0.4); background: $crayon-peach-soft; }
+  &.cat-rule { color: $crayon-lavender; border-color: rgba($crayon-lavender, 0.4); background: $crayon-lavender-soft; }
+  &.cat-study { color: $crayon-sky; border-color: rgba($crayon-sky, 0.4); background: $crayon-sky-soft; }
+  &.cat-habit { color: $crayon-mint; border-color: rgba($crayon-mint, 0.4); background: $crayon-mint-soft; }
+  &.cat-social { color: $crayon-rose; border-color: rgba($crayon-rose, 0.4); background: $crayon-rose-soft; }
+  &.cat-independence { color: $crayon-sky; border-color: rgba($crayon-sky, 0.4); background: $crayon-sky-soft; }
+}
+.diary-categories {
+  margin-bottom: 20rpx;
+  padding-top: 16rpx;
+  border-top: 1.5rpx dashed $border;
+}
+.diary-latest {
+  padding-top: 16rpx;
+  border-top: 1.5rpx dashed $border;
+}
+.diary-latest-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: $fg;
+  display: block;
+  margin-bottom: 8rpx;
+  letter-spacing: var(--tracking-tight);
+}
+.diary-latest-summary {
+  font-size: 26rpx;
+  color: $fg;
+  line-height: 1.7;
+  display: block;
+}
+.diary-skeleton {
+  padding: 40rpx 32rpx;
+}
+.diary-narrative {
+  padding: 36rpx 32rpx 32rpx;
+}
+.diary-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-bottom: 20rpx;
+}
+.diary-kw-tag {
+  font-size: 22rpx;
+  padding: 6rpx 16rpx;
+  border-radius: var(--radius-sketchy-sm);
+  color: $fg;
+  font-weight: 600;
+  letter-spacing: var(--tracking-normal);
+}
+.diary-narrative-text {
+  font-size: 28rpx;
+  color: $fg;
+  line-height: 1.9;
+  display: block;
+  white-space: pre-wrap;
 }
 .diary-text { font-size: 28rpx; color: $fg; line-height: 1.8; display: block; }
 .diary-empty { text-align: center; padding: 60rpx 32rpx; }

@@ -46,4 +46,9 @@ public class CacheConstants
      * IP 黑名单 redis key
      */
     public static final String IP_BLACKLIST_KEY = "ip_blacklist:";
+
+    /**
+     * 风格日记周报缓存 key (style_diary:{userId}:{weekStart})
+     */
+    public static final String STYLE_DIARY_KEY = "style_diary:";
 }

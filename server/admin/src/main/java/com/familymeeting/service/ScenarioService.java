@@ -5,6 +5,7 @@ import com.familymeeting.web.domain.FmScenarioRecord;
 import com.familymeeting.web.domain.FmStrategyCollection;
 import com.familymeeting.web.mapper.FmScenarioRecordMapper;
 import com.familymeeting.web.mapper.FmStrategyCollectionMapper;
+import com.familymeeting.system.service.ISysConfigService;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -19,12 +20,17 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
+
+import com.familymeeting.common.constant.CacheConstants;
+import com.familymeeting.common.core.redis.RedisCache;
 
 /**
  * 场景训练服务 — 父母型格核心服务
@@ -261,17 +267,68 @@ public class ScenarioService {
             "}\n\n" +
             "重要：JSON 之后不要再有任何其他文字。JSON 必须是可解析的合法 JSON。";
 
-    private final HttpClient httpClient = HttpClient.newHttpClient();
+    private static final String DIARY_SYSTEM_PROMPT =
+            "你是一位温暖的观察者，每周为一位在育儿路上努力成长的家长写一页「风格日记」。\n\n" +
+            "你的日记不是数据报表，而是一段有人情味的文字——像朋友写给朋友，像一面镜子让家长看到自己的成长轨迹。\n\n" +
+            "写作要求：\n" +
+            "1. 使用第二人称「你」，语气温暖、非评判\n" +
+            "2. 先肯定本周的参与和努力，再给出轻量的观察\n" +
+            "3. 如果数据不足以得出某个结论，诚实地说「这周的数据还不足以……」而不强行编造\n" +
+            "4. 避免使用「你应该」「你做错了」等评判性语言\n" +
+            "5. 全文 200-300 字\n\n" +
+            "输出格式：\n" +
+            "第一行：2-3 个本周关键词（如 #情绪引导 #规则建立）\n" +
+            "第二行：空行\n" +
+            "之后是日记正文，自然段落，不编号不列表。";
+
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(java.time.Duration.ofSeconds(10))
+            .build();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Autowired
     private AiConfig aiConfig;
 
     @Autowired
+    private ISysConfigService sysConfigService;
+
+    @Autowired
     private FmScenarioRecordMapper scenarioRecordMapper;
+
+    private static final String CONFIG_KEY_AI_MODEL = "familymeeting.chat.model";
+    private static final String CONFIG_KEY_AI_API_KEY = "familymeeting.chat.apiKey";
+    private static final String CONFIG_KEY_AI_API_URL = "familymeeting.chat.apiUrl";
+
+    /** 从 sys_config 读取 AI 模型配置，不存在则回退到 application.yml */
+    private String getEffectiveModel() {
+        try {
+            String v = sysConfigService.selectConfigByKey(CONFIG_KEY_AI_MODEL);
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { log.warn("读取AI模型配置失败", e); }
+        return aiConfig.getModel();
+    }
+
+    private String getEffectiveApiKey() {
+        try {
+            String v = sysConfigService.selectConfigByKey(CONFIG_KEY_AI_API_KEY);
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { log.warn("读取API Key配置失败", e); }
+        return aiConfig.getApiKey();
+    }
+
+    private String getEffectiveApiUrl() {
+        try {
+            String v = sysConfigService.selectConfigByKey(CONFIG_KEY_AI_API_URL);
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { log.warn("读取API URL配置失败", e); }
+        return aiConfig.getApiUrl();
+    }
 
     @Autowired
     private FmStrategyCollectionMapper strategyCollectionMapper;
+
+    @Autowired
+    private RedisCache redisCache;
 
     // ── 公开方法 ──
 
@@ -460,7 +517,7 @@ public class ScenarioService {
     }
 
     /**
-     * 风格日记周报：汇总本周场景训练 + 收藏尝试情况。
+     * 风格日记周报：汇总本周场景训练 + 收藏尝试情况 + AI 叙事日记。
      */
     public Map<String, Object> getWeeklySummary(Long userId) {
         LocalDate today = LocalDate.now();
@@ -500,7 +557,155 @@ public class ScenarioService {
             result.put("latestFeedback", latestFeedback);
         }
 
+        // AI 叙事日记（有数据时生成，优先从缓存读取）
+        if (records.size() > 0) {
+            result.put("diaryText", generateDiaryEntry(userId, monday, result));
+        } else {
+            result.put("diaryText", null);
+        }
+
         return result;
+    }
+
+    /**
+     * 生成或获取缓存的风格日记叙事文本。
+     */
+    private String generateDiaryEntry(Long userId, LocalDate weekStart, Map<String, Object> stats) {
+        String cacheKey = CacheConstants.STYLE_DIARY_KEY + userId + ":" + weekStart;
+
+        // 1. 优先读缓存
+        try {
+            String cached = redisCache.getCacheObject(cacheKey);
+            if (cached != null && !cached.isEmpty()) {
+                return cached;
+            }
+        } catch (Exception e) {
+            log.warn("风格日记缓存读取失败，跳过缓存: userId={}", userId, e);
+        }
+
+        // 2. 调用 AI 生成
+        try {
+            String diaryText = callAiForDiary(stats);
+            if (diaryText != null && !diaryText.isEmpty()) {
+                // 缓存到本周日 23:59:59
+                LocalDate sunday = weekStart.plusDays(6);
+                LocalDateTime sundayEnd = sunday.atTime(23, 59, 59);
+                long ttlSeconds = Duration.between(LocalDateTime.now(), sundayEnd).getSeconds();
+                if (ttlSeconds > 0) {
+                    redisCache.setCacheObject(cacheKey, diaryText, (int) ttlSeconds, TimeUnit.SECONDS);
+                }
+                return diaryText;
+            }
+        } catch (Exception e) {
+            log.warn("风格日记 AI 生成失败: userId={}", userId, e);
+        }
+
+        return null;
+    }
+
+    /**
+     * 带重试的 HTTP 请求发送（应对 Connection reset 等瞬时网络故障）。
+     * 最多重试 2 次，指数退避 1s → 2s。
+     */
+    private HttpResponse<String> sendWithRetry(HttpRequest request) throws IOException, InterruptedException {
+        int maxRetries = 2;
+        IOException lastException = null;
+        for (int attempt = 0; attempt <= maxRetries; attempt++) {
+            try {
+                return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            } catch (IOException e) {
+                lastException = e;
+                if (attempt < maxRetries) {
+                    long backoffMs = 1000L * (1L << attempt); // 1s, 2s
+                    log.warn("AI API 请求失败 (attempt {}/{}): {} — {}ms 后重试",
+                            attempt + 1, maxRetries + 1, e.getMessage(), backoffMs);
+                    try {
+                        Thread.sleep(backoffMs);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        throw new IOException("AI API 重试被中断", ie);
+                    }
+                }
+            }
+        }
+        throw lastException;
+    }
+
+    /**
+     * 调用 AI 生成风格日记叙事文本。
+     */
+    private String callAiForDiary(Map<String, Object> stats) throws IOException {
+        // 构造统计数据摘要
+        StringBuilder statsSummary = new StringBuilder();
+        statsSummary.append("本周训练统计：\n");
+        statsSummary.append("- 训练场景数：").append(stats.get("totalScenes")).append("\n");
+        statsSummary.append("- 收藏策略数：").append(stats.get("totalCollections")).append("\n");
+        statsSummary.append("- 已尝试策略数：").append(stats.get("triedStrategies")).append("\n");
+
+        @SuppressWarnings("unchecked")
+        Map<String, Integer> categoryBreakdown = (Map<String, Integer>) stats.get("categoryBreakdown");
+        if (categoryBreakdown != null && !categoryBreakdown.isEmpty()) {
+            statsSummary.append("- 类别分布：");
+            for (Map.Entry<String, Integer> entry : categoryBreakdown.entrySet()) {
+                String label = CATEGORY_LABELS.getOrDefault(entry.getKey(), entry.getKey());
+                statsSummary.append(label).append("×").append(entry.getValue()).append("  ");
+            }
+            statsSummary.append("\n");
+        }
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> latestFeedback = (Map<String, Object>) stats.get("latestFeedback");
+        if (latestFeedback != null) {
+            statsSummary.append("- 最近一次训练：").append(latestFeedback.get("scenarioTitle")).append("\n");
+            if (latestFeedback.get("summary") != null) {
+                statsSummary.append("  反馈摘要：").append(latestFeedback.get("summary")).append("\n");
+            }
+        }
+
+        Map<String, Object> requestBody = new LinkedHashMap<>();
+        requestBody.put("model", getEffectiveModel());
+        requestBody.put("stream", false);
+
+        List<Map<String, String>> messages = new ArrayList<>();
+        messages.add(Map.of("role", "system", "content", DIARY_SYSTEM_PROMPT));
+        messages.add(Map.of("role", "user", "content", statsSummary.toString()));
+        requestBody.put("messages", messages);
+
+        String jsonBody = objectMapper.writeValueAsString(requestBody);
+        log.info("风格日记 AI request: userId={}, weekStart={}", stats.get("weekStart"));
+
+        HttpRequest httpRequest = HttpRequest.newBuilder()
+                .uri(URI.create(getEffectiveApiUrl()))
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + getEffectiveApiKey())
+                .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                .build();
+
+        HttpResponse<String> httpResponse;
+        try {
+            httpResponse = sendWithRetry(httpRequest);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("AI API 请求被中断", e);
+        }
+
+        int statusCode = httpResponse.statusCode();
+        if (statusCode != 200) {
+            throw new IOException("AI API 返回错误 " + statusCode + ": " + httpResponse.body());
+        }
+
+        JsonNode root = objectMapper.readTree(httpResponse.body());
+        JsonNode choices = root.get("choices");
+        if (choices != null && choices.size() > 0) {
+            JsonNode message = choices.get(0).get("message");
+            if (message != null) {
+                JsonNode content = message.get("content");
+                if (content != null && !content.isNull()) {
+                    return content.asText();
+                }
+            }
+        }
+        throw new IOException("AI API 返回格式异常: " + httpResponse.body());
     }
 
     // ── 私有方法 ──
@@ -526,7 +731,7 @@ public class ScenarioService {
                 title, description, optionText.toString(), chosenLabel, chosenText);
 
         Map<String, Object> requestBody = new LinkedHashMap<>();
-        requestBody.put("model", aiConfig.getModel());
+        requestBody.put("model", getEffectiveModel());
         requestBody.put("stream", false);
 
         List<Map<String, String>> messages = new ArrayList<>();
@@ -538,15 +743,15 @@ public class ScenarioService {
         log.info("场景反馈 AI request: scenarioId={}, choice={}", scene.get("id"), chosenLabel);
 
         HttpRequest httpRequest = HttpRequest.newBuilder()
-                .uri(URI.create(aiConfig.getApiUrl()))
+                .uri(URI.create(getEffectiveApiUrl()))
                 .header("Content-Type", "application/json")
-                .header("Authorization", "Bearer " + aiConfig.getApiKey())
+                .header("Authorization", "Bearer " + getEffectiveApiKey())
                 .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                 .build();
 
         HttpResponse<String> httpResponse;
         try {
-            httpResponse = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+            httpResponse = sendWithRetry(httpRequest);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IOException("AI API 请求被中断", e);

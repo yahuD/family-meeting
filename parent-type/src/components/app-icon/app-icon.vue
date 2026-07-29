@@ -16,6 +16,9 @@ const ICONS = {
   // ── 探索/指南针 ──
   compass: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.3C6.8 2.8 2.5 6.9 2.3 12.1 2 17.5 6.3 21.8 11.8 21.7c5.5-.1 9.9-4.7 9.7-10.2C21.3 6.5 17.1 2.4 12 2.3z"/><path d="M16.2 7.8l-8.4 2.2 2.4 4 4 2z"/></svg>`,
 
+  // ── 首页/家 ──
+  home: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.3 10.8L12 2.5l8.7 8.3"/><path d="M5.5 9.2v11.3h13V9.2"/><path d="M9.5 20.5v-6.8h5v6.8"/></svg>`,
+
   // ── 完成/确认 ──
   'check-circle': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5C6.9 2.3 2.6 6.4 2.4 11.6c-.2 5.4 4.1 9.9 9.5 9.9 5.5 0 9.8-4.5 9.7-10-.1-5.3-4.5-9.5-9.8-9.3z"/><path d="M7.2 12.1l2.8 3.1 6.6-7.3"/></svg>`,
 
