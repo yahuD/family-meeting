@@ -51,4 +51,9 @@ public class CacheConstants
      * 风格日记周报缓存 key (style_diary:{userId}:{weekStart})
      */
     public static final String STYLE_DIARY_KEY = "style_diary:";
+
+    /**
+     * 风格日记生成中标记 key (style_diary:pending:{userId}:{weekStart})，防并发重复调用 AI
+     */
+    public static final String STYLE_DIARY_PENDING_KEY = "style_diary:pending:";
 }

@@ -98,11 +98,17 @@
 
     <!-- 风格日记 — 笔记本纸感 -->
     <template v-if="activeTab === 'diary'">
-      <!-- 加载骨架 -->
-      <view class="card diary-card diary-skeleton card-tilt-left" v-if="diaryLoading">
-        <view class="skel-line skel-title" style="width: 60%"></view>
-        <view class="skel-line skel-text"></view>
-        <view class="skel-line skel-text" style="width: 70%"></view>
+      <!-- AI 生成进度提示 -->
+      <view class="card diary-card diary-generating card-tilt-left" v-if="diaryLoading">
+        <view class="generating-icon">
+          <AppIcon name="sparkle" :size="32" color="#E8815A" />
+        </view>
+        <text class="generating-title">AI 正在为你生成风格日记</text>
+        <text class="generating-sub">正在分析你本周的训练数据，请稍候...</text>
+        <view class="generating-dots">
+          <view class="g-dot" v-for="i in 3" :key="i" :style="{ animationDelay: (i * 0.3) + 's' }"></view>
+        </view>
+        <text class="generating-hint" v-if="waitSeconds > 8">数据较多，AI 正在仔细分析，感谢耐心等待</text>
       </view>
       <!-- 有数据：AI 叙事日记（优先）或统计卡片（回退） -->
       <template v-else-if="diaryData && diaryData.totalScenes > 0">
@@ -168,12 +174,13 @@
           </view>
         </view>
       </template>
-      <!-- 无数据：空态 -->
+      <!-- 无数据 / 生成超时：空态 -->
       <view class="card diary-card diary-empty card-tilt-left" v-else>
         <view class="diary-empty-icon">
           <AppIcon name="pencil-doodle" :size="34" color="#8b7d72" />
         </view>
-        <text class="diary-empty-text">完成一周训练后，这里会出现你的风格周报</text>
+        <text class="diary-empty-text" v-if="diaryData && diaryData.diaryStatus === 'generating'">AI 暂时无法生成日记，稍后再来看看吧</text>
+        <text class="diary-empty-text" v-else>完成一周训练后，这里会出现你的风格周报</text>
       </view>
       <view class="crosslink-to-fm" @click="openFamilyMeeting">
         <AppIcon name="chat-bubble-doodle" :size="18" color="#E8815A" />
@@ -185,7 +192,7 @@
 
 <script setup>
 import { ref, watch, onMounted } from 'vue'
-import { onShow } from '@dcloudio/uni-app'
+import { onShow, onHide } from '@dcloudio/uni-app'
 import { getCollections, getWeeklySummary, markStrategyTried } from '@/api/scenario'
 import AppIcon from '@/components/app-icon/app-icon.vue'
 
@@ -206,6 +213,9 @@ const strategies = ref([])
 const loading = ref(true)
 const diaryData = ref(null)
 const diaryLoading = ref(false)
+const waitSeconds = ref(0)
+let pollTimer = null
+let waitTicker = null
 const FAMILY_MEETING_APPID = 'wx55340aa5e9d3729c'
 
 function openFamilyMeeting() {
@@ -214,8 +224,13 @@ function openFamilyMeeting() {
   // #endif
 }
 
-onMounted(() => { loadCollections() })
-onShow(() => { loadCollections(); if (activeTab.value === 'diary') loadDiary() })
+const dataReady = ref(false)
+onMounted(() => { loadCollections(); dataReady.value = true })
+onShow(() => {
+  if (!dataReady.value) return
+  loadCollections()
+  if (activeTab.value === 'diary') loadDiary()
+})
 
 // 切换到日记 Tab 时拉取数据
 watch(activeTab, (tab) => { if (tab === 'diary') loadDiary() })
@@ -223,16 +238,64 @@ watch(activeTab, (tab) => { if (tab === 'diary') loadDiary() })
 async function loadDiary() {
   if (diaryLoading.value) return
   diaryLoading.value = true
+  waitSeconds.value = 0
+  // 启动等待计时器
+  waitTicker = setInterval(() => { waitSeconds.value++ }, 1000)
   try {
     const res = await getWeeklySummary()
     diaryData.value = (res && res.data) ? res.data : res
+    // 如果是异步生成中，启动轮询
+    if (diaryData.value && diaryData.value.diaryStatus === 'generating') {
+      startPolling()
+    } else {
+      diaryLoading.value = false
+    }
   } catch (e) {
     console.warn('[父母型格] 获取风格日记失败:', e)
     diaryData.value = null
-  } finally {
     diaryLoading.value = false
+  } finally {
+    clearInterval(waitTicker)
   }
 }
+
+function startPolling() {
+  let pollCount = 0
+  const maxPolls = 10 // 最多轮询 30 秒
+
+  pollTimer = setInterval(async () => {
+    pollCount++
+    try {
+      const res = await getWeeklySummary()
+      if (res && res.data && res.data.diaryStatus === 'ready') {
+        diaryData.value = res.data
+        diaryLoading.value = false
+        clearInterval(pollTimer)
+        pollTimer = null
+        clearInterval(waitTicker)
+      } else if (pollCount >= maxPolls) {
+        // 超时——保持统计卡片（diaryData 中已有 stats）
+        diaryLoading.value = false
+        clearInterval(pollTimer)
+        pollTimer = null
+        clearInterval(waitTicker)
+      }
+    } catch (e) {
+      if (pollCount >= maxPolls) {
+        diaryLoading.value = false
+        clearInterval(pollTimer)
+        pollTimer = null
+        clearInterval(waitTicker)
+      }
+    }
+  }, 3000)
+}
+
+// 页面隐藏时停止轮询和计时器
+onHide(() => {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null }
+  if (waitTicker) { clearInterval(waitTicker); waitTicker = null }
+})
 
 async function loadCollections() {
   loading.value = true
@@ -299,7 +362,7 @@ const kwColors = ['#FDF0EB', '#F0F7F4', '#F3F1F9', '#FDF8E8', '#EEF4F8', '#F9EDF
 <style lang="scss" scoped>
 .page-container {
   padding: 32rpx;
-  padding-top: calc(var(--status-bar-height) + 90rpx + 24rpx);
+  padding-top: calc(var(--status-bar-height) + 90rpx + 44rpx);
   min-height: 100vh;
   background: transparent;
 }
@@ -367,9 +430,9 @@ const kwColors = ['#FDF0EB', '#F0F7F4', '#F3F1F9', '#FDF8E8', '#EEF4F8', '#F9EDF
 
 /* ── 骨架 ── */
 .loading-list { display: flex; flex-direction: column; gap: 16rpx; }
-.sketchy-skeleton { padding: 28rpx; }
+.sketchy-skeleton { padding: 22rpx 24rpx; }
 .skel-line {
-  height: 24rpx;
+  height: 22rpx;
   background: linear-gradient(90deg, $crayon-peach-soft 0%, $crayon-lavender-soft 50%, $crayon-peach-soft 100%);
   background-size: 300% 100%;
   animation: crayonShimmer 2s ease-in-out infinite;
@@ -380,14 +443,14 @@ const kwColors = ['#FDF0EB', '#F0F7F4', '#F3F1F9', '#FDF8E8', '#EEF4F8', '#F9EDF
 .skel-text { width: 80%; }
 
 /* ── 策略卡片 ── */
-.strategy-list { display: flex; flex-direction: column; gap: 16rpx; }
-.strategy-card { padding: 28rpx; }
-.strategy-header { display: flex; align-items: flex-start; gap: 14rpx; margin-bottom: 12rpx; }
+.strategy-list { display: flex; flex-direction: column; gap: 14rpx; }
+.strategy-card { padding: 22rpx 24rpx; }
+.strategy-header { display: flex; align-items: flex-start; gap: 12rpx; margin-bottom: 8rpx; }
 .strategy-dot {
   flex-shrink: 0;
-  width: 14rpx; height: 14rpx;
+  width: 12rpx; height: 12rpx;
   border-radius: 45% 55% 50% 50%;
-  margin-top: 10rpx;
+  margin-top: 8rpx;
 }
 .dot-emotion { background: $crayon-peach; }
 .dot-rule { background: $crayon-lavender; }
@@ -397,25 +460,25 @@ const kwColors = ['#FDF0EB', '#F0F7F4', '#F3F1F9', '#FDF8E8', '#EEF4F8', '#F9EDF
 .dot-independence { background: $crayon-sky; }
 .dot-general, .dot-other { background: $muted; }
 .strategy-title-wrap { flex: 1; min-width: 0; }
-.strategy-title { font-size: 30rpx; font-weight: 700; color: $fg; line-height: 1.5; letter-spacing: var(--tracking-tight); }
-.strategy-meta { margin-bottom: 16rpx; padding-left: 28rpx; }
-.strategy-source { font-size: 24rpx; color: $muted; letter-spacing: var(--tracking-normal); display: block; margin-bottom: 4rpx; }
+.strategy-title { font-size: 28rpx; font-weight: 700; color: $fg; line-height: 1.4; letter-spacing: var(--tracking-tight); }
+.strategy-meta { margin-bottom: 10rpx; padding-left: 24rpx; }
+.strategy-source { font-size: 22rpx; color: $muted; letter-spacing: var(--tracking-normal); display: block; margin-bottom: 2rpx; }
 .strategy-date { font-size: 22rpx; color: $muted; display: block; }
-.strategy-detail { margin-top: 12rpx; padding: 20rpx 24rpx; background: $bg; border-radius: var(--radius-sketchy-sm); }
-.detail-block { margin-bottom: 20rpx; padding-left: 18rpx; border-left: 4rpx solid $border; &:last-child { margin-bottom: 0; } }
+.strategy-detail { margin-top: 8rpx; padding: 16rpx 20rpx; background: $bg; border-radius: var(--radius-sketchy-sm); }
+.detail-block { margin-bottom: 14rpx; padding-left: 14rpx; border-left: 4rpx solid $border; &:last-child { margin-bottom: 0; } }
 .detail-accent-0 { border-left-color: $crayon-peach; }
 .detail-accent-1 { border-left-color: $crayon-mint; }
 .detail-accent-2 { border-left-color: $crayon-lavender; }
 .detail-accent-3 { border-left-color: $crayon-butter; }
 .detail-accent-4 { border-left-color: $crayon-sky; }
-.detail-label { font-size: 24rpx; font-weight: 700; color: $muted; letter-spacing: var(--tracking-normal); display: block; margin-bottom: 8rpx; }
-.detail-text { font-size: 26rpx; color: $fg; line-height: 1.7; }
-.strategy-footer { display: flex; justify-content: flex-end; margin-top: 12rpx; }
+.detail-label { font-size: 22rpx; font-weight: 700; color: $muted; letter-spacing: var(--tracking-normal); display: block; margin-bottom: 6rpx; }
+.detail-text { font-size: 24rpx; color: $fg; line-height: 1.6; }
+.strategy-footer { display: flex; justify-content: flex-end; margin-top: 8rpx; }
 .tried-btn {
   display: flex;
   align-items: center;
-  gap: 8rpx;
-  padding: 10rpx 24rpx;
+  gap: 6rpx;
+  padding: 8rpx 20rpx;
   border-radius: var(--radius-sketchy-sm);
   font-size: 24rpx;
   color: $accent;
@@ -558,6 +621,50 @@ const kwColors = ['#FDF0EB', '#F0F7F4', '#F3F1F9', '#FDF8E8', '#EEF4F8', '#F9EDF
 }
 .diary-skeleton {
   padding: 40rpx 32rpx;
+}
+/* ── AI 生成进度提示 ── */
+.diary-generating {
+  padding: 48rpx 32rpx 40rpx;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+}
+.generating-icon {
+  width: 72rpx; height: 72rpx;
+  border-radius: 50%;
+  background: $accent-soft;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 8rpx;
+}
+.generating-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: $fg;
+  letter-spacing: var(--tracking-normal);
+}
+.generating-sub {
+  font-size: 24rpx;
+  color: $muted;
+  letter-spacing: var(--tracking-normal);
+}
+.generating-dots {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 8rpx;
+}
+.g-dot {
+  width: 10rpx; height: 10rpx;
+  border-radius: 50%;
+  background: $accent;
+  animation: dotBounce 1.2s ease-in-out infinite;
+}
+.generating-hint {
+  font-size: 22rpx;
+  color: $muted;
+  margin-top: 8rpx;
+  opacity: 0.8;
 }
 .diary-narrative {
   padding: 36rpx 32rpx 32rpx;

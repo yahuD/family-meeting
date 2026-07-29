@@ -11,6 +11,8 @@ import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -330,6 +332,40 @@ public class ScenarioService {
     @Autowired
     private RedisCache redisCache;
 
+    @Lazy
+    @Autowired
+    private ScenarioService self;
+
+    // ── 风格日记缓存辅助 ──
+
+    private String checkDiaryCache(Long userId, LocalDate weekStart) {
+        try {
+            String key = CacheConstants.STYLE_DIARY_KEY + userId + ":" + weekStart;
+            return redisCache.getCacheObject(key);
+        } catch (Exception e) {
+            log.warn("风格日记缓存读取失败: userId={}", userId, e);
+            return null;
+        }
+    }
+
+    private boolean isDiaryGenerating(Long userId, LocalDate weekStart) {
+        try {
+            String key = CacheConstants.STYLE_DIARY_PENDING_KEY + userId + ":" + weekStart;
+            return redisCache.hasKey(key);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void markDiaryPending(Long userId, LocalDate weekStart) {
+        try {
+            String key = CacheConstants.STYLE_DIARY_PENDING_KEY + userId + ":" + weekStart;
+            redisCache.setCacheObject(key, "1", 60, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            log.warn("风格日记 pending 标记写入失败: userId={}", userId, e);
+        }
+    }
+
     // ── 公开方法 ──
 
     /**
@@ -557,11 +593,25 @@ public class ScenarioService {
             result.put("latestFeedback", latestFeedback);
         }
 
-        // AI 叙事日记（有数据时生成，优先从缓存读取）
+        // AI 叙事日记 — 异步生成，不阻塞响应
         if (records.size() > 0) {
-            result.put("diaryText", generateDiaryEntry(userId, monday, result));
+            String cached = checkDiaryCache(userId, monday);
+            if (cached != null && !cached.isEmpty()) {
+                result.put("diaryText", cached);
+                result.put("diaryStatus", "ready");
+            } else if (isDiaryGenerating(userId, monday)) {
+                result.put("diaryText", null);
+                result.put("diaryStatus", "generating");
+            } else {
+                markDiaryPending(userId, monday);
+                result.put("diaryText", null);
+                result.put("diaryStatus", "generating");
+                // 异步触发 AI 生成，不阻塞当前请求
+                self.triggerAsyncDiaryGeneration(userId, monday, result);
+            }
         } else {
             result.put("diaryText", null);
+            result.put("diaryStatus", "empty");
         }
 
         return result;
@@ -601,6 +651,38 @@ public class ScenarioService {
         }
 
         return null;
+    }
+
+    /**
+     * 异步触发风格日记 AI 生成，不阻塞用户请求。
+     * 生成完成后写入 Redis 缓存并清除 pending 标记。
+     */
+    @Async
+    public void triggerAsyncDiaryGeneration(Long userId, LocalDate weekStart, Map<String, Object> stats) {
+        try {
+            log.info("异步风格日记生成开始: userId={}, weekStart={}", userId, weekStart);
+            String diaryText = callAiForDiary(stats);
+            if (diaryText != null && !diaryText.isEmpty()) {
+                String cacheKey = CacheConstants.STYLE_DIARY_KEY + userId + ":" + weekStart;
+                LocalDate sunday = weekStart.plusDays(6);
+                LocalDateTime sundayEnd = sunday.atTime(23, 59, 59);
+                long ttlSeconds = Duration.between(LocalDateTime.now(), sundayEnd).getSeconds();
+                if (ttlSeconds > 0) {
+                    redisCache.setCacheObject(cacheKey, diaryText, (int) ttlSeconds, TimeUnit.SECONDS);
+                }
+                log.info("异步风格日记生成完成并缓存: userId={}, weekStart={}", userId, weekStart);
+            }
+        } catch (Exception e) {
+            log.warn("异步风格日记生成失败: userId={}", userId, e);
+        } finally {
+            // 清除 pending 标记，允许后续请求重试（如果这次失败了）
+            try {
+                String pendingKey = CacheConstants.STYLE_DIARY_PENDING_KEY + userId + ":" + weekStart;
+                redisCache.deleteObject(pendingKey);
+            } catch (Exception ex) {
+                log.warn("风格日记 pending 标记清除失败: userId={}", userId, ex);
+            }
+        }
     }
 
     /**
@@ -679,6 +761,7 @@ public class ScenarioService {
                 .header("Content-Type", "application/json")
                 .header("Authorization", "Bearer " + getEffectiveApiKey())
                 .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                .timeout(java.time.Duration.ofSeconds(60))
                 .build();
 
         HttpResponse<String> httpResponse;
@@ -747,6 +830,7 @@ public class ScenarioService {
                 .header("Content-Type", "application/json")
                 .header("Authorization", "Bearer " + getEffectiveApiKey())
                 .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                .timeout(java.time.Duration.ofSeconds(60))
                 .build();
 
         HttpResponse<String> httpResponse;

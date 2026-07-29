@@ -244,8 +244,16 @@ const bindSubmitting = ref(false)
 const inviteCode = ref('')
 const FAMILY_MEETING_APPID = 'wx55340aa5e9d3729c'
 
-onMounted(async () => { await loadData() })
-onShow(async () => { await loadMatchStatus(); try { const statsRes = await getWeeklySummary(); if (statsRes && statsRes.data) weeklyStats.value = statsRes.data } catch (_) {} })
+const dataReady = ref(false)
+onMounted(async () => { await loadData(); dataReady.value = true })
+onShow(async () => {
+  if (!dataReady.value) return  // onMounted 的 loadData 已覆盖首次加载
+  // 回访时并行刷新匹配状态和训练统计，任一失败不影响另一个
+  Promise.allSettled([
+    loadMatchStatus(),
+    getWeeklySummary().then(res => { if (res && res.data) weeklyStats.value = res.data }).catch(() => {})
+  ])
+})
 
 async function loadData() {
   loading.value = true
@@ -296,7 +304,7 @@ function openFamilyMeeting() { uni.navigateToMiniProgram({ appId: FAMILY_MEETING
 <style lang="scss" scoped>
 .page-container {
   padding: 32rpx;
-  padding-top: calc(var(--status-bar-height) + 90rpx + 24rpx);
+  padding-top: calc(var(--status-bar-height) + 90rpx + 44rpx);
   min-height: 100vh;
   background: transparent;
 }
