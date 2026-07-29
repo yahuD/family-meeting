@@ -181,6 +181,7 @@
 | UnionID 跨产品打通 | 同一企业主体微信 UnionID                                 | 家晤和父母型格的用户数据、AI 画像无缝共享                        |
 | 前端架构          | Uni-app (Vue3) 分包加载                              | 评估/匹配两大分包独立加载，首页秒开 < 1s                       |
 | 服务端匹配         | `fm_match_records` 表 + `GET /v1/match/my-status` | 匹配状态由服务端 API 驱动，不依赖前端本地缓存——清除缓存后关系不丢失         |
+| 风格日记持久化      | Redis（热数据） + MySQL `fm_style_diary`（冷数据） + `@Async` 生成 + pending 防重 | AI 叙事文本双写持久化，支持历史回顾与季度趋势对比 |
 
 ### 管理后台
 
@@ -199,6 +200,7 @@
 - `fm_scenario_records`：场景训练记录（含选项、AI 反馈摘要、详细反馈 JSON）
 - `fm_match_records`：双人匹配记录（邀请码 → 双方风格 → AI 匹配报告）
 - `fm_strategy_collections`：策略收藏（分类管理 + 已尝试标记）
+- `fm_style_diary`：风格日记周报（AI 叙事文本持久化，支持跨周历史查询）
 - `ai_user_profile`：AI 用户画像（JSON 深合并增量更新）
 - 以及共用基础表（用户、配置、日志等）
 

@@ -81,6 +81,24 @@
               </template>
               评估总览
             </t-menu-item>
+            <t-menu-item value="scenario-records" @click="$router.push('/parent-type/records')">
+              <template #icon>
+                <t-icon name="play-circle" />
+              </template>
+              场景训练记录
+            </t-menu-item>
+            <t-menu-item value="strategy-collections" @click="$router.push('/parent-type/collections')">
+              <template #icon>
+                <t-icon name="bookmark" />
+              </template>
+              策略收藏
+            </t-menu-item>
+            <t-menu-item value="style-diary" @click="$router.push('/parent-type/diary')">
+              <template #icon>
+                <t-icon name="edit" />
+              </template>
+              风格日记
+            </t-menu-item>
           </t-submenu>
 
           <t-menu-item value="users" @click="$router.push('/users')">
@@ -204,6 +222,9 @@ watch(
     else if (path.includes('/reports')) appStore.setActiveMenu('reports')
     else if (path.includes('/seed-review')) appStore.setActiveMenu('seed-review')
     else if (path.includes('/assessments')) appStore.setActiveMenu('assessments')
+    else if (path.includes('/parent-type/records')) appStore.setActiveMenu('scenario-records')
+    else if (path.includes('/parent-type/collections')) appStore.setActiveMenu('strategy-collections')
+    else if (path.includes('/parent-type/diary')) appStore.setActiveMenu('style-diary')
   },
   { immediate: true }
 )

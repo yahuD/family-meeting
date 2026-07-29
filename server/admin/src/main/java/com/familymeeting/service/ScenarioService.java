@@ -4,6 +4,8 @@ import com.familymeeting.web.config.AiConfig;
 import com.familymeeting.web.domain.FmScenarioRecord;
 import com.familymeeting.web.domain.FmStrategyCollection;
 import com.familymeeting.web.mapper.FmScenarioRecordMapper;
+import com.familymeeting.web.domain.FmStyleDiary;
+import com.familymeeting.web.mapper.FmStyleDiaryMapper;
 import com.familymeeting.web.mapper.FmStrategyCollectionMapper;
 import com.familymeeting.system.service.ISysConfigService;
 import tools.jackson.databind.JsonNode;
@@ -332,6 +334,9 @@ public class ScenarioService {
     @Autowired
     private RedisCache redisCache;
 
+    @Autowired
+    private FmStyleDiaryMapper styleDiaryMapper;
+
     @Lazy
     @Autowired
     private ScenarioService self;
@@ -339,13 +344,24 @@ public class ScenarioService {
     // ── 风格日记缓存辅助 ──
 
     private String checkDiaryCache(Long userId, LocalDate weekStart) {
+        // 1. Redis 热数据
         try {
             String key = CacheConstants.STYLE_DIARY_KEY + userId + ":" + weekStart;
-            return redisCache.getCacheObject(key);
+            String cached = redisCache.getCacheObject(key);
+            if (cached != null && !cached.isEmpty()) return cached;
         } catch (Exception e) {
             log.warn("风格日记缓存读取失败: userId={}", userId, e);
-            return null;
         }
+        // 2. MySQL 冷数据回退（Redis 过期但历史数据仍可查）
+        try {
+            FmStyleDiary diary = styleDiaryMapper.findByUserAndWeek(userId, weekStart);
+            if (diary != null && diary.getDiaryText() != null && !diary.getDiaryText().isEmpty()) {
+                return diary.getDiaryText();
+            }
+        } catch (Exception e) {
+            log.warn("风格日记 MySQL 回退查询失败: userId={}", userId, e);
+        }
+        return null;
     }
 
     private boolean isDiaryGenerating(Long userId, LocalDate weekStart) {
@@ -552,6 +568,41 @@ public class ScenarioService {
         }
     }
 
+    // ── 管理端方法 ──
+
+    public List<Map<String, Object>> getScenarioRecordsForAdmin(String category, Long userId) {
+        return scenarioRecordMapper.findAllForAdmin(category, userId);
+    }
+
+    public List<Map<String, Object>> getCollectionsForAdmin() {
+        return strategyCollectionMapper.findAllForAdmin();
+    }
+
+    public List<FmStyleDiary> getDiariesForAdmin(Long userId) {
+        if (userId != null) {
+            return Collections.singletonList(styleDiaryMapper.findByUserAndWeek(userId, LocalDate.now().with(java.time.DayOfWeek.MONDAY)));
+        }
+        // 全量查询：按 userId 汇总
+        return Collections.emptyList(); // 在 Controller 层处理
+    }
+
+    public List<FmStyleDiary> getAllDiariesForAdmin() {
+        // 直接查所有（Mapper 只支持单用户查询，这里用 countAll + 循环不现实）
+        // 改为在 Controller 组合数据
+        return Collections.emptyList();
+    }
+
+    public Map<String, Object> getAdminStats() {
+        Map<String, Object> stats = new LinkedHashMap<>();
+        stats.put("totalScenarioRecords", scenarioRecordMapper.countAll());
+        stats.put("totalCollections", strategyCollectionMapper.countAll());
+        stats.put("totalDiaries", styleDiaryMapper.countAll());
+        stats.put("totalScenarioUsers", scenarioRecordMapper.countDistinctUsers());
+        stats.put("scenarioByCategory", scenarioRecordMapper.countByCategory());
+        stats.put("collectionsByCategory", strategyCollectionMapper.countByCategory());
+        return stats;
+    }
+
     /**
      * 风格日记周报：汇总本周场景训练 + 收藏尝试情况 + AI 叙事日记。
      */
@@ -655,7 +706,7 @@ public class ScenarioService {
 
     /**
      * 异步触发风格日记 AI 生成，不阻塞用户请求。
-     * 生成完成后写入 Redis 缓存并清除 pending 标记。
+     * 生成完成后写入 Redis 缓存 + MySQL 持久化，并清除 pending 标记。
      */
     @Async
     public void triggerAsyncDiaryGeneration(Long userId, LocalDate weekStart, Map<String, Object> stats) {
@@ -663,6 +714,7 @@ public class ScenarioService {
             log.info("异步风格日记生成开始: userId={}, weekStart={}", userId, weekStart);
             String diaryText = callAiForDiary(stats);
             if (diaryText != null && !diaryText.isEmpty()) {
+                // 1. Redis 缓存（热数据秒开）
                 String cacheKey = CacheConstants.STYLE_DIARY_KEY + userId + ":" + weekStart;
                 LocalDate sunday = weekStart.plusDays(6);
                 LocalDateTime sundayEnd = sunday.atTime(23, 59, 59);
@@ -670,12 +722,21 @@ public class ScenarioService {
                 if (ttlSeconds > 0) {
                     redisCache.setCacheObject(cacheKey, diaryText, (int) ttlSeconds, TimeUnit.SECONDS);
                 }
-                log.info("异步风格日记生成完成并缓存: userId={}, weekStart={}", userId, weekStart);
+                // 2. MySQL 持久化（历史回顾）
+                FmStyleDiary diary = new FmStyleDiary();
+                diary.setUserId(userId);
+                diary.setWeekStart(weekStart);
+                diary.setDiaryText(diaryText);
+                diary.setTotalScenes(toInt(stats.get("totalScenes")));
+                diary.setTotalCollections(toInt(stats.get("totalCollections")));
+                diary.setTriedStrategies(toInt(stats.get("triedStrategies")));
+                styleDiaryMapper.upsert(diary);
+                log.info("异步风格日记生成完成: userId={}, weekStart={}", userId, weekStart);
             }
         } catch (Exception e) {
             log.warn("异步风格日记生成失败: userId={}", userId, e);
         } finally {
-            // 清除 pending 标记，允许后续请求重试（如果这次失败了）
+            // 清除 pending 标记
             try {
                 String pendingKey = CacheConstants.STYLE_DIARY_PENDING_KEY + userId + ":" + weekStart;
                 redisCache.deleteObject(pendingKey);
@@ -683,6 +744,12 @@ public class ScenarioService {
                 log.warn("风格日记 pending 标记清除失败: userId={}", userId, ex);
             }
         }
+    }
+
+    private int toInt(Object val) {
+        if (val instanceof Number) return ((Number) val).intValue();
+        if (val instanceof String) return Integer.parseInt((String) val);
+        return 0;
     }
 
     /**

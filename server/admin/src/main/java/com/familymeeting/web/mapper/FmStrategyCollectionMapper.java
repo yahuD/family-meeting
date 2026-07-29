@@ -4,6 +4,7 @@ import com.familymeeting.web.domain.FmStrategyCollection;
 import org.apache.ibatis.annotations.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 策略收藏 Mapper
@@ -50,4 +51,14 @@ public interface FmStrategyCollectionMapper {
 
     @Select("SELECT COUNT(*) FROM fm_strategy_collections")
     long countAll();
+
+    // ── 管理端查询 ──
+
+    @Select("SELECT c.id, c.user_id, c.strategy_title, c.strategy_content, c.category, c.tried, c.created_at, u.nickname " +
+        "FROM fm_strategy_collections c LEFT JOIN fm_users u ON c.user_id = u.id " +
+        "ORDER BY c.created_at DESC")
+    List<Map<String, Object>> findAllForAdmin();
+
+    @Select("SELECT category, COUNT(*) AS cnt FROM fm_strategy_collections GROUP BY category")
+    List<Map<String, Object>> countByCategory();
 }

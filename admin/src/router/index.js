@@ -60,6 +60,24 @@ const routes = [
     meta: { title: '评估总览', icon: 'chart-pie' },
   },
   {
+    path: '/parent-type/records',
+    name: 'ScenarioRecords',
+    component: () => import('@/views/parent-type/ScenarioRecords.vue'),
+    meta: { title: '场景训练记录', icon: 'play-circle' },
+  },
+  {
+    path: '/parent-type/collections',
+    name: 'StrategyCollections',
+    component: () => import('@/views/parent-type/StrategyCollections.vue'),
+    meta: { title: '策略收藏', icon: 'bookmark' },
+  },
+  {
+    path: '/parent-type/diary',
+    name: 'StyleDiary',
+    component: () => import('@/views/parent-type/StyleDiary.vue'),
+    meta: { title: '风格日记', icon: 'edit' },
+  },
+  {
     path: '/seed-review',
     name: 'SeedReview',
     component: () => import('@/views/seed/SeedReview.vue'),

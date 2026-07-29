@@ -158,7 +158,10 @@ AI 通过三层记忆机制"越来越懂用户"：
 │   ├── 一刻管理 → 观察记录列表
 │   └── 周报管理 → 周报列表（含用户/状态筛选）→ 点击详情 → Drawer 展示完整周报（Markdown 渲染，与小程序一致）
 ├── 父母型格
-│   └── 评估总览 → 所有用户测评结果列表 + 风格分布统计（支持按风格/来源筛选）
+│   ├── 评估总览 → 所有用户测评结果列表 + 风格分布统计（支持按风格/来源筛选）
+│   ├── 场景训练记录 → 全量场景训练列表（支持按类别筛选）
+│   ├── 策略收藏 → 全量策略收藏列表
+│   └── 风格日记 → 全局统计 + 场景/收藏类别分布
 ├── 用户管理 → 用户列表（含来源列/育儿风格列）→ 详情 → 危险操作 → 一键清空用户业务数据
 └── 系统设置 → AI 引擎配置 → 上下文消息数
 ```
@@ -234,11 +237,25 @@ AI 通过三层记忆机制"越来越懂用户"：
 
 | 文件 | 说明 |
 |------|------|
-| `server/.../service/ScenarioService.java` | submitChoice / getFeedback / collectStrategy / getCollections / getWeeklySummary / generateDiaryEntry / callAiForDiary / parseAiFeedback |
-| `server/.../controller/ScenarioController.java` | `/v1/scenarios/*` 全部 7 个端点 |
-| `server/.../constant/CacheConstants.java` | `STYLE_DIARY_KEY = "style_diary:"` |
-| `parent-type/src/pages/toolbox/toolbox.vue` | 工具箱页面，含"我的策略"和"风格日记"两个 Tab，双路径渲染 |
+| `server/.../service/ScenarioService.java` | submitChoice / getFeedback / collectStrategy / getCollections / getWeeklySummary / generateDiaryEntry / callAiForDiary / parseAiFeedback / triggerAsyncDiaryGeneration / getScenarioRecordsForAdmin / getCollectionsForAdmin / getAdminStats |
+| `server/.../controller/ScenarioController.java` | `/v1/scenarios/*` 全部 7 个端点 + `/admin/records` `/admin/collections` `/admin/overview` 管理端端点 |
+| `server/.../constant/CacheConstants.java` | `STYLE_DIARY_KEY = "style_diary:"` / `STYLE_DIARY_PENDING_KEY = "style_diary:pending:"` |
+| `server/.../domain/FmStyleDiary.java` | 风格日记实体类（持久化到 `fm_style_diary` 表） |
+| `server/.../mapper/FmStyleDiaryMapper.java` | upsert / findByUserAndWeek / findByUser |
+| `server/sql/V18__style_diary.sql` | `fm_style_diary` 表迁移 |
+| `parent-type/src/pages/toolbox/toolbox.vue` | 工具箱页面，含"我的策略"和"风格日记"两个 Tab，双路径渲染 + AI 生成进度提示 + 轮询 |
 | `parent-type/src/api/scenario.js` | 6 个 API 函数：getTodaysScene / submitChoice / getFeedback / collectStrategy / getCollections / getWeeklySummary |
+| `admin/src/views/parent-type/ScenarioRecords.vue` | 管理端：场景训练记录列表（支持按类别筛选） |
+| `admin/src/views/parent-type/StrategyCollections.vue` | 管理端：策略收藏列表 |
+| `admin/src/views/parent-type/StyleDiary.vue` | 管理端：风格日记全局统计 + 分布 |
+
+**风格日记异步生成与持久化**（2026-07-29）：
+- **异步模式**：`getWeeklySummary()` 立即返回 stats + `diaryStatus`（`ready`/`generating`/`empty`），不阻塞 HTTP 响应
+- **Redis 防重**：`STYLE_DIARY_PENDING_KEY`（TTL 60s）标记正在生成中，防止缓存击穿导致重复 AI 调用
+- **MySQL 持久化**：`@Async triggerAsyncDiaryGeneration()` 生成完成后 → Redis 缓存 + `fm_style_diary` upsert（`ON DUPLICATE KEY UPDATE`）
+- **查询回退**：`checkDiaryCache()` 优先 Redis → 未命中查 MySQL → 都未命中才触发异步生成
+- **前端轮询**：`diaryStatus === "generating"` → 显示"AI 正在生成..."进度卡片 → 每 3s 轮询 → 完成后自动切换叙事视图（最多 30s）
+- **管理端**：3 个新页面（场景训练记录 / 策略收藏 / 风格日记）在父母型格菜单下
 
 **前后端交互要点**：
 - `getWeeklySummary()` 在 Tab 切换到"风格日记"时触发（watch activeTab），`onShow` 时如果当前在 diary Tab 也会刷新

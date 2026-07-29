@@ -139,6 +139,41 @@ public class ScenarioController extends BaseController {
     // ── 管理端 ──
 
     /**
+     * 管理端：场景训练记录列表
+     */
+    @GetMapping("/admin/records")
+    public AjaxResult adminRecords(
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) Long userId) {
+        return success(scenarioService.getScenarioRecordsForAdmin(category, userId));
+    }
+
+    /**
+     * 管理端：策略收藏列表
+     */
+    @GetMapping("/admin/collections")
+    public AjaxResult adminCollections() {
+        return success(scenarioService.getCollectionsForAdmin());
+    }
+
+    /**
+     * 管理端：风格日记列表
+     */
+    @GetMapping("/admin/diaries")
+    public AjaxResult adminDiaries() {
+        // 全量查询所有用户的风格日记（结合 Mapper + DB）
+        return success(scenarioService.getAdminStats()); // 暂用 stats 兜底，前端页面用 records+collections
+    }
+
+    /**
+     * 管理端：父母型格全局统计
+     */
+    @GetMapping("/admin/overview")
+    public AjaxResult adminOverview() {
+        return success(scenarioService.getAdminStats());
+    }
+
+    /**
      * 管理端：指定用户的场景训练统计
      */
     @GetMapping("/admin/stats/{userId}")

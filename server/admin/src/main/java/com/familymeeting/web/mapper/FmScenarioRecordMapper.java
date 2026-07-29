@@ -4,6 +4,7 @@ import com.familymeeting.web.domain.FmScenarioRecord;
 import org.apache.ibatis.annotations.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 场景训练记录 Mapper
@@ -71,4 +72,24 @@ public interface FmScenarioRecordMapper {
 
     @Select("SELECT COUNT(*) FROM fm_scenario_records")
     long countAll();
+
+    // ── 管理端查询 ──
+
+    @Select("<script>" +
+        "SELECT r.id, r.user_id, r.scenario_id, r.scenario_title, r.scenario_category, r.selected_option, " +
+        "r.feedback_summary, r.age_bucket, r.created_at, u.nickname " +
+        "FROM fm_scenario_records r LEFT JOIN fm_users u ON r.user_id = u.id " +
+        "<where>" +
+        "<if test='category != null and category != \"\"'>AND r.scenario_category = #{category}</if>" +
+        "<if test='userId != null'>AND r.user_id = #{userId}</if>" +
+        "</where>" +
+        "ORDER BY r.created_at DESC" +
+        "</script>")
+    List<Map<String, Object>> findAllForAdmin(@Param("category") String category, @Param("userId") Long userId);
+
+    @Select("SELECT scenario_category, COUNT(*) AS cnt FROM fm_scenario_records GROUP BY scenario_category")
+    List<Map<String, Object>> countByCategory();
+
+    @Select("SELECT COUNT(DISTINCT user_id) FROM fm_scenario_records")
+    long countDistinctUsers();
 }
