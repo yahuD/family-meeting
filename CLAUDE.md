@@ -91,6 +91,7 @@ Vue3 管理后台 ──►          │                    ├──► Redis 7
 | `/api/v1/assessments` | 育儿风格探索（小程序提交/查询 + 管理端 admin 端点） |
 | `/api/v1/match` | 双人伴侣匹配（生成邀请码/查询/绑定/匹配报告/我的状态） |
 | `/api/v1/scenarios` | 场景训练（今日场景/提交选择/AI反馈/策略收藏/周统计） |
+| `/api/v1/profile/radar` | 成长雷达聚合端点（7 维度数据，聚合评估/训练/收藏/匹配） — 2026-07-30 规划 |
 | `/api/v1/profile/seed/*` | 种子用户申请/状态（小程序） + `/admin/seed/*` 管理端审核 |
 | `/system/*` | 系统管理（用户/角色/菜单，复用若依） |
 | `/monitor/*` | 监控（在线用户/日志，复用若依） |
@@ -161,12 +162,13 @@ AI 通过三层记忆机制"越来越懂用户"：
 │   ├── 评估总览 → 所有用户测评结果列表 + 风格分布统计（支持按风格/来源筛选）
 │   ├── 场景训练记录 → 全量场景训练列表（支持按类别筛选）
 │   ├── 策略收藏 → 全量策略收藏列表
-│   └── 风格日记 → 全局统计 + 场景/收藏类别分布
+│   ├── 风格日记 → 全局统计 + 场景/收藏类别分布
+│   └── 成长雷达 → 单用户 7 维雷达调试端点（P0 规划）
 ├── 用户管理 → 用户列表（含来源列/育儿风格列）→ 详情 → 危险操作 → 一键清空用户业务数据
 └── 系统设置 → AI 引擎配置 → 上下文消息数
 ```
 
-**关键 API**：`/v1/chat/admin/max-context-messages`、`/v1/chat/admin/profile/{userId}`、`/v1/weekly-report/admin/list`、`/v1/weekly-report/admin/{id}`、`/v1/assessments/admin/list`、`/v1/assessments/admin/stats`、`/v1/match/my-status`、`/v1/match/bind/{code}`、`/v1/scenarios/today`、`/v1/scenarios/{id}/choice`、`/v1/scenarios/{id}/feedback`、`/v1/scenarios/collect`
+**关键 API**：`/v1/chat/admin/max-context-messages`、`/v1/chat/admin/profile/{userId}`、`/v1/weekly-report/admin/list`、`/v1/weekly-report/admin/{id}`、`/v1/assessments/admin/list`、`/v1/assessments/admin/stats`、`/v1/match/my-status`、`/v1/match/bind/{code}`、`/v1/scenarios/today`、`/v1/scenarios/{id}/choice`、`/v1/scenarios/{id}/feedback`、`/v1/scenarios/collect`、`/v1/profile/radar`
 
 **小程序入口**：我的 → AI 了解的我（`/subpackages/profile/ai-profile`）
 
@@ -262,6 +264,38 @@ AI 通过三层记忆机制"越来越懂用户"：
 - `latestFeedback.summary` 可能为空（AI 生成失败或摘要提取失败），前端用 `v-if` 保护
 - 类别标签中文映射：emotion=情绪冲突 / rule=规则执行 / study=学习习惯 / habit=生活习惯 / social=社交冲突 / independence=自主独立
 - 底部 crosslink 可跳转家晤小程序聊天页（`wx55340aa5e9d3729c` → `/pages/chat/chat`）
+
+#### 成长雷达（2026-07-30 产品方案确认，P0 开发待排期）
+
+7 维成长雷达将分散在各模块的数据聚合为一个多维成长全景，填补当前产品"成长可视化"的空白。采用纯 CSS **太阳光芒图**（7 条彩色蜡笔柱从中心辐射）而非 Canvas 多边形雷达图——兼容性好、契合涂鸦风格。
+
+**7 个维度**（全部 0-10，训练相关维度使用近 4 周滚动平均）：
+
+| 维度 | 配色 | 数据来源 | 关键计算 |
+|------|------|---------|---------|
+| 风格觉察 | peach | assessments/latest → scores | 基线 5 + 主导-第二差异化加分 |
+| 场景实践 | mint | fm_scenario_records 近 4 周 | min(周均次数, 7)/7×10 |
+| 情绪智慧 | lavender | category=emotion 近 4 周 | min(周均情绪类, 5)/5×10 |
+| 边界建立 | sky | category=rule 近 4 周 | min(周均规则类, 5)/5×10 |
+| 策略沉淀 | butter | fm_strategy_collections 累计 | min(累计收藏, 50)/50×10 |
+| 行动转化 | rose | tried/totalCollections | 比例×10 |
+| 伴侣共鸣 | kraft | match/my-status | none=0/…/看过报告=10 |
+
+**API**: `GET /api/v1/profile/radar`（聚合端点，计划新增）— 前端并行 3 个现有 API 也可实现。
+
+**首页布局**: 顶部紧凑雷达卡片（约 400rpx）+ 下方保留场景训练卡片（首屏可见）。半屏抽屉定位为训练完成后的扩展入口，非主入口。
+
+**关键文件**（规划中）:
+| 文件 | 说明 |
+|------|------|
+| `parent-type/src/pages/index/index.vue` | 首页新增雷达卡片 + 保留场景训练 |
+| `parent-type/src/pages/mine/mine.vue` | "我的"页便签区升级为光芒图（P0 A/B 验证） |
+| `parent-type/src/components/drawer-sheet/` | 半屏抽屉组件（P1 新建） |
+| `server/.../controller/ProfileController.java` | 新增 `/radar` 聚合端点 |
+| `server/.../service/ProfileService.java` | 聚合查询逻辑 |
+| `docs/parent-type/scenario-style-diary.md` | 第 10 章「成长雷达」完整产品方案 |
+
+**设计决策**: 见 `docs/memo.md` 2026-07-30 条目。
 
 ## 项目当前状态
 
