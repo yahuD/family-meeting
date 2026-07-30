@@ -1,6 +1,6 @@
 <template>
   <view class="fm-page">
-    <view class="fm-header-bar"><text class="fm-header-title">我的</text></view>
+    <view class="fm-header-bar" :style="{ paddingTop: (statusBarHeight + 12) + 'px' }"><text class="fm-header-title">我的</text></view>
 
     <scroll-view class="fm-content" scroll-y>
       <!-- User Card - Hero 卡纸风格 -->
@@ -157,11 +157,15 @@ import { getSeedStatus } from '@/api/recruitment'
 import AppIcon from '@/components/app-icon/app-icon.vue'
 const userStore = useUserStore()
 
+const statusBarHeight = ref(0)
 const showNicknamePopup = ref(false); const seedStatus = ref(''); const shareStatus = ref(null)
 
 const initial = computed(() => { const name = userStore.userInfo.nickname; return name ? name.charAt(0) : '我' })
 
-onMounted(async () => { if (!userStore.isInitialized) userStore.restoreFromStorage(); fetchSeedStatus(); fetchShareStatus() })
+onMounted(async () => {
+  uni.getSystemInfo({ success: (info) => { statusBarHeight.value = info.statusBarHeight || 0 } })
+  if (!userStore.isInitialized) userStore.restoreFromStorage(); fetchSeedStatus(); fetchShareStatus()
+})
 onShow(async () => { fetchShareStatus() })
 
 async function fetchSeedStatus() { try { const res = await getSeedStatus(); seedStatus.value = res?.data?.seedStatus || '' } catch (_) {} }
@@ -185,7 +189,7 @@ onShareTimeline(() => ({ title: '每日家晤，让爱清晰', imageUrl: `${impo
 
 .fm-header-bar {
   flex-shrink: 0;
-  padding: 32rpx 32rpx 20rpx;
+  padding: 0 32rpx 20rpx;  /* top 由动态 statusBarHeight 处理 */
   display: flex;
   align-items: center;
 }

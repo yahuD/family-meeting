@@ -1,6 +1,6 @@
 <template>
   <view class="fm-page">
-    <view class="fm-header-bar">
+    <view class="fm-header-bar" :style="{ paddingTop: (statusBarHeight + 12) + 'px' }">
       <text class="fm-header-title">一刻</text>
       <text v-if="observationStore.totalCount > 0" class="fm-header-count">{{ observationStore.totalCount }} 条记录</text>
     </view>
@@ -202,6 +202,7 @@ function moodEmoji(mood) { const m = moods.find(x => x.value === mood); return m
 const IMG_BASE = import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'
 function fullUrl(path) { if (!path) return ''; if (path.startsWith('http')) return path; if (path.startsWith('wxfile://')) return path; return IMG_BASE + path }
 
+const statusBarHeight = ref(0)
 const showInput = ref(false); const autoFocus = ref(false); const inputContent = ref(''); const inputMood = ref('')
 const selectedChildId = ref(null); const editingId = ref(null); const selectedImage = ref('')
 const pendingImageUrl = ref(''); const pendingThumbUrl = ref(''); const uploading = ref(false)
@@ -229,6 +230,7 @@ onShareAppMessage(() => ({ title: '每日家晤，让爱清晰', path: '/pages/m
 onShareTimeline(() => ({ title: '每日家晤，让爱清晰', imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/share-logo.png` }))
 
 onMounted(async () => {
+  uni.getSystemInfo({ success: (info) => { statusBarHeight.value = info.statusBarHeight || 0 } })
   if (!userStore.isInitialized) userStore.restoreFromStorage()
   // 先渲染缓存，让用户立即看到内容
   observationStore.restoreFromStorage()
@@ -261,7 +263,7 @@ function onDelete(record) { uni.showModal({ title: '删除记录', content: '确
 
 .fm-header-bar {
   flex-shrink: 0;
-  padding: 32rpx 32rpx 20rpx;
+  padding: 0 32rpx 20rpx;  /* top 由动态 statusBarHeight 处理 */
   display: flex;
   align-items: center;
   gap: 12rpx;

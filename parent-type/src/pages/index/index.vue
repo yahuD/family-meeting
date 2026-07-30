@@ -21,12 +21,26 @@
       </view>
     </view>
 
-    <!-- 今日场景卡 -->
-    <template v-else-if="currentScene">
-      <!-- 涂鸦波浪分隔 -->
-      <view class="doodle-divider" />
+    <!-- 已评估状态：雷达图 + 场景训练 -->
+    <template v-else>
+      <!-- 成长雷达图 — 紧凑模式 -->
+      <view class="radar-section">
+        <RadarChart
+          :dimensions="radarDimensions"
+          :avatarUrl="userStore.userInfo.avatarUrl"
+          :mini="!radarExpanded"
+          :compact="radarExpanded"
+          @expand="radarExpanded = true"
+          @dimensionClick="onRadarDimensionClick"
+        />
+      </view>
 
-      <view class="card scene-card card-tilt-left">
+      <!-- 今日场景卡 -->
+      <template v-if="currentScene">
+        <!-- 涂鸦波浪分隔 -->
+        <view class="doodle-divider" />
+
+        <view class="card scene-card card-tilt-left" id="scene-card">
         <view class="scene-header">
           <view class="scene-badges">
             <text class="pill pill-scene">今日场景</text>
@@ -61,7 +75,7 @@
       </view>
 
       <!-- AI 反馈区 -->
-      <view class="card feedback-card card-tilt-right" v-if="feedbackVisible">
+      <view class="card feedback-card card-tilt-right" v-if="feedbackVisible" id="feedback-card">
         <view class="feedback-summary" @click="expanded = !expanded">
           <text class="feedback-text">{{ feedbackSummary }}</text>
           <view class="feedback-expand">
@@ -74,13 +88,6 @@
           <view class="detail-block" :class="`detail-accent-${bi}`" v-for="(block, bi) in detailBlocks" :key="bi">
             <text class="detail-title">{{ block.label }}</text>
             <text class="detail-text">{{ block.text }}</text>
-          </view>
-
-          <view class="collect-row">
-            <view class="collect-btn" :class="{ collected: isCollected }" @click.stop="doCollect">
-              <AppIcon :name="isCollected ? 'heart-doodle' : 'heart-doodle'" :size="18" :color="isCollected ? '#E8815A' : '#8B7D6E'" />
-              <text>{{ isCollected ? '已收藏' : '收藏这个策略' }}</text>
-            </view>
           </view>
         </view>
 
@@ -96,7 +103,8 @@
 
         <view class="completion-hint" v-if="scenesCompleted">
           <AppIcon name="sparkle" :size="16" color="#7EB8A0" />
-          <text>今日训练完成，明天见</text>
+          <text>今日训练完成</text>
+          <text class="completion-link" @click="showDrawer = true">查看本周回顾</text>
         </view>
       </view>
 
@@ -113,27 +121,66 @@
     </template>
 
     <!-- 无场景（异常） -->
-    <view class="empty-state" v-else-if="!loading">
+    <view class="empty-state" v-else>
       <AppIcon name="empty" :size="40" color="#8B7D6E" />
       <text class="empty-state-title">暂无场景</text>
       <text class="empty-state-desc">今天的场景正在准备中，稍后再来看看</text>
     </view>
+    </template>
 
     <!-- 伴侣邀请入口 — 涂鸦链接 -->
     <view class="invite-entry" v-if="!loading && showInviteEntry" @click="enterInviteCode">
       <AppIcon name="arrow-right" :size="16" color="#E8815A" />
       <text class="invite-entry-text">收到伴侣邀请？点此输入邀请码</text>
     </view>
+
+    <!-- 半屏抽屉：本周训练回顾 -->
+    <DrawerSheet
+      :visible="showDrawer"
+      title="本周训练回顾"
+      @update:visible="showDrawer = $event"
+    >
+      <view class="drawer-review">
+        <view class="review-stats">
+          <view class="review-stat" v-for="s in drawerStats" :key="s.label">
+            <text class="review-num" :style="{ color: s.color }">{{ s.value }}</text>
+            <text class="review-label">{{ s.label }}</text>
+          </view>
+        </view>
+        <view class="review-categories" v-if="drawerCategories.length > 0">
+          <text class="review-section-title">本周训练覆盖</text>
+          <view class="review-tags">
+            <text class="review-tag" v-for="cat in drawerCategories" :key="cat.key"
+              :style="{ background: cat.covered ? cat.color : 'transparent', color: cat.covered ? '#fff' : '#8b7d72', borderColor: cat.color }">
+              {{ cat.label }}
+            </text>
+          </view>
+        </view>
+        <view class="review-tip" v-if="drawerTip">
+          <AppIcon name="sparkle" :size="16" color="#E8815A" />
+          <text>{{ drawerTip }}</text>
+        </view>
+      </view>
+      <template #footer>
+        <view class="drawer-footer-btn" @click="showDrawer = false; refreshScene()">
+          <AppIcon name="refresh" :size="16" color="#E8815A" />
+          <text>再来一题</text>
+        </view>
+      </template>
+    </DrawerSheet>
   </view>
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, nextTick } from 'vue'
 import { getTodaysScene, submitChoice, getFeedback, collectStrategy } from '@/api/scenario'
 import { getLatestAssessment } from '@/api/assessment'
 import { getMyMatchStatus } from '@/api/match'
+import { getRadarData } from '@/api/profile'
 import { useUserStore } from '@/store/user'
 import AppIcon from '@/components/app-icon/app-icon.vue'
+import RadarChart from '@/components/radar-chart/radar-chart.vue'
+import DrawerSheet from '@/components/drawer-sheet/drawer-sheet.vue'
 
 const userStore = useUserStore()
 
@@ -144,6 +191,7 @@ const CATEGORY_LABELS = {
 
 const loading = ref(true)
 const submitting = ref(false)
+const radarDimensions = ref({})
 const hasAssessment = ref(false)
 const currentScene = ref(null)
 const selectedOption = ref(-1)
@@ -157,6 +205,34 @@ const dailyRefreshLeft = ref(3)
 const scenesCompleted = ref(false)
 const excludedSceneIds = ref([])
 const showInviteEntry = ref(true)
+const showDrawer = ref(false)
+const radarExpanded = ref(false)
+
+// 抽屉统计 — 基于雷达维度数据
+const CAT_LABELS = { emotion: '情绪冲突', rule: '规则执行', study: '学习习惯', habit: '生活习惯', social: '社交冲突', independence: '自主独立' }
+const CAT_COLORS = { emotion: '#9B8EC7', rule: '#7EA8C7', study: '#7EB8A0', habit: '#F0D875', social: '#E8815A', independence: '#D98B9E' }
+const drawerStats = computed(() => {
+  const dims = radarDimensions.value
+  return [
+    { label: '本周训练', value: Math.round((dims.scenarioPractice || 0) * 0.7) || 0, color: '#7EB8A0' },
+    { label: '累计收藏', value: Math.round((dims.strategyCollection || 0) * 5) || 0, color: '#F0D875' },
+    { label: '已尝试', value: Math.round((dims.actionConversion || 0) * (dims.strategyCollection || 0) * 5 / 10) || 0, color: '#D98B9E' }
+  ]
+})
+const drawerCategories = computed(() => {
+  return Object.entries(CAT_LABELS).map(([key, label]) => ({
+    key, label,
+    covered: (radarDimensions.value?.emotionalWisdom > 0 && key === 'emotion') ||
+             (radarDimensions.value?.boundarySetting > 0 && key === 'rule'),
+    color: CAT_COLORS[key]
+  }))
+})
+const drawerTip = computed(() => {
+  if (!scenesCompleted.value) return ''
+  const uncovered = drawerCategories.value.filter(c => !c.covered)
+  if (uncovered.length > 0) return `试试"${uncovered[0].label}"类场景，丰富你的育儿视角`
+  return '你已覆盖主要训练类别，继续保持！'
+})
 
 const childAge = computed(() => {
   return userStore.defaultChild?.age || null
@@ -183,6 +259,10 @@ async function initPage() {
     const assessRes = await getLatestAssessment()
     if (assessRes && assessRes.data) {
       hasAssessment.value = true
+      // 并行加载雷达数据和场景
+      getRadarData().then(res => {
+        if (res && res.data && res.data.dimensions) radarDimensions.value = res.data.dimensions
+      }).catch(() => {})
       const todayKey = getTodayKey()
       const savedRefresh = uni.getStorageSync(`pt_refresh_${todayKey}`)
       dailyRefreshLeft.value = savedRefresh !== '' ? savedRefresh : 3
@@ -252,6 +332,14 @@ async function selectOption(idx) {
   if (selectedOption.value >= 0 || submitting.value) return
   selectedOption.value = idx
   submitting.value = true
+  // 立刻滚到场景卡片底部，让用户看到加载动画
+  nextTick(() => {
+    uni.createSelectorQuery().select('#scene-card').boundingClientRect().exec((res) => {
+      if (res[0]) {
+        uni.pageScrollTo({ scrollTop: res[0].bottom + 120, duration: 350 })
+      }
+    })
+  })
   try {
     try {
       const choiceRes = await submitChoice(currentScene.value.scenarioId, idx)
@@ -273,6 +361,10 @@ async function selectOption(idx) {
     feedbackVisible.value = true
     expanded.value = false
     scenesCompleted.value = true
+    // 后台刷新雷达数据
+    getRadarData().then(res => {
+      if (res && res.data && res.data.dimensions) radarDimensions.value = res.data.dimensions
+    }).catch(() => {})
   } finally { submitting.value = false }
 }
 
@@ -314,6 +406,27 @@ async function refreshScene() {
 }
 
 function goToAssessment() { uni.navigateTo({ url: '/subpackages/assessment/assessment' }) }
+
+// 雷达图维度点击 → 跳转相关功能页
+const DIM_ROUTES = {
+  styleAwareness: '/subpackages/assessment/result',
+  scenarioPractice: null,
+  emotionalWisdom: null,
+  boundarySetting: null,
+  strategyCollection: '/pages/toolbox/toolbox',
+  actionConversion: '/pages/toolbox/toolbox',
+  partnerResonance: '/pages/mine/mine'
+}
+function onRadarDimensionClick(dimKey) {
+  const url = DIM_ROUTES[dimKey]
+  if (!url) return  // null = 无跳转（留在当前页）
+  if (url === '/pages/mine/mine' || url === '/pages/toolbox/toolbox') {
+    uni.switchTab({ url })
+  } else {
+    uni.navigateTo({ url })
+  }
+}
+
 function enterInviteCode() {
   uni.showModal({ title: '输入邀请码', editable: true, placeholderText: '请输入伴侣发送的邀请码', success: (res) => { if (res.confirm && res.content) { uni.navigateTo({ url: `/subpackages/match/invite-landing?inviteCode=${res.content.trim().toUpperCase()}` }) } } })
 }
@@ -325,6 +438,17 @@ function enterInviteCode() {
   padding-top: calc(var(--status-bar-height) + 90rpx + 24rpx);
   min-height: 100vh;
   background: transparent;
+}
+
+/* ── 成长雷达 — 紧凑模式 ── */
+.radar-section {
+  margin-top: 16rpx;
+  margin-bottom: 24rpx;
+  padding: 8rpx;
+  background: $surface;
+  border-radius: var(--radius-sketchy-md);
+  border: 2rpx dashed rgba($color: #C4A882, $alpha: 0.3);
+  box-shadow: var(--shadow-doodle-sm);
 }
 
 /* ── 彩铅骨架屏 ── */
@@ -681,6 +805,41 @@ function enterInviteCode() {
   font-size: 26rpx;
   color: $crayon-mint;
   font-weight: 550;
+}
+
+.completion-link {
+  color: $crayon-peach;
+  margin-left: 8rpx;
+  text-decoration: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 4rpx;
+}
+
+/* ── 抽屉内容 ── */
+.drawer-review { display: flex; flex-direction: column; gap: 24rpx; }
+.review-stats { display: flex; gap: 16rpx; }
+.review-stat {
+  flex: 1; text-align: center; padding: 20rpx 8rpx;
+  border-radius: var(--radius-sketchy-sm); border: 1.5rpx dashed $border; background: $surface;
+}
+.review-num { display: block; font-size: 40rpx; font-weight: 700; letter-spacing: -0.02em; }
+.review-label { font-size: 22rpx; color: $muted; margin-top: 4rpx; }
+.review-section-title { font-size: 24rpx; font-weight: 600; color: $muted; display: block; margin-bottom: 12rpx; }
+.review-tags { display: flex; flex-wrap: wrap; gap: 10rpx; }
+.review-tag {
+  font-size: 22rpx; padding: 8rpx 16rpx; border-radius: var(--radius-sketchy-sm);
+  border: 1.5rpx dashed; font-weight: 500;
+}
+.review-tip {
+  display: flex; align-items: center; gap: 8rpx; padding: 16rpx 20rpx;
+  background: $crayon-peach-soft; border-radius: var(--radius-sketchy-sm);
+  font-size: 24rpx; color: $crayon-peach; font-weight: 500;
+}
+.drawer-footer-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8rpx;
+  padding: 18rpx; background: rgba($color: #E8815A, $alpha: 0.08);
+  border: 2rpx dashed $crayon-peach; border-radius: var(--radius-sketchy-sm);
+  font-size: 28rpx; font-weight: 600; color: $crayon-peach;
 }
 
 /* ── 通用空态 ── */

@@ -46,10 +46,17 @@ export function getAiProfile() {
 }
 
 /**
+ * 获取成长雷达数据（7 维度聚合）
+ */
+export function getRadarData() {
+  return get('/api/v1/profile/radar')
+}
+
+/**
  * 上传头像
  */
 export function uploadAvatar(filePath) {
   return upload('/api/common/upload', filePath)
 }
 
-export default { getProfile, updateProfile, addChild, updateChild, deleteChild, uploadAvatar }
+export default { getProfile, updateProfile, addChild, updateChild, deleteChild, getRadarData, uploadAvatar }

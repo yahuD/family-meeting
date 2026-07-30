@@ -66,6 +66,24 @@
       </view>
     </view>
 
+    <!-- 成长雷达图 — 7 维太阳光芒图 -->
+    <view class="radar-section" v-if="!loading">
+      <RadarChart
+        :dimensions="radarDimensions"
+        :avatarUrl="userStore.userInfo.avatarUrl"
+        :showGuide="showRadarGuide"
+        clickable
+        @avatarChange="onChooseAvatar"
+        @dimensionClick="onRadarDimensionClick"
+        @guideAction="goToIndex"
+      />
+    </view>
+    <view class="card sketchy-skeleton card-tilt-left" v-else style="height: 560rpx;">
+      <view class="skel-row" style="align-items:center;justify-content:center;height:100%;">
+        <view class="skel-avatar" style="width:108rpx;height:108rpx;border-radius:50%;" />
+      </view>
+    </view>
+
     <!-- 伴侣匹配 — 涂鸦风格 -->
     <view class="card section-card card-tilt-right">
       <text class="section-title">
@@ -121,22 +139,6 @@
         <view v-if="hasAssessment" class="bind-entry" @click="openBindModal">
           <text class="bind-entry-text">伴侣已测过？绑定已有账号</text>
         </view>
-      </view>
-    </view>
-
-    <!-- 训练数据 — 彩色便签纸 -->
-    <view class="stats-row" v-if="!loading">
-      <view class="stat-item stat-peach">
-        <text class="stat-num">{{ weeklyStats.totalScenes || 0 }}</text>
-        <text class="stat-label">本周训练</text>
-      </view>
-      <view class="stat-item stat-mint">
-        <text class="stat-num">{{ weeklyStats.totalCollections || assessmentCount }}</text>
-        <text class="stat-label">累计收藏</text>
-      </view>
-      <view class="stat-item stat-lavender">
-        <text class="stat-num">{{ weeklyStats.triedStrategies || 0 }}</text>
-        <text class="stat-label">已尝试策略</text>
       </view>
     </view>
 
@@ -216,9 +218,10 @@ import { onShow } from '@dcloudio/uni-app'
 import { getLatestAssessment } from '@/api/assessment'
 import { generateMatchCode, getMatchReport, getMyMatchStatus, bindMatch } from '@/api/match'
 import { getWeeklySummary } from '@/api/scenario'
-import profileApi from '@/api/profile'
+import profileApi, { getRadarData } from '@/api/profile'
 import { useUserStore } from '@/store/user'
 import AppIcon from '@/components/app-icon/app-icon.vue'
+import RadarChart from '@/components/radar-chart/radar-chart.vue'
 import manifest from '@/manifest.json'
 
 const userStore = useUserStore()
@@ -229,7 +232,16 @@ const editingNickname = ref('')
 const hasAssessment = ref(false)
 const assessmentResult = ref(null)
 const assessmentCount = ref(0)
-const weeklyStats = ref({})
+const radarDimensions = ref({})
+
+// 是否显示新用户引导：有评估但训练数据几乎为零
+const showRadarGuide = computed(() => {
+  const dims = radarDimensions.value
+  if (!dims || !dims.styleAwareness || dims.styleAwareness < 1) return false // 未评估
+  const scenarioPractice = dims.scenarioPractice || 0
+  const strategyCollection = dims.strategyCollection || 0
+  return scenarioPractice < 0.5 && strategyCollection < 0.5
+})
 const partnerMatched = ref(false)
 const partnerInvited = ref(false)
 const partnerStyleLabel = ref('')
@@ -251,7 +263,7 @@ onShow(async () => {
   // 回访时并行刷新匹配状态和训练统计，任一失败不影响另一个
   Promise.allSettled([
     loadMatchStatus(),
-    getWeeklySummary().then(res => { if (res && res.data) weeklyStats.value = res.data }).catch(() => {})
+    getRadarData().then(res => { if (res && res.data && res.data.dimensions) radarDimensions.value = res.data.dimensions }).catch(() => {})
   ])
 })
 
@@ -259,7 +271,7 @@ async function loadData() {
   loading.value = true
   try {
     const res = await getLatestAssessment()
-    if (res && res.data) { hasAssessment.value = true; assessmentResult.value = res.data; assessmentCount.value = res.data.assessmentCount || 1; try { const statsRes = await getWeeklySummary(); if (statsRes && statsRes.data) weeklyStats.value = statsRes.data } catch (_) {} }
+    if (res && res.data) { hasAssessment.value = true; assessmentResult.value = res.data; assessmentCount.value = res.data.assessmentCount || 1; try { const radarRes = await getRadarData(); if (radarRes && radarRes.data && radarRes.data.dimensions) radarDimensions.value = radarRes.data.dimensions } catch (_) {} }
     else { hasAssessment.value = false }
     await loadMatchStatus()
   } catch (e) { console.warn('[父母型格] 加载数据失败:', e); const cached = uni.getStorageSync('assessment_result'); if (cached) { hasAssessment.value = true; assessmentResult.value = cached }; checkLocalInviteState() }
@@ -289,6 +301,7 @@ async function onChooseAvatar(e) {
   catch (err) { uni.showToast({ title: '上传失败，请重试', icon: 'none' }) } finally { uni.hideLoading() }
 }
 
+function goToIndex() { uni.switchTab({ url: '/pages/index/index' }) }
 function startAssessment() { uni.navigateTo({ url: '/subpackages/assessment/assessment' }) }
 function goToResult() { uni.navigateTo({ url: '/subpackages/assessment/result' }) }
 async function doGenerateCode() { try { const res = await generateMatchCode(); const code = (res && res.data && res.data.inviteCode) || ''; if (!code) throw new Error('未获取到邀请码'); inviteCode.value = code; showShareModal.value = true; uni.setStorageSync('partner_invited', true); partnerInvited.value = true; if (res.data && res.data.reused) { uni.showToast({ title: '已为你复用邀请码，无需重复生成', icon: 'none' }) } } catch (e) { console.warn('[父母型格] 生成匹配码失败:', e); uni.showToast({ title: '生成邀请码失败，请稍后重试', icon: 'none' }) } }
@@ -299,6 +312,32 @@ async function doBindMatch() { const code = bindInviteCode.value.trim().toUpperC
 function copyInviteCode() { uni.setClipboardData({ data: inviteCode.value, success: () => { uni.showToast({ title: '已复制邀请码', icon: 'success' }); showShareModal.value = false } }) }
 function goToMatchReport() { if (partnerMatchId.value) { uni.navigateTo({ url: `/subpackages/match/match-report?matchId=${partnerMatchId.value}` }) } }
 function openFamilyMeeting() { uni.navigateToMiniProgram({ appId: FAMILY_MEETING_APPID, path: '/pages/chat/chat', fail: (err) => { console.error('[父母型格] 跳转家晤失败:', err) } }) }
+
+// 雷达图维度点击 → 跳转相关功能页
+const DIM_ROUTES = {
+  styleAwareness: '/subpackages/assessment/result',
+  scenarioPractice: '/pages/index/index',
+  emotionalWisdom: '/pages/index/index',
+  boundarySetting: '/pages/index/index',
+  strategyCollection: '/pages/toolbox/toolbox',
+  actionConversion: '/pages/toolbox/toolbox',
+  partnerResonance: '/pages/mine/mine'
+}
+function onRadarDimensionClick(dimKey) {
+  const url = DIM_ROUTES[dimKey]
+  if (!url) return
+  if (url === '/pages/mine/mine') {
+    // 已经在"我的"页，滚动到匹配区域
+    return
+  }
+  if (url === '/pages/toolbox/toolbox') {
+    uni.switchTab({ url })
+  } else if (url.startsWith('/subpackages/')) {
+    uni.navigateTo({ url })
+  } else if (url.startsWith('/pages/')) {
+    uni.switchTab({ url })
+  }
+}
 </script>
 
 <style lang="scss" scoped>
@@ -430,24 +469,16 @@ function openFamilyMeeting() { uni.navigateToMiniProgram({ appId: FAMILY_MEETING
 .bind-entry { margin-top: 22rpx; padding: 12rpx 0; }
 .bind-entry-text { font-size: 24rpx; color: $muted; letter-spacing: 0.01em; }
 
-/* ── 数据卡片 — 彩色便签 ── */
-.stats-row { display: flex; gap: 12rpx; margin-bottom: 24rpx; }
-.stat-item {
-  flex: 1; text-align: center;
-  padding: 28rpx 8rpx;
-  border-radius: var(--radius-sketchy-md);
-  border: 2rpx solid $border;
-  box-shadow: var(--shadow-doodle-sm);
+/* ── 成长雷达 — 太阳光芒图 ── */
+.radar-section {
+  margin-bottom: 24rpx;
+  padding: 16rpx;
   background: $surface;
+  border-radius: var(--radius-sketchy-md);
+  border: 2rpx dashed rgba($color: #C4A882, $alpha: 0.35);
+  box-shadow: var(--shadow-doodle-sm);
+  transform: rotate(-0.3deg);
 }
-.stat-peach { transform: rotate(-0.6deg); border-color: $crayon-peach; }
-.stat-mint { transform: rotate(0.4deg); border-color: $crayon-mint; }
-.stat-lavender { transform: rotate(-0.3deg); border-color: $crayon-lavender; }
-.stat-num { font-size: 40rpx; font-weight: 700; color: $accent; letter-spacing: -0.02em; display: block; margin-bottom: 4rpx; font-family: var(--font-mono); }
-.stat-peach .stat-num { color: $crayon-peach; }
-.stat-mint .stat-num { color: $crayon-mint; }
-.stat-lavender .stat-num { color: $crayon-lavender; }
-.stat-label { font-size: 22rpx; color: $muted; letter-spacing: var(--tracking-normal); }
 
 /* ── 菜单 ── */
 .menu-section {
