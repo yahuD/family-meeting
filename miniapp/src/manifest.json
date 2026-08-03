@@ -2,8 +2,8 @@
   "name": "家晤",
   "appid": "wx55340aa5e9d3729c",
   "description": "亲子沟通知识库与育儿参考",
-  "versionName": "2.8.3",
-  "versionCode": "283",
+  "versionName": "2.8.4",
+  "versionCode": "284",
   "transformPx": false,
   "mp-weixin": {
     "appid": "wx55340aa5e9d3729c",
@@ -15,7 +15,18 @@
       "lazyCodeLoading": "requiredComponents"
     },
     "usingComponents": true,
-    "lazyCodeLoading": "requiredComponents"
+    "lazyCodeLoading": "requiredComponents",
+    "permission": {
+      "scope.record": {
+        "desc": "用于语音输入功能，帮助您更快地描述育儿困扰"
+      }
+    },
+    "plugins": {
+      "WechatSI": {
+        "version": "0.3.6",
+        "provider": "wx069ba97219f66d99"
+      }
+    }
   },
   "mp-alipay": {
     "appid": "",

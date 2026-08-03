@@ -142,10 +142,26 @@
 
     <view class="fm-chat-input-wrapper" :class="{ visible: chatStore.isInChat && appStore.aiChatEnabled }" :style="{ bottom: keyboardHeight + 'px' }">
       <view class="fm-chat-input-bar">
+        <view class="fm-input-mode-toggle" :class="{ disabled: chatStore.isLoading }" @click="toggleInputMode">
+          <app-icon :name="inputMode === 'voice' ? 'pencil-doodle' : 'mic-doodle'" :size="28" :color="inputMode === 'voice' ? '#E8815A' : '#C4A882'" />
+        </view>
         <text class="fm-quota-hint" v-if="chatStore.isInChat && quotaRemaining <= 3 && quotaRemaining >= 0">剩余{{ quotaRemaining }}次</text>
-        <input class="fm-chat-input" v-model="inputText" type="text" placeholder="输入你的困扰..." confirm-type="send" :disabled="chatStore.isLoading" @confirm="onSend" :adjust-position="false" @focus="onInputFocus" @blur="onInputBlur" />
+        <input v-if="inputMode === 'text'" class="fm-chat-input" v-model="inputText" type="text" placeholder="输入你的困扰..." confirm-type="send" :disabled="chatStore.isLoading" @confirm="onSend" :adjust-position="false" @focus="onInputFocus" @blur="onInputBlur" />
+        <view
+          v-if="inputMode === 'voice'"
+          class="fm-voice-hold-btn"
+          :class="{ recording: isRecording, 'cancel-zone': isCancelZone, disabled: chatStore.isLoading }"
+          @touchstart="startVoiceInput"
+          @touchend="stopVoiceInput"
+          @touchcancel="cancelVoiceInput"
+          @touchmove="handleVoiceTouchMove"
+        >
+          <text class="fm-voice-hold-text">
+            {{ isCancelZone ? '松开 取消' : (isRecording ? '松开 发送' : '按住 说话') }}
+          </text>
+        </view>
         <button v-if="chatStore.isLoading" class="fm-stop-btn" @click="chatStore.abortStream()" hover-class="none">停止</button>
-        <button v-else class="fm-send-btn" :class="{ active: inputText.trim() }" :disabled="!inputText.trim()" @click="onSend" hover-class="none">发送</button>
+        <button v-else-if="inputMode === 'text'" class="fm-send-btn" :class="{ active: inputText.trim() }" :disabled="!inputText.trim()" @click="onSend" hover-class="none">发送</button>
       </view>
     </view>
 
@@ -233,6 +249,23 @@
         <view class="fm-picker-cancel" @click="closePicker">取消</view>
       </view>
     </view>
+
+    <!-- Voice Recording Overlay -->
+    <view v-if="isRecording" class="fm-voice-overlay">
+      <view class="fm-voice-overlay-mask" />
+      <view class="fm-voice-overlay-content" :class="{ 'cancel-state': isCancelZone }">
+        <!-- Waveform animation -->
+        <view class="fm-voice-wave-container">
+          <view class="fm-voice-wave-bar" v-for="i in 7" :key="i" :style="{ animationDelay: (i * 0.12) + 's' }" />
+        </view>
+        <!-- Mic icon -->
+        <view class="fm-voice-mic-icon">
+          <app-icon name="mic-doodle" :size="52" :color="isCancelZone ? '#D97676' : '#E8815A'" />
+        </view>
+        <text class="fm-voice-overlay-tip">{{ isCancelZone ? '松开 取消' : '松开 发送' }}</text>
+        <text class="fm-voice-overlay-hint">上滑可取消发送</text>
+      </view>
+    </view>
   </view>
 </template>
 
@@ -264,6 +297,14 @@ const inputBarHeight = ref(108)
 const keyboardHeight = ref(0)
 const quotaRemaining = ref(99)
 const isOffline = ref(false)
+
+// Voice input state
+const inputMode = ref('text')       // 'text' | 'voice'
+const isRecording = ref(false)      // 是否正在录音
+const isCancelZone = ref(false)     // 手指是否滑到取消区域
+const voiceStartY = ref(0)          // 录音起始 Y 坐标
+let voiceManager = null             // 微信同声传译插件实例
+let voiceInitFailed = false         // 插件初始化是否失败
 
 const showOnboarding = ref(false)
 const onboardingStep = ref(0)
@@ -401,8 +442,145 @@ function toggleColdChildPicker() { pickerMode.value = pickerMode.value === 'cold
 function closePicker() { pickerMode.value = null }
 function handlePickerSelect(child) { if (pickerMode.value === 'chat') chatStore.setChildContext(child); else if (pickerMode.value === 'cold') coldSelectedChild.value = child; pickerMode.value = null }
 function isPickerSelected(child) { if (pickerMode.value === 'chat') { if (!child) return !chatStore.currentChildContext; const ctx = chatStore.currentChildContext; return ctx && ctx.name === child.name && ctx.age === child.age }; if (pickerMode.value === 'cold') { if (!child) return !coldSelectedChild.value; return coldSelectedChild.value?.id === child.id }; return false }
-function onInputFocus(e) { keyboardHeight.value = e.detail?.height || 0 }
+function onInputFocus(e) { if (inputMode.value === 'voice') return; keyboardHeight.value = e.detail?.height || 0 }
 function onInputBlur() { keyboardHeight.value = 0 }
+
+// ── Voice Input ──
+function toggleInputMode() {
+  if (chatStore.isLoading) return
+  if (inputMode.value === 'text') {
+    // #ifdef MP-WEIXIN
+    if (voiceInitFailed) {
+      uni.showToast({ title: '语音功能暂不可用，请使用文字输入', icon: 'none', duration: 2000 })
+      return
+    }
+    inputMode.value = 'voice'
+    initVoiceRecognizer()
+    // #endif
+  } else {
+    inputMode.value = 'text'
+  }
+}
+
+function initVoiceRecognizer() {
+  // #ifdef MP-WEIXIN
+  if (voiceManager || voiceInitFailed) return
+  try {
+    const plugin = requirePlugin("WechatSI")
+    voiceManager = plugin.getRecordRecognitionManager()
+
+    voiceManager.onStart = (res) => {
+      console.log("[语音识别] 开始录音:", res.msg)
+    }
+
+    voiceManager.onRecognize = (res) => {
+      console.log("[语音识别] 实时结果:", res.result)
+    }
+
+    voiceManager.onStop = (res) => {
+      console.log("[语音识别] 最终结果:", res.result)
+      isRecording.value = false
+      const text = res.result || ''
+      if (text.trim() && !isCancelZone.value) {
+        inputText.value = text.trim()
+        onSend()
+      }
+      isCancelZone.value = false
+    }
+
+    voiceManager.onError = (res) => {
+      console.error("[语音识别] 错误:", res.msg)
+      isRecording.value = false
+      isCancelZone.value = false
+
+      const isServerError = res.msg && res.msg.includes("server failed")
+      const isDevTools = res.msg && res.msg.includes("create session message")
+
+      if (isServerError || isDevTools) {
+        uni.showModal({
+          title: "提示",
+          content: "语音识别功能需要在真机上使用，开发者工具暂不支持。请在真机预览时再试。",
+          showCancel: false,
+          confirmText: "知道了",
+          success: () => {
+            inputMode.value = 'text'
+          }
+        })
+      } else {
+        uni.showToast({
+          title: res.msg || '语音识别失败，请重试',
+          icon: 'none',
+          duration: 2000
+        })
+      }
+    }
+  } catch (e) {
+    console.error("[语音识别] 插件初始化失败:", e)
+    voiceInitFailed = true
+    uni.showToast({ title: '语音功能暂不可用', icon: 'none' })
+  }
+  // #endif
+}
+
+function startVoiceInput(e) {
+  // #ifdef MP-WEIXIN
+  if (chatStore.isLoading || isRecording.value) return
+  if (voiceInitFailed) {
+    uni.showToast({ title: '语音功能暂不可用，请使用文字输入', icon: 'none', duration: 2000 })
+    return
+  }
+  initVoiceRecognizer()
+  if (!voiceManager) {
+    isRecording.value = false
+    return
+  }
+
+  isRecording.value = true
+  isCancelZone.value = false
+  voiceStartY.value = e.touches[0].clientY
+
+  // 触觉反馈
+  wx.vibrateShort({ type: 'medium' })
+
+  voiceManager.start({
+    lang: 'zh_CN',
+    duration: 60000, // 最长 60 秒
+  })
+  // #endif
+}
+
+function stopVoiceInput() {
+  // #ifdef MP-WEIXIN
+  if (!voiceManager || !isRecording.value) return
+
+  if (isCancelZone.value) {
+    // 取消发送
+    voiceManager.stop()
+    isRecording.value = false
+    isCancelZone.value = false
+    uni.showToast({ title: '已取消', icon: 'none', duration: 1000 })
+  } else {
+    voiceManager.stop()
+  }
+  // #endif
+}
+
+function cancelVoiceInput() {
+  // #ifdef MP-WEIXIN
+  if (!voiceManager || !isRecording.value) return
+  voiceManager.stop()
+  isRecording.value = false
+  isCancelZone.value = false
+  // #endif
+}
+
+function handleVoiceTouchMove(e) {
+  if (!isRecording.value) return
+  const moveY = e.touches[0].clientY
+  const diffY = voiceStartY.value - moveY
+  // 上滑超过 40px 进入取消区域（与微信原生语音消息 UX 一致）
+  isCancelZone.value = diffY > 40
+}
 async function onFavoriteInsight(insight) { const scenario = chatStore.currentScenario || ''; const prefix = scenario ? `当孩子${scenario}的时候` : `当需要「${insight.goal}」的时候`; const formattedContent = `${prefix}，我们可以和孩子说："${insight.content}"`; try { await insightApi.save({ messageId: chatStore.messages.find(m => m.role === 'ai' && m.content)?.id, content: formattedContent }) } catch (e) { console.warn('[Chat] 收藏失败:', e) } }
 function onCopyScript(text) { uni.setClipboardData({ data: text, success: () => { uni.showToast({ title: '已复制', icon: 'success', duration: 1500 }) } }) }
 </script>
@@ -685,5 +863,158 @@ function onCopyScript(text) { uni.setClipboardData({ data: text, success: () => 
   transition: all var(--fm-duration-fast) var(--fm-ease-out);
   &:active { background: $fm-peach-soft; border-color: $fm-peach; }
   &.retry { border-color: $fm-danger; color: $fm-danger; background: $fm-danger-soft; &:active { background: #fdd; } }
+}
+
+// ── Voice Input Mode Toggle ──
+.fm-input-mode-toggle {
+  width: 60rpx; height: 60rpx;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: $fm-peach-soft;
+  border: 1.5rpx dashed $fm-peach;
+  margin-right: 8rpx;
+  transition: all var(--fm-duration-fast) var(--fm-ease-out);
+  &:active:not(.disabled) {
+    background: $fm-peach;
+    transform: scale(0.92);
+  }
+  &.disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+}
+
+// ── Voice Hold Button ──
+.fm-voice-hold-btn {
+  flex: 1; height: 76rpx;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--fm-radius-btn);
+  background: $fm-peach-soft;
+  border: 2rpx dashed $fm-kraft-border;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: all 0.2s ease;
+
+  .fm-voice-hold-text {
+    font-size: var(--fm-font-base);
+    color: $fm-ink-soft;
+    font-weight: 600;
+    letter-spacing: var(--fm-tracking-wide);
+  }
+
+  // 录音中
+  &.recording {
+    background: $fm-peach;
+    border-color: transparent;
+    animation: fmVoicePulse 1.5s ease-in-out infinite;
+    .fm-voice-hold-text { color: #ffffff; }
+  }
+
+  // 取消区域
+  &.cancel-zone {
+    background: $fm-danger;
+    border-color: transparent;
+    animation: none;
+    .fm-voice-hold-text { color: #ffffff; }
+  }
+
+  // 加载中禁用态
+  &.disabled {
+    background: $fm-kraft-soft;
+    border-color: $fm-kraft-border;
+    pointer-events: none;
+    .fm-voice-hold-text { color: $fm-pencil; }
+  }
+}
+
+// ── Voice Recording Overlay ──
+.fm-voice-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 200;
+  display: flex; align-items: center; justify-content: center;
+
+  .fm-voice-overlay-mask {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: var(--fm-overlay);
+  }
+
+  .fm-voice-overlay-content {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 320rpx; height: 320rpx;
+    border-radius: var(--fm-radius-hero);
+    background: $fm-card;
+    border: var(--fm-border);
+    box-shadow: var(--fm-shadow-hero);
+    padding: 40rpx 30rpx;
+    transition: background 0.2s ease, border-color 0.2s ease;
+
+    &.cancel-state {
+      background: $fm-danger-soft;
+      border-color: $fm-danger;
+    }
+  }
+
+  // Waveform
+  .fm-voice-wave-container {
+    display: flex; align-items: flex-end; justify-content: center;
+    height: 80rpx; margin-bottom: 24rpx; gap: 8rpx;
+  }
+
+  .fm-voice-wave-bar {
+    width: 8rpx; border-radius: 4rpx;
+    animation: fmWaveBounce 0.8s ease-in-out infinite alternate;
+
+    &:nth-child(odd) { background: $fm-peach; }
+    &:nth-child(even) { background: $fm-mint; }
+    &:nth-child(4) { background: $fm-lavender; }
+
+    .cancel-state & {
+      &:nth-child(odd) { background: $fm-danger; }
+      &:nth-child(even) { background: $fm-rose; }
+      &:nth-child(3) { background: $fm-danger; }
+    }
+  }
+
+  // Mic icon circle
+  .fm-voice-mic-icon {
+    width: 100rpx; height: 100rpx;
+    border-radius: 50%;
+    background: $fm-peach-soft;
+    border: 1.5rpx dashed $fm-peach;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 20rpx;
+
+    .cancel-state & {
+      background: $fm-danger-soft;
+      border-color: $fm-danger;
+    }
+  }
+
+  .fm-voice-overlay-tip {
+    font-size: var(--fm-font-lg);
+    color: $fm-ink;
+    font-weight: 700;
+    letter-spacing: var(--fm-tracking-tight);
+    margin-bottom: 12rpx;
+  }
+
+  .fm-voice-overlay-hint {
+    font-size: var(--fm-font-sm);
+    color: $fm-pencil;
+    letter-spacing: var(--fm-tracking-normal);
+  }
+}
+
+// Voice animations
+@keyframes fmVoicePulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.75; }
+}
+
+@keyframes fmWaveBounce {
+  0% { height: 16rpx; }
+  100% { height: 60rpx; }
 }
 </style>
