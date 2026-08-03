@@ -1,5 +1,5 @@
 <template>
-  <div class="weekly-report-page">
+  <div class="weekly-report-page page-container table-page">
     <div class="page-header">
       <h2 class="page-title">周报管理</h2>
       <p class="page-desc">查看所有用户生成的成长周报，内容与小程序端展示完全一致</p>
@@ -255,9 +255,7 @@ onMounted(() => {
 
 <style lang="scss" scoped>
 .weekly-report-page {
-  padding: 24px;
-  max-width: 1400px;
-  margin: 0 auto;
+  // 布局由 page-container 全局样式提供
 }
 
 .page-header {

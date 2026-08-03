@@ -1,5 +1,5 @@
 <template>
-  <div class="seed-review-page">
+  <div class="seed-review-page page-container table-page">
     <div class="page-header">
       <h2 class="page-title">种子用户审核</h2>
       <p class="page-desc">管理种子用户申请，审核通过后用户可享无限对话等权益</p>
