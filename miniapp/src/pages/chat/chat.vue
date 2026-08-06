@@ -454,8 +454,16 @@ function toggleInputMode() {
       uni.showToast({ title: '语音功能暂不可用，请使用文字输入', icon: 'none', duration: 2000 })
       return
     }
-    inputMode.value = 'voice'
     initVoiceRecognizer()
+    // 切换语音模式时立即请求录音权限，避免按住说话时才弹出权限弹窗
+    wx.authorize({ scope: 'scope.record' })
+      .then(() => {
+        inputMode.value = 'voice'
+      })
+      .catch(() => {
+        // 用户拒绝授权，保持文字输入模式
+        uni.showToast({ title: '需要录音权限才能使用语音输入', icon: 'none', duration: 2000 })
+      })
     // #endif
   } else {
     inputMode.value = 'text'
