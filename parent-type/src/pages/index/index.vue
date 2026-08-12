@@ -74,14 +74,27 @@
         </view>
       </view>
 
-      <!-- AI 反馈区 -->
+      <!-- AI 反馈区 — 精简 2 层卡片 -->
       <view class="card feedback-card card-tilt-right" v-if="feedbackVisible" id="feedback-card">
-        <view class="feedback-summary" @click="expanded = !expanded">
+        <!-- 第一层：情绪拥抱 + 模式识别（一句话） -->
+        <view class="feedback-embrace">
+          <AppIcon name="sparkle" :size="18" color="#E8815A" />
           <text class="feedback-text">{{ feedbackSummary }}</text>
-          <view class="feedback-expand">
-            <text class="feedback-expand-text">{{ expanded ? '收起' : '展开详情' }}</text>
-            <AppIcon :name="expanded ? 'chevron-down' : 'chevron-right'" :size="16" color="#E8815A" />
+        </view>
+
+        <!-- 第二层：今晚微行动 — 独立高亮卡片 -->
+        <view class="micro-action-card" v-if="microAction">
+          <view class="micro-action-label">
+            <AppIcon name="pencil-doodle" :size="14" color="#fff" />
+            <text>今晚就能用</text>
           </view>
+          <text class="micro-action-text">{{ microAction }}</text>
+        </view>
+
+        <!-- 展开详情 — 3 层折叠 -->
+        <view class="feedback-expand" @click="expanded = !expanded">
+          <text class="feedback-expand-text">{{ expanded ? '收起分析' : '看看风格分析' }}</text>
+          <AppIcon :name="expanded ? 'chevron-down' : 'chevron-right'" :size="14" color="#8B7D6E" />
         </view>
 
         <view class="feedback-detail" v-if="expanded && feedbackDetail">
@@ -197,6 +210,7 @@ const currentScene = ref(null)
 const selectedOption = ref(-1)
 const feedbackVisible = ref(false)
 const feedbackSummary = ref('')
+const microAction = ref('')
 const feedbackDetail = ref(null)
 const currentRecordId = ref(null)
 const expanded = ref(false)
@@ -243,7 +257,6 @@ const detailBlocks = computed(() => {
   if (!d) return []
   const blocks = []
   if (d.analysis) blocks.push({ label: '情景分析', text: d.analysis })
-  if (d.alternative) blocks.push({ label: '换个方式试试', text: d.alternative })
   if (d.styleInsight) blocks.push({ label: '风格观察', text: d.styleInsight })
   if (d.weeklyChallenge) blocks.push({ label: '本周小挑战', text: d.weeklyChallenge })
   return blocks
@@ -350,10 +363,31 @@ async function selectOption(idx) {
       if (res && res.data) {
         const fb = res.data
         feedbackSummary.value = fb.summary || fb.feedbackSummary || generateLocalSummary(idx)
-        feedbackDetail.value = { analysis: fb.analysis || '', alternative: fb.alternative || '', styleInsight: fb.styleInsight || '', weeklyChallenge: fb.weeklyChallenge || '' }
+        // 尝试从 feedbackDetail JSON 中提取 microAction
+        let detailObj = {}
+        try {
+          const rawDetail = fb.feedbackDetail || fb.detail || '{}'
+          detailObj = typeof rawDetail === 'string' ? JSON.parse(rawDetail) : rawDetail
+        } catch (_) {}
+        microAction.value = fb.microAction || detailObj.microAction || ''
+        feedbackDetail.value = {
+          analysis: detailObj.analysis || fb.analysis || '',
+          styleInsight: detailObj.styleInsight || fb.styleInsight || '',
+          weeklyChallenge: detailObj.weeklyChallenge || fb.weeklyChallenge || ''
+        }
       } else if (res) {
         feedbackSummary.value = res.summary || res.feedbackSummary || generateLocalSummary(idx)
-        feedbackDetail.value = { analysis: res.analysis || '', alternative: res.alternative || '', styleInsight: res.styleInsight || '', weeklyChallenge: res.weeklyChallenge || '' }
+        let detailObj = {}
+        try {
+          const rawDetail = res.feedbackDetail || res.detail || '{}'
+          detailObj = typeof rawDetail === 'string' ? JSON.parse(rawDetail) : rawDetail
+        } catch (_) {}
+        microAction.value = res.microAction || detailObj.microAction || ''
+        feedbackDetail.value = {
+          analysis: detailObj.analysis || res.analysis || '',
+          styleInsight: detailObj.styleInsight || res.styleInsight || '',
+          weeklyChallenge: detailObj.weeklyChallenge || res.weeklyChallenge || ''
+        }
       } else {
         useMockFeedback(idx)
       }
@@ -370,13 +404,13 @@ async function selectOption(idx) {
 
 function useMockFeedback(idx) {
   const feedbacks = {
-    0: { summary: '你习惯先"接住情绪"再解决问题，这在亲子沟通中是非常有效的一步。', detail: { analysis: '当孩子表达疲惫时，"先共情再行动"的方式能有效降低孩子的防御心理。你选择先理解他的感受，这让接下来的沟通有了一个好的起点。', alternative: '可以试试："我注意到你今天真的很累，那我们休息 5 分钟，喝点水，然后再一起看看作业有什么，好吗？"——这样既有共情，又有温和的边界。', styleInsight: '你的回应中体现了"高回应度"的温暖型特质。建议在日常沟通中保持这份共情力，同时有意识地加入一点"温和的边界"，让孩子知道你的理解和规则是可以并存的。', weeklyChallenge: '本周试试每天睡前给孩子一个"描述式肯定"：不说"你真棒"，而是说出你观察到的一个具体行为。' } },
-    1: { summary: '你更关注规则和结果。偶尔先问问孩子的感受，再给出要求，效果会更好。', detail: { analysis: '规则导向的回应虽然能快速解决问题，但可能让孩子觉得自己的感受未被重视。', alternative: '可以试试："我知道你很累，作业确实要完成。要不我们先休息 10 分钟，然后你用 20 分钟把最难的科目做完？"——既共情了，也守住了底线。', styleInsight: '你的回应体现了"高要求度"的特质。清晰明确的规则让孩子有安全感。如果能偶尔在规则前先接住孩子的情绪，你的引导力量会加倍。', weeklyChallenge: '本周试试每天至少有 1 次，在下指令前先说一句共情的话。' } },
-    2: { summary: '你很心疼孩子，不想给他太大压力。不过偶尔的"温和坚持"能帮孩子建立重要习惯。', detail: { analysis: '允许孩子跳过作业是出于爱和体谅。但孩子可能逐渐形成"累了就可以不做"的模式。', alternative: '可以试试："你今天真的很累，那我们不写全部，只把最重要的那道题完成，好不好？完成了妈妈给你一个大大的拥抱。"', styleInsight: '你的回应体现了"高回应度"的自由暖阳型特质。如果能偶尔加入一条小小的边界，孩子会更有方向感。', weeklyChallenge: '本周挑 1 条最重要的底线，温和而坚定地守住它。' } },
-    3: { summary: '你给孩子空间自主决定，这培养了他的独立性。偶尔多一点关注和陪伴，会让孩子感受到更多支持。', detail: { analysis: '放手让孩子自己决定是他的成长机会。但如果长期缺少关注，孩子可能会把"自主"理解为"不被在意"。', alternative: '可以试试："你觉得自己今天还有精力写作业吗？如果需要我帮忙就叫我，我在旁边陪你。"', styleInsight: '你的回应体现了"低干预"的放手型特质。每天花哪怕 10 分钟的"专属时间"，就能让孩子感受到你的关注。', weeklyChallenge: '本周试试每天给孩子 10 分钟的"专属时间"——放下手机，他说了算。' } }
+    0: { summary: '抱抱你，连续喊了三次都没反应，任何家长都会着急——你选择了先理解再引导，这是高共情的温暖型反应。', microAction: '"我知道你今天很累，我们先休息 5 分钟，喝点水，然后再一起看看作业有什么，好吗？"', detail: { analysis: '当孩子表达疲惫时，"先共情再行动"的方式能有效降低孩子的防御心理。你选择先理解他的感受，这让接下来的沟通有了一个好的起点。', styleInsight: '你的回应中体现了"高回应度"的温暖型特质。建议在日常沟通中保持这份共情力，同时有意识地加入一点"温和的边界"。', weeklyChallenge: '本周试试每天睡前给孩子一个"描述式肯定"：不说"你真棒"，而是说出你观察到的一个具体行为。' } },
+    1: { summary: '规则清晰的家长是孩子安全感的重要来源——你选择了直接行动，这体现了你对"秩序和效率"的高要求。', microAction: '"我知道你还想玩，同时已经到了约定的时间。现在是你自己关，还是我来关？"', detail: { analysis: '规则导向的回应虽然能快速解决问题，但可能让孩子觉得自己的感受未被重视。', styleInsight: '你的回应体现了"高要求度"的特质。清晰明确的规则让孩子有安全感。如果能偶尔在规则前先接住孩子的情绪，你的引导力量会加倍。', weeklyChallenge: '本周试试每天至少有 1 次，在下指令前先说一句共情的话。' } },
+    2: { summary: '心疼孩子是爱的本能——你选择了给孩子空间，这来自于你内心对孩子的深深信任。', microAction: '"你今天真的很累，那我们只把最重要的那道题完成，完成了妈妈给你一个大大的拥抱，好不好？"', detail: { analysis: '允许孩子跳过作业是出于爱和体谅。但孩子可能逐渐形成"累了就可以不做"的模式。', styleInsight: '你的回应体现了"高回应度"的自由暖阳型特质。如果能偶尔加入一条小小的边界，孩子会更有方向感。', weeklyChallenge: '本周挑 1 条最重要的底线，温和而坚定地守住它。' } },
+    3: { summary: '给孩子自主权是一种难得的育儿智慧——你选择了不干预，这培养了他的独立性。', microAction: '"你觉得自己今天还有精力写作业吗？如果需要我帮忙就叫我，我在旁边陪你。"', detail: { analysis: '放手让孩子自己决定是他的成长机会。但如果长期缺少关注，孩子可能会把"自主"理解为"不被在意"。', styleInsight: '你的回应体现了"低干预"的放手型特质。每天花哪怕 10 分钟的"专属时间"，就能让孩子感受到你的关注。', weeklyChallenge: '本周试试每天给孩子 10 分钟的"专属时间"——放下手机，他说了算。' } }
   }
   const fb = feedbacks[idx] || feedbacks[0]
-  feedbackSummary.value = fb.summary; feedbackDetail.value = fb.detail
+  feedbackSummary.value = fb.summary; microAction.value = fb.microAction; feedbackDetail.value = fb.detail
 }
 
 function generateLocalSummary(idx) {
@@ -397,7 +431,7 @@ async function refreshScene() {
   if (dailyRefreshLeft.value <= 0) { uni.showToast({ title: '今日换场景次数已用完', icon: 'none' }); return }
   if (currentScene.value) excludedSceneIds.value.push(currentScene.value.scenarioId)
   dailyRefreshLeft.value--
-  selectedOption.value = -1; feedbackVisible.value = false; expanded.value = false; isCollected.value = false; feedbackSummary.value = ''; feedbackDetail.value = null
+  selectedOption.value = -1; feedbackVisible.value = false; expanded.value = false; isCollected.value = false; feedbackSummary.value = ''; microAction.value = ''; feedbackDetail.value = null
   const todayKey = getTodayKey()
   uni.setStorageSync(`pt_refresh_${todayKey}`, dailyRefreshLeft.value)
   uni.setStorageSync(`pt_excluded_${todayKey}`, JSON.stringify(excludedSceneIds.value))
@@ -664,30 +698,63 @@ function enterInviteCode() {
 .feedback-card {
   animation: fadeInUp 0.5s var(--ease-out);
 }
-.feedback-summary {
-  padding-bottom: 24rpx;
-  border-bottom: 2rpx dashed $border-soft;
+
+/* 第一层：情绪拥抱 */
+.feedback-embrace {
+  display: flex;
+  align-items: flex-start;
+  gap: 12rpx;
+  padding-bottom: 20rpx;
   margin-bottom: 8rpx;
 }
+
 .feedback-text {
-  font-size: 32rpx;
+  flex: 1;
+  font-size: 30rpx;
   color: $fg;
   line-height: 1.8;
-  display: block;
   font-weight: 500;
 }
+
+/* 第二层：今晚微行动 — 高亮独立卡片 */
+.micro-action-card {
+  background: linear-gradient(135deg, $accent 0%, #6366F1 100%);
+  border-radius: var(--radius-sketchy-md);
+  padding: 24rpx 28rpx;
+  margin-bottom: 16rpx;
+  box-shadow: 0 4rpx 16rpx rgba($color: #4A6CF7, $alpha: 0.2);
+}
+
+.micro-action-label {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  margin-bottom: 10rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  letter-spacing: 1rpx;
+}
+
+.micro-action-text {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #ffffff;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+}
+
 .feedback-expand {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8rpx;
-  margin-top: 20rpx;
-  padding: 8rpx 0;
+  gap: 6rpx;
+  padding: 12rpx 0 20rpx;
 }
+
 .feedback-expand-text {
-  font-size: 26rpx;
-  color: $accent;
-  font-weight: 550;
+  font-size: 24rpx;
+  color: $muted;
 }
 
 /* ── 详细反馈 — 彩色铅笔左划线 ── */

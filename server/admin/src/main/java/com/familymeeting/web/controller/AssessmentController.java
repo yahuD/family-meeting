@@ -112,4 +112,14 @@ public class AssessmentController extends BaseController {
     public AjaxResult adminStats() {
         return success(assessmentService.getAdminStats());
     }
+
+    /**
+     * 风格预言家：基于用户风格+孩子年龄预测未来育儿挑战
+     */
+    @GetMapping("/oracle")
+    public AjaxResult oracle(@RequestParam(required = false) Integer childAge) {
+        Long userId = getUserId();
+        Map<String, Object> result = assessmentService.getStyleOracle(userId, childAge);
+        return success(result);
+    }
 }

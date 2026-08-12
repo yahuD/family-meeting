@@ -1,11 +1,15 @@
 package com.familymeeting.service;
 
+import com.familymeeting.web.config.AiConfig;
 import com.familymeeting.web.domain.FmAssessmentResult;
 import com.familymeeting.web.mapper.FmAssessmentResultMapper;
 import com.familymeeting.web.model.AssessmentSubmitRequest;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -77,6 +81,8 @@ public class AssessmentService {
     private static final DateTimeFormatter DATETIME_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
+    private static final Logger log = LoggerFactory.getLogger(AssessmentService.class);
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Autowired
@@ -84,6 +90,9 @@ public class AssessmentService {
 
     @Autowired
     private UserProfileService userProfileService;
+
+    @Autowired
+    private AiConfig aiConfig;
 
     /**
      * 提交测评：计分判型 → 落库 → 画像合并 → 返回结果
@@ -318,5 +327,107 @@ public class AssessmentService {
         } catch (Exception e) {
             return Collections.emptyMap();
         }
+    }
+
+    // ── 风格预言家 ──
+
+    /**
+     * 基于用户四型得分 + 孩子年龄，AI 预测未来育儿挑战。
+     * 调用 AI 生成，失败时使用模板回退。
+     */
+    public Map<String, Object> getStyleOracle(Long userId, Integer childAge) {
+        // 获取用户评估结果
+        FmAssessmentResult latest = assessmentResultMapper.findLatestByUserAndType(userId, TYPE_PARENTING_STYLE);
+        if (latest == null) {
+            throw new RuntimeException("请先完成育儿风格探索");
+        }
+
+        Map<String, Object> scores = parseScores(latest.getScoresJson());
+        String primaryStyle = (String) scores.getOrDefault("primary", "mixed");
+        String primaryLabel = STYLE_LABELS.getOrDefault(primaryStyle, "灵活切换型");
+
+        // 获取孩子信息
+        String childContext = "";
+        int effectiveAge = childAge != null ? childAge : 5;
+        String nextStage = effectiveAge < 6 ? "小学预备期" : (effectiveAge < 9 ? "小学中高年级" : "青春期前期");
+
+        String aiResponse;
+        try {
+            String systemPrompt = "你是一位儿童发展心理学家。根据用户的育儿风格评估结果和孩子年龄，预测用户在下个发展阶段可能遇到的优势和挑战。\n\n" +
+                    "输出一个严格的 JSON 对象：\n" +
+                    "{\n" +
+                    "  \"context\": \"孩子当前年龄描述\",\n" +
+                    "  \"advantage\": \"用户风格在下个阶段的优势（120字内）\",\n" +
+                    "  \"challenge\": \"用户风格在下个阶段可能遇到的新挑战（120字内）\",\n" +
+                    "  \"preparation\": \"现在可以开始准备的具体行动（100字内）\"\n" +
+                    "}\n\n" +
+                    "语气温暖、非评判。先说优势再讲挑战。";
+
+            String userMessage = String.format(
+                    "用户育儿风格：%s。孩子年龄：%d 岁。下个发展阶段：%s。",
+                    primaryLabel, effectiveAge, nextStage);
+
+            Map<String, Object> requestBody = new LinkedHashMap<>();
+            requestBody.put("model", aiConfig.getModel());
+            requestBody.put("stream", false);
+            List<Map<String, String>> messages = new ArrayList<>();
+            messages.add(Map.of("role", "system", "content", systemPrompt));
+            messages.add(Map.of("role", "user", "content", userMessage));
+            requestBody.put("messages", messages);
+
+            String jsonBody = objectMapper.writeValueAsString(requestBody);
+            java.net.http.HttpRequest httpRequest = java.net.http.HttpRequest.newBuilder()
+                    .uri(java.net.URI.create(aiConfig.getApiUrl()))
+                    .header("Content-Type", "application/json")
+                    .header("Authorization", "Bearer " + aiConfig.getApiKey())
+                    .POST(java.net.http.HttpRequest.BodyPublishers.ofString(jsonBody))
+                    .timeout(java.time.Duration.ofSeconds(60))
+                    .build();
+            java.net.http.HttpResponse<String> httpResponse = java.net.http.HttpClient.newBuilder()
+                    .connectTimeout(java.time.Duration.ofSeconds(10))
+                    .build()
+                    .send(httpRequest, java.net.http.HttpResponse.BodyHandlers.ofString());
+
+            JsonNode root = objectMapper.readTree(httpResponse.body());
+            JsonNode choices = root.get("choices");
+            aiResponse = choices != null && choices.size() > 0
+                    ? choices.get(0).get("message").get("content").asText()
+                    : "{}";
+        } catch (Exception e) {
+            log.warn("风格预言家 AI 调用失败，使用模板回退", e);
+            aiResponse = null;
+        }
+
+        // 解析或使用回退
+        if (aiResponse != null) {
+            try {
+                int jsonStart = aiResponse.indexOf('{');
+                int jsonEnd = aiResponse.lastIndexOf('}');
+                if (jsonStart >= 0 && jsonEnd > jsonStart) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> parsed = objectMapper.readValue(
+                            aiResponse.substring(jsonStart, jsonEnd + 1), Map.class);
+                    parsed.putIfAbsent("context", effectiveAge + " 岁，即将进入" + nextStage);
+                    return parsed;
+                }
+            } catch (Exception e) {
+                log.warn("风格预言家 JSON 解析失败", e);
+            }
+        }
+
+        // 模板回退
+        Map<String, Object> fallback = new LinkedHashMap<>();
+        fallback.put("context", effectiveAge + " 岁，即将进入" + nextStage);
+        Map<String, String> advantages = new LinkedHashMap<>();
+        advantages.put("authoritative", "你「温和而坚定」的沟通方式恰好是孩子新阶段最需要的——既给安全感又给方向感。");
+        advantages.put("authoritarian", "你对规则的清晰坚持，在「建立习惯」的关键期是孩子的定心丸。");
+        advantages.put("permissive", "你给予孩子的安全感与自由，让TA在新阶段更敢尝试、更愿表达。");
+        advantages.put("uninvolved", "你给孩子的自主空间在「培养独立」的新阶段会成为TA的天然优势。");
+        advantages.put("mixed", "你灵活切换的能力在新阶段的复杂场景中能帮孩子平稳过渡。");
+        fallback.put("advantage", advantages.getOrDefault(primaryStyle,
+                "你的育儿风格在孩子的下个阶段会有独特的优势。"));
+        fallback.put("challenge", "新阶段的挑战往往来自「节奏变化」——孩子需要适应更多规则和期待，你也需要调整自己的节奏来配合TA。");
+        fallback.put("preparation", "现在就可以开始：在日常小事中练习「给出清晰但温暖的边界」，比如约定好10分钟画画时间，闹钟响了就收玩具。这些小事会自然迁移到未来的作业和习惯养成中。");
+        return fallback;
     }
 }

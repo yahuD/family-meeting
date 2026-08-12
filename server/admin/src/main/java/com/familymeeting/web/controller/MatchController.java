@@ -6,6 +6,7 @@ import com.familymeeting.service.MatchService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -90,6 +91,56 @@ public class MatchController extends BaseController {
         try {
             Long userId = getUserId();
             Map<String, Object> result = matchService.acceptMatch(userId, code);
+            return success(result);
+        } catch (RuntimeException e) {
+            return error(e.getMessage());
+        }
+    }
+
+    /**
+     * 双人剧场：同一场景预测伴侣选择
+     */
+    @PostMapping("/duet-scenario")
+    public AjaxResult duetScenario(@RequestBody Map<String, Object> body) {
+        try {
+            Long userId = getUserId();
+            String scenarioId = (String) body.getOrDefault("scenarioId", "current");
+            int userChoice = body.get("userChoice") != null
+                    ? ((Number) body.get("userChoice")).intValue() : -1;
+            Map<String, Object> result = matchService.getDuetScenario(userId, scenarioId, userChoice);
+            return success(result);
+        } catch (RuntimeException e) {
+            return error(e.getMessage());
+        }
+    }
+
+    /**
+     * 单人侧写伴侣：凭印象 5 题预测
+     */
+    @PostMapping("/predict-partner")
+    public AjaxResult predictPartner(@RequestBody Map<String, Object> body) {
+        try {
+            Long userId = getUserId();
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> answers = (List<Map<String, Object>>) body.get("answers");
+            Map<String, Object> result = matchService.predictPartner(userId, answers);
+            return success(result);
+        } catch (RuntimeException e) {
+            return error(e.getMessage());
+        }
+    }
+
+    /**
+     * 确认侧写预测，激活正式匹配
+     */
+    @PostMapping("/confirm-prediction")
+    public AjaxResult confirmPrediction(@RequestBody Map<String, Object> body) {
+        try {
+            Long userId = getUserId();
+            String code = (String) body.get("code");
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> corrections = (List<Map<String, Object>>) body.get("corrections");
+            Map<String, Object> result = matchService.confirmPrediction(userId, code, corrections);
             return success(result);
         } catch (RuntimeException e) {
             return error(e.getMessage());

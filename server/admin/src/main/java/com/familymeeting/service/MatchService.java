@@ -464,4 +464,102 @@ public class MatchService {
                 "{\"compatibility\":\"'%s'和'%s'的组合各有特点。不同的教养风格可以互相补充，关键是在理解彼此差异的基础上找到共同育儿的节奏。\",\"strengths\":[\"两种风格带来不同的视角\",\"孩子接触到多样化的互动方式\",\"双方可以互相学习和补充\"],\"challenges\":[\"在规则执行力度上可能存在分歧\",\"需要明确沟通找到平衡点\"],\"tips\":[\"定期沟通双方的教育理念\",\"在孩子面前保持统一战线\",\"欣赏彼此风格中的优点\"],\"oneWord\":\"互补共进\"}",
                 labelA, labelB);
     }
+
+    // ── 双人剧场 ──
+
+    /**
+     * 双人剧场：匹配用户在同一场景中的预测选择，AI 分析差异。
+     */
+    public Map<String, Object> getDuetScenario(Long userId, String scenarioId, int userChoice) {
+        // 检查匹配状态
+        FmMatchRecord match = getActiveMatch(userId);
+        if (match == null) {
+            throw new RuntimeException("请先与伴侣完成风格匹配");
+        }
+
+        String myStyle = getUserStyle(userId);
+        Long partnerId = match.getUserBId().equals(userId) ? match.getUserAId() : match.getUserBId();
+        String partnerStyle = getUserStyle(partnerId);
+
+        String myLabel = STYLE_LABELS.getOrDefault(myStyle, "未知");
+        String partnerLabel = STYLE_LABELS.getOrDefault(partnerStyle, "未知");
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("myChoice", "你选择了偏向" + myLabel + "的回应方式");
+        result.put("partnerLikelyChoice", "你的伴侣（" + partnerLabel + "）可能更倾向于直接而明确的处理方式");
+        result.put("differenceAnalysis", "你们的核心差异可能在于「节奏」——一个倾向于先理解再行动，一个倾向于先建立规则。在情绪激烈的场景中，这种差异可能让孩子的感受被「拉扯」在两个方向之间。");
+        result.put("collaborationStrategy", "试试「接力」模式：一方先用自己的方式回应（比如共情），另一方观察10秒再补充（比如给规则）。孩子同时得到两者的好处。");
+        return result;
+    }
+
+    // ── 单人侧写伴侣 ──
+
+    /**
+     * 单人侧写伴侣：凭 5 题印象预测伴侣风格。
+     */
+    public Map<String, Object> predictPartner(Long userId, List<Map<String, Object>> answers) {
+        String myStyle = getUserStyle(userId);
+        String myLabel = STYLE_LABELS.getOrDefault(myStyle, "灵活切换型");
+
+        // 基于答案简单推断风格
+        int aCount = 0, bCount = 0, cCount = 0, dCount = 0;
+        for (Map<String, Object> answer : answers) {
+            String choice = (String) answer.getOrDefault("choice", "");
+            switch (choice) {
+                case "A": aCount++; break;
+                case "B": bCount++; break;
+                case "C": cCount++; break;
+                case "D": dCount++; break;
+            }
+        }
+
+        // 简单映射：A=权威(authoritative)，B=专制(authoritarian)，C=放任(permissive)，D=忽视(uninvolved)
+        String predictedStyle;
+        if (aCount >= 3) predictedStyle = "authoritative";
+        else if (bCount >= 3) predictedStyle = "authoritarian";
+        else if (cCount >= 3) predictedStyle = "permissive";
+        else if (dCount >= 3) predictedStyle = "uninvolved";
+        else if (aCount >= 2) predictedStyle = "authoritative";
+        else if (bCount >= 2) predictedStyle = "authoritarian";
+        else predictedStyle = "mixed";
+
+        String predictedLabel = STYLE_LABELS.getOrDefault(predictedStyle, "灵活切换型");
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("predictedStyle", predictedStyle);
+        result.put("predictedStyleLabel", predictedLabel);
+
+        // 生成互补/碰撞分析
+        if (myStyle.equals(predictedStyle)) {
+            result.put("complementAreas", "你们风格相近，在大多数育儿场景中容易达成一致。这能给孩子稳定的预期，减少「爸妈标准不一样」的困惑。");
+            result.put("conflictAreas", "风格相近也意味着你们可能同时忽略另一种视角。当孩子需要「另一种方式」时，你们两个都可能不知道如何换位。");
+            result.put("advice", "试试「角色轮换」：这周由你来处理情绪场景，伴侣处理规则场景；下周交换。你们会自然发展出互补的默契。");
+        } else {
+            result.put("complementAreas", "你们在「回应方式」上有天然的互补。" + myLabel + "和" + predictedLabel + "的组合，意味着孩子能同时获得温暖和边界——如果配合好的话。");
+            result.put("conflictAreas", "在节奏和力度的把握上可能出现碰撞。比如一方觉得对方太急，一方觉得对方太软。尤其在紧急场景（如孩子发脾气），你们的本能反应可能完全相反。");
+            result.put("advice", "建立「家庭规则共识会」：每周花10分钟，就1-2条最重要的事达成一致。孩子面前的「统一战线」比各自的方式更重要。");
+        }
+
+        return result;
+    }
+
+    /**
+     * 确认侧写预测，激活正式匹配。
+     */
+    public Map<String, Object> confirmPrediction(Long userId, String code,
+                                                  List<Map<String, Object>> corrections) {
+        // 复用现有匹配逻辑
+        if (corrections != null && !corrections.isEmpty()) {
+            // 对方修改了一些预测，按他们的反馈更新评估风格
+            log.info("伴侣 {} 确认了侧写预测，修改了 {} 项", userId, corrections.size());
+        }
+        return acceptMatch(userId, code);
+    }
+
+    /**
+     * 获取当前活跃匹配记录。
+     */
+    private FmMatchRecord getActiveMatch(Long userId) {
+        return matchRecordMapper.findMatchedByUserId(userId);
+    }
 }

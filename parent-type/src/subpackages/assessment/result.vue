@@ -1,14 +1,32 @@
 <template>
   <view class="rs-page">
     <scroll-view v-if="result" class="rs-content" scroll-y>
-      <!-- 主型大卡 — 彩色铅笔涂抹感 -->
+      <!-- 主型大卡 — 历史人物型格卡 -->
       <view class="rs-main-card" :class="'style-' + (result.primaryStyle || 'mixed')">
-        <view class="rs-icon-box">
-          <AppIcon name="check-circle" :size="48" color="#E8815A" />
+        <!-- 人物称号区 -->
+        <view class="rs-figure-badge" v-if="primaryCard.figure">
+          <text class="rs-figure-name">{{ primaryCard.figure.name }}</text>
         </view>
-        <text class="rs-label">{{ primaryCard.label }}</text>
-        <text class="rs-tagline">{{ primaryCard.tagline }}</text>
-        <text class="rs-desc">{{ primaryCard.description }}</text>
+        <text class="rs-figure-title" v-if="primaryCard.figure">{{ primaryCard.figure.title }}</text>
+        <text class="rs-figure-tagline" v-if="primaryCard.figure">{{ primaryCard.figure.tagline }}</text>
+
+        <!-- 正向特质标签 -->
+        <view class="rs-traits" v-if="primaryCard.figure">
+          <text class="rs-trait-tag" v-for="trait in primaryCard.figure.traits" :key="trait">{{ trait }}</text>
+        </view>
+
+        <!-- 温暖提醒 -->
+        <view class="rs-reminder" v-if="primaryCard.figure">
+          <AppIcon name="sparkle" :size="14" color="#E8815A" />
+          <text>{{ primaryCard.figure.reminder }}</text>
+        </view>
+
+        <!-- 风格描述（折叠） -->
+        <view class="rs-desc-toggle" @click="showDesc = !showDesc">
+          <text>了解你的育儿风格</text>
+          <AppIcon :name="showDesc ? 'chevron-down' : 'chevron-right'" :size="14" color="#8B7D6E" />
+        </view>
+        <text class="rs-desc" v-if="showDesc">{{ primaryCard.description }}</text>
       </view>
 
       <view v-if="secondaryCard" class="rs-secondary-row">
@@ -75,6 +93,7 @@ const result = ref(null)
 const disclaimer = DISCLAIMER
 const ctaText = CTA_TEXT
 const isFirstAssessment = ref(true)
+const showDesc = ref(false)
 const FAMILY_MEETING_APPID = 'wx55340aa5e9d3729c'
 
 const primaryCard = computed(() => { if (!result.value) return styleCards.mixed; return styleCards[result.value.primaryStyle] || styleCards.mixed })
@@ -87,19 +106,33 @@ function goToSceneCoach() { uni.switchTab({ url: '/pages/index/index' }) }
 function openFamilyMeeting() { uni.navigateToMiniProgram({ appId: FAMILY_MEETING_APPID, path: '/pages/chat/chat', fail: (err) => { console.error('[父母型格] 跳转家晤失败:', err) } }) }
 async function invitePartner() { try { const res = await generateMatchCode(); const code = (res && res.data && res.data.inviteCode) || ''; if (!code) throw new Error('未获取到邀请码'); uni.setStorageSync('partner_invited', true); uni.setClipboardData({ data: code, success: () => { uni.showModal({ title: '邀请码已生成', content: `邀请码：${code}\n\n已复制到剪贴板，请发送给伴侣。\n伴侣在小程序首页点击"收到伴侣邀请"入口，输入此码即可。`, showCancel: false, confirmText: '知道了' }) }, fail: () => { uni.showToast({ title: `邀请码：${code}，请截图保存`, icon: 'none', duration: 5000 }) } }) } catch (e) { console.warn('[父母型格] 生成邀请码失败:', e); uni.showToast({ title: '生成邀请码失败，请稍后重试', icon: 'none' }) } }
 function retest() { uni.redirectTo({ url: '/subpackages/assessment/assessment' }) }
-onShareAppMessage(() => ({ title: result.value && result.value.primaryLabel ? `我发现自己的育儿风格是「${result.value.primaryLabel}」，你也来试试` : '2 分钟测一测你的育儿风格，让 AI 的建议更懂你', path: '/subpackages/assessment/assessment?from=share' }))
+onShareAppMessage(() => {
+  const card = result.value ? primaryCard.value : null
+  const figure = card && card.figure
+  if (figure) {
+    return {
+      title: `测测你的育儿底色：你是「${figure.title}」吗？`,
+      path: '/subpackages/assessment/assessment?from=share',
+      imageUrl: '' // 可后续配置分享图
+    }
+  }
+  return {
+    title: result.value && result.value.primaryLabel ? `我发现自己的育儿风格是「${result.value.primaryLabel}」，你也来试试` : '2 分钟测一测你的育儿风格，让 AI 的建议更懂你',
+    path: '/subpackages/assessment/assessment?from=share'
+  }
+})
 </script>
 
 <style lang="scss" scoped>
 .rs-page { display: flex; flex-direction: column; height: 100vh; background: transparent; }
 .rs-content { flex: 1; padding: 44rpx 32rpx; box-sizing: border-box; }
 
-/* ── 主型大卡 — 彩色风格涂抹 ── */
+/* ── 主型大卡 — 历史人物型格卡 ── */
 .rs-main-card {
   background: $surface;
   border: var(--border-doodle);
   border-radius: var(--radius-sketchy-lg);
-  padding: 52rpx 36rpx;
+  padding: 44rpx 36rpx 36rpx;
   text-align: center;
   box-shadow: var(--shadow-doodle-md);
   transform: rotate(-0.4deg);
@@ -123,18 +156,98 @@ onShareAppMessage(() => ({ title: result.value && result.value.primaryLabel ? `�
   &.style-uninvolved::after { background: $crayon-mint; }
   &.style-mixed::after { background: $crayon-sky; }
 }
-.rs-icon-box {
-  width: 104rpx; height: 104rpx;
-  border-radius: var(--radius-sketchy-lg);
-  background: $accent-soft;
-  border: var(--border-doodle-dashed);
-  display: flex; align-items: center; justify-content: center;
-  margin: 0 auto 24rpx;
-  transform: rotate(-2deg);
+
+/* 人物称号徽章 */
+.rs-figure-badge {
+  display: inline-block;
+  background: $accent;
+  color: #ffffff;
+  font-size: 38rpx;
+  font-weight: 800;
+  padding: 10rpx 36rpx;
+  border-radius: 40rpx;
+  letter-spacing: 2rpx;
+  margin-bottom: 16rpx;
+  box-shadow: var(--shadow-btn-press);
 }
-.rs-label { display: block; font-size: 48rpx; font-weight: 700; color: $fg; letter-spacing: -0.025em; margin-bottom: 14rpx; }
-.rs-tagline { display: block; font-size: 28rpx; color: $accent; font-weight: 600; margin-bottom: 28rpx; }
-.rs-desc { display: block; font-size: 28rpx; color: $muted; line-height: 1.8; text-align: left; }
+
+.rs-figure-title {
+  display: block;
+  font-size: 48rpx;
+  font-weight: 700;
+  color: $fg;
+  letter-spacing: -0.025em;
+  margin-bottom: 8rpx;
+}
+
+.rs-figure-tagline {
+  display: block;
+  font-size: 26rpx;
+  color: $accent;
+  font-weight: 600;
+  margin-bottom: 24rpx;
+}
+
+/* 正向特质标签 */
+.rs-traits {
+  display: flex;
+  justify-content: center;
+  gap: 16rpx;
+  margin-bottom: 24rpx;
+  flex-wrap: wrap;
+}
+
+.rs-trait-tag {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: $fg;
+  background: $crayon-butter-soft;
+  border: 1.5rpx dashed $crayon-warning;
+  padding: 10rpx 22rpx;
+  border-radius: var(--radius-sketchy-sm);
+  letter-spacing: 0.02em;
+}
+
+/* 温暖提醒 */
+.rs-reminder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  padding: 20rpx 24rpx;
+  background: $accent-soft;
+  border-radius: var(--radius-sketchy-sm);
+  border: 1.5rpx dashed $accent;
+  font-size: 24rpx;
+  color: $accent;
+  font-weight: 550;
+  margin-bottom: 20rpx;
+  line-height: 1.5;
+}
+
+/* 风格描述切换 */
+.rs-desc-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6rpx;
+  padding: 12rpx 0;
+  font-size: 24rpx;
+  color: $muted;
+  letter-spacing: 0.01em;
+}
+
+.rs-desc {
+  display: block;
+  font-size: 28rpx;
+  color: $muted;
+  line-height: 1.8;
+  text-align: left;
+  margin-top: 12rpx;
+  padding: 20rpx 16rpx;
+  background: $bg;
+  border-radius: var(--radius-sketchy-sm);
+}
 
 /* ── 副型 ── */
 .rs-secondary-row {

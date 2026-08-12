@@ -39,3 +39,13 @@ export function markStrategyTried(collectionId) {
 export function getWeeklySummary() {
   return get(`${BASE}/weekly-summary`)
 }
+
+/** 风格穿越：换种风格看平行宇宙 */
+export function getWhatIf(scenarioId, alternativeOption) {
+  return post(`${BASE}/${scenarioId}/what-if`, { alternativeOption })
+}
+
+/** 获取历史场景记录列表（供风格穿越选择） */
+export function getScenarioHistory(params = {}) {
+  return get(`${BASE}/history`, params)
+}

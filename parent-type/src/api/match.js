@@ -26,3 +26,18 @@ export function getMyMatchStatus() {
 export function bindMatch(code) {
   return post(`${BASE}/bind/${code}`)
 }
+
+/** 双人剧场：同一场景预测伴侣选择 */
+export function getDuetScenario(scenarioId, userChoice) {
+  return post(`${BASE}/duet-scenario`, { scenarioId, userChoice })
+}
+
+/** 单人侧写伴侣：凭印象 5 题预测 */
+export function predictPartner(answers) {
+  return post(`${BASE}/predict-partner`, { answers })
+}
+
+/** 确认侧写预测，激活正式匹配 */
+export function confirmPrediction(code, corrections) {
+  return post(`${BASE}/confirm-prediction`, { code, corrections })
+}

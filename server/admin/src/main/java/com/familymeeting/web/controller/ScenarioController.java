@@ -136,6 +136,33 @@ public class ScenarioController extends BaseController {
         return success(scenarioService.getWeeklySummary(userId));
     }
 
+    /**
+     * 获取历史场景记录列表（供风格穿越选择）
+     */
+    @GetMapping("/history")
+    public AjaxResult history(@RequestParam(required = false, defaultValue = "20") int limit) {
+        Long userId = getUserId();
+        return success(scenarioService.getRecentByUser(userId, limit));
+    }
+
+    /**
+     * 风格穿越：换种风格看平行宇宙
+     */
+    @PostMapping("/{scenarioId}/what-if")
+    public AjaxResult whatIf(
+            @PathVariable String scenarioId,
+            @RequestBody Map<String, Object> body) {
+        try {
+            Long userId = getUserId();
+            int alternativeOption = body.get("alternativeOption") != null
+                    ? ((Number) body.get("alternativeOption")).intValue() : 0;
+            Map<String, Object> result = scenarioService.getWhatIf(userId, scenarioId, alternativeOption);
+            return success(result);
+        } catch (RuntimeException e) {
+            return error(e.getMessage());
+        }
+    }
+
     // ── 管理端 ──
 
     /**

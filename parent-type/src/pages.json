@@ -10,7 +10,7 @@
     {
       "path": "pages/toolbox/toolbox",
       "style": {
-        "navigationBarTitleText": "工具箱",
+        "navigationBarTitleText": "风格实验室",
         "navigationStyle": "custom"
       }
     },
@@ -34,7 +34,8 @@
       "root": "subpackages/match",
       "pages": [
         { "path": "invite-landing" },
-        { "path": "match-report" }
+        { "path": "match-report" },
+        { "path": "predict-partner", "style": { "navigationBarTitleText": "侧写伴侣" } }
       ]
     }
   ],
@@ -52,7 +53,7 @@
       },
       {
         "pagePath": "pages/toolbox/toolbox",
-        "text": "工具箱",
+        "text": "实验室",
         "iconPath": "static/tabbar/toolbox.png",
         "selectedIconPath": "static/tabbar/toolbox-active.png"
       },

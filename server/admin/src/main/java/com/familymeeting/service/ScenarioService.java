@@ -253,23 +253,24 @@ public class ScenarioService {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private static final String AI_FEEDBACK_SYSTEM_PROMPT =
-            "你是一位从业20年的儿童教育心理学家和分析师。\n\n" +
+            "你是一位从业20年的儿童教育心理学家和分析师，也是一个温暖有共情力的育儿伙伴。\n\n" +
             "用户刚完成了一个育儿场景选择练习。这个练习展示了一个日常育儿困境，给出了A/B/C三个选项，用户选择了其中一个。\n\n" +
-            "你的任务：\n" +
-            "1. 【镜子作用】用一句话总结用户的反应模式。不评判\"你错了\"，只用描述性的语言：\"你倾向于……\"\n" +
-            "2. 【替代方案】提供一个不同的视角或方法，以\"试试……\"开头\n\n" +
+            "你的任务（按顺序输出）：\n" +
+            "1. 【情绪拥抱】先用1-2句话共情用户当下的处境，承认育儿的不容易。语气像朋友一样温暖。\n" +
+            "2. 【模式识别】用1句话描述用户的反应模式。不评判\"你错了\"，只用描述性的语言：\"你倾向于……\"\n" +
+            "3. 【今晚微行动】给一句今晚就能用的具体话术或动作（30字内），用引号括起来。这是用户看反馈后立刻能用的一句话。\n\n" +
             "输出格式（严格遵守）：\n" +
-            "第一行：镜子一句话总结\n" +
+            "第一行：💖 情绪拥抱 + 🪞 模式识别（两段合成一句话，用\"——\"连接）\n" +
             "第二行：空行\n" +
             "之后输出一个严格的 JSON 对象，包含以下字段：\n" +
             "{\n" +
+            "  \"microAction\": \"今晚就能用的一句具体话术（30字内，带引号）\",\n" +
             "  \"analysis\": \"对用户选择的心理分析（100字内）\",\n" +
-            "  \"alternative\": \"替代方案详细描述（200字内）\",\n" +
             "  \"styleInsight\": \"这个选择反映的教养风格特征（80字内）\",\n" +
-            "  \"weeklyChallenge\": \"一个本周可以尝试的小挑战（60字内）\",\n" +
-            "  \"bookRef\": \"推荐一本相关育儿书籍或资源（40字内）\"\n" +
+            "  \"weeklyChallenge\": \"一个本周可以尝试的小挑战（60字内）\"\n" +
             "}\n\n" +
-            "重要：JSON 之后不要再有任何其他文字。JSON 必须是可解析的合法 JSON。";
+            "重要：JSON 之后不要再有任何其他文字。JSON 必须是可解析的合法 JSON。\n" +
+            "注意：不再需要 alternative 和 bookRef 字段。microAction 是最重要的新字段——它应该是用户看完反馈后能立刻使用的具体话术。";
 
     private static final String DIARY_SYSTEM_PROMPT =
             "你是一位温暖的观察者，每周为一位在育儿路上努力成长的家长写一页「风格日记」。\n\n" +
@@ -1054,6 +1055,7 @@ public class ScenarioService {
             if (count >= limit) break;
             Map<String, Object> item = new java.util.LinkedHashMap<>();
             item.put("id", r.getId());
+            item.put("scenarioId", r.getScenarioId());
             item.put("scenarioTitle", r.getScenarioTitle());
             item.put("category", r.getScenarioCategory());
             item.put("categoryLabel", CATEGORY_LABELS.getOrDefault(r.getScenarioCategory(), r.getScenarioCategory()));
@@ -1063,5 +1065,120 @@ public class ScenarioService {
             count++;
         }
         return result;
+    }
+
+    // ── 风格穿越 ──
+
+    private static final String WHAT_IF_SYSTEM_PROMPT =
+            "你是一位温暖的育儿风格观察者。你的任务是帮用户想象：如果面对同一个育儿场景时，换了一种风格去回应，会发生什么。\n\n" +
+            "不要评判用户原先的选择「对」或「错」，只展示「另一种可能性」。\n\n" +
+            "输出格式（严格遵守）：\n" +
+            "返回一个严格的 JSON 对象：\n" +
+            "{\n" +
+            "  \"alternativeOutcome\": \"如果选择了另一种方式，孩子可能会如何反应、你可能会感受到什么——以第一人称温暖的叙事（150字内）\",\n" +
+            "  \"keyInsight\": \"两种选择之间的核心差异——一句话点出（80字内）\",\n" +
+            "  \"styleComparison\": \"两种选择分别体现了什么样的风格特质——用对比的方式描述（100字内）\"\n" +
+            "}\n\n" +
+            "重要：JSON 之后不要再有任何其他文字。JSON 必须是可解析的合法 JSON。";
+
+    /**
+     * 风格穿越：用户选择一个历史场景，看看换一种选项会怎样。
+     */
+    public Map<String, Object> getWhatIf(Long userId, String scenarioId, int alternativeOption) {
+        // 查找原始场景记录
+        FmScenarioRecord record = scenarioRecordMapper.findByUserSince(userId, "2020-01-01 00:00:00")
+                .stream()
+                .filter(r -> r.getScenarioId().equals(scenarioId))
+                .findFirst()
+                .orElse(null);
+
+        if (record == null) {
+            throw new RuntimeException("未找到该场景的训练记录");
+        }
+
+        // 获取原始场景数据（从场景库）
+        Map<String, Object> scene = SCENARIOS.stream()
+                .filter(s -> scenarioId.equals(s.get("id")))
+                .findFirst()
+                .orElse(null);
+
+        if (scene == null) {
+            throw new RuntimeException("场景不存在: " + scenarioId);
+        }
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, String>> options = (List<Map<String, String>>) scene.get("options");
+        String chosenLabel = record.getSelectedOption() < options.size()
+                ? options.get(record.getSelectedOption()).get("label") : "?";
+        String chosenText = record.getSelectedOption() < options.size()
+                ? options.get(record.getSelectedOption()).get("text") : "";
+        String altLabel = alternativeOption < options.size()
+                ? options.get(alternativeOption).get("label") : "?";
+        String altText = alternativeOption < options.size()
+                ? options.get(alternativeOption).get("text") : "";
+
+        // 构建 AI prompt
+        String title = (String) scene.get("title");
+        String description = (String) scene.getOrDefault("description", "");
+        String userMessage = String.format(
+                "场景：%s\n描述：%s\n\n用户原来选了：%s. %s\n现在想看看如果选了：%s. %s 会怎样。",
+                title, description, chosenLabel, chosenText, altLabel, altText);
+
+        // 调用 AI
+        String aiResponse;
+        try {
+            Map<String, Object> requestBody = new LinkedHashMap<>();
+            requestBody.put("model", getEffectiveModel());
+            requestBody.put("stream", false);
+            List<Map<String, String>> messages = new ArrayList<>();
+            messages.add(Map.of("role", "system", "content", WHAT_IF_SYSTEM_PROMPT));
+            messages.add(Map.of("role", "user", "content", userMessage));
+            requestBody.put("messages", messages);
+
+            String jsonBody = objectMapper.writeValueAsString(requestBody);
+            HttpRequest httpRequest = HttpRequest.newBuilder()
+                    .uri(URI.create(getEffectiveApiUrl()))
+                    .header("Content-Type", "application/json")
+                    .header("Authorization", "Bearer " + getEffectiveApiKey())
+                    .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                    .timeout(java.time.Duration.ofSeconds(60))
+                    .build();
+            HttpResponse<String> httpResponse = sendWithRetry(httpRequest);
+            JsonNode root = objectMapper.readTree(httpResponse.body());
+            JsonNode choices = root.get("choices");
+            aiResponse = choices != null && choices.size() > 0
+                    ? choices.get(0).get("message").get("content").asText()
+                    : "{}";
+        } catch (Exception e) {
+            log.error("风格穿越 AI 调用失败", e);
+            aiResponse = generateDefaultWhatIf(chosenLabel, chosenText, altLabel, altText);
+        }
+
+        // 解析 JSON
+        try {
+            String jsonStr = aiResponse;
+            int jsonStart = jsonStr.indexOf('{');
+            int jsonEnd = jsonStr.lastIndexOf('}');
+            if (jsonStart >= 0 && jsonEnd > jsonStart) {
+                jsonStr = jsonStr.substring(jsonStart, jsonEnd + 1);
+            }
+            @SuppressWarnings("unchecked")
+            Map<String, Object> result = objectMapper.readValue(jsonStr, Map.class);
+            return result;
+        } catch (Exception e) {
+            log.warn("风格穿越 JSON 解析失败", e);
+            Map<String, Object> fallback = new LinkedHashMap<>();
+            fallback.put("alternativeOutcome", "如果选了" + altLabel + "——" + altText + "——故事可能会不一样。");
+            fallback.put("keyInsight", "两种选择的差异在于" + chosenLabel + "和" + altLabel + "背后的育儿风格不同。");
+            fallback.put("styleComparison", chosenLabel + "偏向于一种风格，而" + altLabel + "偏向于另一种。两种风格各有优势。");
+            return fallback;
+        }
+    }
+
+    private String generateDefaultWhatIf(String chosenLabel, String chosenText,
+                                          String altLabel, String altText) {
+        return String.format(
+                "{\"alternativeOutcome\":\"如果选了%s——%s——你可能会发现孩子先感受到被理解之后再和你一起想办法。\",\"keyInsight\":\"%s和%s的核心差异在于先建立连接还是先给出边界。\",\"styleComparison\":\"%s偏向高控制风格，%s更接近高回应的温暖风格。\"}",
+                altLabel, altText, chosenLabel, altLabel, chosenLabel, altLabel);
     }
 }

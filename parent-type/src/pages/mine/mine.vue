@@ -27,16 +27,17 @@
       </view>
     </view>
 
-    <!-- 风格画像卡片 — 顶部彩色铅笔涂抹 -->
+    <!-- 风格画像卡片 — 历史人物版 -->
     <view class="card profile-card card-tilt-left" v-if="hasAssessment && assessmentResult" :class="'style-' + (assessmentResult.primaryStyle || 'mixed')" @click="goToResult">
       <view class="profile-inner">
         <view class="profile-icon">
-          <AppIcon name="style" :size="38" color="#E8815A" />
+          <AppIcon name="style" :size="34" color="#E8815A" />
         </view>
         <view class="profile-info">
           <text class="profile-label">你的育儿风格</text>
-          <text class="profile-style-type">{{ styleLabel }}</text>
-          <text class="profile-tagline">{{ styleTagline }}</text>
+          <text class="profile-style-type" v-if="figureTitle">{{ figureTitle }}</text>
+          <text class="profile-style-type profile-style-type--sub" v-else>{{ styleLabel }}</text>
+          <text class="profile-figure">{{ styleLabel }}</text>
         </view>
         <AppIcon name="chevron-right" :size="22" color="#C4A882" />
       </view>
@@ -66,84 +67,44 @@
       </view>
     </view>
 
-    <!-- 成长雷达图 — 7 维太阳光芒图 -->
-    <view class="radar-section" v-if="!loading">
-      <RadarChart
-        :dimensions="radarDimensions"
-        :avatarUrl="userStore.userInfo.avatarUrl"
-        :showGuide="showRadarGuide"
-        clickable
-        @avatarChange="onChooseAvatar"
-        @dimensionClick="onRadarDimensionClick"
-        @guideAction="goToIndex"
-      />
-    </view>
-    <view class="card sketchy-skeleton card-tilt-left" v-else style="height: 560rpx;">
-      <view class="skel-row" style="align-items:center;justify-content:center;height:100%;">
-        <view class="skel-avatar" style="width:108rpx;height:108rpx;border-radius:50%;" />
-      </view>
-    </view>
-
-    <!-- 伴侣匹配 — 涂鸦风格 -->
-    <view class="card section-card card-tilt-right">
-      <text class="section-title">
-        <AppIcon name="heart-doodle" :size="20" color="#E8815A" />
-        伴侣匹配
-      </text>
-
-      <view v-if="partnerMatched" class="partner-matched">
-        <view class="partner-row">
-          <view class="partner-item">
-            <text class="partner-role">你</text>
-            <text class="partner-tag mine">{{ styleLabel }}</text>
-          </view>
-          <AppIcon name="match" :size="24" color="#C4A882" />
-          <view class="partner-item">
-            <text class="partner-role">伴侣</text>
-            <text class="partner-tag partner">{{ partnerStyleLabel }}</text>
-          </view>
-        </view>
-        <view class="btn-primary partner-report-btn" @click="goToMatchReport">
-          <AppIcon name="star-outline" :size="18" color="#fff" />
-          <text>查看匹配报告</text>
-        </view>
-      </view>
-
-      <view v-else-if="receivedInvite" class="partner-waiting">
-        <text class="waiting-text">伴侣邀请你进行风格匹配</text>
-        <text class="waiting-sub" v-if="receivedPartnerStyle">伴侣的风格：{{ receivedPartnerStyle }}</text>
-        <view class="invite-actions">
-          <view class="btn-primary invite-accept-btn" @click="startAssessment">
-            <AppIcon name="sparkle" :size="16" color="#fff" />
-            <text>开始评估</text>
-          </view>
-          <view class="btn-outline invite-ignore-btn" @click="clearReceivedInvite">
-            <text>忽略</text>
-          </view>
-        </view>
-      </view>
-
-      <view v-else-if="partnerInvited" class="partner-waiting">
-        <text class="waiting-text">已发送邀请，等待伴侣完成评估</text>
-        <view class="btn-outline invite-retry-btn" @click="doGenerateCode">
-          <text>再次邀请</text>
-        </view>
-      </view>
-
-      <view v-else class="partner-invite">
-        <text class="invite-desc">邀请伴侣测一测，看看你们的匹配度</text>
-        <view class="btn-primary invite-btn" @click="doGenerateCode">
-          <AppIcon name="heart-doodle" :size="18" color="#fff" />
-          <text>邀请伴侣测一测</text>
-        </view>
-        <view v-if="hasAssessment" class="bind-entry" @click="openBindModal">
-          <text class="bind-entry-text">伴侣已测过？绑定已有账号</text>
-        </view>
-      </view>
+    <!-- 伴侣状态条 — 精简为一行 -->
+    <view class="partner-status-bar" v-if="!loading">
+      <template v-if="partnerMatched">
+        <AppIcon name="heart-doodle" :size="16" color="#E8815A" />
+        <text class="partner-status-text">已匹配 · {{ partnerStyleLabel || '伴侣' }}</text>
+        <text class="partner-status-link" @click="goToMatchReport">查看报告 ›</text>
+      </template>
+      <template v-else-if="receivedInvite">
+        <AppIcon name="heart-doodle" :size="16" color="#F59E0B" />
+        <text class="partner-status-text">收到伴侣邀请</text>
+        <text class="partner-status-link" @click="startAssessment">去评估 ›</text>
+      </template>
+      <template v-else-if="partnerInvited">
+        <AppIcon name="heart-doodle" :size="16" color="$muted" />
+        <text class="partner-status-text">等待伴侣接受邀请</text>
+        <text class="partner-status-link" @click="doGenerateCode">再次邀请 ›</text>
+      </template>
+      <template v-else>
+        <AppIcon name="heart-doodle" :size="16" color="$muted" />
+        <text class="partner-status-text">探索你和伴侣的匹配度</text>
+        <text class="partner-status-link" @click="doGenerateCode">邀请伴侣 ›</text>
+      </template>
     </view>
 
-    <!-- 菜单 — 波浪分隔线 -->
+    <!-- 菜单 -->
     <view class="menu-section">
+      <view class="menu-item" @click="goToStyleLab">
+        <text class="menu-label">风格实验室</text>
+        <text class="menu-hint">穿越·预言·双人剧场</text>
+        <AppIcon name="chevron-right" :size="18" color="#C4A882" />
+      </view>
+      <view class="doodle-menu-divider" />
+      <view class="menu-item" v-if="hasAssessment" @click="goToPredictPartner">
+        <text class="menu-label">侧写伴侣</text>
+        <text class="menu-hint">5 题预测 TA 的风格</text>
+        <AppIcon name="chevron-right" :size="18" color="#C4A882" />
+      </view>
+      <view class="doodle-menu-divider" v-if="hasAssessment" />
       <view class="menu-item" @click="startAssessment">
         <text class="menu-label">重新评估</text>
         <AppIcon name="chevron-right" :size="18" color="#C4A882" />
@@ -217,11 +178,9 @@ import { ref, computed, onMounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { getLatestAssessment } from '@/api/assessment'
 import { generateMatchCode, getMatchReport, getMyMatchStatus, bindMatch } from '@/api/match'
-import { getWeeklySummary } from '@/api/scenario'
-import profileApi, { getRadarData } from '@/api/profile'
+import profileApi from '@/api/profile'
 import { useUserStore } from '@/store/user'
 import AppIcon from '@/components/app-icon/app-icon.vue'
-import RadarChart from '@/components/radar-chart/radar-chart.vue'
 import manifest from '@/manifest.json'
 
 const userStore = useUserStore()
@@ -232,16 +191,6 @@ const editingNickname = ref('')
 const hasAssessment = ref(false)
 const assessmentResult = ref(null)
 const assessmentCount = ref(0)
-const radarDimensions = ref({})
-
-// 是否显示新用户引导：有评估但训练数据几乎为零
-const showRadarGuide = computed(() => {
-  const dims = radarDimensions.value
-  if (!dims || !dims.styleAwareness || dims.styleAwareness < 1) return false // 未评估
-  const scenarioPractice = dims.scenarioPractice || 0
-  const strategyCollection = dims.strategyCollection || 0
-  return scenarioPractice < 0.5 && strategyCollection < 0.5
-})
 const partnerMatched = ref(false)
 const partnerInvited = ref(false)
 const partnerStyleLabel = ref('')
@@ -259,19 +208,15 @@ const FAMILY_MEETING_APPID = 'wx55340aa5e9d3729c'
 const dataReady = ref(false)
 onMounted(async () => { await loadData(); dataReady.value = true })
 onShow(async () => {
-  if (!dataReady.value) return  // onMounted 的 loadData 已覆盖首次加载
-  // 回访时并行刷新匹配状态和训练统计，任一失败不影响另一个
-  Promise.allSettled([
-    loadMatchStatus(),
-    getRadarData().then(res => { if (res && res.data && res.data.dimensions) radarDimensions.value = res.data.dimensions }).catch(() => {})
-  ])
+  if (!dataReady.value) return
+  Promise.allSettled([loadMatchStatus()])
 })
 
 async function loadData() {
   loading.value = true
   try {
     const res = await getLatestAssessment()
-    if (res && res.data) { hasAssessment.value = true; assessmentResult.value = res.data; assessmentCount.value = res.data.assessmentCount || 1; try { const radarRes = await getRadarData(); if (radarRes && radarRes.data && radarRes.data.dimensions) radarDimensions.value = radarRes.data.dimensions } catch (_) {} }
+    if (res && res.data) { hasAssessment.value = true; assessmentResult.value = res.data; assessmentCount.value = res.data.assessmentCount || 1 }
     else { hasAssessment.value = false }
     await loadMatchStatus()
   } catch (e) { console.warn('[父母型格] 加载数据失败:', e); const cached = uni.getStorageSync('assessment_result'); if (cached) { hasAssessment.value = true; assessmentResult.value = cached }; checkLocalInviteState() }
@@ -293,6 +238,17 @@ function openNicknamePopup() { editingNickname.value = userStore.userInfo.nickna
 async function saveNickname() { const name = editingNickname.value.trim(); if (name) { await userStore.updateProfile({ nickname: name }) }; showNicknamePopup.value = false }
 const styleLabel = computed(() => { if (!assessmentResult.value) return ''; return assessmentResult.value.primaryLabel || styleLabels[assessmentResult.value.primaryStyle] || '' })
 const styleTagline = computed(() => { const map = { authoritative: '有规则也有拥抱，孩子心里特有底气', authoritarian: '爱得深、盼得切，希望孩子少走弯路', permissive: '满满的爱与自由，孩子如沐春风', uninvolved: '给孩子空间，相信成长自有节奏', mixed: '看情况出招，你的育儿工具箱很丰富' }; return map[assessmentResult.value?.primaryStyle] || '' })
+const figureTitle = computed(() => {
+  if (!assessmentResult.value) return ''
+  const map = {
+    authoritative: '东坡型 · 豁达引路人',
+    authoritarian: '诸葛型 · 秩序守护者',
+    permissive: '太白型 · 自由陪伴者',
+    uninvolved: '阳明型 · 觉察放手者',
+    mixed: '鲁班型 · 巧手应变者'
+  }
+  return map[assessmentResult.value.primaryStyle] || ''
+})
 const styleLabels = { authoritative: '温暖引路型', authoritarian: '规则掌舵型', permissive: '自由暖阳型', uninvolved: '从容放手型', mixed: '灵活切换型' }
 
 async function onChooseAvatar(e) {
@@ -302,6 +258,8 @@ async function onChooseAvatar(e) {
 }
 
 function goToIndex() { uni.switchTab({ url: '/pages/index/index' }) }
+function goToStyleLab() { uni.switchTab({ url: '/pages/toolbox/toolbox' }) }
+function goToPredictPartner() { uni.navigateTo({ url: '/subpackages/match/predict-partner' }) }
 function startAssessment() { uni.navigateTo({ url: '/subpackages/assessment/assessment' }) }
 function goToResult() { uni.navigateTo({ url: '/subpackages/assessment/result' }) }
 async function doGenerateCode() { try { const res = await generateMatchCode(); const code = (res && res.data && res.data.inviteCode) || ''; if (!code) throw new Error('未获取到邀请码'); inviteCode.value = code; showShareModal.value = true; uni.setStorageSync('partner_invited', true); partnerInvited.value = true; if (res.data && res.data.reused) { uni.showToast({ title: '已为你复用邀请码，无需重复生成', icon: 'none' }) } } catch (e) { console.warn('[父母型格] 生成匹配码失败:', e); uni.showToast({ title: '生成邀请码失败，请稍后重试', icon: 'none' }) } }
@@ -312,32 +270,6 @@ async function doBindMatch() { const code = bindInviteCode.value.trim().toUpperC
 function copyInviteCode() { uni.setClipboardData({ data: inviteCode.value, success: () => { uni.showToast({ title: '已复制邀请码', icon: 'success' }); showShareModal.value = false } }) }
 function goToMatchReport() { if (partnerMatchId.value) { uni.navigateTo({ url: `/subpackages/match/match-report?matchId=${partnerMatchId.value}` }) } }
 function openFamilyMeeting() { uni.navigateToMiniProgram({ appId: FAMILY_MEETING_APPID, path: '/pages/chat/chat', fail: (err) => { console.error('[父母型格] 跳转家晤失败:', err) } }) }
-
-// 雷达图维度点击 → 跳转相关功能页
-const DIM_ROUTES = {
-  styleAwareness: '/subpackages/assessment/result',
-  scenarioPractice: '/pages/index/index',
-  emotionalWisdom: '/pages/index/index',
-  boundarySetting: '/pages/index/index',
-  strategyCollection: '/pages/toolbox/toolbox',
-  actionConversion: '/pages/toolbox/toolbox',
-  partnerResonance: '/pages/mine/mine'
-}
-function onRadarDimensionClick(dimKey) {
-  const url = DIM_ROUTES[dimKey]
-  if (!url) return
-  if (url === '/pages/mine/mine') {
-    // 已经在"我的"页，滚动到匹配区域
-    return
-  }
-  if (url === '/pages/toolbox/toolbox') {
-    uni.switchTab({ url })
-  } else if (url.startsWith('/subpackages/')) {
-    uni.navigateTo({ url })
-  } else if (url.startsWith('/pages/')) {
-    uni.switchTab({ url })
-  }
-}
 </script>
 
 <style lang="scss" scoped>
@@ -399,7 +331,7 @@ function onRadarDimensionClick(dimKey) {
 /* ── 风格画像卡 ── */
 .profile-card {
   padding: 32rpx;
-  margin-bottom: 24rpx;
+  margin-bottom: 20rpx;
   position: relative;
   overflow: hidden;
 
@@ -432,8 +364,35 @@ function onRadarDimensionClick(dimKey) {
 .profile-icon-empty { background: $bg; }
 .profile-info { flex: 1; min-width: 0; }
 .profile-label { font-size: 22rpx; color: $muted; letter-spacing: var(--tracking-normal); display: block; margin-bottom: 6rpx; }
-.profile-style-type { font-size: 40rpx; font-weight: 700; color: $fg; letter-spacing: var(--tracking-tight); display: block; margin-bottom: 6rpx; }
+.profile-style-type { font-size: 36rpx; font-weight: 700; color: $accent; letter-spacing: var(--tracking-tight); display: block; margin-bottom: 2rpx; }
+.profile-style-type--sub { color: $fg; }
+.profile-figure { font-size: 24rpx; color: $fg; font-weight: 700; display: block; }
 .profile-tagline { font-size: 24rpx; color: $muted; letter-spacing: 0.01em; display: block; line-height: 1.4; }
+
+/* ── 伴侣状态条 ── */
+.partner-status-bar {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  padding: 22rpx 28rpx;
+  margin-bottom: 16rpx;
+  background: $surface;
+  border: var(--border-doodle);
+  border-radius: var(--radius-sketchy-lg);
+  box-shadow: var(--shadow-card);
+  transform: rotate(0.2deg);
+}
+.partner-status-text {
+  flex: 1;
+  font-size: 26rpx;
+  color: $fg;
+  font-weight: 550;
+}
+.partner-status-link {
+  font-size: 24rpx;
+  color: $accent;
+  font-weight: 600;
+}
 
 /* ── 伴侣匹配 ── */
 .section-card { padding: 28rpx; margin-bottom: 16rpx; }
@@ -493,8 +452,10 @@ function onRadarDimensionClick(dimKey) {
   display: flex;
   align-items: center;
   padding: 30rpx 28rpx;
+  gap: 12rpx;
 }
-.menu-label { flex: 1; font-size: 28rpx; color: $fg; letter-spacing: 0.01em; }
+.menu-label { font-size: 28rpx; color: $fg; letter-spacing: 0.01em; }
+.menu-hint { flex: 1; font-size: 22rpx; color: $muted; text-align: right; }
 .doodle-menu-divider {
   height: 4rpx;
   margin: 0 28rpx;

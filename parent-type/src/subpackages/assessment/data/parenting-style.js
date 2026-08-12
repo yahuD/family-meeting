@@ -153,7 +153,14 @@ export const styleCards = {
       '偶尔把决定权交给孩子："这件事你想怎么安排？"',
       '用"我看到你……"描述式肯定，代替笼统的"真棒"',
       '留意别让"引导"变成"每件事都要谈"，允许留白'
-    ]
+    ],
+    figure: {
+      name: '苏轼',
+      title: '东坡型 · 豁达引路人',
+      traits: ['超强共情力', '情绪稳定', '温和而坚定'],
+      reminder: '苏轼也有疲惫时，别忘了给自己留一壶清茶',
+      tagline: '豁达与智慧的引路人'
+    }
   },
   authoritarian: {
     emoji: '⚓',
@@ -164,7 +171,14 @@ export const styleCards = {
       '下指令前先共情一句："我知道你还想玩，同时……"',
       '用"我信息"表达："你没写作业，我有点着急"，代替指责',
       '每天给孩子一次有限选择："先洗澡还是先读绘本？"'
-    ]
+    ],
+    figure: {
+      name: '诸葛亮',
+      title: '诸葛型 · 秩序守护者',
+      traits: ['框架建立者', '远见卓识', '极度靠谱'],
+      reminder: '羽扇纶巾的你，偶尔也可以允许生活有一点小乱套',
+      tagline: '规矩与秩序的守护者'
+    }
   },
   permissive: {
     emoji: '☀️',
@@ -175,7 +189,14 @@ export const styleCards = {
       '挑 2-3 条最重要的底线（如作息、屏幕），温和而坚定地守住',
       '心软想让步时，改成提前约定："出门前说好，今天只买一样"',
       '用启发式提问代替代劳："你觉得可以怎么解决？"'
-    ]
+    ],
+    figure: {
+      name: '李白',
+      title: '太白型 · 自由陪伴者',
+      traits: ['灵感激发者', '无条件接纳', '保护想象力'],
+      reminder: '诗仙也需要脚踏实地，边界不是束缚而是安全绳',
+      tagline: '自由与灵动的天生玩伴'
+    }
   },
   uninvolved: {
     emoji: '🍃',
@@ -186,7 +207,14 @@ export const styleCards = {
       '每天 10 分钟"专属时间"：放下手机，孩子说了算',
       '睡前聊一个问题："今天有什么好玩的事？"',
       '孩子分享时先回应感受："听起来你当时挺开心的"'
-    ]
+    ],
+    figure: {
+      name: '王阳明',
+      title: '阳明型 · 觉察放手者',
+      traits: ['边界清晰', '允许试错', '情绪不内耗'],
+      reminder: '静观其变固然高级，但孩子有时也需要你更热烈的拥抱',
+      tagline: '觉察与放手的智慧家'
+    }
   },
   mixed: {
     emoji: '🎨',
@@ -196,8 +224,27 @@ export const styleCards = {
     tips: [
       '记录下最见效的几次沟通，找到你家的"高光配方"',
       '和 AI 聊聊具体场景，让建议更贴合你的切换节奏'
-    ]
+    ],
+    figure: {
+      name: '鲁班',
+      title: '鲁班型 · 巧手应变者',
+      traits: ['因材施教', '灵活适应', '工具丰富'],
+      reminder: '巧匠也需记得，有时候放下工具，只是陪在身边',
+      tagline: '灵活应变的育儿巧匠'
+    }
   }
+}
+
+/** 获取风格对应的人物称号（用于分享卡片等高光场景） */
+export function getFigureTitle(style) {
+  const card = styleCards[style]
+  return card && card.figure ? card.figure.title : '灵活切换型'
+}
+
+/** 获取风格对应的人物名 */
+export function getFigureName(style) {
+  const card = styleCards[style]
+  return card && card.figure ? card.figure.name : ''
 }
 
 export const DISCLAIMER = '以上内容基于你对日常场景的自我观察，仅供参考和交流，不构成任何专业评估或建议。'
