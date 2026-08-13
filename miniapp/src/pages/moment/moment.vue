@@ -218,7 +218,7 @@ function startPolling() { stopPolling(); pollTimer = setInterval(async () => { t
 function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null } }
 async function generateWeekReport() { weekGenerating.value = true; try { const res = await genReport(); const data = res.data || res; if (data && data.report) { weekReport.value = data.report; weekActivityCount.value = data.report.activityCount || weekActivityCount.value; if (data.report.status === 'PENDING') { startPolling() } else if (data.report.status === 'READY' || !data.report.status) { weekGenerating.value = false; uni.showToast({ title: '周报已生成', icon: 'success' }); await fetchWeekReport() } } else { weekGenerating.value = false; uni.showToast({ title: data.msg || '生成失败', icon: 'none' }) } } catch (e) { weekGenerating.value = false; uni.showToast({ title: '生成失败', icon: 'none' }) } }
 function openWeeklyReport() { uni.navigateTo({ url: '/subpackages/moment/weekly-report' }) }
-function talkAbout(record) { const message = `我记录了「${record.content}」，能帮我分析一下这意味着什么吗？`; chatStore.startNewChat('观察回顾', message, null); uni.switchTab({ url: '/pages/chat/chat' }) }
+function talkAbout(record) { const message = `我记录了「${record.content}」，能帮我分析一下这意味着什么吗？`; const childId = record.childProfileId || record.child_profile_id; const child = childId ? userStore.children.find(c => c.id === childId) : null; chatStore.startNewChat('观察回顾', message, child); uni.switchTab({ url: '/pages/chat/chat' }) }
 
 const todayDateStr = computed(() => { const d = new Date(); const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']; return `${d.getMonth() + 1}月${d.getDate()}日 · ${weekDays[d.getDay()]}` })
 function isReferenced(record) { return observationStore.referencedIds.includes(record.id) }
@@ -243,7 +243,7 @@ onMounted(async () => {
 })
 onUnmounted(() => { stopPolling() })
 
-async function choosePhoto() { try { const res = await uni.chooseImage({ count: 1, sizeType: ['compressed'], sourceType: ['album', 'camera'] }); const filePath = res.tempFilePaths[0]; selectedImage.value = filePath; uploading.value = true; try { const urls = await observationStore.uploadImage(filePath); pendingImageUrl.value = urls.imageUrl; pendingThumbUrl.value = urls.thumbUrl } catch (e) { uni.showToast({ title: '照片上传失败', icon: 'none' }); selectedImage.value = '' } finally { uploading.value = false } } catch (e) {} }
+async function choosePhoto() { try { const res = await uni.chooseImage({ count: 1, sizeType: ['compressed'], sourceType: ['album', 'camera'] }); const filePath = res.tempFilePaths && res.tempFilePaths[0]; if (!filePath) return; selectedImage.value = filePath; uploading.value = true; try { const urls = await observationStore.uploadImage(filePath); pendingImageUrl.value = urls.imageUrl; pendingThumbUrl.value = urls.thumbUrl } catch (e) { uni.showToast({ title: '照片上传失败', icon: 'none' }); selectedImage.value = '' } finally { uploading.value = false } } catch (e) { const errMsg = (e && e.errMsg) || ''; if (errMsg.indexOf('cancel') === -1) { console.error('[一刻] 选择照片失败:', e); uni.showToast({ title: '无法打开相册，请检查相机/相册权限', icon: 'none' }) } } }
 function removePhoto() { selectedImage.value = ''; pendingImageUrl.value = ''; pendingThumbUrl.value = '' }
 function previewPhoto(url) { if (!url) return; const full = fullUrl(url); uni.previewImage({ urls: [full], current: full }) }
 function openInput() { showInput.value = true; autoFocus.value = true }

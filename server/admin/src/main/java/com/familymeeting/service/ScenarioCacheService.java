@@ -1,8 +1,8 @@
 package com.familymeeting.service;
 
 import com.familymeeting.common.core.redis.RedisCache;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,7 +59,7 @@ public class ScenarioCacheService {
             Map<String, Object> cached = objectMapper.readValue(json, Map.class);
             log.info("场景缓存命中: scenarioId={}, ageBucket={}", scenarioId, ageBucket);
             return cached;
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.warn("场景缓存 JSON 解析失败: key={}", key, e);
             return null;
         }
@@ -79,7 +79,7 @@ public class ScenarioCacheService {
             redisCache.setCacheObject(key, json, CACHE_TTL_SECONDS, TimeUnit.SECONDS);
             log.info("场景缓存写入成功: scenarioId={}, ageBucket={}, contentLen={}",
                 scenarioId, ageBucket, content != null ? content.length() : 0);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.warn("场景缓存 JSON 序列化失败: key={}", key, e);
         }
     }

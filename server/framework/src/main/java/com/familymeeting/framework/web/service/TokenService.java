@@ -21,8 +21,12 @@ import com.familymeeting.common.utils.ip.IpUtils;
 import com.familymeeting.common.utils.uuid.IdUtils;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.HttpServletRequest;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import javax.crypto.SecretKey;
 
 /**
  * token验证处理
@@ -197,6 +201,26 @@ public class TokenService
     }
 
     /**
+     * 构建 HMAC-SHA512 签名密钥。
+     * 用 SHA-512 把任意长度的 token.secret 派生为固定 64 字节（512 位）密钥，
+     * 满足 jjwt 0.12 对 HS512 的最低密钥长度要求（RFC 7518 §3.2），
+     * 同时兼容现有较短的 token.secret / JWT_SECRET 配置。
+     */
+    private SecretKey getSecretKey()
+    {
+        try
+        {
+            byte[] keyBytes = MessageDigest.getInstance("SHA-512")
+                    .digest(secret.getBytes(StandardCharsets.UTF_8));
+            return Keys.hmacShaKeyFor(keyBytes);
+        }
+        catch (NoSuchAlgorithmException e)
+        {
+            throw new IllegalStateException("SHA-512 算法不可用", e);
+        }
+    }
+
+    /**
      * 从数据声明生成令牌
      *
      * @param claims 数据声明
@@ -205,8 +229,9 @@ public class TokenService
     private String createToken(Map<String, Object> claims)
     {
         String token = Jwts.builder()
-                .setClaims(claims)
-                .signWith(SignatureAlgorithm.HS512, secret).compact();
+                .claims(claims)
+                .signWith(getSecretKey())
+                .compact();
         return token;
     }
 
@@ -219,9 +244,10 @@ public class TokenService
     private Claims parseToken(String token)
     {
         return Jwts.parser()
-                .setSigningKey(secret)
-                .parseClaimsJws(token)
-                .getBody();
+                .verifyWith(getSecretKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
     }
 
     /**
