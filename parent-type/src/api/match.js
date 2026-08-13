@@ -14,6 +14,9 @@ export function getMatchByCode(code) {
 
 /** 获取匹配报告 */
 export function getMatchReport(matchId) {
+  if (!matchId) {
+    return Promise.resolve(null)
+  }
   return get(`${BASE}/report/${matchId}`)
 }
 

@@ -99,8 +99,15 @@ onLoad((options = {}) => { matchId.value = options.matchId || ''; loadReport() }
 async function loadReport() {
   loading.value = true
   try {
-    if (matchId.value) { const res = await getMatchReport(matchId.value); if (res && res.data) { report.value = res.data; myStyleLabel.value = res.data.myStyleLabel || styleLabels[res.data.myStyle] || ''; partnerStyleLabel.value = res.data.partnerStyleLabel || styleLabels[res.data.partnerStyle] || '' } }
-    else { const res = await getMatchReport(); if (res && res.data) { report.value = res.data; myStyleLabel.value = res.data.myStyleLabel || styleLabels[res.data.myStyle] || ''; partnerStyleLabel.value = res.data.partnerStyleLabel || styleLabels[res.data.partnerStyle] || '' } }
+    if (matchId.value) {
+      const res = await getMatchReport(matchId.value)
+      if (res && res.data) {
+        report.value = res.data
+        myStyleLabel.value = res.data.myStyleLabel || styleLabels[res.data.myStyle] || ''
+        partnerStyleLabel.value = res.data.partnerStyleLabel || styleLabels[res.data.partnerStyle] || ''
+      }
+    }
+    // matchId 为空时不请求后端（避免拼出 /report/undefined），report 保持 null → 展示空态
   } catch (e) {
     console.warn('[父母型格] 获取匹配报告失败:', e)
     try { const assessRes = await getLatestAssessment(); if (assessRes && assessRes.data) myStyleLabel.value = assessRes.data.primaryLabel || styleLabels[assessRes.data.primaryStyle] || '' } catch (_) {}
