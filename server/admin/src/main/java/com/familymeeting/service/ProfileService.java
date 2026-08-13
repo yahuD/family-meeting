@@ -203,7 +203,7 @@ public class ProfileService {
     /**
      * 获取所有小程序用户列表（管理端）
      */
-    public PageInfo<FmUser> listAllUsers(int page, int pageSize, String sortField, String sortOrder, String appSource) {
+    public PageInfo<FmUser> listAllUsers(int page, int pageSize, String sortField, String sortOrder, String appSource, Integer wxReviewFlag, String unionid) {
         if (sortField == null || !ALLOWED_SORT_FIELDS.contains(sortField)) {
             sortField = "created_at";
         }
@@ -213,7 +213,7 @@ public class ProfileService {
             sortOrder = sortOrder.toUpperCase();
         }
         PageHelper.startPage(page, pageSize);
-        List<FmUser> list = userMapper.findAll(sortField, sortOrder, appSource);
+        List<FmUser> list = userMapper.findAll(sortField, sortOrder, appSource, wxReviewFlag, unionid);
         return new PageInfo<>(list);
     }
 
@@ -222,6 +222,16 @@ public class ProfileService {
      */
     public List<FmChildProfile> getUserChildren(Long userId) {
         return childProfileMapper.findByUserId(userId);
+    }
+
+    /**
+     * 标记/取消标记疑似微信审核用户（管理端）
+     */
+    public void markWxReview(Long userId, boolean flag) {
+        if (userMapper.findById(userId) == null) {
+            throw new RuntimeException("用户不存在");
+        }
+        userMapper.updateWxReviewFlag(userId, flag ? 1 : 0);
     }
 
     /**

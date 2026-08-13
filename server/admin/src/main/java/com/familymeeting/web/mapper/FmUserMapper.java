@@ -15,7 +15,7 @@ import java.util.List;
 public interface FmUserMapper {
 
     String SELECT_COLUMNS =
-        "id, openid, unionid, app_source, nickname, avatar_url, share_count, last_share_date, last_share_reward, seed_status, seed_joined_at, seed_application_note, last_login_at, created_at, updated_at";
+        "id, openid, unionid, app_source, nickname, avatar_url, share_count, last_share_date, last_share_reward, seed_status, seed_joined_at, seed_application_note, last_login_at, wx_review_flag, created_at, updated_at";
 
     String RESULT_MAPPINGS = "{"
         + "@Result(column = \"avatar_url\", property = \"avatarUrl\"),"
@@ -27,6 +27,7 @@ public interface FmUserMapper {
         + "@Result(column = \"seed_joined_at\", property = \"seedJoinedAt\"),"
         + "@Result(column = \"seed_application_note\", property = \"seedApplicationNote\"),"
         + "@Result(column = \"last_login_at\", property = \"lastLoginAt\"),"
+        + "@Result(column = \"wx_review_flag\", property = \"wxReviewFlag\"),"
         + "@Result(column = \"created_at\", property = \"createdAt\"),"
         + "@Result(column = \"updated_at\", property = \"updatedAt\")}";
 
@@ -41,6 +42,7 @@ public interface FmUserMapper {
         @Result(column = "seed_joined_at", property = "seedJoinedAt"),
         @Result(column = "seed_application_note", property = "seedApplicationNote"),
         @Result(column = "last_login_at", property = "lastLoginAt"),
+        @Result(column = "wx_review_flag", property = "wxReviewFlag"),
         @Result(column = "created_at", property = "createdAt"),
         @Result(column = "updated_at", property = "updatedAt")
     })
@@ -90,13 +92,17 @@ public interface FmUserMapper {
     @Select("<script>SELECT " + SELECT_COLUMNS + " FROM fm_users"
         + "<where>"
         + "<if test='appSource != null and appSource != \"\"'>app_source = #{appSource}</if>"
+        + "<if test='wxReviewFlag != null'> AND wx_review_flag = #{wxReviewFlag}</if>"
+        + "<if test='unionid != null and unionid != \"\"'> AND unionid LIKE CONCAT('%', #{unionid}, '%')</if>"
         + "</where>"
         + " ORDER BY ${sortField} ${sortOrder}</script>")
     @ResultMap("fmUserResult")
     List<FmUser> findAll(
         @Param("sortField") String sortField,
         @Param("sortOrder") String sortOrder,
-        @Param("appSource") String appSource
+        @Param("appSource") String appSource,
+        @Param("wxReviewFlag") Integer wxReviewFlag,
+        @Param("unionid") String unionid
     );
 
     /**
@@ -150,4 +156,10 @@ public interface FmUserMapper {
      */
     @Update("UPDATE fm_users SET last_login_at = NOW() WHERE id = #{userId}")
     int updateLastLogin(@Param("userId") Long userId);
+
+    /**
+     * 标记/取消标记疑似微信审核用户
+     */
+    @Update("UPDATE fm_users SET wx_review_flag = #{flag} WHERE id = #{userId}")
+    int updateWxReviewFlag(@Param("userId") Long userId, @Param("flag") Integer flag);
 }

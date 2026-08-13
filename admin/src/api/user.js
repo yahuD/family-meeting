@@ -43,3 +43,8 @@ export function updateShareConfig(data) {
 export function clearUserData(userId) {
   return del(`/v1/profile/admin/users/${userId}/data`)
 }
+
+// ── 疑似审核标记 ──
+export function markWxReview(userId, flag) {
+  return put(`/v1/profile/admin/users/${userId}/wx-review`, { flag })
+}

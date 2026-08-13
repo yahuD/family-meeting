@@ -70,6 +70,27 @@
           </t-select>
         </t-form-item>
         <t-form-item>
+          <t-input
+            v-model="filterUnionid"
+            placeholder="按 UnionID 筛选"
+            clearable
+            style="width: 220px"
+            @change="handleSearch"
+          />
+        </t-form-item>
+        <t-form-item>
+          <t-select
+            v-model="filterWxReview"
+            placeholder="疑似审核"
+            clearable
+            style="width: 150px"
+            @change="handleSearch"
+          >
+            <t-option value="1" label="疑似审核" />
+            <t-option value="0" label="非疑似审核" />
+          </t-select>
+        </t-form-item>
+        <t-form-item>
           <t-button theme="default" @click="fetchUsers">
             <template #icon><t-icon name="refresh" /></template>
             刷新
@@ -110,6 +131,10 @@
           <t-tag v-else-if="row.seedStatus === 'applied'" theme="warning" variant="light" size="small">待审核</t-tag>
           <span v-else>-</span>
         </template>
+        <template #wxReviewFlag="{ row }">
+          <t-tag v-if="row.wxReviewFlag === 1" theme="warning" variant="light" size="small">疑似审核</t-tag>
+          <span v-else>-</span>
+        </template>
         <template #parentingStyle="{ row }">
           <t-tag v-if="row.parentingStyle" :theme="styleTheme(row.parentingStyle)" variant="light" size="small">
             {{ styleLabel(row.parentingStyle) }}
@@ -123,7 +148,17 @@
           {{ row.lastLoginAt ? formatTime(row.lastLoginAt) : '未登录过' }}
         </template>
         <template #operation="{ row }">
-          <t-link theme="primary" @click="openDetail(row)">详情</t-link>
+          <t-space size="small">
+            <t-link theme="primary" @click="openDetail(row)">详情</t-link>
+            <t-popconfirm
+              :content="row.wxReviewFlag === 1 ? '确认取消标记？' : '确认标记为疑似审核用户？'"
+              @confirm="setWxReview(row.userId, row.wxReviewFlag !== 1)"
+            >
+              <t-link :theme="row.wxReviewFlag === 1 ? 'danger' : 'warning'">
+                {{ row.wxReviewFlag === 1 ? '取消标记' : '标记审核' }}
+              </t-link>
+            </t-popconfirm>
+          </t-space>
         </template>
       </t-table>
 
@@ -191,6 +226,20 @@
             <div class="info-item">
               <span class="info-label">最后登录时间</span>
               <span class="info-value">{{ currentUser.lastLoginAt ? formatTime(currentUser.lastLoginAt) : '未登录过' }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">疑似审核</span>
+              <span class="info-value">
+                <t-tag v-if="currentUser.wxReviewFlag === 1" theme="warning" variant="light" size="small">疑似审核</t-tag>
+                <span v-else>-</span>
+                <t-button
+                  :theme="currentUser.wxReviewFlag === 1 ? 'default' : 'warning'"
+                  variant="outline"
+                  size="small"
+                  style="margin-left: 8px"
+                  @click="setWxReview(currentUser.userId, currentUser.wxReviewFlag !== 1)"
+                >{{ currentUser.wxReviewFlag === 1 ? '取消标记' : '标记审核' }}</t-button>
+              </span>
             </div>
           </div>
         </t-card>
@@ -326,7 +375,7 @@
 import { ref, computed, onMounted } from 'vue'
 import dayjs from 'dayjs'
 import { MessagePlugin } from 'tdesign-vue-next'
-import { getWechatUsers, getWechatUserChildren, getUserConversations, getShareConfig, updateShareConfig, clearUserData } from '@/api/user'
+import { getWechatUsers, getWechatUserChildren, getUserConversations, getShareConfig, updateShareConfig, clearUserData, markWxReview } from '@/api/user'
 import { getUserLatestAssessment, getUserStyles } from '@/api/assessment'
 import { getUserScenarioStats } from '@/api/scenario'
 
@@ -334,6 +383,8 @@ const users = ref([])
 const loading = ref(false)
 const searchKeyword = ref('')
 const filterAppSource = ref('')
+const filterWxReview = ref('')
+const filterUnionid = ref('')
 const currentPage = ref(1)
 const pageSize = ref(10)
 const totalCount = ref(0)
@@ -349,11 +400,12 @@ const columns = [
   { colKey: 'appSource', title: '来源', width: 100, align: 'center', cell: 'appSource' },
   { colKey: 'shareCount', title: '分享次数', width: 80, align: 'center' },
   { colKey: 'seedStatus', title: '种子用户', width: 90, align: 'center', cell: 'seedStatus' },
+  { colKey: 'wxReviewFlag', title: '疑似审核', width: 90, align: 'center', cell: 'wxReviewFlag' },
   { colKey: 'parentingStyle', title: '育儿风格', width: 110, align: 'center', cell: 'parentingStyle' },
   { colKey: 'status', title: '状态', width: 80, align: 'center', cell: 'status' },
   { colKey: 'createTime', title: '注册时间', width: 170, cell: 'createTime', sorter: true },
   { colKey: 'lastLoginAt', title: '最后登录时间', width: 170, cell: 'lastLoginAt', sorter: true },
-  { colKey: 'operation', title: '操作', width: 80, align: 'center', cell: 'operation' }
+  { colKey: 'operation', title: '操作', width: 150, align: 'center', cell: 'operation' }
 ]
 
 // 育儿风格 code → 友好名 / Tag 配色
@@ -407,6 +459,12 @@ async function fetchUsers() {
     if (filterAppSource.value) {
       params.appSource = filterAppSource.value
     }
+    if (filterWxReview.value) {
+      params.wxReviewFlag = filterWxReview.value
+    }
+    if (filterUnionid.value) {
+      params.unionid = filterUnionid.value.trim()
+    }
     if (sortInfo.value.sortBy) {
       // Map column key to DB column name
       const fieldMap = { createTime: 'created_at', updatedAt: 'updated_at' }
@@ -441,7 +499,8 @@ async function fetchUsers() {
       shareCount: u.shareCount || 0,
       lastShareDate: u.lastShareDate || '',
       parentingStyle: '',
-      seedStatus: u.seedStatus || ''
+      seedStatus: u.seedStatus || '',
+      wxReviewFlag: u.wxReviewFlag || 0
     }))
     totalCount.value = total
     loadUserStyles(users.value.map(u => u.userId))
@@ -579,6 +638,20 @@ async function executeClear() {
     MessagePlugin.error('清空失败，请重试')
   } finally {
     clearingData.value = false
+  }
+}
+
+async function setWxReview(userId, flag) {
+  try {
+    await markWxReview(userId, flag)
+    MessagePlugin.success(flag ? '已标记为疑似审核用户' : '已取消标记')
+    const u = users.value.find(x => x.userId === userId)
+    if (u) u.wxReviewFlag = flag ? 1 : 0
+    if (currentUser.value && currentUser.value.userId === userId) {
+      currentUser.value.wxReviewFlag = flag ? 1 : 0
+    }
+  } catch (e) {
+    MessagePlugin.error('操作失败，请重试')
   }
 }
 

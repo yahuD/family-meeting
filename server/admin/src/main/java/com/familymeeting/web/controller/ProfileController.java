@@ -61,8 +61,10 @@ public class ProfileController extends BaseController {
             @RequestParam(defaultValue = "10") int pageSize,
             @RequestParam(required = false) String sortField,
             @RequestParam(required = false) String sortOrder,
-            @RequestParam(required = false) String appSource) {
-        PageInfo<FmUser> pageInfo = profileService.listAllUsers(page, pageSize, sortField, sortOrder, appSource);
+            @RequestParam(required = false) String appSource,
+            @RequestParam(required = false) Integer wxReviewFlag,
+            @RequestParam(required = false) String unionid) {
+        PageInfo<FmUser> pageInfo = profileService.listAllUsers(page, pageSize, sortField, sortOrder, appSource, wxReviewFlag, unionid);
         return success(pageInfo);
     }
 
@@ -82,6 +84,23 @@ public class ProfileController extends BaseController {
     public AjaxResult clearUserBusinessData(@PathVariable Long userId) {
         Map<String, Integer> counts = profileService.clearUserBusinessData(userId);
         return success(counts);
+    }
+
+    /**
+     * 标记/取消标记疑似微信审核用户（管理端）
+     */
+    @PutMapping("/admin/users/{userId}/wx-review")
+    public AjaxResult markWxReview(@PathVariable Long userId, @RequestBody Map<String, Boolean> body) {
+        Boolean flag = body.get("flag");
+        if (flag == null) {
+            return error("缺少 flag 参数");
+        }
+        try {
+            profileService.markWxReview(userId, flag);
+            return success(flag ? "已标记" : "已取消标记");
+        } catch (RuntimeException e) {
+            return error(e.getMessage());
+        }
     }
 
     @PutMapping

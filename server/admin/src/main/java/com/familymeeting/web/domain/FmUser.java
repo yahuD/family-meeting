@@ -23,6 +23,7 @@ public class FmUser {
     private LocalDateTime seedJoinedAt;
     private String seedApplicationNote;
     private LocalDateTime lastLoginAt;
+    private Integer wxReviewFlag;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -64,6 +65,9 @@ public class FmUser {
 
     public LocalDateTime getLastLoginAt() { return lastLoginAt; }
     public void setLastLoginAt(LocalDateTime lastLoginAt) { this.lastLoginAt = lastLoginAt; }
+
+    public Integer getWxReviewFlag() { return wxReviewFlag; }
+    public void setWxReviewFlag(Integer wxReviewFlag) { this.wxReviewFlag = wxReviewFlag; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
