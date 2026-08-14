@@ -1,39 +1,27 @@
 /**
- * 认证 API — 微信登录、开发登录、token 管理
+ * 认证 API — 微信登录、token 管理
  */
 import { post } from './request'
 
 /**
- * 开发模式登录 — 不依赖微信 code，后端创建真实用户并返回 JWT
- */
-function devLogin(nickname) {
-  return post('/api/v1/auth/dev-login', { nickname }).then((res) => {
-    const data = res.data || res
-    return {
-      token: data.token,
-      userInfo: data.userInfo || {
-        id: data.userId,
-        nickname: data.nickname,
-        avatar: data.avatarUrl || '',
-        openid: data.openid
-      }
-    }
-  })
-}
-
-/**
  * 微信一键登录
  * 调用 wx.login() 获取 code，发送到后端换取 token
- * 失败时自动降级到开发模式登录
+ * 失败时自动重试（重新获取 code），不降级到开发账号
  */
+const MAX_RETRIES = 3
+
 export function wechatLogin() {
-  return new Promise((resolve) => {
+  return doWechatLogin(MAX_RETRIES)
+}
+
+function doWechatLogin(retriesLeft) {
+  return new Promise((resolve, reject) => {
     uni.login({
       provider: 'weixin',
       success: (loginRes) => {
         if (!loginRes.code) {
-          console.warn('[Auth] wx.login 无 code，使用开发登录')
-          devLogin('小程序用户').then(resolve)
+          console.warn('[Auth] wx.login 未返回 code')
+          retry(retriesLeft, resolve, reject, 'wx.login 未返回 code')
           return
         }
 
@@ -51,16 +39,28 @@ export function wechatLogin() {
             })
           })
           .catch((err) => {
-            console.warn('[Auth] 后端登录失败，降级开发登录:', err.message)
-            devLogin('小程序用户').then(resolve)
+            console.warn('[Auth] 后端登录失败:', err.message)
+            retry(retriesLeft, resolve, reject, err.message || '微信登录失败')
           })
       },
       fail: (err) => {
-        console.warn('[Auth] wx.login 失败，使用开发登录:', JSON.stringify(err))
-        devLogin('小程序用户').then(resolve)
+        console.warn('[Auth] wx.login 失败:', JSON.stringify(err))
+        retry(retriesLeft, resolve, reject, 'wx.login 调用失败')
       }
     })
   })
+}
+
+function retry(retriesLeft, resolve, reject, reason) {
+  if (retriesLeft > 0) {
+    console.warn(`[Auth] ${reason}，1 秒后重试（剩余 ${retriesLeft} 次）`)
+    setTimeout(() => {
+      doWechatLogin(retriesLeft - 1).then(resolve).catch(reject)
+    }, 1000)
+  } else {
+    console.error(`[Auth] 微信登录最终失败: ${reason}`)
+    reject(new Error(reason))
+  }
 }
 
 /**
@@ -77,4 +77,4 @@ export function logout() {
   return post('/api/v1/auth/logout')
 }
 
-export default { wechatLogin, refreshToken, logout, devLogin }
+export default { wechatLogin, refreshToken, logout }

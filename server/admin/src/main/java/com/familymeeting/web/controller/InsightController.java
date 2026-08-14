@@ -55,4 +55,17 @@ public class InsightController extends BaseController {
         boolean result = insightService.deleteInsight(id, userId);
         return result ? success("删除成功") : error("删除失败，洞察不存在");
     }
+
+    // ── 管理端 ──
+
+    /**
+     * 管理端：收藏洞察列表（分页，可按用户筛选）
+     */
+    @GetMapping("/admin/list")
+    public AjaxResult adminList(
+            @RequestParam(required = false) Long userId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int pageSize) {
+        return success(insightService.listInsightsForAdmin(userId, page, pageSize));
+    }
 }

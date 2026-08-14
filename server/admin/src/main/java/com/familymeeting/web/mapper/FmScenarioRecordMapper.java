@@ -77,7 +77,7 @@ public interface FmScenarioRecordMapper {
 
     @Select("<script>" +
         "SELECT r.id, r.user_id, r.scenario_id, r.scenario_title, r.scenario_category, r.selected_option, " +
-        "r.feedback_summary, r.age_bucket, r.created_at, u.nickname " +
+        "r.feedback_summary, r.feedback_detail, r.age_bucket, r.created_at, u.nickname " +
         "FROM fm_scenario_records r LEFT JOIN fm_users u ON r.user_id = u.id " +
         "<where>" +
         "<if test='category != null and category != \"\"'>AND r.scenario_category = #{category}</if>" +

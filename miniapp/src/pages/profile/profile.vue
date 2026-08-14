@@ -122,6 +122,7 @@
 
       <!-- Menu 系统组 -->
       <view class="fm-menu-section fm-fade-in">
+        <!-- 系统设置暂屏蔽，后续完善后再开放
         <view class="fm-menu-item" @click="goToPage('/subpackages/profile/settings')">
           <view class="fm-mi-icon-wrap kraft-bg">
             <app-icon name="gear-doodle" :size="36" color="#B89A6E" />
@@ -129,6 +130,7 @@
           <text class="fm-mi-label">系统设置</text>
           <app-icon name="chevron-right" :size="24" color="#C4A882" />
         </view>
+        -->
 
         <view class="fm-menu-item" @click="goToPage('/subpackages/profile/about')">
           <view class="fm-mi-icon-wrap kraft-bg">

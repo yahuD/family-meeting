@@ -203,6 +203,10 @@
 
           <view class="oracle-footer">
             <text class="oracle-refresh-hint">孩子年龄变化时将自动刷新</text>
+            <view class="oracle-switch" v-if="showChildPicker" @click="switchOracleChild">
+              <AppIcon name="refresh" :size="14" color="#E8815A" />
+              <text>换一个孩子</text>
+            </view>
           </view>
         </view>
 
@@ -215,14 +219,14 @@
               v-for="child in allChildren"
               :key="child.id"
               class="oracle-child-item"
-              :class="{ active: oracleChildAge === child.age }"
-              @click="oracleChildAge = child.age"
+              :class="{ active: oracleChild?.age === child.age }"
+              @click="oracleChild = child"
             >
               <text class="child-name">{{ child.name || '孩子' }}</text>
               <text class="child-age">{{ child.age || '?' }} 岁</text>
             </view>
           </view>
-          <view class="btn-primary oracle-age-submit" :class="{ disabled: !oracleChildAge }" @click="loadOracleWithAge(oracleChildAge)">
+          <view class="btn-primary oracle-age-submit" :class="{ disabled: !oracleChild }" @click="loadOracleWithAge(oracleChild.age, oracleChild.name, oracleChild.gender)">
             <AppIcon name="sparkle" :size="16" color="#fff" />
             <text>生成预言</text>
           </view>
@@ -469,7 +473,7 @@ const timeTravel = reactive({
 
 // ── 实验二：风格预言家 ──
 const oracle = reactive({
-  loading: true,
+  loading: false,
   result: null
 })
 
@@ -527,7 +531,7 @@ const childAge = computed(() => {
 // 多个孩子时的选择
 const allChildren = computed(() => userStore.children || [])
 const showChildPicker = computed(() => allChildren.value.length > 1)
-const oracleChildAge = ref(null)  // 用户在多孩子场景下选择的年龄
+const oracleChild = ref(null)  // 用户在多孩子场景下选择的完整孩子对象
 
 const ageOptions = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
 const selectedAge = ref(null)
@@ -542,14 +546,14 @@ async function saveChildAge() {
   await loadOracleWithAge(selectedAge.value)
 }
 
-async function loadOracleWithAge(age) {
+async function loadOracleWithAge(age, name, gender) {
   if (!age || !hasAssessment.value) return
   oracle.loading = true
   oracle.result = null
   // 先用本地模板兜底，避免 API 不可用时空等待
   const fallback = generateLocalOracle(age)
   try {
-    const res = await getStyleOracle(age)
+    const res = await getStyleOracle(age, name, gender)
     if (res && res.data) {
       // 合并：API 有值的字段用 API，空字段用 fallback
       oracle.result = {
@@ -570,11 +574,25 @@ async function loadOracleWithAge(age) {
 }
 
 async function loadOracle() {
+  if (!hasAssessment.value) { oracle.loading = false; return }
+  // 多孩：必须显式选择孩子，不自动用 defaultChild（第一个孩子）
+  if (showChildPicker.value) {
+    if (oracleChild.value == null) {
+      oracle.loading = false
+      return
+    }
+    if (!oracle.result) await loadOracleWithAge(oracleChild.value?.age, oracleChild.value?.name, oracleChild.value?.gender)
+    return
+  }
+  // 单孩：用默认孩子或本地缓存的年龄
   const age = childAge.value
-  if (!hasAssessment.value || !age) { oracle.loading = false; return }
-  // 如果有多孩子，等用户选择
-  if (showChildPicker.value && !oracle.result && !oracle.loading) { oracle.loading = false; return }
+  if (!age) { oracle.loading = false; return }
   await loadOracleWithAge(age)
+}
+
+function switchOracleChild() {
+  oracleChild.value = null
+  oracle.result = null
 }
 
 const dataReady = ref(false)
@@ -1278,6 +1296,18 @@ watch(showStrategies, (v) => { if (v) loadCollections() })
 .oracle-refresh-hint {
   font-size: 22rpx;
   color: $muted;
+}
+
+.oracle-switch {
+  margin-top: 20rpx;
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 12rpx 28rpx;
+  border: 2rpx dashed #E8815A;
+  border-radius: 999rpx;
+  font-size: 24rpx;
+  color: #E8815A;
 }
 
 /* 年龄设置卡片 */

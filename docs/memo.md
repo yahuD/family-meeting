@@ -2,6 +2,93 @@
   - 1.小程序聚焦于家庭亲子关系的成长，提供一个简单的界面，所有小程序上实现的功能都要聚焦围绕这个目标展开。
   - 2.小程序依赖服务端，服务端负责提供AI能力，AI能力的核心是通过专业的教育专家身份，为用户提供专业的教育建议和日常沟通指导。
 
+## 2026-08-14 — 管理端对齐：新增伴侣匹配/收藏洞察/成长雷达 + 技术债修复
+
+### 背景
+管理端与两个小程序匹配度低。审计结论：父母型格重构（风格实验室/伴侣侧写）的新功能多为即时 AI 生成不落库，管理端无需一一对应；真正缺口是伴侣匹配系统（`fm_match_records`）、收藏洞察（`fm_saved_insights`）与成长雷达调试端点三处在管理端零覆盖。
+
+### 新增：伴侣匹配管理页（父母型格菜单下）
+- 后端：`MatchController` 加 `GET /admin/list`（风格/状态筛选）+ `GET /admin/stats`（总数/状态/风格组合分布）；`FmMatchRecordMapper` 加 `findAllForAdmin`（LEFT JOIN 双方用户）/`countPending`/`countByStyleCombo`
+- 前端：`views/parent-type/MatchManagement.vue`（统计卡 + 风格组合分布 + 表格 + 匹配报告 Drawer）+ `api/match.js` + 菜单/路由挂载
+
+### 技术债修复
+1. **评估总览后端分页**：`/assessments/admin/list` 加 page/pageSize 参数，`FmAssessmentResultMapper` 加 `countLatestForAdmin` + `LIMIT`；前端 `AssessmentOverview.vue` 移除前端 slice 假分页
+2. **场景训练记录展示「今晚微行动」**：`FmScenarioRecordMapper.findAllForAdmin` 补 `feedback_detail` 字段，`ScenarioService` 解析 JSON 提取 `microAction`，前端加列
+
+### 新增：收藏洞察管理页（家晤菜单下）
+- 后端：`InsightController` 加 `GET /admin/list`（分页 + 用户筛选）；`FmSavedInsightMapper` 加 `findAllForAdmin`（LEFT JOIN 用户昵称）
+- 前端：`views/insights/InsightManagement.vue` + `api/insight.js` + 菜单/路由挂载
+
+### 新增：成长雷达调试端点（父母型格菜单下）
+- 后端：`ProfileController` 加 `GET /admin/radar/{userId}`（复用 `ProfileService.getRadarData(userId)`）
+- 前端：`views/parent-type/RadarDebug.vue`（用户 ID 查询 + 7 维进度条展示）+ `api/profile.js` + 菜单/路由挂载
+
+### 文档判断
+两个小程序用户侧产品文档（`scenario-style-diary.md` 等）**无需更新**——本次纯管理端改动，小程序功能零变化。CLAUDE.md 菜单结构/关键 API 已同步。
+
+## 2026-08-14 — 父母型格「风格预言」多孩取错数据缺陷诊断
+
+### 发现：多孩用户点击风格预言，结果固定取第一个孩子
+
+**问题**：多孩用户（如 id=1，小雨 12 岁 + 石头 6 岁）进入实验室「风格预言」时，预言始终按第一个孩子（defaultChild）的年龄生成，且无切换入口，用户误以为取的是缓存数据。
+
+**根因分析**（`parent-type/src/pages/toolbox/toolbox.vue`）：
+
+| 层级 | 状态 | 详情 |
+|------|------|------|
+| 数据源 | `defaultChild` 恒等于 `children[0]` | `user.js:21`，`childAge` 优先取 `defaultChild.age`（第一个孩子） |
+| 拦截失效 | `oracle.loading` 初始为 `true` | 多孩拦截条件 `showChildPicker && !result && !loading` 中 `!loading` 恒为 false，「等用户选孩子」分支被跳过 |
+| 结果固定 | `oracle.result` 生成后无切换入口 | 无法换成第二个孩子 |
+
+**修复**：
+1. `oracle.loading` 初始 `true → false`
+2. 多孩时 `loadOracle` 改用 `oracleChild`（用户显式选择的完整孩子对象），未选则停在孩子选择器
+3. 新增「换一个孩子」入口（`switchOracleChild`）
+
+**结论**：非缓存问题，而是多孩拦截逻辑失效导致固定取第一个孩子。
+
+**后续（同日）**：风格预言多孩差异化不足——`getStyleOracle` 仅按「用户主导风格 + 年龄」生成，主导风格是用户级（不区分孩子），多孩切换内容几乎相同。已强化 AI prompt（年龄阶段设为预测核心变量）+ 传孩子名字/性别 + 加 Redis 缓存（`style_oracle:{userId}:{primaryStyle}:{childAge}`，7 天 TTL，仅 AI 成功才写，回退不缓存）。
+
+## 2026-08-14 — 移除 dev-login 开发登录兜底
+
+### 背景
+清空开发者工具缓存后微信登录失败，前端原会静默降级到 `/dev-login`（固定 `dev_openid_fixed`），导致用户被「串号」到空账号（如 id=2），看到空数据。
+
+### 改动
+- 前端（miniapp + parent-type）：`wechatLogin()` 移除 devLogin 降级，改为失败重试 3 次（重新拿 code）。
+- 后端：删除 `AuthController` 的 `/dev-login` 端点及 `dev_openid_fixed` 逻辑。
+
+### 影响
+开发时微信登录失败不再有 dev 账号兜底，会明确报错；需保证开发者工具已登录微信。
+
+## 2026-08-14 — AI 配置来源统一（.env 失效 key 坑）
+
+### 现象
+风格预言、匹配报告调 AI 失败，而家晤聊天正常。
+
+### 根因
+AI 配置有两个来源，调用 AI 的服务必须统一走正确的那个：
+- `sys_config` 表（`familymeeting.chat.model/apiKey/apiUrl`）= 火山方舟 Ark，正确
+- `aiConfig`（`family-meeting.ai.*`，来自 `.env` 的 `AI_API_KEY`）= 失效的 DeepSeek key
+
+### 修复
+统一为「优先 `sys_config`，读不到 fallback `aiConfig`」——注入 `ISysConfigService` + `getEffectiveModel/ApiKey/ApiUrl` 三方法。`AiChatService`/`ScenarioService`/`UserProfileService`/`WeeklyReportService`/`ChatController` 原本已正确；`AssessmentService`（风格预言）与 `MatchService`（匹配报告）漏了，本轮补齐。
+
+## 2026-08-14 — 本地构建 JDK 版本坑（.m2 仓库污染）
+
+### 现象
+本地 `start-local.sh` 启动后端报错：`class path resource [org/springframework/security/web/AuthenticationEntryPoint.class] cannot be opened`（spring-security-web 在运行时 classpath 缺失）。
+
+### 根因
+Claude Code 的 Bash 工具环境默认 JDK 是 1.8，而项目需要 JDK 17。用 JDK 8 跑 `./mvnw install -pl common` 时，把 common 模块的 jar 及依赖元数据错误写进本地 `.m2` 仓库，导致 admin 解析 common 的传递依赖（`spring-boot-starter-security` → `spring-security-web`）时，spring-security-web 没进运行时 classpath。
+
+### 修复
+用 JDK 17 重新全量构建：`export JAVA_HOME="/d/Program Files/Java/jdk-17.0.15" && ./mvnw clean install -DskipTests`，`.m2` 恢复正常。依赖树验证 spring-security-web 7.0.3 正常。
+
+### 教训
+- 项目需 JDK 17；任何 Maven 命令必须在 JDK 17 环境下执行（`start-local.sh` 已 `export JAVA_HOME=jdk-17.0.15`）。
+- Claude Code Bash 工具默认 JDK 8，跑 Maven 前需显式 `export JAVA_HOME`。
+
 ## 2026-07-31 — 家晤成长记录语音输入调研
 ### 背景
 产品负责人提出在"成长记录"页面新增"语音输入"功能，用户可以通过语音输入来记录成长成长。

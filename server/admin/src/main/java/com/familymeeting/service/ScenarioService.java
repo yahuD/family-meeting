@@ -572,7 +572,19 @@ public class ScenarioService {
     // ── 管理端方法 ──
 
     public List<Map<String, Object>> getScenarioRecordsForAdmin(String category, Long userId) {
-        return scenarioRecordMapper.findAllForAdmin(category, userId);
+        List<Map<String, Object>> rows = scenarioRecordMapper.findAllForAdmin(category, userId);
+        for (Map<String, Object> row : rows) {
+            String detail = (String) row.get("feedback_detail");
+            if (detail != null && !detail.isEmpty()) {
+                try {
+                    Map<String, Object> parsed = objectMapper.readValue(detail, Map.class);
+                    row.put("micro_action", parsed.get("microAction"));
+                } catch (Exception e) {
+                    log.warn("场景反馈 JSON 解析失败: id={}", row.get("id"), e);
+                }
+            }
+        }
+        return rows;
     }
 
     public List<Map<String, Object>> getCollectionsForAdmin() {

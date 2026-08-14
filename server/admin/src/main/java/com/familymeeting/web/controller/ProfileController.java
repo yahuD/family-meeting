@@ -131,6 +131,14 @@ public class ProfileController extends BaseController {
     }
 
     /**
+     * 管理端：指定用户成长雷达数据（7 维度调试端点）
+     */
+    @GetMapping("/admin/radar/{userId}")
+    public AjaxResult adminRadar(@PathVariable Long userId) {
+        return success(profileService.getRadarData(userId));
+    }
+
+    /**
      * 获取当前用户的 AI 画像（小程序端）
      */
     @GetMapping("/ai-profile")

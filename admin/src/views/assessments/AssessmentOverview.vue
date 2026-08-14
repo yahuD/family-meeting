@@ -168,22 +168,14 @@ function formatTime(date) {
   return dayjs(date).format('YYYY-MM-DD HH:mm')
 }
 
-const paginatedList = ref([])
-
-function paginate() {
-  const start = (currentPage.value - 1) * pageSize.value
-  paginatedList.value = list.value.slice(start, start + pageSize.value)
-}
-
 function handlePageChange(pageInfo) {
-  currentPage.value = pageInfo.current
-  paginate()
+  fetchData(pageInfo.current)
 }
 
-async function fetchData() {
+async function fetchData(page = 1) {
   loading.value = true
   try {
-    const params = {}
+    const params = { page, pageSize: pageSize.value }
     if (filterStyle.value) params.style = filterStyle.value
     if (filterAppSource.value) params.appSource = filterAppSource.value
 
@@ -193,10 +185,9 @@ async function fetchData() {
     ])
 
     const data = listRes.data
-    list.value = Array.isArray(data) ? data : (data?.list || data?.rows || [])
-    totalCount.value = list.value.length
-    currentPage.value = 1
-    paginate()
+    list.value = data?.list || data?.rows || (Array.isArray(data) ? data : [])
+    totalCount.value = data?.total ?? list.value.length
+    currentPage.value = page
 
     stats.value = statsRes.data
   } catch (e) {

@@ -18,10 +18,10 @@ export function getLatestAssessment() {
 }
 
 /**
- * 风格预言家：基于四型得分 + 孩子年龄预测未来挑战
+ * 风格预言家：基于四型得分 + 孩子年龄/名字/性别预测未来挑战
  */
-export function getStyleOracle(childAge) {
-  return get('/api/v1/assessments/oracle', { childAge })
+export function getStyleOracle(childAge, childName, childGender) {
+  return get('/api/v1/assessments/oracle', { childAge, childName, childGender })
 }
 
 export default { submitAssessment, getLatestAssessment, getStyleOracle }

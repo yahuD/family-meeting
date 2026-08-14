@@ -54,6 +54,12 @@ const routes = [
     meta: { title: '周报管理', icon: 'file-excel' },
   },
   {
+    path: '/insights',
+    name: 'InsightManagement',
+    component: () => import('@/views/insights/InsightManagement.vue'),
+    meta: { title: '收藏洞察', icon: 'star' },
+  },
+  {
     path: '/assessments',
     name: 'AssessmentOverview',
     component: () => import('@/views/assessments/AssessmentOverview.vue'),
@@ -76,6 +82,18 @@ const routes = [
     name: 'StyleDiary',
     component: () => import('@/views/parent-type/StyleDiary.vue'),
     meta: { title: '风格日记', icon: 'edit' },
+  },
+  {
+    path: '/parent-type/match',
+    name: 'MatchManagement',
+    component: () => import('@/views/parent-type/MatchManagement.vue'),
+    meta: { title: '伴侣匹配', icon: 'heart' },
+  },
+  {
+    path: '/parent-type/radar',
+    name: 'RadarDebug',
+    component: () => import('@/views/parent-type/RadarDebug.vue'),
+    meta: { title: '成长雷达', icon: 'chart-radar' },
   },
   {
     path: '/seed-review',

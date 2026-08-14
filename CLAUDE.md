@@ -114,6 +114,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 - `familymeeting.chat.dailyLimit` — 每日对话限制次数（默认 2，0=不限制）
 - `familymeeting.chat.maxContextMessages` — 上下文消息数（默认 20）
 - `familymeeting.share.rewardCount` — 分享奖励次数（默认 5）
+- `familymeeting.chat.model` / `familymeeting.chat.apiKey` / `familymeeting.chat.apiUrl` — AI 核心配置（唯一正确来源，火山方舟 Ark；所有 AI 调用统一「优先 sys_config，fallback aiConfig」，已不再用 `.env` 的 `AI_API_KEY`/`AI_MODEL`）
 
 #### 聊天体验优化（2026-07-16 上线，2026-07-16 修复缓存完整性问题）
 
@@ -157,18 +158,20 @@ AI 通过三层记忆机制"越来越懂用户"：
 ├── 家晤
 │   ├── 对话监控 → 对话列表（含"对话模式"列）→ 查看详情 → AI 用户画像
 │   ├── 一刻管理 → 观察记录列表
-│   └── 周报管理 → 周报列表（含用户/状态筛选）→ 点击详情 → Drawer 展示完整周报（Markdown 渲染，与小程序一致）
+│   ├── 周报管理 → 周报列表（含用户/状态筛选）→ 点击详情 → Drawer 展示完整周报（Markdown 渲染，与小程序一致）
+│   └── 收藏洞察 → 全量 AI 洞察收藏列表（可按用户筛选，后端分页）
 ├── 父母型格
-│   ├── 评估总览 → 所有用户测评结果列表 + 风格分布统计（支持按风格/来源筛选）
-│   ├── 场景训练记录 → 全量场景训练列表（支持按类别筛选）
+│   ├── 评估总览 → 所有用户测评结果列表 + 风格分布统计（支持按风格/来源筛选，后端分页）
+│   ├── 场景训练记录 → 全量场景训练列表（支持按类别筛选，含"今晚微行动"列）
 │   ├── 策略收藏 → 全量策略收藏列表
 │   ├── 风格日记 → 全局统计 + 场景/收藏类别分布
-│   └── 成长雷达 → 单用户 7 维雷达调试端点（P0 规划）
+│   ├── 伴侣匹配 → 匹配对列表（双方风格/状态）+ 风格组合分布 + 匹配报告 Drawer
+│   └── 成长雷达 → 单用户 7 维雷达调试端点（输入用户 ID 查看）
 ├── 用户管理 → 用户列表（含来源列/育儿风格列）→ 详情 → 危险操作 → 一键清空用户业务数据
 └── 系统设置 → AI 引擎配置 → 上下文消息数
 ```
 
-**关键 API**：`/v1/chat/admin/max-context-messages`、`/v1/chat/admin/profile/{userId}`、`/v1/weekly-report/admin/list`、`/v1/weekly-report/admin/{id}`、`/v1/assessments/admin/list`、`/v1/assessments/admin/stats`、`/v1/match/my-status`、`/v1/match/bind/{code}`、`/v1/scenarios/today`、`/v1/scenarios/{id}/choice`、`/v1/scenarios/{id}/feedback`、`/v1/scenarios/collect`、`/v1/profile/radar`
+**关键 API**：`/v1/chat/admin/max-context-messages`、`/v1/chat/admin/profile/{userId}`、`/v1/weekly-report/admin/list`、`/v1/weekly-report/admin/{id}`、`/v1/assessments/admin/list`、`/v1/assessments/admin/stats`、`/v1/insights/admin/list`、`/v1/match/admin/list`、`/v1/match/admin/stats`、`/v1/match/my-status`、`/v1/match/bind/{code}`、`/v1/scenarios/today`、`/v1/scenarios/{id}/choice`、`/v1/scenarios/{id}/feedback`、`/v1/scenarios/collect`、`/v1/profile/radar`、`/v1/profile/admin/radar/{userId}`
 
 **小程序入口**：我的 → AI 了解的我（`/subpackages/profile/ai-profile`）
 
@@ -264,6 +267,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 - `latestFeedback.summary` 可能为空（AI 生成失败或摘要提取失败），前端用 `v-if` 保护
 - 类别标签中文映射：emotion=情绪冲突 / rule=规则执行 / study=学习习惯 / habit=生活习惯 / social=社交冲突 / independence=自主独立
 - 底部 crosslink 可跳转家晤小程序聊天页（`wx55340aa5e9d3729c` → `/pages/chat/chat`）
+- **首页抽屉"本周训练回顾"**（`index.vue` 的 `drawerCategories`/`drawerStats`）：数据源为 `getWeeklySummary()` 返回的 `categoryBreakdown`（本周实际训练类别分布）/`totalScenes`/`totalCollections`/`triedStrategies`。2026-08-14 修复——原实现误用成长雷达 `radarDimensions` 维度（仅 emotion/rule 有对应维度，其余四类恒 false，且是"近 4 周"而非"本周"），导致只做一次 study 类训练时 6 个类别全部无高亮
 
 #### 成长雷达（2026-07-30 产品方案确认，P0 开发待排期）
 
@@ -380,7 +384,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 - CloudBase 环境 ID: `family-meeting-1gqrg61m913ef94c` (ap-guangzhou)
 - 微信小程序 AppID: `wx55340aa5e9d3729c`
 - 代码仓库: https://gitee.com/yahuD/family-meeting.git
-- 环境变量：`DB_HOST/PORT/NAME/USER/PASSWORD`、`REDIS_HOST/PORT/PASSWORD`、`AI_API_KEY`、`AI_MODEL`、`JWT_SECRET`、`WX_APPID`、`WX_SECRET`
+- 环境变量：`DB_HOST/PORT/NAME/USER/PASSWORD`、`REDIS_HOST/PORT/PASSWORD`、`JWT_SECRET`、`WX_APPID`、`WX_SECRET`（AI 配置已迁移到 `sys_config` 表的 `familymeeting.chat.*`，不再用 `AI_API_KEY`/`AI_MODEL`）
 - 默认管理员: `admin` / `admin123`
 - Druid 控制台: `http://localhost:8080/druid/` (admin/admin123)
 - Swagger: `http://localhost:8080/swagger-ui.html`

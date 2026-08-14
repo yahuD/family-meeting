@@ -101,8 +101,10 @@ public class AssessmentController extends BaseController {
     @GetMapping("/admin/list")
     public AjaxResult adminList(
             @RequestParam(required = false) String style,
-            @RequestParam(required = false) String appSource) {
-        return success(assessmentService.listAllForAdmin(style, appSource));
+            @RequestParam(required = false) String appSource,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int pageSize) {
+        return success(assessmentService.listAllForAdmin(style, appSource, page, pageSize));
     }
 
     /**
@@ -114,12 +116,14 @@ public class AssessmentController extends BaseController {
     }
 
     /**
-     * 风格预言家：基于用户风格+孩子年龄预测未来育儿挑战
+     * 风格预言家：基于用户风格 + 孩子年龄/性别/名字预测未来育儿挑战
      */
     @GetMapping("/oracle")
-    public AjaxResult oracle(@RequestParam(required = false) Integer childAge) {
+    public AjaxResult oracle(@RequestParam(required = false) Integer childAge,
+                             @RequestParam(required = false) String childName,
+                             @RequestParam(required = false) String childGender) {
         Long userId = getUserId();
-        Map<String, Object> result = assessmentService.getStyleOracle(userId, childAge);
+        Map<String, Object> result = assessmentService.getStyleOracle(userId, childAge, childName, childGender);
         return success(result);
     }
 }

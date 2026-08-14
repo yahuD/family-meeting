@@ -1,5 +1,8 @@
 package com.familymeeting.service;
 
+import com.familymeeting.common.constant.CacheConstants;
+import com.familymeeting.common.core.redis.RedisCache;
+import com.familymeeting.system.service.ISysConfigService;
 import com.familymeeting.web.config.AiConfig;
 import com.familymeeting.web.domain.FmAssessmentResult;
 import com.familymeeting.web.mapper.FmAssessmentResultMapper;
@@ -18,6 +21,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 用户自助测评服务（育儿风格探索）
@@ -93,6 +97,12 @@ public class AssessmentService {
 
     @Autowired
     private AiConfig aiConfig;
+
+    @Autowired
+    private RedisCache redisCache;
+
+    @Autowired
+    private ISysConfigService sysConfigService;
 
     /**
      * 提交测评：计分判型 → 落库 → 画像合并 → 返回结果
@@ -202,9 +212,10 @@ public class AssessmentService {
     /**
      * 管理端：测评总览列表（每用户最新一条，含用户信息，支持风格/来源筛选）
      */
-    public List<Map<String, Object>> listAllForAdmin(String style, String appSource) {
+    public Map<String, Object> listAllForAdmin(String style, String appSource, int page, int pageSize) {
+        int offset = Math.max(0, (page - 1) * pageSize);
         List<Map<String, Object>> rows =
-                assessmentResultMapper.findLatestForAdmin(TYPE_PARENTING_STYLE, style, appSource);
+                assessmentResultMapper.findLatestForAdmin(TYPE_PARENTING_STYLE, style, appSource, offset, pageSize);
         for (Map<String, Object> row : rows) {
             Object primary = row.get("primary_style");
             row.put("primary_label", primary == null ? ""
@@ -220,7 +231,11 @@ public class AssessmentService {
                 row.put("scores", parseScores(scoresJson));
             }
         }
-        return rows;
+        long total = assessmentResultMapper.countLatestForAdmin(TYPE_PARENTING_STYLE, style, appSource);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("list", rows);
+        result.put("total", total);
+        return result;
     }
 
     /**
@@ -335,7 +350,7 @@ public class AssessmentService {
      * 基于用户四型得分 + 孩子年龄，AI 预测未来育儿挑战。
      * 调用 AI 生成，失败时使用模板回退。
      */
-    public Map<String, Object> getStyleOracle(Long userId, Integer childAge) {
+    public Map<String, Object> getStyleOracle(Long userId, Integer childAge, String childName, String childGender) {
         // 获取用户评估结果
         FmAssessmentResult latest = assessmentResultMapper.findLatestByUserAndType(userId, TYPE_PARENTING_STYLE);
         if (latest == null) {
@@ -346,29 +361,53 @@ public class AssessmentService {
         String primaryStyle = (String) scores.getOrDefault("primary", "mixed");
         String primaryLabel = STYLE_LABELS.getOrDefault(primaryStyle, "灵活切换型");
 
-        // 获取孩子信息
-        String childContext = "";
         int effectiveAge = childAge != null ? childAge : 5;
         String nextStage = effectiveAge < 6 ? "小学预备期" : (effectiveAge < 9 ? "小学中高年级" : "青春期前期");
 
-        String aiResponse;
+        // 缓存 key：风格 + 年龄，风格变化或孩子年龄不同都会走不同缓存
+        String cacheKey = CacheConstants.STYLE_ORACLE_KEY + userId + ":" + primaryStyle + ":" + effectiveAge;
+
+        // 1. 命中缓存直接返回
+        Map<String, Object> cached = readOracleCache(cacheKey);
+        if (cached != null) {
+            return cached;
+        }
+
+        // 2. 调用 AI 生成
+        Map<String, Object> aiResult = callAiForOracle(primaryLabel, childName, childGender, effectiveAge, nextStage);
+        if (aiResult != null) {
+            writeOracleCache(cacheKey, aiResult);
+            return aiResult;
+        }
+
+        // 3. 模板回退（不缓存）
+        return buildOracleFallback(primaryStyle, effectiveAge, nextStage);
+    }
+
+    /**
+     * 调用 AI 生成风格预言，失败返回 null
+     */
+    private Map<String, Object> callAiForOracle(String primaryLabel, String childName, String childGender,
+                                                int effectiveAge, String nextStage) {
+        String childDesc = buildChildDesc(childName, childGender);
+        String systemPrompt = "你是一位儿童发展心理学家。根据用户的育儿风格评估结果和孩子所处的发展阶段，预测这个孩子在下一个发展阶段可能遇到的优势和挑战。\n\n" +
+                "孩子的年龄阶段是预测的核心变量：小学预备期、小学中高年级、青春期前期的发展任务和挑战截然不同，请务必针对该阶段给出明显不同、具体可感的建议，避免泛泛而谈。\n\n" +
+                "输出一个严格的 JSON 对象：\n" +
+                "{\n" +
+                "  \"context\": \"孩子当前年龄描述\",\n" +
+                "  \"advantage\": \"用户风格在下个阶段的优势（120字内）\",\n" +
+                "  \"challenge\": \"用户风格在下个阶段可能遇到的新挑战（120字内）\",\n" +
+                "  \"preparation\": \"现在可以开始准备的具体行动（100字内）\"\n" +
+                "}\n\n" +
+                "语气温暖、非评判。先说优势再讲挑战。";
+
+        String userMessage = String.format(
+                "用户育儿风格：%s。孩子信息：%s，%d 岁。下个发展阶段：%s。",
+                primaryLabel, childDesc, effectiveAge, nextStage);
+
         try {
-            String systemPrompt = "你是一位儿童发展心理学家。根据用户的育儿风格评估结果和孩子年龄，预测用户在下个发展阶段可能遇到的优势和挑战。\n\n" +
-                    "输出一个严格的 JSON 对象：\n" +
-                    "{\n" +
-                    "  \"context\": \"孩子当前年龄描述\",\n" +
-                    "  \"advantage\": \"用户风格在下个阶段的优势（120字内）\",\n" +
-                    "  \"challenge\": \"用户风格在下个阶段可能遇到的新挑战（120字内）\",\n" +
-                    "  \"preparation\": \"现在可以开始准备的具体行动（100字内）\"\n" +
-                    "}\n\n" +
-                    "语气温暖、非评判。先说优势再讲挑战。";
-
-            String userMessage = String.format(
-                    "用户育儿风格：%s。孩子年龄：%d 岁。下个发展阶段：%s。",
-                    primaryLabel, effectiveAge, nextStage);
-
             Map<String, Object> requestBody = new LinkedHashMap<>();
-            requestBody.put("model", aiConfig.getModel());
+            requestBody.put("model", getEffectiveModel());
             requestBody.put("stream", false);
             List<Map<String, String>> messages = new ArrayList<>();
             messages.add(Map.of("role", "system", "content", systemPrompt));
@@ -377,9 +416,9 @@ public class AssessmentService {
 
             String jsonBody = objectMapper.writeValueAsString(requestBody);
             java.net.http.HttpRequest httpRequest = java.net.http.HttpRequest.newBuilder()
-                    .uri(java.net.URI.create(aiConfig.getApiUrl()))
+                    .uri(java.net.URI.create(getEffectiveApiUrl()))
                     .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + aiConfig.getApiKey())
+                    .header("Authorization", "Bearer " + getEffectiveApiKey())
                     .POST(java.net.http.HttpRequest.BodyPublishers.ofString(jsonBody))
                     .timeout(java.time.Duration.ofSeconds(60))
                     .build();
@@ -390,32 +429,81 @@ public class AssessmentService {
 
             JsonNode root = objectMapper.readTree(httpResponse.body());
             JsonNode choices = root.get("choices");
-            aiResponse = choices != null && choices.size() > 0
+            String aiResponse = choices != null && choices.size() > 0
                     ? choices.get(0).get("message").get("content").asText()
-                    : "{}";
+                    : null;
+            if (aiResponse == null) {
+                return null;
+            }
+
+            int jsonStart = aiResponse.indexOf('{');
+            int jsonEnd = aiResponse.lastIndexOf('}');
+            if (jsonStart < 0 || jsonEnd <= jsonStart) {
+                return null;
+            }
+
+            @SuppressWarnings("unchecked")
+            Map<String, Object> parsed = objectMapper.readValue(
+                    aiResponse.substring(jsonStart, jsonEnd + 1), Map.class);
+            parsed.putIfAbsent("context", effectiveAge + " 岁，即将进入" + nextStage);
+            return parsed;
         } catch (Exception e) {
             log.warn("风格预言家 AI 调用失败，使用模板回退", e);
-            aiResponse = null;
+            return null;
         }
+    }
 
-        // 解析或使用回退
-        if (aiResponse != null) {
-            try {
-                int jsonStart = aiResponse.indexOf('{');
-                int jsonEnd = aiResponse.lastIndexOf('}');
-                if (jsonStart >= 0 && jsonEnd > jsonStart) {
-                    @SuppressWarnings("unchecked")
-                    Map<String, Object> parsed = objectMapper.readValue(
-                            aiResponse.substring(jsonStart, jsonEnd + 1), Map.class);
-                    parsed.putIfAbsent("context", effectiveAge + " 岁，即将进入" + nextStage);
-                    return parsed;
-                }
-            } catch (Exception e) {
-                log.warn("风格预言家 JSON 解析失败", e);
+    private String getEffectiveModel() {
+        try {
+            String v = sysConfigService.selectConfigByKey("familymeeting.chat.model");
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { log.warn("读取AI模型配置失败", e); }
+        return aiConfig.getModel();
+    }
+
+    private String getEffectiveApiKey() {
+        try {
+            String v = sysConfigService.selectConfigByKey("familymeeting.chat.apiKey");
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { log.warn("读取API Key配置失败", e); }
+        return aiConfig.getApiKey();
+    }
+
+    private String getEffectiveApiUrl() {
+        try {
+            String v = sysConfigService.selectConfigByKey("familymeeting.chat.apiUrl");
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { log.warn("读取API URL配置失败", e); }
+        return aiConfig.getApiUrl();
+    }
+
+    private String buildChildDesc(String childName, String childGender) {
+        String genderLabel = "girl".equals(childGender) ? "女孩" : ("boy".equals(childGender) ? "男孩" : null);
+        String name = (childName != null && !childName.isEmpty()) ? childName : "孩子";
+        return genderLabel != null ? name + "（" + genderLabel + "）" : name;
+    }
+
+    private Map<String, Object> readOracleCache(String cacheKey) {
+        try {
+            String json = redisCache.getCacheObject(cacheKey);
+            if (json != null && !json.isEmpty()) {
+                return objectMapper.readValue(json, Map.class);
             }
+        } catch (Exception e) {
+            log.warn("风格预言缓存读取失败: key={}", cacheKey, e);
         }
+        return null;
+    }
 
-        // 模板回退
+    private void writeOracleCache(String cacheKey, Map<String, Object> result) {
+        try {
+            redisCache.setCacheObject(cacheKey, objectMapper.writeValueAsString(result), 7, TimeUnit.DAYS);
+        } catch (Exception e) {
+            log.warn("风格预言缓存写入失败: key={}", cacheKey, e);
+        }
+    }
+
+    private Map<String, Object> buildOracleFallback(String primaryStyle, int effectiveAge, String nextStage) {
         Map<String, Object> fallback = new LinkedHashMap<>();
         fallback.put("context", effectiveAge + " 岁，即将进入" + nextStage);
         Map<String, String> advantages = new LinkedHashMap<>();

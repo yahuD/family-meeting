@@ -4,6 +4,7 @@ import com.familymeeting.web.domain.FmSavedInsight;
 import org.apache.ibatis.annotations.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 收藏洞察Mapper (fm_saved_insights)
@@ -38,4 +39,14 @@ public interface FmSavedInsightMapper {
 
     @Delete("DELETE FROM fm_saved_insights WHERE user_id = #{userId}")
     int deleteByUserId(@Param("userId") Long userId);
+
+    // ── 管理端查询 ──
+
+    @Select("<script>" +
+        "SELECT i.id, i.user_id, i.message_id, i.content, i.source, i.created_at, u.nickname " +
+        "FROM fm_saved_insights i LEFT JOIN fm_users u ON i.user_id = u.id " +
+        "<where><if test='userId != null'>AND i.user_id = #{userId}</if></where>" +
+        "ORDER BY i.created_at DESC" +
+        "</script>")
+    List<Map<String, Object>> findAllForAdmin(@Param("userId") Long userId);
 }

@@ -185,8 +185,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed, nextTick } from 'vue'
-import { getTodaysScene, submitChoice, getFeedback, collectStrategy } from '@/api/scenario'
+import { ref, onMounted, computed, nextTick, watch } from 'vue'
+import { getTodaysScene, submitChoice, getFeedback, collectStrategy, getWeeklySummary } from '@/api/scenario'
 import { getLatestAssessment } from '@/api/assessment'
 import { getMyMatchStatus } from '@/api/match'
 import { getRadarData } from '@/api/profile'
@@ -205,6 +205,7 @@ const CATEGORY_LABELS = {
 const loading = ref(true)
 const submitting = ref(false)
 const radarDimensions = ref({})
+const weeklySummary = ref(null)
 const hasAssessment = ref(false)
 const currentScene = ref(null)
 const selectedOption = ref(-1)
@@ -226,18 +227,18 @@ const radarExpanded = ref(false)
 const CAT_LABELS = { emotion: '情绪冲突', rule: '规则执行', study: '学习习惯', habit: '生活习惯', social: '社交冲突', independence: '自主独立' }
 const CAT_COLORS = { emotion: '#9B8EC7', rule: '#7EA8C7', study: '#7EB8A0', habit: '#F0D875', social: '#E8815A', independence: '#D98B9E' }
 const drawerStats = computed(() => {
-  const dims = radarDimensions.value
+  const s = weeklySummary.value || {}
   return [
-    { label: '本周训练', value: Math.round((dims.scenarioPractice || 0) * 0.7) || 0, color: '#7EB8A0' },
-    { label: '累计收藏', value: Math.round((dims.strategyCollection || 0) * 5) || 0, color: '#F0D875' },
-    { label: '已尝试', value: Math.round((dims.actionConversion || 0) * (dims.strategyCollection || 0) * 5 / 10) || 0, color: '#D98B9E' }
+    { label: '本周训练', value: s.totalScenes || 0, color: '#7EB8A0' },
+    { label: '累计收藏', value: s.totalCollections || 0, color: '#F0D875' },
+    { label: '已尝试', value: s.triedStrategies || 0, color: '#D98B9E' }
   ]
 })
 const drawerCategories = computed(() => {
+  const breakdown = weeklySummary.value?.categoryBreakdown || {}
   return Object.entries(CAT_LABELS).map(([key, label]) => ({
     key, label,
-    covered: (radarDimensions.value?.emotionalWisdom > 0 && key === 'emotion') ||
-             (radarDimensions.value?.boundarySetting > 0 && key === 'rule'),
+    covered: (breakdown[key] || 0) > 0,
     color: CAT_COLORS[key]
   }))
 })
@@ -247,6 +248,18 @@ const drawerTip = computed(() => {
   if (uncovered.length > 0) return `试试"${uncovered[0].label}"类场景，丰富你的育儿视角`
   return '你已覆盖主要训练类别，继续保持！'
 })
+
+async function loadWeeklySummary() {
+  try {
+    const res = await getWeeklySummary()
+    if (res && res.data) weeklySummary.value = res.data
+  } catch (e) {
+    console.warn('[父母型格] 获取本周训练回顾失败:', e)
+  }
+}
+
+// 打开抽屉时加载最新本周数据
+watch(showDrawer, (v) => { if (v) loadWeeklySummary() })
 
 const childAge = computed(() => {
   return userStore.defaultChild?.age || null
@@ -276,6 +289,7 @@ async function initPage() {
       getRadarData().then(res => {
         if (res && res.data && res.data.dimensions) radarDimensions.value = res.data.dimensions
       }).catch(() => {})
+      loadWeeklySummary()
       const todayKey = getTodayKey()
       const savedRefresh = uni.getStorageSync(`pt_refresh_${todayKey}`)
       dailyRefreshLeft.value = savedRefresh !== '' ? savedRefresh : 3

@@ -146,4 +146,23 @@ public class MatchController extends BaseController {
             return error(e.getMessage());
         }
     }
+
+    // ── 管理端 ──
+
+    /**
+     * 管理端：匹配对列表（支持风格/状态筛选）
+     */
+    @GetMapping("/admin/list")
+    public AjaxResult adminList(@RequestParam(required = false) String style,
+                                @RequestParam(required = false) String status) {
+        return success(matchService.getMatchListForAdmin(style, status));
+    }
+
+    /**
+     * 管理端：匹配统计（总数 + 状态 + 风格组合分布）
+     */
+    @GetMapping("/admin/stats")
+    public AjaxResult adminStats() {
+        return success(matchService.getMatchStatsForAdmin());
+    }
 }

@@ -63,6 +63,12 @@
               </template>
               周报管理
             </t-menu-item>
+            <t-menu-item value="insights" @click="$router.push('/insights')">
+              <template #icon>
+                <t-icon name="star" />
+              </template>
+              收藏洞察
+            </t-menu-item>
             <t-menu-item value="seed-review" @click="$router.push('/seed-review')">
               <template #icon>
                 <t-icon name="user-checked" />
@@ -98,6 +104,18 @@
                 <t-icon name="edit" />
               </template>
               风格日记
+            </t-menu-item>
+            <t-menu-item value="match-management" @click="$router.push('/parent-type/match')">
+              <template #icon>
+                <t-icon name="heart" />
+              </template>
+              伴侣匹配
+            </t-menu-item>
+            <t-menu-item value="radar-debug" @click="$router.push('/parent-type/radar')">
+              <template #icon>
+                <t-icon name="chart-radar" />
+              </template>
+              成长雷达
             </t-menu-item>
           </t-submenu>
 
@@ -220,11 +238,14 @@ watch(
     else if (path.includes('/users')) appStore.setActiveMenu('users')
     else if (path.includes('/settings')) appStore.setActiveMenu('settings')
     else if (path.includes('/reports')) appStore.setActiveMenu('reports')
+    else if (path.includes('/insights')) appStore.setActiveMenu('insights')
     else if (path.includes('/seed-review')) appStore.setActiveMenu('seed-review')
     else if (path.includes('/assessments')) appStore.setActiveMenu('assessments')
     else if (path.includes('/parent-type/records')) appStore.setActiveMenu('scenario-records')
     else if (path.includes('/parent-type/collections')) appStore.setActiveMenu('strategy-collections')
     else if (path.includes('/parent-type/diary')) appStore.setActiveMenu('style-diary')
+    else if (path.includes('/parent-type/match')) appStore.setActiveMenu('match-management')
+    else if (path.includes('/parent-type/radar')) appStore.setActiveMenu('radar-debug')
   },
   { immediate: true }
 )

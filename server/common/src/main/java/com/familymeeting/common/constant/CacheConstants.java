@@ -56,4 +56,9 @@ public class CacheConstants
      * 风格日记生成中标记 key (style_diary:pending:{userId}:{weekStart})，防并发重复调用 AI
      */
     public static final String STYLE_DIARY_PENDING_KEY = "style_diary:pending:";
+
+    /**
+     * 风格预言缓存 key (style_oracle:{userId}:{primaryStyle}:{childAge})
+     */
+    public static final String STYLE_ORACLE_KEY = "style_oracle:";
 }

@@ -995,8 +995,8 @@ cd server && ./mvnw clean package -pl admin -DskipTests
 | `REDIS_HOST` | Redis 主机 | `xxx.redis.tencentcdb.com` |
 | `REDIS_PORT` | Redis 端口 | `6379` |
 | `REDIS_PASSWORD` | Redis 密码 | `***` |
-| `AI_API_KEY` | AI 模型 API Key | `sk-***` |
-| `AI_MODEL` | AI 模型名称 | `deepseek-chat` |
+| `AI_API_KEY` | ~~AI 模型 API Key~~（已废弃，AI 配置迁移到 `sys_config` 表 `familymeeting.chat.apiKey`） | — |
+| `AI_MODEL` | ~~AI 模型名称~~（已废弃，AI 配置迁移到 `sys_config` 表 `familymeeting.chat.model`） | — |
 | `AI_STT_MODEL` | 语音转文字模型（如需独立配置） | `whisper-1` |
 | `AI_MAX_CONTEXT_MESSAGES` | 对话上下文窗口大小 | `20` |
 | `JWT_SECRET` | JWT 签名密钥 | `***` |

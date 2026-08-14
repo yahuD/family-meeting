@@ -61,9 +61,32 @@ public interface FmAssessmentResultMapper {
         "<if test='style != null and style != \"\"'>a.primary_style = #{style}</if>" +
         "<if test='appSource != null and appSource != \"\"'>u.app_source = #{appSource}</if>" +
         "</where>" +
-        "ORDER BY a.id DESC" +
+        "ORDER BY a.id DESC " +
+        "LIMIT #{offset}, #{pageSize}" +
         "</script>")
     List<Map<String, Object>> findLatestForAdmin(
+        @Param("type") String type,
+        @Param("style") String style,
+        @Param("appSource") String appSource,
+        @Param("offset") int offset,
+        @Param("pageSize") int pageSize
+    );
+
+    /**
+     * 管理端：每用户最新一条测评结果总数（分页用）
+     */
+    @Select("<script>" +
+        "SELECT COUNT(*) FROM fm_assessment_results a " +
+        "JOIN fm_users u ON a.user_id = u.id " +
+        "JOIN (SELECT user_id, MAX(id) AS max_id FROM fm_assessment_results " +
+        "WHERE assessment_type = #{type} GROUP BY user_id) latest " +
+        "ON a.id = latest.max_id " +
+        "<where>" +
+        "<if test='style != null and style != \"\"'>a.primary_style = #{style}</if>" +
+        "<if test='appSource != null and appSource != \"\"'>u.app_source = #{appSource}</if>" +
+        "</where>" +
+        "</script>")
+    long countLatestForAdmin(
         @Param("type") String type,
         @Param("style") String style,
         @Param("appSource") String appSource

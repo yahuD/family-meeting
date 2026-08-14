@@ -45,6 +45,9 @@
         <template #feedback="{ row }">
           <span class="text-ellipsis" :title="row.feedback_summary">{{ row.feedback_summary || '—' }}</span>
         </template>
+        <template #microAction="{ row }">
+          <span class="text-ellipsis micro-action" :title="row.micro_action">{{ row.micro_action || '—' }}</span>
+        </template>
         <template #time="{ row }">
           {{ row.created_at ? row.created_at.substring(0, 16) : '—' }}
         </template>
@@ -67,6 +70,7 @@ const columns = [
   { colKey: 'category', title: '类别', width: 100 },
   { colKey: 'option', title: '选项', width: 70 },
   { colKey: 'feedback', title: 'AI 反馈摘要', ellipsis: true },
+  { colKey: 'microAction', title: '今晚微行动', ellipsis: true, width: 200, cell: 'microAction' },
   { colKey: 'age_bucket', title: '年龄段', width: 80 },
   { colKey: 'time', title: '时间', width: 140 }
 ]

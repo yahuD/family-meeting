@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 收藏洞察服务
@@ -51,5 +52,14 @@ public class InsightService {
             return false;
         }
         return insightMapper.delete(insightId) > 0;
+    }
+
+    /**
+     * 管理端：收藏洞察列表（分页，JOIN 用户昵称，可按用户筛选）
+     */
+    public PageInfo<Map<String, Object>> listInsightsForAdmin(Long userId, int page, int pageSize) {
+        PageHelper.startPage(page, pageSize);
+        List<Map<String, Object>> list = insightMapper.findAllForAdmin(userId);
+        return new PageInfo<>(list);
     }
 }

@@ -1,5 +1,6 @@
 package com.familymeeting.service;
 
+import com.familymeeting.system.service.ISysConfigService;
 import com.familymeeting.web.config.AiConfig;
 import com.familymeeting.web.domain.FmAssessmentResult;
 import com.familymeeting.web.domain.FmMatchRecord;
@@ -76,6 +77,9 @@ public class MatchService {
 
     @Autowired
     private AiConfig aiConfig;
+
+    @Autowired
+    private ISysConfigService sysConfigService;
 
     @Autowired
     private FmMatchRecordMapper matchRecordMapper;
@@ -385,6 +389,30 @@ public class MatchService {
         return result.getPrimaryStyle();
     }
 
+    private String getEffectiveModel() {
+        try {
+            String v = sysConfigService.selectConfigByKey("familymeeting.chat.model");
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { log.warn("读取AI模型配置失败", e); }
+        return aiConfig.getModel();
+    }
+
+    private String getEffectiveApiKey() {
+        try {
+            String v = sysConfigService.selectConfigByKey("familymeeting.chat.apiKey");
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { log.warn("读取API Key配置失败", e); }
+        return aiConfig.getApiKey();
+    }
+
+    private String getEffectiveApiUrl() {
+        try {
+            String v = sysConfigService.selectConfigByKey("familymeeting.chat.apiUrl");
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception e) { log.warn("读取API URL配置失败", e); }
+        return aiConfig.getApiUrl();
+    }
+
     /**
      * 调用 AI 生成匹配报告。
      */
@@ -396,7 +424,7 @@ public class MatchService {
                 labelA, styleA, labelB, styleB);
 
         Map<String, Object> requestBody = new LinkedHashMap<>();
-        requestBody.put("model", aiConfig.getModel());
+        requestBody.put("model", getEffectiveModel());
         requestBody.put("stream", false);
 
         List<Map<String, String>> messages = new ArrayList<>();
@@ -407,9 +435,9 @@ public class MatchService {
         String jsonBody = objectMapper.writeValueAsString(requestBody);
 
         HttpRequest httpRequest = HttpRequest.newBuilder()
-                .uri(URI.create(aiConfig.getApiUrl()))
+                .uri(URI.create(getEffectiveApiUrl()))
                 .header("Content-Type", "application/json")
-                .header("Authorization", "Bearer " + aiConfig.getApiKey())
+                .header("Authorization", "Bearer " + getEffectiveApiKey())
                 .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                 .build();
 
@@ -561,5 +589,60 @@ public class MatchService {
      */
     private FmMatchRecord getActiveMatch(Long userId) {
         return matchRecordMapper.findMatchedByUserId(userId);
+    }
+
+    // ── 管理端 ──
+
+    /**
+     * 管理端：匹配对列表（双方昵称/头像 + 风格 + 匹配报告）。
+     */
+    public List<Map<String, Object>> getMatchListForAdmin(String style, String status) {
+        List<Map<String, Object>> rows = matchRecordMapper.findAllForAdmin(style, status);
+        for (Map<String, Object> row : rows) {
+            row.put("user_a_style_label", styleLabel((String) row.get("user_a_style")));
+            row.put("user_b_style_label", styleLabel((String) row.get("user_b_style")));
+            String report = (String) row.get("match_report");
+            if (report != null && !report.isEmpty()) {
+                row.put("match_report_parsed", parseReport(report));
+            }
+        }
+        return rows;
+    }
+
+    /**
+     * 管理端：匹配统计（总数 + 状态 + 风格组合分布）。
+     */
+    public Map<String, Object> getMatchStatsForAdmin() {
+        Map<String, Object> stats = new LinkedHashMap<>();
+        stats.put("totalMatched", matchRecordMapper.countMatched());
+        stats.put("totalPending", matchRecordMapper.countPending());
+
+        List<Map<String, Object>> styleCombos = new ArrayList<>();
+        for (Map<String, Object> c : matchRecordMapper.countByStyleCombo()) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            String aStyle = (String) c.get("user_a_style");
+            String bStyle = (String) c.get("user_b_style");
+            item.put("aStyle", aStyle);
+            item.put("bStyle", bStyle);
+            item.put("aLabel", styleLabel(aStyle));
+            item.put("bLabel", styleLabel(bStyle));
+            item.put("count", c.get("cnt"));
+            styleCombos.add(item);
+        }
+        stats.put("styleCombos", styleCombos);
+        return stats;
+    }
+
+    private String styleLabel(String style) {
+        return style == null ? "未知" : STYLE_LABELS.getOrDefault(style, style);
+    }
+
+    private Map<String, Object> parseReport(String report) {
+        try {
+            return objectMapper.readValue(report, Map.class);
+        } catch (Exception e) {
+            log.warn("匹配报告 JSON 解析失败", e);
+            return null;
+        }
     }
 }
