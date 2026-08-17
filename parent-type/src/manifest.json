@@ -2,8 +2,8 @@
   "name": "父母型格",
   "appid": "wxc2208ee33835b8fe",
   "description": "父母型格——一面懂你的AI镜子。12道场景题发现你的育儿风格，每日场景卡帮你看见自己的行为模式。不评判、不说教，AI只做一件事：让你比昨天更懂自己。",
-  "versionName": "1.0.2",
-  "versionCode": "102",
+  "versionName": "1.0.3",
+  "versionCode": "103",
   "transformPx": false,
   "mp-weixin": {
     "appid": "wxc2208ee33835b8fe",

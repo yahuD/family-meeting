@@ -108,7 +108,7 @@ async function submit() {
 }
 
 function goToResult() { uni.navigateTo({ url: '/subpackages/assessment/result' }) }
-onShareAppMessage(() => ({ title: '2 分钟测一测你的育儿风格，让 AI 的建议更懂你', path: '/subpackages/assessment/assessment?from=share' }))
+onShareAppMessage(() => ({ title: '2 分钟测一测你的育儿风格，让 AI 的建议更懂你', path: '/subpackages/assessment/assessment?from=share', imageUrl: 'https://fm.demo-dev.cn/static/parent-type.png' }))
 </script>
 
 <style lang="scss" scoped>

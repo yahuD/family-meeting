@@ -31,7 +31,8 @@
     <view class="card profile-card card-tilt-left" v-if="hasAssessment && assessmentResult" :class="'style-' + (assessmentResult.primaryStyle || 'mixed')" @click="goToResult">
       <view class="profile-inner">
         <view class="profile-icon">
-          <AppIcon name="style" :size="34" color="#E8815A" />
+          <image v-if="characterImage" class="profile-char-img" :src="characterImage" mode="aspectFill" />
+          <AppIcon v-else name="style" :size="34" color="#E8815A" />
         </view>
         <view class="profile-info">
           <text class="profile-label">你的育儿风格</text>
@@ -65,6 +66,16 @@
           <view class="skel-line skel-style-name"></view>
         </view>
       </view>
+    </view>
+
+    <!-- 成长雷达 — 太阳光芒图 -->
+    <view class="radar-section" v-if="hasAssessment && !loading">
+      <RadarChart
+        :dimensions="radarDimensions"
+        :avatarUrl="userStore.userInfo.avatarUrl"
+        :compact="true"
+        @dimensionClick="onRadarDimensionClick"
+      />
     </view>
 
     <!-- 伴侣状态条 — 精简为一行 -->
@@ -175,12 +186,14 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { onShow } from '@dcloudio/uni-app'
+import { onShow, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { getLatestAssessment } from '@/api/assessment'
+import { getRadarData } from '@/api/profile'
 import { generateMatchCode, getMatchReport, getMyMatchStatus, bindMatch } from '@/api/match'
 import profileApi from '@/api/profile'
 import { useUserStore } from '@/store/user'
 import AppIcon from '@/components/app-icon/app-icon.vue'
+import RadarChart from '@/components/radar-chart/radar-chart.vue'
 import manifest from '@/manifest.json'
 
 const userStore = useUserStore()
@@ -203,20 +216,21 @@ const showBindModal = ref(false)
 const bindInviteCode = ref('')
 const bindSubmitting = ref(false)
 const inviteCode = ref('')
+const radarDimensions = ref({})
 const FAMILY_MEETING_APPID = 'wx55340aa5e9d3729c'
 
 const dataReady = ref(false)
 onMounted(async () => { await loadData(); dataReady.value = true })
 onShow(async () => {
   if (!dataReady.value) return
-  Promise.allSettled([loadMatchStatus()])
+  Promise.allSettled([loadMatchStatus(), loadRadarData()])
 })
 
 async function loadData() {
   loading.value = true
   try {
     const res = await getLatestAssessment()
-    if (res && res.data) { hasAssessment.value = true; assessmentResult.value = res.data; assessmentCount.value = res.data.assessmentCount || 1 }
+    if (res && res.data) { hasAssessment.value = true; assessmentResult.value = res.data; assessmentCount.value = res.data.assessmentCount || 1; loadRadarData() }
     else { hasAssessment.value = false }
     await loadMatchStatus()
   } catch (e) { console.warn('[父母型格] 加载数据失败:', e); const cached = uni.getStorageSync('assessment_result'); if (cached) { hasAssessment.value = true; assessmentResult.value = cached }; checkLocalInviteState() }
@@ -231,6 +245,18 @@ async function loadMatchStatus() {
     else if (d.status === 'pending_sent') { partnerInvited.value = true; inviteCode.value = d.inviteCode || ''; uni.setStorageSync('partner_invited', true) }
     else { checkLocalInviteState() }
   } catch (e) { console.warn('[父母型格] 获取匹配状态失败，使用本地缓存:', e); checkLocalInviteState() }
+}
+
+async function loadRadarData() {
+  if (!hasAssessment.value) return
+  try {
+    const res = await getRadarData()
+    if (res && res.data && res.data.dimensions) {
+      radarDimensions.value = res.data.dimensions
+    }
+  } catch (e) {
+    console.warn('[父母型格] 加载雷达数据失败:', e)
+  }
 }
 
 const initial = computed(() => { const name = userStore.userInfo.nickname; return name ? name.charAt(0) : '我' })
@@ -250,6 +276,17 @@ const figureTitle = computed(() => {
   return map[assessmentResult.value.primaryStyle] || ''
 })
 const styleLabels = { authoritative: '温暖引路型', authoritarian: '规则掌舵型', permissive: '自由暖阳型', uninvolved: '从容放手型', mixed: '灵活切换型' }
+const CHARACTER_IMAGES = {
+  authoritative: 'https://fm.demo-dev.cn/static/parent-type/figure-1.jpg',
+  authoritarian: 'https://fm.demo-dev.cn/static/parent-type/figure-2.jpg',
+  permissive: 'https://fm.demo-dev.cn/static/parent-type/figure-3.jpg',
+  uninvolved: 'https://fm.demo-dev.cn/static/parent-type/figure-4.jpg',
+  mixed: 'https://fm.demo-dev.cn/static/parent-type/figure-5.jpg'
+}
+const characterImage = computed(() => {
+  if (!assessmentResult.value) return ''
+  return CHARACTER_IMAGES[assessmentResult.value.primaryStyle] || ''
+})
 
 async function onChooseAvatar(e) {
   const tempPath = e.detail?.avatarUrl; if (!tempPath) return; uni.showLoading({ title: '上传中...' })
@@ -259,6 +296,7 @@ async function onChooseAvatar(e) {
 
 function goToIndex() { uni.switchTab({ url: '/pages/index/index' }) }
 function goToStyleLab() { uni.switchTab({ url: '/pages/toolbox/toolbox' }) }
+function onRadarDimensionClick(_dimKey) { uni.switchTab({ url: '/pages/toolbox/toolbox' }) }
 function goToPredictPartner() { uni.navigateTo({ url: '/subpackages/match/predict-partner' }) }
 function startAssessment() { uni.navigateTo({ url: '/subpackages/assessment/assessment' }) }
 function goToResult() { uni.navigateTo({ url: '/subpackages/assessment/result' }) }
@@ -270,6 +308,9 @@ async function doBindMatch() { const code = bindInviteCode.value.trim().toUpperC
 function copyInviteCode() { uni.setClipboardData({ data: inviteCode.value, success: () => { uni.showToast({ title: '已复制邀请码', icon: 'success' }); showShareModal.value = false } }) }
 function goToMatchReport() { if (partnerMatchId.value) { uni.navigateTo({ url: `/subpackages/match/match-report?matchId=${partnerMatchId.value}` }) } }
 function openFamilyMeeting() { uni.navigateToMiniProgram({ appId: FAMILY_MEETING_APPID, path: '/pages/chat/chat', fail: (err) => { console.error('[父母型格] 跳转家晤失败:', err) } }) }
+
+onShareAppMessage(() => ({ title: '父母型格 — 发现你的育儿风格', path: '/pages/index/index', imageUrl: 'https://fm.demo-dev.cn/static/parent-type.png' }))
+onShareTimeline(() => ({ title: '父母型格 — 发现你的育儿风格', imageUrl: 'https://fm.demo-dev.cn/static/parent-type.png' }))
 </script>
 
 <style lang="scss" scoped>
@@ -360,6 +401,12 @@ function openFamilyMeeting() { uni.navigateToMiniProgram({ appId: FAMILY_MEETING
   border: var(--border-doodle-dashed);
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
+}
+.profile-char-img {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-sketchy-lg);
 }
 .profile-icon-empty { background: $bg; }
 .profile-info { flex: 1; min-width: 0; }

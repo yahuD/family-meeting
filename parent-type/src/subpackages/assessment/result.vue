@@ -3,6 +3,11 @@
     <scroll-view v-if="result" class="rs-content" scroll-y>
       <!-- 主型大卡 — 历史人物型格卡 -->
       <view class="rs-main-card" :class="'style-' + (result.primaryStyle || 'mixed')">
+        <!-- 人物形象图 -->
+        <view class="rs-char-image-wrap" v-if="primaryCard.figure?.image">
+          <image class="rs-char-image" :src="primaryCard.figure.image" mode="aspectFit" />
+        </view>
+
         <!-- 人物称号区 -->
         <view class="rs-figure-badge" v-if="primaryCard.figure">
           <text class="rs-figure-name">{{ primaryCard.figure.name }}</text>
@@ -113,12 +118,13 @@ onShareAppMessage(() => {
     return {
       title: `测测你的育儿底色：你是「${figure.title}」吗？`,
       path: '/subpackages/assessment/assessment?from=share',
-      imageUrl: '' // 可后续配置分享图
+      imageUrl: figure.image || 'https://fm.demo-dev.cn/static/parent-type.png'
     }
   }
   return {
     title: result.value && result.value.primaryLabel ? `我发现自己的育儿风格是「${result.value.primaryLabel}」，你也来试试` : '2 分钟测一测你的育儿风格，让 AI 的建议更懂你',
-    path: '/subpackages/assessment/assessment?from=share'
+    path: '/subpackages/assessment/assessment?from=share',
+    imageUrl: 'https://fm.demo-dev.cn/static/parent-type.png'
   }
 })
 </script>
@@ -155,6 +161,22 @@ onShareAppMessage(() => {
   &.style-permissive::after { background: $crayon-butter; }
   &.style-uninvolved::after { background: $crayon-mint; }
   &.style-mixed::after { background: $crayon-sky; }
+}
+
+/* 人物形象图 */
+.rs-char-image-wrap {
+  width: 420rpx;
+  height: 420rpx;
+  margin: 0 auto 24rpx;
+  border-radius: var(--radius-sketchy-lg);
+  overflow: hidden;
+  border: 3rpx dashed #C4A882;
+  background: #FFFEF9;
+  box-shadow: var(--shadow-doodle-sm);
+}
+.rs-char-image {
+  width: 100%;
+  height: 100%;
 }
 
 /* 人物称号徽章 */

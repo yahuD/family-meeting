@@ -441,7 +441,7 @@
 
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue'
-import { onShow, onHide } from '@dcloudio/uni-app'
+import { onShow, onHide, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { getScenarioHistory, getWhatIf, getCollections, markStrategyTried } from '@/api/scenario'
 import { getStyleOracle, getLatestAssessment } from '@/api/assessment'
 import { getMyMatchStatus, getDuetScenario } from '@/api/match'
@@ -859,6 +859,9 @@ function goToAssessment() { uni.navigateTo({ url: '/subpackages/assessment/asses
 
 // 打开策略抽屉时加载数据
 watch(showStrategies, (v) => { if (v) loadCollections() })
+
+onShareAppMessage(() => ({ title: '父母型格 — 风格实验室', path: '/pages/toolbox/toolbox', imageUrl: 'https://fm.demo-dev.cn/static/parent-type.png' }))
+onShareTimeline(() => ({ title: '父母型格 — 风格实验室', imageUrl: 'https://fm.demo-dev.cn/static/parent-type.png' }))
 </script>
 
 <style lang="scss" scoped>

@@ -232,7 +232,8 @@ function retry() { submitted.value = false; generating.value = false; report.val
 onShareAppMessage(() => {
   return {
     title: `AI 预测了我们的育儿风格组合，来看看准不准？`,
-    path: '/subpackages/match/predict-partner'
+    path: '/subpackages/match/predict-partner',
+    imageUrl: 'https://fm.demo-dev.cn/static/parent-type.png'
   }
 })
 </script>

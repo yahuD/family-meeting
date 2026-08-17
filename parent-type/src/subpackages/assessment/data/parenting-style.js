@@ -157,6 +157,7 @@ export const styleCards = {
     figure: {
       name: '苏轼',
       title: '东坡型 · 豁达引路人',
+      image: 'https://fm.demo-dev.cn/static/parent-type/figure-1.jpg',
       traits: ['超强共情力', '情绪稳定', '温和而坚定'],
       reminder: '苏轼也有疲惫时，别忘了给自己留一壶清茶',
       tagline: '豁达与智慧的引路人'
@@ -175,6 +176,7 @@ export const styleCards = {
     figure: {
       name: '诸葛亮',
       title: '诸葛型 · 秩序守护者',
+      image: 'https://fm.demo-dev.cn/static/parent-type/figure-2.jpg',
       traits: ['框架建立者', '远见卓识', '极度靠谱'],
       reminder: '羽扇纶巾的你，偶尔也可以允许生活有一点小乱套',
       tagline: '规矩与秩序的守护者'
@@ -193,6 +195,7 @@ export const styleCards = {
     figure: {
       name: '李白',
       title: '太白型 · 自由陪伴者',
+      image: 'https://fm.demo-dev.cn/static/parent-type/figure-3.jpg',
       traits: ['灵感激发者', '无条件接纳', '保护想象力'],
       reminder: '诗仙也需要脚踏实地，边界不是束缚而是安全绳',
       tagline: '自由与灵动的天生玩伴'
@@ -211,6 +214,7 @@ export const styleCards = {
     figure: {
       name: '王阳明',
       title: '阳明型 · 觉察放手者',
+      image: 'https://fm.demo-dev.cn/static/parent-type/figure-4.jpg',
       traits: ['边界清晰', '允许试错', '情绪不内耗'],
       reminder: '静观其变固然高级，但孩子有时也需要你更热烈的拥抱',
       tagline: '觉察与放手的智慧家'
@@ -228,6 +232,7 @@ export const styleCards = {
     figure: {
       name: '鲁班',
       title: '鲁班型 · 巧手应变者',
+      image: 'https://fm.demo-dev.cn/static/parent-type/figure-5.jpg',
       traits: ['因材施教', '灵活适应', '工具丰富'],
       reminder: '巧匠也需记得，有时候放下工具，只是陪在身边',
       tagline: '灵活应变的育儿巧匠'
