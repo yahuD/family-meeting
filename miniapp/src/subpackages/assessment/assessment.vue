@@ -134,7 +134,8 @@ function goToResult() {
 
 onShareAppMessage(() => ({
   title: '2 分钟测一测你的育儿风格，让 AI 的建议更懂你',
-  path: '/subpackages/assessment/assessment?from=share'
+  path: '/subpackages/assessment/assessment?from=share',
+  imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/family-meeting.png`
 }))
 </script>
 

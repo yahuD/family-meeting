@@ -196,7 +196,8 @@ function openParentType() {
 
 onShareAppMessage(() => ({
   title: '我的亲子成长周报',
-  path: '/pages/moment/moment'
+  path: '/pages/moment/moment',
+  imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/family-meeting.png`
 }))
 </script>
 

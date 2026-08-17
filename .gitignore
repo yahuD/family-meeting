@@ -5,6 +5,9 @@
 *.swp
 *.swo
 *~
+.claude/
+.codegraph/
+.trae/
 
 # ==================== OS ====================
 .DS_Store

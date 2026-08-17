@@ -177,8 +177,8 @@ function onNicknameBlur(e) { const val = e.detail?.value?.trim(); if (val) userS
 function onNicknameConfirm(e) { const val = e.detail?.value?.trim(); if (val) userStore.updateProfile({ nickname: val }) }
 function goToPage(url) { uni.navigateTo({ url }) }
 function openParentType() { uni.navigateToMiniProgram({ appId: 'wxc2208ee33835b8fe', path: '/pages/index/index', fail: (err) => { console.error('[家晤] 跳转父母型格失败:', err) } }) }
-onShareAppMessage(() => ({ title: '每日家晤，让爱清晰', path: '/pages/chat/chat', imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/share-logo.png` }))
-onShareTimeline(() => ({ title: '每日家晤，让爱清晰', imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/share-logo.png` }))
+onShareAppMessage(() => ({ title: '每日家晤，让爱清晰', path: '/pages/chat/chat', imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/family-meeting.png` }))
+onShareTimeline(() => ({ title: '每日家晤，让爱清晰', imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/family-meeting.png` }))
 </script>
 
 <style lang="scss" scoped>

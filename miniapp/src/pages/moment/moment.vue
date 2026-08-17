@@ -226,8 +226,8 @@ function childName(childProfileId) { if (!childProfileId || !userStore.children.
 function formatTime(ts) { if (!ts) return ''; const d = new Date(ts); const pad = n => String(n).padStart(2, '0'); return `${pad(d.getHours())}:${pad(d.getMinutes())}` }
 function formatGroupDate(dateStr) { if (!dateStr) return ''; const d = new Date(dateStr); const now = new Date(); const yesterday = new Date(now); yesterday.setDate(yesterday.getDate() - 1); const month = d.getMonth() + 1; const day = d.getDate(); const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']; if (dateStr === now.toISOString().split('T')[0]) return '今天'; if (dateStr === yesterday.toISOString().split('T')[0]) return '昨天'; return `${month}月${day}日 · ${weekDays[d.getDay()]}` }
 
-onShareAppMessage(() => ({ title: '每日家晤，让爱清晰', path: '/pages/moment/moment', imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/share-logo.png` }))
-onShareTimeline(() => ({ title: '每日家晤，让爱清晰', imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/share-logo.png` }))
+onShareAppMessage(() => ({ title: '每日家晤，让爱清晰', path: '/pages/moment/moment', imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/family-meeting.png` }))
+onShareTimeline(() => ({ title: '每日家晤，让爱清晰', imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/family-meeting.png` }))
 
 onMounted(async () => {
   uni.getSystemInfo({ success: (info) => { statusBarHeight.value = info.statusBarHeight || 0 } })
