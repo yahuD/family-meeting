@@ -114,6 +114,105 @@
           </view>
         </view>
 
+        <!-- 再看一次：换个角度 -->
+        <view class="rethink-entry" @click="rethinkOpen = !rethinkOpen">
+          <view class="rethink-entry-inner">
+            <AppIcon name="chat-bubble-doodle" :size="16" color="#9B8EC7" />
+            <text class="rethink-entry-text">再看一次：换个角度看同一个选择</text>
+            <AppIcon :name="rethinkOpen ? 'chevron-down' : 'chevron-right'" :size="14" color="#8B7D6E" />
+          </view>
+        </view>
+
+        <view class="rethink-panel" v-if="rethinkOpen">
+          <view class="rethink-tabs">
+            <view class="rethink-tab" :class="{ active: rethinkTab === 'perspective' }" @click="rethinkTab = 'perspective'">
+              <text>换个视角</text>
+            </view>
+            <view class="rethink-tab" :class="{ active: rethinkTab === 'choice' }" @click="rethinkTab = 'choice'">
+              <text>换个选择</text>
+            </view>
+          </view>
+
+          <!-- 换视角 -->
+          <template v-if="rethinkTab === 'perspective'">
+            <view class="perspective-options">
+              <view
+                class="perspective-btn"
+                :class="{ active: perspectiveActive === 'developmental' }"
+                @click="loadPerspective('developmental')"
+              >
+                <text class="perspective-btn-title">发展视角 · 孩子现在怎么想</text>
+                <text class="perspective-btn-desc">从认知发展阶段理解孩子的行为</text>
+              </view>
+              <view
+                class="perspective-btn"
+                :class="{ active: perspectiveActive === 'communicative' }"
+                @click="loadPerspective('communicative')"
+              >
+                <text class="perspective-btn-title">沟通视角 · 我该怎么开口</text>
+                <text class="perspective-btn-desc">把话说进孩子心里</text>
+              </view>
+            </view>
+
+            <view class="perspective-loading" v-if="perspectiveLoading">
+              <view class="loading-dots">
+                <view class="dot dot-peach"></view>
+                <view class="dot dot-mint"></view>
+                <view class="dot dot-lavender"></view>
+              </view>
+              <text class="loading-text">AI 正在换个角度看...</text>
+            </view>
+
+            <view class="perspective-result" v-if="perspectiveResult && !perspectiveLoading">
+              <text class="perspective-result-title">{{ PERSPECTIVE_TITLES[perspectiveActive] }}</text>
+              <text class="perspective-result-text">{{ perspectiveResult.insight }}</text>
+              <view class="perspective-micro-action" v-if="perspectiveResult.microAction">
+                <text class="perspective-micro-label">试试这么说</text>
+                <text class="perspective-micro-text">{{ perspectiveResult.microAction }}</text>
+              </view>
+            </view>
+          </template>
+
+          <!-- 换选择 -->
+          <template v-if="rethinkTab === 'choice'">
+            <view class="choice-options" v-if="!whatIfResult && !whatIfLoading">
+              <view
+                class="choice-btn"
+                v-for="opt in unselectedOptions"
+                :key="opt.index"
+                @click="loadWhatIfOption(opt.index)"
+              >
+                <text class="choice-btn-label">{{ opt.label }}</text>
+                <text class="choice-btn-text">{{ opt.text }}</text>
+              </view>
+            </view>
+
+            <view class="perspective-loading" v-if="whatIfLoading">
+              <view class="loading-dots">
+                <view class="dot dot-peach"></view>
+                <view class="dot dot-mint"></view>
+                <view class="dot dot-lavender"></view>
+              </view>
+              <text class="loading-text">AI 正在穿越平行宇宙...</text>
+            </view>
+
+            <view class="whatif-result" v-if="whatIfResult && !whatIfLoading">
+              <view class="whatif-section" v-if="whatIfResult.alternativeOutcome">
+                <text class="whatif-title">🪞 平行宇宙里的你</text>
+                <text class="whatif-text">{{ whatIfResult.alternativeOutcome }}</text>
+              </view>
+              <view class="whatif-section" v-if="whatIfResult.keyInsight">
+                <text class="whatif-title">💡 核心差异</text>
+                <text class="whatif-text">{{ whatIfResult.keyInsight }}</text>
+              </view>
+              <view class="whatif-section" v-if="whatIfResult.styleComparison">
+                <text class="whatif-title">🎨 风格对比</text>
+                <text class="whatif-text">{{ whatIfResult.styleComparison }}</text>
+              </view>
+            </view>
+          </template>
+        </view>
+
         <view class="completion-hint" v-if="scenesCompleted">
           <AppIcon name="sparkle" :size="16" color="#7EB8A0" />
           <text>今日训练完成</text>
@@ -186,7 +285,8 @@
 
 <script setup>
 import { ref, onMounted, computed, nextTick, watch } from 'vue'
-import { getTodaysScene, submitChoice, getFeedback, collectStrategy, getWeeklySummary } from '@/api/scenario'
+import { onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
+import { getTodaysScene, submitChoice, getFeedback, collectStrategy, getWeeklySummary, getPerspective, getWhatIf } from '@/api/scenario'
 import { getLatestAssessment } from '@/api/assessment'
 import { getMyMatchStatus } from '@/api/match'
 import { getRadarData } from '@/api/profile'
@@ -222,6 +322,13 @@ const excludedSceneIds = ref([])
 const showInviteEntry = ref(true)
 const showDrawer = ref(false)
 const radarExpanded = ref(false)
+const rethinkOpen = ref(false)
+const rethinkTab = ref('perspective')
+const perspectiveLoading = ref('')
+const perspectiveActive = ref('')
+const perspectiveResult = ref(null)
+const whatIfLoading = ref(false)
+const whatIfResult = ref(null)
 
 // 抽屉统计 — 基于雷达维度数据
 const CAT_LABELS = { emotion: '情绪冲突', rule: '规则执行', study: '学习习惯', habit: '生活习惯', social: '社交冲突', independence: '自主独立' }
@@ -274,6 +381,62 @@ const detailBlocks = computed(() => {
   if (d.weeklyChallenge) blocks.push({ label: '本周小挑战', text: d.weeklyChallenge })
   return blocks
 })
+
+// ── 再看一次：换视角 / 换选择 ──
+const PERSPECTIVE_TITLES = {
+  developmental: '发展视角 · 孩子现在怎么想',
+  communicative: '沟通视角 · 我该怎么开口'
+}
+const unselectedOptions = computed(() => {
+  const scene = currentScene.value
+  if (!scene || !scene.options || selectedOption.value < 0) return []
+  return scene.options
+    .map((opt, idx) => ({
+      index: idx,
+      label: ['A', 'B', 'C', 'D'][idx],
+      text: typeof opt === 'string' ? opt : opt.text || opt
+    }))
+    .filter(o => o.index !== selectedOption.value)
+})
+
+async function loadPerspective(perspective) {
+  if (perspectiveLoading.value) return
+  perspectiveLoading.value = perspective
+  perspectiveActive.value = perspective
+  perspectiveResult.value = null
+  try {
+    const res = await getPerspective(currentScene.value.scenarioId, perspective)
+    if (res && res.data) {
+      perspectiveResult.value = res.data
+    } else {
+      perspectiveResult.value = { insight: '换个角度看，也许会有新的发现。', microAction: '' }
+    }
+  } catch (e) {
+    console.warn('[父母型格] 获取视角失败:', e)
+    perspectiveResult.value = { insight: '换个角度看，也许会有新的发现。', microAction: '' }
+  } finally {
+    perspectiveLoading.value = ''
+  }
+}
+
+async function loadWhatIfOption(optionIndex) {
+  if (whatIfLoading.value) return
+  whatIfLoading.value = true
+  whatIfResult.value = null
+  try {
+    const res = await getWhatIf(currentScene.value.scenarioId, optionIndex)
+    if (res && res.data) {
+      whatIfResult.value = res.data
+    } else {
+      whatIfResult.value = { alternativeOutcome: '换一种选择，故事可能会不一样。', keyInsight: '', styleComparison: '' }
+    }
+  } catch (e) {
+    console.warn('[父母型格] 换选择失败:', e)
+    whatIfResult.value = { alternativeOutcome: '换一种选择，故事可能会不一样。', keyInsight: '', styleComparison: '' }
+  } finally {
+    whatIfLoading.value = false
+  }
+}
 
 onMounted(async () => {
   await initPage()
@@ -369,7 +532,7 @@ async function selectOption(idx) {
   })
   try {
     try {
-      const choiceRes = await submitChoice(currentScene.value.scenarioId, idx)
+      const choiceRes = await submitChoice(currentScene.value.scenarioId, idx, childAge.value)
       if (choiceRes && choiceRes.data) currentRecordId.value = choiceRes.data.recordId
     } catch (e) { console.warn('[父母型格] 提交选择 API 失败:', e) }
     try {
@@ -446,6 +609,7 @@ async function refreshScene() {
   if (currentScene.value) excludedSceneIds.value.push(currentScene.value.scenarioId)
   dailyRefreshLeft.value--
   selectedOption.value = -1; feedbackVisible.value = false; expanded.value = false; isCollected.value = false; feedbackSummary.value = ''; microAction.value = ''; feedbackDetail.value = null
+  rethinkOpen.value = false; rethinkTab.value = 'perspective'; perspectiveLoading.value = ''; perspectiveActive.value = ''; perspectiveResult.value = null; whatIfLoading.value = false; whatIfResult.value = null
   const todayKey = getTodayKey()
   uni.setStorageSync(`pt_refresh_${todayKey}`, dailyRefreshLeft.value)
   uni.setStorageSync(`pt_excluded_${todayKey}`, JSON.stringify(excludedSceneIds.value))
@@ -478,6 +642,9 @@ function onRadarDimensionClick(dimKey) {
 function enterInviteCode() {
   uni.showModal({ title: '输入邀请码', editable: true, placeholderText: '请输入伴侣发送的邀请码', success: (res) => { if (res.confirm && res.content) { uni.navigateTo({ url: `/subpackages/match/invite-landing?inviteCode=${res.content.trim().toUpperCase()}` }) } } })
 }
+
+onShareAppMessage(() => ({ title: '父母型格 — 发现你的育儿风格', path: '/pages/index/index', imageUrl: 'https://fm.demo-dev.cn/static/parent-type.png' }))
+onShareTimeline(() => ({ title: '父母型格 — 发现你的育儿风格', imageUrl: 'https://fm.demo-dev.cn/static/parent-type.png' }))
 </script>
 
 <style lang="scss" scoped>
@@ -870,6 +1037,191 @@ function enterInviteCode() {
       background: $bg;
     }
   }
+}
+
+/* ── 再看一次：换视角 / 换选择 ── */
+.rethink-entry-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  padding: 16rpx 0 4rpx;
+  border-top: 1.5rpx dashed $border;
+}
+.rethink-entry-text {
+  font-size: 26rpx;
+  color: $crayon-lavender;
+  font-weight: 600;
+  letter-spacing: var(--tracking-normal);
+}
+.rethink-panel {
+  margin-top: 16rpx;
+  padding: 24rpx;
+  border-radius: var(--radius-sketchy-md);
+  background: $surface;
+  border: var(--border-doodle-dashed);
+}
+.rethink-tabs {
+  display: flex;
+  gap: 12rpx;
+  margin-bottom: 24rpx;
+}
+.rethink-tab {
+  flex: 1;
+  text-align: center;
+  padding: 16rpx 0;
+  border-radius: var(--radius-sketchy-sm);
+  border: 1.5rpx dashed $border;
+  font-size: 26rpx;
+  color: $muted;
+  transition: all var(--duration-fast);
+
+  &.active {
+    background: $crayon-lavender-soft;
+    color: $crayon-lavender;
+    border-style: solid;
+    border-color: $crayon-lavender;
+    font-weight: 600;
+  }
+}
+.perspective-options {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+.perspective-btn {
+  padding: 22rpx 24rpx;
+  border-radius: var(--radius-sketchy-sm);
+  border: 2rpx solid $border;
+  background: $surface;
+  transition: all var(--duration-fast);
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &.active {
+    border-color: $crayon-mint;
+    border-style: dashed;
+    background: $crayon-mint-soft;
+  }
+}
+.perspective-btn-title {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: $fg;
+  margin-bottom: 6rpx;
+}
+.perspective-btn-desc {
+  display: block;
+  font-size: 22rpx;
+  color: $muted;
+}
+.perspective-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 36rpx 0;
+}
+.perspective-result {
+  margin-top: 20rpx;
+  padding: 22rpx 24rpx;
+  border-radius: var(--radius-sketchy-sm);
+  background: $crayon-lavender-soft;
+}
+.perspective-result-title {
+  display: block;
+  font-size: 26rpx;
+  font-weight: 700;
+  color: $crayon-lavender;
+  margin-bottom: 12rpx;
+}
+.perspective-result-text {
+  display: block;
+  font-size: 26rpx;
+  color: $fg;
+  line-height: 1.8;
+}
+.perspective-micro-action {
+  margin-top: 16rpx;
+  padding: 16rpx 20rpx;
+  border-radius: var(--radius-sketchy-sm);
+  background: $crayon-mint-soft;
+}
+.perspective-micro-label {
+  display: block;
+  font-size: 20rpx;
+  color: $crayon-mint;
+  font-weight: 600;
+  margin-bottom: 6rpx;
+}
+.perspective-micro-text {
+  display: block;
+  font-size: 26rpx;
+  color: $fg;
+  line-height: 1.7;
+}
+.choice-options {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+.choice-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 14rpx;
+  padding: 22rpx 24rpx;
+  border-radius: var(--radius-sketchy-sm);
+  border: 2rpx solid $border;
+  background: $surface;
+  transition: all var(--duration-fast);
+
+  &:active {
+    transform: scale(0.98);
+  }
+}
+.choice-btn-label {
+  flex-shrink: 0;
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  background: $crayon-butter-soft;
+  color: $crayon-warning;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22rpx;
+  font-weight: 700;
+}
+.choice-btn-text {
+  flex: 1;
+  font-size: 26rpx;
+  color: $fg;
+  line-height: 1.6;
+}
+.whatif-result {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+.whatif-section {
+  padding: 20rpx 22rpx;
+  border-radius: var(--radius-sketchy-sm);
+  background: $crayon-butter-soft;
+}
+.whatif-title {
+  display: block;
+  font-size: 24rpx;
+  font-weight: 700;
+  color: $crayon-warning;
+  margin-bottom: 10rpx;
+}
+.whatif-text {
+  display: block;
+  font-size: 26rpx;
+  color: $fg;
+  line-height: 1.8;
 }
 
 /* ── 完成提示 ── */

@@ -171,7 +171,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 └── 系统设置 → AI 引擎配置 → 上下文消息数
 ```
 
-**关键 API**：`/v1/chat/admin/max-context-messages`、`/v1/chat/admin/profile/{userId}`、`/v1/weekly-report/admin/list`、`/v1/weekly-report/admin/{id}`、`/v1/assessments/admin/list`、`/v1/assessments/admin/stats`、`/v1/insights/admin/list`、`/v1/match/admin/list`、`/v1/match/admin/stats`、`/v1/match/my-status`、`/v1/match/bind/{code}`、`/v1/scenarios/today`、`/v1/scenarios/{id}/choice`、`/v1/scenarios/{id}/feedback`、`/v1/scenarios/collect`、`/v1/profile/radar`、`/v1/profile/admin/radar/{userId}`
+**关键 API**：`/v1/chat/admin/max-context-messages`、`/v1/chat/admin/profile/{userId}`、`/v1/weekly-report/admin/list`、`/v1/weekly-report/admin/{id}`、`/v1/assessments/admin/list`、`/v1/assessments/admin/stats`、`/v1/insights/admin/list`、`/v1/match/admin/list`、`/v1/match/admin/stats`、`/v1/match/my-status`、`/v1/match/bind/{code}`、`/v1/scenarios/today`、`/v1/scenarios/{id}/choice`、`/v1/scenarios/{id}/feedback`、`/v1/scenarios/{id}/what-if`、`/v1/scenarios/{id}/perspective`、`/v1/scenarios/collect`、`/v1/profile/radar`、`/v1/profile/admin/radar/{userId}`
 
 **小程序入口**：我的 → AI 了解的我（`/subpackages/profile/ai-profile`）
 
@@ -213,6 +213,17 @@ AI 通过三层记忆机制"越来越懂用户"：
 | AI 反馈结构 | — | 第一行为一句话总结（summary），后续为 JSON 对象（analysis / alternative / styleInsight / weeklyChallenge） |
 | 收藏策略 | `POST /v1/scenarios/collect` | 将 AI 反馈保存到 `fm_strategy_collections`，策略按类别归类 |
 | 策略列表 | `GET /v1/scenarios/collections` | 按类别筛选、展开查看详情（5 个 detail block）、标记已尝试 |
+
+**再看一次（多理论视角，2026-08-17 上线）**：
+
+| 能力 | API | 说明 |
+|------|-----|------|
+| 换视角 | `POST /v1/scenarios/{id}/perspective` | 参数 `{perspective: developmental\|communicative}`，复用 record 的 selectedOption 用不同理论视角重读（即时生成不落库） |
+| 换选择 | `POST /v1/scenarios/{id}/what-if` | 复用现有风格穿越，返回 alternativeOutcome/keyInsight/styleComparison |
+
+- **两个视角（MVP）**：发展视角（皮亚杰认知发展理论）、沟通视角（PET/NVC）。位于首页 `index.vue` 反馈卡底部「再看一次」面板（换视角/换选择双 tab）
+- **与 toolbox「风格穿越」关系**：双入口并存——toolbox 承担历史场景回顾，首页面板承担即时场景多角度
+- **方案文档**：`docs/parent-type/multi-perspective.md`（唯一事实来源）
 
 **风格日记（Style Diary）**：
 

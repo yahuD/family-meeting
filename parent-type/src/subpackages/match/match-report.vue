@@ -24,31 +24,49 @@
         </view>
       </view>
 
-      <!-- 互补区 — 薄荷绿铅笔划线 -->
-      <view class="card section-block complement card-tilt-left">
+      <!-- 兼容性分析 — 薄荷绿铅笔划线 -->
+      <view class="card section-block complement card-tilt-left" v-if="report.compatibility">
         <text class="section-title">
           <AppIcon name="sparkle" :size="16" color="#7EB8A0" />
-          互补区
+          你们挺搭的
         </text>
-        <text class="section-text">{{ report.complementText || report.complement || '加载中...' }}</text>
+        <text class="section-text">{{ report.compatibility }}</text>
       </view>
 
-      <!-- 注意区 — 琥珀黄铅笔划线 -->
-      <view class="card section-block warning card-tilt-right">
+      <!-- 组合优势 — 琥珀黄铅笔划线 -->
+      <view class="card section-block warning card-tilt-right" v-if="report.strengths && report.strengths.length">
         <text class="section-title">
           <AppIcon name="star-outline" :size="16" color="#E0A860" />
-          注意区
+          组合优势
         </text>
-        <text class="section-text">{{ report.conflictText || report.conflict || '加载中...' }}</text>
+        <text class="section-text" v-for="(s, si) in report.strengths" :key="'s' + si">· {{ s }}</text>
       </view>
 
-      <!-- AI 建议 — 薰衣草紫铅笔划线 -->
-      <view class="card section-block advice card-tilt-left">
+      <!-- 需要注意 — 玫瑰粉铅笔划线 -->
+      <view class="card section-block advice card-tilt-left" v-if="report.challenges && report.challenges.length">
         <text class="section-title">
-          <AppIcon name="pencil-doodle" :size="16" color="#9B8EC7" />
-          AI 建议
+          <AppIcon name="pencil-doodle" :size="16" color="#D98B9E" />
+          需要注意
         </text>
-        <text class="section-text">{{ report.adviceText || report.advice || '加载中...' }}</text>
+        <text class="section-text" v-for="(c, ci) in report.challenges" :key="'c' + ci">· {{ c }}</text>
+      </view>
+
+      <!-- 合作建议 — 珊瑚粉铅笔划线 -->
+      <view class="card section-block complement card-tilt-right" v-if="report.tips && report.tips.length">
+        <text class="section-title">
+          <AppIcon name="heart-doodle" :size="16" color="#E8815A" />
+          合作建议
+        </text>
+        <text class="section-text" v-for="(t, ti) in report.tips" :key="'t' + ti">· {{ t }}</text>
+      </view>
+
+      <!-- 一句话概括 -->
+      <view class="card section-block complement card-tilt-left" v-if="report.oneWord">
+        <text class="section-title">
+          <AppIcon name="sparkle" :size="16" color="#7EB8A0" />
+          一句话
+        </text>
+        <text class="section-text">{{ report.oneWord }}</text>
       </view>
 
       <view class="actions">
@@ -102,9 +120,28 @@ async function loadReport() {
     if (matchId.value) {
       const res = await getMatchReport(matchId.value)
       if (res && res.data) {
-        report.value = res.data
-        myStyleLabel.value = res.data.myStyleLabel || styleLabels[res.data.myStyle] || ''
-        partnerStyleLabel.value = res.data.partnerStyleLabel || styleLabels[res.data.partnerStyle] || ''
+        const d = res.data
+        // 后端报告在 d.report（字段：compatibility/strengths/challenges/tips/oneWord）
+        report.value = d.report || null
+        // 判断"我"是哪一方：用自己的主导风格对比
+        try {
+          const assessRes = await getLatestAssessment()
+          const myStyle = assessRes && assessRes.data && assessRes.data.primaryStyle
+          const myLabel = assessRes && assessRes.data && assessRes.data.primaryLabel
+          if (myStyle && d.userAStyle === myStyle) {
+            myStyleLabel.value = d.userAStyleLabel || myLabel || ''
+            partnerStyleLabel.value = d.userBStyleLabel || ''
+          } else if (myStyle && d.userBStyle === myStyle) {
+            myStyleLabel.value = d.userBStyleLabel || myLabel || ''
+            partnerStyleLabel.value = d.userAStyleLabel || ''
+          } else {
+            myStyleLabel.value = myLabel || ''
+            partnerStyleLabel.value = d.userAStyleLabel || d.userBStyleLabel || ''
+          }
+        } catch (_) {
+          myStyleLabel.value = ''
+          partnerStyleLabel.value = d.userAStyleLabel || d.userBStyleLabel || ''
+        }
       }
     }
     // matchId 为空时不请求后端（避免拼出 /report/undefined），report 保持 null → 展示空态
@@ -112,9 +149,11 @@ async function loadReport() {
     console.warn('[父母型格] 获取匹配报告失败:', e)
     try { const assessRes = await getLatestAssessment(); if (assessRes && assessRes.data) myStyleLabel.value = assessRes.data.primaryLabel || styleLabels[assessRes.data.primaryStyle] || '' } catch (_) {}
     report.value = {
-      complementText: '你们在"情绪回应"和"规则设定"两个维度形成了天然的分工互补。当孩子闹情绪时，温暖型的一方先给予共情和安全感，规则型的一方随后温和地引导行为边界。',
-      conflictText: '在"作业监督"和"屏幕时间管理"上，你们的标准可能存在较大差异。建议每周找 15 分钟，就 1-2 条最重要的家庭规则达成共识。',
-      adviceText: '1. 建立"家庭规则共识会"：每周选一个固定时间，用 15 分钟就孩子当下的关键问题达成一致口径。\n2. 发挥各自优势：情绪场景由温暖方主导，规则场景由规则方主导。\n3. 孩子面前保持统一："这件事我和爸爸/妈妈商量过了，我们都认为……"'
+      compatibility: '你们在「情绪回应」和「规则设定」两个维度形成了天然的分工互补。孩子闹情绪时，温暖型一方先给予共情和安全感，规则型一方随后温和地引导行为边界。',
+      strengths: ['温暖与规则的天然分工', '孩子同时获得安全感和边界感', '双方视角互补，减少盲区'],
+      challenges: ['在作业监督和屏幕时间管理上标准可能不一致', '紧急场景下本能反应可能相反'],
+      tips: ['每周 15 分钟「家庭规则共识会」，就 1-2 条最重要的事达成一致', '情绪场景温暖方主导，规则场景规则方主导', '孩子面前保持统一战线'],
+      oneWord: '互补共进'
     }
   }
   finally { loading.value = false }

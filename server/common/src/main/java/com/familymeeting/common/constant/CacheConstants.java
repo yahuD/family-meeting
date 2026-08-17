@@ -61,4 +61,14 @@ public class CacheConstants
      * 风格预言缓存 key (style_oracle:{userId}:{primaryStyle}:{childAge})
      */
     public static final String STYLE_ORACLE_KEY = "style_oracle:";
+
+    /**
+     * 场景多视角缓存 key (scenario:perspective:{scenarioId}:{selectedOption}:{perspective})
+     */
+    public static final String SCENARIO_PERSPECTIVE_KEY = "scenario:perspective:";
+
+    /**
+     * 场景风格穿越缓存 key (scenario:whatif:{scenarioId}:{selectedOption}:{alternativeOption})
+     */
+    public static final String SCENARIO_WHATIF_KEY = "scenario:whatif:";
 }

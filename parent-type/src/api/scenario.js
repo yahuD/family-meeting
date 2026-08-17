@@ -11,8 +11,8 @@ export function getTodaysScene(childAge, excludeIds) {
 }
 
 /** 提交场景选择 */
-export function submitChoice(scenarioId, choiceIndex) {
-  return post(`${BASE}/${scenarioId}/choice`, { choiceIndex })
+export function submitChoice(scenarioId, choiceIndex, childAge) {
+  return post(`${BASE}/${scenarioId}/choice`, { choiceIndex, childAge })
 }
 
 /** 获取 AI 反馈 */
@@ -43,6 +43,11 @@ export function getWeeklySummary() {
 /** 风格穿越：换种风格看平行宇宙 */
 export function getWhatIf(scenarioId, alternativeOption) {
   return post(`${BASE}/${scenarioId}/what-if`, { alternativeOption })
+}
+
+/** 换个视角：同一选择用不同理论视角解读 */
+export function getPerspective(scenarioId, perspective) {
+  return post(`${BASE}/${scenarioId}/perspective`, { perspective })
 }
 
 /** 获取历史场景记录列表（供风格穿越选择） */

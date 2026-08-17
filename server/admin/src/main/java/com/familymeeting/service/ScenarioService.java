@@ -1093,6 +1093,36 @@ public class ScenarioService {
             "}\n\n" +
             "重要：JSON 之后不要再有任何其他文字。JSON 必须是可解析的合法 JSON。";
 
+    private static final String DEVELOPMENTAL_PERSPECTIVE_PROMPT =
+            "你是一位儿童发展心理学专家，擅长皮亚杰认知发展理论。\n\n" +
+            "用户刚做了一个育儿场景选择，现在想从「发展视角」理解这件事：孩子的大脑在这个年龄段能理解什么、不能理解什么，以及用户的选择为什么有效、或者为什么会遇到阻力。\n\n" +
+            "要求：\n" +
+            "1. 聚焦「孩子的认知发展阶段」，不要说教、不评判父母\n" +
+            "2. 3-6 岁是前运算阶段（自我中心、象征思维、尚不能理解守恒和他人视角）；7-9 岁是具体运算阶段（逻辑萌芽、开始去自我中心、能理解规则的可逆性）\n" +
+            "3. 用具体的认知特点解释孩子的行为，让家长有「恍然大悟」的感觉\n\n" +
+            "输出格式（严格遵守）：\n" +
+            "返回一个严格的 JSON 对象：\n" +
+            "{\n" +
+            "  \"insight\": \"从孩子认知发展阶段出发的 2-3 句洞察（120字内）\",\n" +
+            "  \"microAction\": \"一句基于该视角的具体行动建议（30字内，可为空字符串）\"\n" +
+            "}\n\n" +
+            "重要：JSON 之后不要再有任何其他文字。JSON 必须是可解析的合法 JSON。";
+
+    private static final String COMMUNICATIVE_PERSPECTIVE_PROMPT =
+            "你是一位亲子沟通教练，精通 PET 父母效能训练（我信息）与非暴力沟通 NVC（观察-感受-需要-请求）。\n\n" +
+            "用户刚做了一个育儿场景选择，现在想从「沟通视角」理解这件事：这句话怎么说才能说到孩子心里。\n\n" +
+            "要求：\n" +
+            "1. 聚焦「具体话术」，把用户选择的回应方式翻译成更有效的沟通句式\n" +
+            "2. 运用「我信息」（描述行为 + 我的感受 + 影响）或 NVC 四步（观察-感受-需要-请求）\n" +
+            "3. 不评判用户原来的说法，只展示「怎么表达更容易被孩子接收」\n\n" +
+            "输出格式（严格遵守）：\n" +
+            "返回一个严格的 JSON 对象：\n" +
+            "{\n" +
+            "  \"insight\": \"从沟通方法出发的 2-3 句洞察（120字内）\",\n" +
+            "  \"microAction\": \"一句可以直接照搬的话术模板（40字内）\"\n" +
+            "}\n\n" +
+            "重要：JSON 之后不要再有任何其他文字。JSON 必须是可解析的合法 JSON。";
+
     /**
      * 风格穿越：用户选择一个历史场景，看看换一种选项会怎样。
      */
@@ -1136,34 +1166,55 @@ public class ScenarioService {
                 "场景：%s\n描述：%s\n\n用户原来选了：%s. %s\n现在想看看如果选了：%s. %s 会怎样。",
                 title, description, chosenLabel, chosenText, altLabel, altText);
 
-        // 调用 AI
-        String aiResponse;
-        try {
-            Map<String, Object> requestBody = new LinkedHashMap<>();
-            requestBody.put("model", getEffectiveModel());
-            requestBody.put("stream", false);
-            List<Map<String, String>> messages = new ArrayList<>();
-            messages.add(Map.of("role", "system", "content", WHAT_IF_SYSTEM_PROMPT));
-            messages.add(Map.of("role", "user", "content", userMessage));
-            requestBody.put("messages", messages);
+        // 缓存键（跨用户共享——内容仅依赖场景+原选择+替代选择）
+        String cacheKey = CacheConstants.SCENARIO_WHATIF_KEY + scenarioId + ":" + record.getSelectedOption() + ":" + alternativeOption;
 
-            String jsonBody = objectMapper.writeValueAsString(requestBody);
-            HttpRequest httpRequest = HttpRequest.newBuilder()
-                    .uri(URI.create(getEffectiveApiUrl()))
-                    .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + getEffectiveApiKey())
-                    .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
-                    .timeout(java.time.Duration.ofSeconds(60))
-                    .build();
-            HttpResponse<String> httpResponse = sendWithRetry(httpRequest);
-            JsonNode root = objectMapper.readTree(httpResponse.body());
-            JsonNode choices = root.get("choices");
-            aiResponse = choices != null && choices.size() > 0
-                    ? choices.get(0).get("message").get("content").asText()
-                    : "{}";
+        // 调用 AI（优先缓存）
+        String aiResponse = null;
+        try {
+            String cached = redisCache.getCacheObject(cacheKey);
+            if (cached != null && !cached.isEmpty()) {
+                aiResponse = cached;
+            }
         } catch (Exception e) {
-            log.error("风格穿越 AI 调用失败", e);
-            aiResponse = generateDefaultWhatIf(chosenLabel, chosenText, altLabel, altText);
+            log.warn("风格穿越缓存读取失败: {}", cacheKey, e);
+        }
+
+        if (aiResponse == null) {
+            try {
+                Map<String, Object> requestBody = new LinkedHashMap<>();
+                requestBody.put("model", getEffectiveModel());
+                requestBody.put("stream", false);
+                List<Map<String, String>> messages = new ArrayList<>();
+                messages.add(Map.of("role", "system", "content", WHAT_IF_SYSTEM_PROMPT));
+                messages.add(Map.of("role", "user", "content", userMessage));
+                requestBody.put("messages", messages);
+
+                String jsonBody = objectMapper.writeValueAsString(requestBody);
+                HttpRequest httpRequest = HttpRequest.newBuilder()
+                        .uri(URI.create(getEffectiveApiUrl()))
+                        .header("Content-Type", "application/json")
+                        .header("Authorization", "Bearer " + getEffectiveApiKey())
+                        .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                        .timeout(java.time.Duration.ofSeconds(60))
+                        .build();
+                HttpResponse<String> httpResponse = sendWithRetry(httpRequest);
+                JsonNode root = objectMapper.readTree(httpResponse.body());
+                JsonNode choices = root.get("choices");
+                aiResponse = choices != null && choices.size() > 0
+                        ? choices.get(0).get("message").get("content").asText()
+                        : "{}";
+
+                // 仅 AI 成功时写缓存（兜底回退不缓存）
+                try {
+                    redisCache.setCacheObject(cacheKey, aiResponse, 7, TimeUnit.DAYS);
+                } catch (Exception e) {
+                    log.warn("风格穿越缓存写入失败: {}", cacheKey, e);
+                }
+            } catch (Exception e) {
+                log.error("风格穿越 AI 调用失败", e);
+                aiResponse = generateDefaultWhatIf(chosenLabel, chosenText, altLabel, altText);
+            }
         }
 
         // 解析 JSON
@@ -1185,6 +1236,135 @@ public class ScenarioService {
             fallback.put("styleComparison", chosenLabel + "偏向于一种风格，而" + altLabel + "偏向于另一种。两种风格各有优势。");
             return fallback;
         }
+    }
+
+    /**
+     * 换个视角：同一场景同一选择，用不同理论视角重新解读。
+     */
+    public Map<String, Object> getPerspective(Long userId, String scenarioId, String perspective) {
+        // 校验视角 → 选择对应 prompt
+        String prompt;
+        if ("developmental".equals(perspective)) {
+            prompt = DEVELOPMENTAL_PERSPECTIVE_PROMPT;
+        } else if ("communicative".equals(perspective)) {
+            prompt = COMMUNICATIVE_PERSPECTIVE_PROMPT;
+        } else {
+            throw new RuntimeException("不支持的视角: " + perspective);
+        }
+
+        // 查找用户最近一次该场景记录
+        FmScenarioRecord record = scenarioRecordMapper.findByUserSince(userId, "2020-01-01 00:00:00")
+                .stream()
+                .filter(r -> scenarioId.equals(r.getScenarioId()))
+                .findFirst()
+                .orElse(null);
+
+        if (record == null) {
+            throw new RuntimeException("未找到该场景的训练记录");
+        }
+
+        // 获取原始场景数据（从场景库）
+        Map<String, Object> scene = SCENARIOS.stream()
+                .filter(s -> scenarioId.equals(s.get("id")))
+                .findFirst()
+                .orElse(null);
+
+        if (scene == null) {
+            throw new RuntimeException("场景不存在: " + scenarioId);
+        }
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, String>> options = (List<Map<String, String>>) scene.get("options");
+        int selected = record.getSelectedOption();
+        String chosenLabel = selected < options.size() ? options.get(selected).get("label") : "?";
+        String chosenText = selected < options.size() ? options.get(selected).get("text") : "";
+
+        // 构建 AI prompt（年龄阶段取自场景库本身，而非落库值——落库值可能因未传 childAge 而失真）
+        String title = (String) scene.get("title");
+        String description = (String) scene.getOrDefault("description", "");
+        String ageStage = "7-9".equals(scene.get("ageBucket")) ? "7-9岁（具体运算阶段）" : "3-6岁（前运算阶段）";
+        String userMessage = String.format(
+                "孩子年龄阶段：%s\n场景：%s\n描述：%s\n\n用户选择了：%s. %s",
+                ageStage, title, description, chosenLabel, chosenText);
+
+        // 缓存键（跨用户共享——内容仅依赖场景+选择+视角）
+        String cacheKey = CacheConstants.SCENARIO_PERSPECTIVE_KEY + scenarioId + ":" + selected + ":" + perspective;
+
+        // 调用 AI（优先缓存）
+        String aiResponse = null;
+        try {
+            String cached = redisCache.getCacheObject(cacheKey);
+            if (cached != null && !cached.isEmpty()) {
+                aiResponse = cached;
+            }
+        } catch (Exception e) {
+            log.warn("多视角缓存读取失败: {}", cacheKey, e);
+        }
+
+        if (aiResponse == null) {
+            try {
+                Map<String, Object> requestBody = new LinkedHashMap<>();
+                requestBody.put("model", getEffectiveModel());
+                requestBody.put("stream", false);
+                List<Map<String, String>> messages = new ArrayList<>();
+                messages.add(Map.of("role", "system", "content", prompt));
+                messages.add(Map.of("role", "user", "content", userMessage));
+                requestBody.put("messages", messages);
+
+                String jsonBody = objectMapper.writeValueAsString(requestBody);
+                HttpRequest httpRequest = HttpRequest.newBuilder()
+                        .uri(URI.create(getEffectiveApiUrl()))
+                        .header("Content-Type", "application/json")
+                        .header("Authorization", "Bearer " + getEffectiveApiKey())
+                        .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                        .timeout(java.time.Duration.ofSeconds(60))
+                        .build();
+                HttpResponse<String> httpResponse = sendWithRetry(httpRequest);
+                JsonNode root = objectMapper.readTree(httpResponse.body());
+                JsonNode choices = root.get("choices");
+                aiResponse = choices != null && choices.size() > 0
+                        ? choices.get(0).get("message").get("content").asText()
+                        : "{}";
+
+                // 仅 AI 成功时写缓存（兜底回退不缓存）
+                try {
+                    redisCache.setCacheObject(cacheKey, aiResponse, 7, TimeUnit.DAYS);
+                } catch (Exception e) {
+                    log.warn("多视角缓存写入失败: {}", cacheKey, e);
+                }
+            } catch (Exception e) {
+                log.error("多视角 AI 调用失败: perspective={}", perspective, e);
+                aiResponse = generateDefaultPerspective(perspective);
+            }
+        }
+
+        // 解析 JSON
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("perspective", perspective);
+        try {
+            String jsonStr = aiResponse;
+            int jsonStart = jsonStr.indexOf('{');
+            int jsonEnd = jsonStr.lastIndexOf('}');
+            if (jsonStart >= 0 && jsonEnd > jsonStart) {
+                jsonStr = jsonStr.substring(jsonStart, jsonEnd + 1);
+            }
+            @SuppressWarnings("unchecked")
+            Map<String, Object> parsed = objectMapper.readValue(jsonStr, Map.class);
+            result.put("insight", parsed.getOrDefault("insight", ""));
+            result.put("microAction", parsed.getOrDefault("microAction", ""));
+        } catch (Exception e) {
+            log.warn("多视角 JSON 解析失败: perspective={}", perspective, e);
+            result.put("insight", "换个角度看，也许会有新的发现。");
+            result.put("microAction", "");
+        }
+        return result;
+    }
+
+    private String generateDefaultPerspective(String perspective) {
+        if ("developmental".equals(perspective)) {
+            return "{\"insight\":\"孩子当下的反应，可能更多来自这个年龄段的认知特点，而不是故意对抗。试着从他的发展阶段理解这次互动。\",\"microAction\":\"下次遇到类似情况，先蹲下来，用他听得懂的方式解释一遍。\"}";
+        }
+        return "{\"insight\":\"同样一句话，换个说法会让孩子更容易接收。试着先说出你看到的，再说出你的感受。\",\"microAction\":\"把指责换成「我」开头：我看到……我有点担心……\"}";
     }
 
     private String generateDefaultWhatIf(String chosenLabel, String chosenText,

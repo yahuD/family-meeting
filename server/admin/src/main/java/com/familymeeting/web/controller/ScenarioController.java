@@ -163,6 +163,26 @@ public class ScenarioController extends BaseController {
         }
     }
 
+    /**
+     * 换个视角：同一场景同一选择，用不同理论视角重新解读。
+     */
+    @PostMapping("/{scenarioId}/perspective")
+    public AjaxResult perspective(
+            @PathVariable String scenarioId,
+            @RequestBody Map<String, Object> body) {
+        try {
+            Long userId = getUserId();
+            String perspective = (String) body.get("perspective");
+            if (perspective == null || perspective.isEmpty()) {
+                return error("perspective 不能为空");
+            }
+            Map<String, Object> result = scenarioService.getPerspective(userId, scenarioId, perspective);
+            return success(result);
+        } catch (RuntimeException e) {
+            return error(e.getMessage());
+        }
+    }
+
     // ── 管理端 ──
 
     /**
