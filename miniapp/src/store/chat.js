@@ -13,9 +13,6 @@ export const useChatStore = defineStore('chat', () => {
   const currentScenarioId = ref(null) // 场景卡片 ID，用于命中缓存
   const activeStreamTask = ref(null) // 当前活跃的流式请求
 
-  // ── Getters ──
-  const hasMessages = computed(() => messages.value.length > 0)
-
   // ── Actions ──
 
   async function sendMessage(text) {
@@ -195,12 +192,6 @@ export const useChatStore = defineStore('chat', () => {
     isInChat.value = true
   }
 
-  function loadConversation(conv) {
-    currentConversationId.value = conv.id
-    messages.value = conv.messages || []
-    isInChat.value = true
-  }
-
   function clearMessages() {
     if (activeStreamTask.value && activeStreamTask.value.abort) {
       activeStreamTask.value.abort()
@@ -268,11 +259,9 @@ export const useChatStore = defineStore('chat', () => {
     isInChat,
     currentChildContext,
     currentScenario,
-    hasMessages,
     sendMessage,
     startNewChat,
     startFreeChat,
-    loadConversation,
     clearMessages,
     setChildContext,
     abortStream,

@@ -11,15 +11,6 @@ export const useUserStore = defineStore('user', () => {
   const isInitialized = ref(false)
   let loginPromise = null // 正在进行的登录 Promise，供 request 层等待
 
-  // ── Getters ──
-  const isLoggedIn = computed(() => !!token.value)
-  const currentChildContext = computed(() => {
-    if (children.value.length === 0) return null
-    const first = children.value[0]
-    return { name: first.name, age: first.age, gender: first.gender }
-  })
-  const defaultChild = computed(() => (children.value.length > 0 ? children.value[0] : null))
-
   // ── Actions ──
 
   /**
@@ -220,18 +211,6 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
-  /**
-   * 登出
-   */
-  function logout() {
-    loginPromise = null
-    token.value = ''
-    userInfo.value = {}
-    children.value = []
-    isInitialized.value = false
-    clearStorage()
-  }
-
   const CACHE_TTL = 5 * 60 * 1000 // 5 分钟
 
   // ── 持久化 ──
@@ -292,10 +271,6 @@ export const useUserStore = defineStore('user', () => {
     userInfo,
     children,
     isInitialized,
-    // Getters
-    isLoggedIn,
-    currentChildContext,
-    defaultChild,
     // Actions
     login,
     ensureLogin,
@@ -304,7 +279,6 @@ export const useUserStore = defineStore('user', () => {
     addChild,
     updateChild,
     deleteChild,
-    logout,
     restoreFromStorage,
     persistToStorage,
     clearStorage

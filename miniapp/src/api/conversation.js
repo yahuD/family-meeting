@@ -1,7 +1,7 @@
 /**
  * 对话管理 API
  */
-import { get, post, put, del } from './request'
+import { get } from './request'
 
 /**
  * 获取对话列表
@@ -19,18 +19,4 @@ export function getDetail(id) {
   return get(`/api/v1/conversations/${id}`)
 }
 
-/**
- * 删除对话
- */
-export function deleteConv(id) {
-  return del(`/api/v1/conversations/${id}`)
-}
-
-/**
- * 更新对话标题
- */
-export function updateTitle(id, title) {
-  return put(`/api/v1/conversations/${id}`, { title })
-}
-
-export default { getList, getDetail, deleteConv, updateTitle }
+export default { getList, getDetail }

@@ -7,13 +7,6 @@ import { useUserStore } from '@/store/user'
 const BASE_URL = import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'
 
 /**
- * 获取场景提示词列表
- */
-export function getPrompts() {
-  return get('/api/v1/chat/prompts')
-}
-
-/**
  * 发送消息获取 AI 回复
  * @returns {Promise<{content, conversationId, messageId, insights}>}
  */

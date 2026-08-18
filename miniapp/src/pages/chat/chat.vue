@@ -128,7 +128,7 @@
       </view>
 
       <view v-else class="fm-chat-area" id="chat-messages">
-        <message-bubble v-for="msg in chatStore.messages" :key="msg.id" :message="msg" :id="'msg-' + msg.id" @favorite="onFavoriteInsight" @copy="onCopyScript" />
+        <message-bubble v-for="msg in chatStore.messages" :key="msg.id" :message="msg" :id="'msg-' + msg.id" @favorite="onFavoriteInsight" @copy="onCopyScript" @refClick="onRefClick" />
         <view v-if="lastAiMsg && !lastAiMsg.isStreaming" class="fm-msg-actions fm-fade-in">
           <button v-if="lastAiMsg.isError" class="fm-msg-action-btn retry" @click="chatStore.retryMessage(lastAiMsg.messageId || lastAiMsg.id)" hover-class="none">重试发送</button>
           <button v-else class="fm-msg-action-btn" @click="chatStore.regenerateLast()" hover-class="none">重新生成</button>
@@ -591,6 +591,7 @@ function handleVoiceTouchMove(e) {
 }
 async function onFavoriteInsight(insight) { const scenario = chatStore.currentScenario || ''; const prefix = scenario ? `当孩子${scenario}的时候` : `当需要「${insight.goal}」的时候`; const formattedContent = `${prefix}，我们可以和孩子说："${insight.content}"`; try { await insightApi.save({ messageId: chatStore.messages.find(m => m.role === 'ai' && m.content)?.id, content: formattedContent }) } catch (e) { console.warn('[Chat] 收藏失败:', e) } }
 function onCopyScript(text) { uni.setClipboardData({ data: text, success: () => { uni.showToast({ title: '已复制', icon: 'success', duration: 1500 }) } }) }
+function onRefClick(seg) { if (!seg) return; uni.switchTab({ url: '/pages/moment/moment' }); uni.showToast({ title: '查看「一刻」中的这条观察记录', icon: 'none', duration: 1500 }) }
 </script>
 
 <style lang="scss" scoped>

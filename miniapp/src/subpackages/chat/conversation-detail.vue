@@ -34,6 +34,7 @@
           :message="msg"
           @favorite="onFavoriteInsight"
           @copy="onCopyScript"
+          @refClick="onRefClick"
         />
       </view>
 
@@ -142,6 +143,11 @@ function onCopyScript(text) {
       uni.showToast({ title: '已复制', icon: 'success' })
     }
   })
+}
+function onRefClick(seg) {
+  if (!seg) return
+  uni.switchTab({ url: '/pages/moment/moment' })
+  uni.showToast({ title: '查看「一刻」中的这条观察记录', icon: 'none', duration: 1500 })
 }
 </script>
 

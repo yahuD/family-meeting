@@ -1,15 +1,7 @@
 /**
  * 分享 API
  */
-import { get, post } from './request'
-
-/**
- * 记录分享（每日最多记录一次）
- * @returns {Promise} — resolve: { sharedToday, rewardCount, dailyLimit, effectiveLimit, message }
- */
-export function recordShare() {
-  return post('/api/v1/shares/record')
-}
+import { get } from './request'
 
 /**
  * 查询分享状态和剩余对话次数
@@ -19,4 +11,4 @@ export function getShareStatus() {
   return get('/api/v1/shares/status')
 }
 
-export default { recordShare, getShareStatus }
+export default { getShareStatus }

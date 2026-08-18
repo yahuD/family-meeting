@@ -27,26 +27,11 @@ const ICONS = {
   // ── 风格/人物 ──
   style: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.3c-2 0-3.7 1.5-3.8 3.6 0 2 1.6 3.8 3.7 3.8 2.1-.1 3.8-1.8 3.7-3.9 0-2-1.6-3.6-3.6-3.5z"/><path d="M5.1 18.5c1.3-2.8 3.8-4.5 6.8-4.4 3 .1 5.6 1.8 6.8 4.5"/><path d="M18.8 21.8v-4.2"/></svg>`,
 
-  // ── 搜索/探索 ──
-  search: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.3c-4.2-.1-7.7 3.2-7.8 7.5 0 4.3 3.5 7.8 7.8 7.7 4.2 0 7.7-3.6 7.6-7.8 0-4.2-3.4-7.5-7.6-7.4z"/><path d="M21.2 21l-4.5-4.3"/></svg>`,
-
   // ── 文档/笔记 ──
   document: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.8 2H6.3C5 2 4 3 4 4.2v15.6c0 1.2 1 2.2 2.2 2.2h11.5c1.3 0 2.3-1 2.3-2.2V7.8z"/><path d="M13.8 2v5.8H19.8"/><path d="M8 13.2h8"/><path d="M8 17h5.5"/></svg>`,
 
-  // ── 匹配/重叠 ──
-  match: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.2 3.3c-3.3.2-5.8 2.9-5.7 6.2 0 3.3 2.8 5.9 6 5.8 3.4 0 6-2.7 6-6 0-3.2-2.8-5.8-6-5.9z"/><path d="M15 15c3.3-.2 5.9 2.3 5.8 5.7-.1 3.3-2.7 5.9-6 5.8-3.3 0-5.8-2.7-5.8-6"/></svg>`,
-
-  // ── 关闭/错误 ──
-  'close-circle': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5c-5.2-.2-9.5 3.8-9.7 9-.1 5.3 4.2 9.8 9.5 9.7 5.3 0 9.7-4.3 9.7-9.5.1-5.3-4.1-9.6-9.4-9.5z"/><path d="M15 8.8l-6.2 6.4"/><path d="M8.8 8.8l6.4 6.4"/></svg>`,
-
-  // ── 空态/占位 ──
-  empty: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.3 3.2h17.4c1.2 0 2.1.9 2.1 2.1v13.4c0 1.2-.9 2.1-2.1 2.1H3.3c-1.2 0-2.1-.9-2.1-2.1V5.3c0-1.2.9-2.1 2.1-2.1z"/><path d="M8.8 9h6.5"/><path d="M8.8 12.8h4.8"/></svg>`,
-
   // ── 箭头右 ──
   'arrow-right': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13.5"/><path d="M12.3 5.2l6.5 6.6-6.2 7"/></svg>`,
-
-  // ── 下箭头 ──
-  'chevron-down': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.2l6.2 6.5 5.8-6.7"/></svg>`,
 
   // ── 右箭头（小） ──
   'chevron-right': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.8l6.2 6-5.8 6.5"/></svg>`,
@@ -84,9 +69,6 @@ const ICONS = {
 
   // ── 成长周报 · 手绘翻开册子 ──
   'report-book': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h7c1.2 0 2 .8 2 2v14.5"/><path d="M21 4.5h-7c-1.2 0-2 .8-2 2v14.5"/><path d="M3 4.5v14c0 .5.4 1 1 1h6c1.2 0 2 .8 2 2"/><path d="M21 4.5v14c0 .5-.4 1-1 1h-6c-1.2 0-2 .8-2 2"/><path d="M5.5 9h4"/><path d="M5.5 12h3"/><path d="M14.5 9h4"/><path d="M14.5 12h3"/></svg>`,
-
-  // ── 挑战 · 涂鸦小旗 ──
-  'challenge-flag': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v18.5"/><path d="M5 4.5c3-1.5 6 1.5 9 0s5-.8 6.8 0v9c-1.8-.8-4 .8-6.8 0S8 12 5 13.5"/><path d="M9 8l1.5 1.5L14 6.5"/></svg>`,
 
   // ── AI 画像 · 涂鸦大脑 ──
   'ai-brain-doodle': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c-3 0-5 2.2-5 4.7 0 1 .3 1.8.8 2.5-.5.7-.8 1.5-.8 2.5 0 2.5 2 4.7 5 4.7 3 0 5-2.2 5-4.7 0-1-.3-1.8-.8-2.5.5-.7.8-1.5.8-2.5 0-2.5-2-4.7-5-4.7z"/><path d="M12 3.5v14.5"/><path d="M9 8.5c1 .5 2 .5 3 0"/><path d="M9 12.5c1 .5 2 .5 3 0"/><path d="M15 8.5c-1 .5-2 .5-3 0"/><path d="M15 12.5c-1 .5-2 .5-3 0"/></svg>`,
