@@ -84,7 +84,6 @@ Vue3 管理后台 ──►          │                    ├──► Redis 7
 | `/api/v1/profile` | 小程序用户资料、AI 画像、管理端用户列表 |
 | `/api/v1/conversations` | AI 对话会话与消息 |
 | `/api/v1/observations` | 孩子观察记录 |
-| `/api/v1/challenges` | 挑战模板与打卡记录 |
 | `/api/v1/shares` | 分享奖励配置与记录 |
 | `/api/v1/ai` | AI 教育咨询、推荐、沟通分析 |
 | `/api/v1/weekly-report` | 成长周报（小程序 + 管理端 admin 端点） |
@@ -182,7 +181,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 - **API**: `DELETE /v1/profile/admin/users/{userId}/data`
 - **Service**: `ProfileService.clearUserBusinessData(userId)` [@Transactional]
 - **保留**: 用户账号（`fm_users` 记录、openid、昵称、头像）
-- **清空**: 对话/消息/收藏洞察/挑战打卡/观察记录/周报/AI 画像/孩子资料，重置分享计数
+- **清空**: 对话/消息/收藏洞察/观察记录/周报/AI 画像/孩子资料，重置分享计数（挑战打卡已随挑战功能下线，2026-08-18）
 
 **数据库迁移**：`V6__user_profile.sql`（新增 `ai_user_profile` 表 + `fm_conversations.child_name` 列）
 - `V15__seed_user.sql`：`fm_users` 加 `seed_status`、`seed_joined_at`、`seed_application_note`、`last_login_at`（2026-07-22）
@@ -198,11 +197,13 @@ AI 通过三层记忆机制"越来越懂用户"：
 - **小程序入口**：冷启动引导第 3 步（可跳过）、聊天页全宽横幅卡（未测/已测双态）、结果页 CTA 导流开聊（`pending_style_chat` intent，尊重 aiChatEnabled）；分包 `subpackages/assessment`
 - **管理后台**：用户管理列表"育儿风格"列 + 详情"育儿风格"卡片（四型得分仅管理端可见）；评估总览页（独立菜单，全量测评结果 + 风格分布统计 + 按风格/来源筛选）；一键清空已纳入测评记录
 
-#### 场景训练与风格日记（2026-07-29 上线）
+#### 场景训练与风格日记（2026-07-29 上线；风格日记前端展示 2026-08-18 确认下线）
+
+> ⚠️ **2026-08-18 状态更新**：`toolbox.vue` 已于 2026-08-17 重构为「风格实验室」（风格穿越/风格预言/双人剧场 + 策略抽屉），**「风格日记」AI 叙事的前端展示被有意移除**（产品决策，用户已确认）。后端 `diaryText` 生成/持久化/管理端页面全部保留，`getWeeklySummary()` 仍返回 `diaryText`，但小程序端不再渲染。首页「本周训练回顾」抽屉仅使用其统计字段（totalScenes/categoryBreakdown/totalCollections/triedStrategies）。
 
 详细产品文档见 `docs/parent-type/scenario-style-diary.md`（题库、API 契约、数据表、文件索引）。
 
-场景训练是父母型格小程序的核心互动功能：用户在生活场景中做选择 → AI 反馈育儿风格 → 收藏策略 → 每周汇总为"风格日记"。位于工具箱页面（`toolbox.vue`），包含"我的策略"和"风格日记"两个 Tab。
+场景训练是父母型格小程序的核心互动功能：用户在生活场景中做选择 → AI 反馈育儿风格 → 收藏策略。当前工具箱页面（`toolbox.vue`）已重构为「风格实验室」，策略收藏展示在策略抽屉中。
 
 **场景训练核心流程**：
 
@@ -229,7 +230,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 
 - **API**：`GET /v1/scenarios/weekly-summary` → 返回本周一至今日的场景记录汇总
 - **数据结构**：`{ weekStart, weekEnd, totalScenes, categoryBreakdown, totalCollections, triedStrategies, latestFeedback: { scenarioTitle, summary, completedAt }, diaryText }`
-- **双路径渲染**（`toolbox.vue`）：
+- **双路径渲染**（~~`toolbox.vue`~~，已下线 2026-08-18，历史实现仅供参考）：
 
 | 路径 | 条件 | 展示内容 |
 |------|------|----------|
@@ -259,22 +260,22 @@ AI 通过三层记忆机制"越来越懂用户"：
 | `server/.../domain/FmStyleDiary.java` | 风格日记实体类（持久化到 `fm_style_diary` 表） |
 | `server/.../mapper/FmStyleDiaryMapper.java` | upsert / findByUserAndWeek / findByUser |
 | `server/sql/V18__style_diary.sql` | `fm_style_diary` 表迁移 |
-| `parent-type/src/pages/toolbox/toolbox.vue` | 工具箱页面，含"我的策略"和"风格日记"两个 Tab，双路径渲染 + AI 生成进度提示 + 轮询 |
+| `parent-type/src/pages/toolbox/toolbox.vue` | 工具箱页面（已重构为「风格实验室」：风格穿越/预言/双人剧场 + 策略抽屉；风格日记 Tab 已移除） |
 | `parent-type/src/api/scenario.js` | 6 个 API 函数：getTodaysScene / submitChoice / getFeedback / collectStrategy / getCollections / getWeeklySummary |
 | `admin/src/views/parent-type/ScenarioRecords.vue` | 管理端：场景训练记录列表（支持按类别筛选） |
 | `admin/src/views/parent-type/StrategyCollections.vue` | 管理端：策略收藏列表 |
 | `admin/src/views/parent-type/StyleDiary.vue` | 管理端：风格日记全局统计 + 分布 |
 
-**风格日记异步生成与持久化**（2026-07-29）：
+**风格日记异步生成与持久化**（2026-07-29；后端保留，前端消费已下线）：
 - **异步模式**：`getWeeklySummary()` 立即返回 stats + `diaryStatus`（`ready`/`generating`/`empty`），不阻塞 HTTP 响应
 - **Redis 防重**：`STYLE_DIARY_PENDING_KEY`（TTL 60s）标记正在生成中，防止缓存击穿导致重复 AI 调用
 - **MySQL 持久化**：`@Async triggerAsyncDiaryGeneration()` 生成完成后 → Redis 缓存 + `fm_style_diary` upsert（`ON DUPLICATE KEY UPDATE`）
 - **查询回退**：`checkDiaryCache()` 优先 Redis → 未命中查 MySQL → 都未命中才触发异步生成
-- **前端轮询**：`diaryStatus === "generating"` → 显示"AI 正在生成..."进度卡片 → 每 3s 轮询 → 完成后自动切换叙事视图（最多 30s）
-- **管理端**：3 个新页面（场景训练记录 / 策略收藏 / 风格日记）在父母型格菜单下
+- **前端轮询**：~~`diaryStatus === "generating"` 进度卡片 + 3s 轮询~~（已下线 2026-08-18）
+- **管理端**：3 个新页面（场景训练记录 / 策略收藏 / 风格日记）在父母型格菜单下；`StyleDiary.vue` 仍消费 `diaryText`
 
 **前后端交互要点**：
-- `getWeeklySummary()` 在 Tab 切换到"风格日记"时触发（watch activeTab），`onShow` 时如果当前在 diary Tab 也会刷新
+- ~~`getWeeklySummary()` 在 Tab 切换到"风格日记"时触发~~（风格日记 Tab 已下线，2026-08-18；`getWeeklySummary()` 现由首页抽屉"本周训练回顾"消费，前端仅用统计字段）
 - `latestFeedback.summary` 可能为空（AI 生成失败或摘要提取失败），前端用 `v-if` 保护
 - 类别标签中文映射：emotion=情绪冲突 / rule=规则执行 / study=学习习惯 / habit=生活习惯 / social=社交冲突 / independence=自主独立
 - 底部 crosslink 可跳转家晤小程序聊天页（`wx55340aa5e9d3729c` → `/pages/chat/chat`）
@@ -333,7 +334,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 **双人伴侣匹配系统**（2026-07-22 重构）：父母型格的核心社交功能。A 生成邀请码 → B 输入码完成测评 → 后端自动匹配 + AI 生成兼容性报告。匹配状态由服务端 `GET /v1/match/my-status` API 驱动（非本地缓存），清除缓存后关系不丢失。支持独立用户后期绑定（`POST /v1/match/bind/{code}`），已测评用户可跳过重做直接匹配。`generateInviteCode` 复用已有 pending 记录，避免垃圾数据。`fm_match_records` 表记录完整匹配链（邀请码/双方风格/AI 报告/状态）。
 
 **待完成**：
-- P2-1 语音输入（接口已预留，STT 集成待实现）
+- ~~P2-1 语音输入~~（2026-08-18 冗余清理移除 VoiceController/Service——返回模拟文本，无真实 STT 集成；如未来需 STT 需重新实现）
 - P2-2 微信服务通知推送（依赖订阅消息模板申请）
 - **微信小程序审核**：已解决（企业主体切换完成），可重新提交
 
@@ -359,8 +360,8 @@ AI 通过三层记忆机制"越来越懂用户"：
 | `WeeklyReportController.java` | `LocalDate.parse()` 添加 try-catch 异常处理 |
 
 **已知风险（框架层面，优先级较低）**：
-- `TestController` — Swagger 测试控制器含硬编码凭据，部署时需确认不可访问
-- `CacheController` — Redis 缓存键操作缺少白名单校验（依赖 `@PreAuthorize` 保护）
+- ~~`TestController`~~ — 2026-08-18 冗余清理已移除（原含硬编码 admin/admin123 凭据且无 `@PreAuthorize`，任何已认证用户可访问）
+- `CacheController` 已加**键前缀白名单**（2026-08-18）：`clearCacheKey`/`clearCacheName` 仅允许白名单前缀内业务缓存；`clearCacheAll` 只清白名单键，登录会话 / IP 黑名单受保护
 - 部分 Controller 的 `catch (RuntimeException)` 仍使用 `e.getMessage()`——若未来 Service 层抛出含内部信息的异常可能泄露，建议逐步改造为结构化错误码
 
 #### IP 黑名单自动防御（2026-07-28）
@@ -402,6 +403,6 @@ AI 通过三层记忆机制"越来越懂用户"：
 
 ### 迁移策略
 
-旧版云函数（12个，在 `legacy/cloudfunctions/`）的功能已迁移到 Spring Boot Service 层。新版数据库使用 MySQL（19 次迁移，V2~V15），不再依赖 CloudBase 文档数据库。`legacy/` 目录仅作历史参考，**不要再修改其中的代码**。
+旧版云函数（12个，在 `legacy/cloudfunctions/`）的功能已迁移到 Spring Boot Service 层。新版数据库使用 MySQL（迁移 V2~V20），不再依赖 CloudBase 文档数据库。`legacy/` 目录仅作历史参考，**不要再修改其中的代码**。
 
 详细架构和迁移计划见 `docs/project.md`。
