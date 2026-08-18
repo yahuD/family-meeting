@@ -192,6 +192,7 @@
 | **缓存** | key = `duet:scene:{styleA}:{styleB}:{scenarioId}:{userChoice}`（`CacheConstants.DUET_SCENE_KEY`），**TTL 30 天**——因差异分析依赖用户真实选择，按选项细分（同一场景最多 3 份）；双方重做测评换风格或换选项 → key 变 → 重新生成 |
 | **myChoice** | 不走缓存，每次现场回显用户**实际选择的选项文本**（与操作一致） |
 | **降级链** | AI 失败 → 回退场景类别模板文案（不写缓存，下次重试）；Redis 不可用 → 自动跳过缓存直接走 AI，不影响功能 |
+| **分享** | 「分享给伴侣看看」为真实微信转发（`open-type="share"` + `onShareAppMessage`，双人剧场结果专属标题）；匹配报告「分享给对方」、侧写预测「分享给伴侣验证」同样为真实转发；匹配报告已移除仅写本地缓存 `match_report` 的「保存报告」按钮 |
 
 **关键文件**：`MatchService.java`（`getDuetScenario` / `callAiForDuet` / `buildDuetCacheKey` / `getDuetCached` / `cacheDuet` / `buildDuetResult`）、`MatchController.java`（透传场景内容）、`CacheConstants.java`、`parent-type/src/pages/toolbox/toolbox.vue`、`parent-type/src/api/match.js`。
 

@@ -1164,7 +1164,7 @@ ALTER TABLE fm_users ADD COLUMN seed_application_note VARCHAR(500) DEFAULT NULL
 ### 🟢 大赛材料
 
 - [x] 参赛介绍文档（`docs/competition-intro-parent-type.md`）
-- [ ] 3 分钟演示视频脚本（待办，下次讨论）
+- [x] 3 分钟演示视频脚本（`docs/competition/demo-video-script.md`，2026-08-18 完成）
 
 ---
 

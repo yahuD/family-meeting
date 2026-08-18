@@ -88,7 +88,7 @@ Vue3 管理后台 ──►          │                    ├──► Redis 7
 | `/api/v1/ai` | AI 教育咨询、推荐、沟通分析 |
 | `/api/v1/weekly-report` | 成长周报（小程序 + 管理端 admin 端点） |
 | `/api/v1/assessments` | 育儿风格探索（小程序提交/查询 + 管理端 admin 端点） |
-| `/api/v1/match` | 双人伴侣匹配（生成邀请码/查询/绑定/匹配报告/我的状态） |
+| `/api/v1/match` | 双人伴侣匹配（生成邀请码/查询/绑定/匹配报告/我的状态/双人剧场） |
 | `/api/v1/scenarios` | 场景训练（今日场景/提交选择/AI反馈/策略收藏/周统计） |
 | `/api/v1/profile/radar` | 成长雷达聚合端点（7 维度数据，聚合评估/训练/收藏/匹配） — 2026-07-30 规划 |
 | `/api/v1/profile/seed/*` | 种子用户申请/状态（小程序） + `/admin/seed/*` 管理端审核 |
@@ -170,7 +170,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 └── 系统设置 → AI 引擎配置 → 上下文消息数
 ```
 
-**关键 API**：`/v1/chat/admin/max-context-messages`、`/v1/chat/admin/profile/{userId}`、`/v1/weekly-report/admin/list`、`/v1/weekly-report/admin/{id}`、`/v1/assessments/admin/list`、`/v1/assessments/admin/stats`、`/v1/insights/admin/list`、`/v1/match/admin/list`、`/v1/match/admin/stats`、`/v1/match/my-status`、`/v1/match/bind/{code}`、`/v1/scenarios/today`、`/v1/scenarios/{id}/choice`、`/v1/scenarios/{id}/feedback`、`/v1/scenarios/{id}/what-if`、`/v1/scenarios/{id}/perspective`、`/v1/scenarios/collect`、`/v1/profile/radar`、`/v1/profile/admin/radar/{userId}`
+**关键 API**：`/v1/chat/admin/max-context-messages`、`/v1/chat/admin/profile/{userId}`、`/v1/weekly-report/admin/list`、`/v1/weekly-report/admin/{id}`、`/v1/assessments/admin/list`、`/v1/assessments/admin/stats`、`/v1/insights/admin/list`、`/v1/match/admin/list`、`/v1/match/admin/stats`、`/v1/match/my-status`、`/v1/match/bind/{code}`、`/v1/match/duet-scenario`、`/v1/scenarios/today`、`/v1/scenarios/{id}/choice`、`/v1/scenarios/{id}/feedback`、`/v1/scenarios/{id}/what-if`、`/v1/scenarios/{id}/perspective`、`/v1/scenarios/collect`、`/v1/profile/radar`、`/v1/profile/admin/radar/{userId}`
 
 **小程序入口**：我的 → AI 了解的我（`/subpackages/profile/ai-profile`）
 
@@ -332,6 +332,8 @@ AI 通过三层记忆机制"越来越懂用户"：
 **种子用户招募**：家晤首页增加种子用户招募入口，种子用户享无限制对话等特权。详见 `docs/competition/competition-strategy-discussion.md` 第十节。
 
 **双人伴侣匹配系统**（2026-07-22 重构）：父母型格的核心社交功能。A 生成邀请码 → B 输入码完成测评 → 后端自动匹配 + AI 生成兼容性报告。匹配状态由服务端 `GET /v1/match/my-status` API 驱动（非本地缓存），清除缓存后关系不丢失。支持独立用户后期绑定（`POST /v1/match/bind/{code}`），已测评用户可跳过重做直接匹配。`generateInviteCode` 复用已有 pending 记录，避免垃圾数据。`fm_match_records` 表记录完整匹配链（邀请码/双方风格/AI 报告/状态）。
+
+**双人剧场**（风格实验室实验三，2026-08-18 升级为真实 AI + 缓存）：前端 `toolbox.vue` 内置 6 类别场景库（study/emotion/rule/habit/social/independence），「换一个场景」随机切换。后端 `MatchService.getDuetScenario()` 输入双方真实风格 + 场景 + **用户真实选择**，AI 生成 `partnerLikelyChoice`/`differenceAnalysis`/`collaborationStrategy`——差异分析真实对比「我的选择 vs 伴侣预测」，prompt 禁止输出风格标签与选项编号、`partnerLikelyChoice` 为完整自然句（后端不拼前缀）。缓存 key `duet:scene:{styleA}:{styleB}:{scenarioId}:{userChoice}`（`CacheConstants.DUET_SCENE_KEY`），TTL 30 天；AI 失败回退场景模板，Redis 不可用自动跳过缓存。分享按钮均为真实微信转发（`open-type="share"` + `onShareAppMessage`）；结果页（`subpackages/assessment/result.vue`）支持微信好友 + 朋友圈（`onShareTimeline` + canvas 海报存相册），有伴侣（matched）时隐藏「邀请伴侣测一测」；匹配报告已移除仅写本地缓存 `match_report` 的「保存报告」按钮。
 
 **待完成**：
 - ~~P2-1 语音输入~~（2026-08-18 冗余清理移除 VoiceController/Service——返回模拟文本，无真实 STT 集成；如未来需 STT 需重新实现）
