@@ -103,25 +103,6 @@ public class WeeklyReportController extends BaseController {
     }
 
     /**
-     * 获取指定周报详情
-     */
-    @GetMapping("/{id}")
-    public AjaxResult getById(@PathVariable Long id) {
-        // 简单实现：从 service 获取
-        // 通过 history 间接查询（需要 userId 隔离）
-        Long userId = getUserId();
-        List<FmWeeklyReport> all = weeklyReportService.getHistory(userId, 1, 1000);
-        FmWeeklyReport found = all.stream().filter(r -> r.getId().equals(id)).findFirst().orElse(null);
-        if (found == null) {
-            return error("周报不存在");
-        }
-
-        Map<String, Object> result = new HashMap<>();
-        result.put("report", found);
-        return success(result);
-    }
-
-    /**
      * 管理端：周报列表（分页+筛选）
      */
     @GetMapping("/admin/list")

@@ -45,6 +45,35 @@ public class CacheController
         caches.add(new SysCache(CacheConstants.PWD_ERR_CNT_KEY, "密码错误次数"));
     }
 
+    /**
+     * 可安全清理的缓存键前缀白名单。
+     * 仅允许清除业务缓存，防止误删登录会话 / IP 黑名单等敏感数据（2026-08-18 安全加固）。
+     */
+    private final static String[] SAFE_CACHE_PREFIXES = {
+            CacheConstants.LOGIN_TOKEN_KEY,          // 登录会话
+            CacheConstants.CAPTCHA_CODE_KEY,          // 验证码
+            CacheConstants.SYS_CONFIG_KEY,            // 系统配置
+            CacheConstants.SYS_DICT_KEY,              // 数据字典
+            CacheConstants.REPEAT_SUBMIT_KEY,         // 防重提交
+            CacheConstants.RATE_LIMIT_KEY,            // 限流
+            CacheConstants.PWD_ERR_CNT_KEY,           // 密码错误次数
+            CacheConstants.STYLE_DIARY_KEY,           // 风格日记
+            CacheConstants.STYLE_DIARY_PENDING_KEY,   // 风格日记生成中标记
+            CacheConstants.STYLE_ORACLE_KEY,          // 风格预言
+            CacheConstants.SCENARIO_PERSPECTIVE_KEY,  // 场景多视角
+            CacheConstants.SCENARIO_WHATIF_KEY        // 场景风格穿越
+    };
+
+    /** 校验缓存键前缀是否在白名单内 */
+    private static boolean isAllowedPrefix(String key) {
+        for (String prefix : SAFE_CACHE_PREFIXES) {
+            if (key.startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @SuppressWarnings("deprecation")
     @PreAuthorize("@ss.hasPermi('monitor:cache:list')")
     @GetMapping()
@@ -98,6 +127,9 @@ public class CacheController
     @DeleteMapping("/clearCacheName/{cacheName}")
     public AjaxResult clearCacheName(@PathVariable String cacheName)
     {
+        if (!isAllowedPrefix(cacheName)) {
+            return AjaxResult.error("该缓存前缀不在安全清理白名单内，禁止清除");
+        }
         Collection<String> cacheKeys = redisTemplate.keys(cacheName + "*");
         redisTemplate.delete(cacheKeys);
         return AjaxResult.success();
@@ -107,6 +139,9 @@ public class CacheController
     @DeleteMapping("/clearCacheKey/{cacheKey}")
     public AjaxResult clearCacheKey(@PathVariable String cacheKey)
     {
+        if (!isAllowedPrefix(cacheKey)) {
+            return AjaxResult.error("该缓存键不在安全清理白名单内，禁止清除");
+        }
         redisTemplate.delete(cacheKey);
         return AjaxResult.success();
     }
@@ -115,8 +150,13 @@ public class CacheController
     @DeleteMapping("/clearCacheAll")
     public AjaxResult clearCacheAll()
     {
-        Collection<String> cacheKeys = redisTemplate.keys("*");
-        redisTemplate.delete(cacheKeys);
+        // 仅清除白名单内的业务缓存，保护登录会话 / IP 黑名单等敏感数据
+        for (String prefix : SAFE_CACHE_PREFIXES) {
+            Collection<String> cacheKeys = redisTemplate.keys(prefix + "*");
+            if (cacheKeys != null && !cacheKeys.isEmpty()) {
+                redisTemplate.delete(cacheKeys);
+            }
+        }
         return AjaxResult.success();
     }
 }

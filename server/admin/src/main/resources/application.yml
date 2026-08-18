@@ -98,12 +98,6 @@ springdoc:
     enabled: true
     path: /swagger-ui.html
     tags-sorter: alpha
-  group-configs:
-    - group: 'default'
-      display-name: '测试模块'
-      paths-to-match: '/**'
-      packages-to-scan: com.familymeeting.web.controller.tool
-
 # 防盗链配置
 referer:
   enabled: false

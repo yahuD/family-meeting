@@ -126,23 +126,6 @@ public class UserProfileService {
         return profileMapper.findByUserId(userId);
     }
 
-    public AiUserProfile saveOrUpdate(Long userId, String profileJson, int version) {
-        AiUserProfile existing = profileMapper.findByUserId(userId);
-        if (existing == null) {
-            AiUserProfile p = new AiUserProfile();
-            p.setUserId(userId);
-            p.setProfileJson(profileJson);
-            p.setVersion(version);
-            profileMapper.insert(p);
-            return p;
-        } else {
-            existing.setProfileJson(profileJson);
-            existing.setVersion(version);
-            profileMapper.update(existing);
-            return existing;
-        }
-    }
-
     /**
      * 将外部来源（如自助测评）的画像片段写入用户画像。
      * 片段的顶层键整体替换旧值（外部数据是权威来源，深合并的数组并集语义
@@ -173,10 +156,6 @@ public class UserProfileService {
         } catch (Exception e) {
             log.error("外部画像片段合并失败: userId={}: {}", userId, e.getMessage());
         }
-    }
-
-    public boolean deleteProfile(Long userId) {
-        return profileMapper.deleteByUserId(userId) > 0;
     }
 
     // ── Private helpers ──

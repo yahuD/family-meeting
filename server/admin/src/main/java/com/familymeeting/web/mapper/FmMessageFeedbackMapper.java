@@ -32,9 +32,6 @@ public interface FmMessageFeedbackMapper {
     @Select("SELECT feedback, COUNT(*) as cnt FROM fm_message_feedback WHERE created_at >= DATE_SUB(NOW(), INTERVAL #{days} DAY) GROUP BY feedback")
     List<Map<String, Object>> countByFeedback(@Param("days") int days);
 
-    @Select("SELECT reason, COUNT(*) as cnt FROM fm_message_feedback WHERE feedback = 'negative' AND reason IS NOT NULL AND created_at >= DATE_SUB(NOW(), INTERVAL #{days} DAY) GROUP BY reason")
-    List<Map<String, Object>> countNegativeReasons(@Param("days") int days);
-
     @Select("SELECT COUNT(*) FROM fm_message_feedback WHERE message_id = #{messageId}")
     int countByMessageId(@Param("messageId") Long messageId);
 

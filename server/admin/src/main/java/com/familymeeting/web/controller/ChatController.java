@@ -1,6 +1,5 @@
 package com.familymeeting.web.controller;
 
-import com.familymeeting.common.annotation.Anonymous;
 import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.service.AiChatService;
@@ -16,7 +15,6 @@ import com.familymeeting.web.domain.AiUserProfile;
 import com.familymeeting.web.domain.FmMessageFeedback;
 import com.familymeeting.web.mapper.FmMessageFeedbackMapper;
 import com.familymeeting.web.model.ChatStreamRequest;
-import com.familymeeting.web.model.PromptCardResponse;
 import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -180,34 +178,6 @@ public class ChatController extends BaseController {
 
         Map<String, Object> result = aiChatService.chat(userId, request);
         return success(result);
-    }
-
-    /**
-     * 获取场景提示卡片（匿名访问）
-     */
-    @GetMapping("/prompts")
-    @Anonymous
-    public AjaxResult getPrompts() {
-        List<PromptCardResponse> prompts = new ArrayList<>();
-
-        prompts.add(buildCard(1L, "孩子又哭闹了",
-                "3步安抚法，让情绪风暴变亲密时刻", "孩子在大庭广众下哭闹不止，我该怎么安抚ta又不伤害自尊？", "🧸"));
-        prompts.add(buildCard(2L, "怎么说孩子才会听",
-                "代替吼叫的5个沟通魔法", "明明说了很多遍，孩子就是不听，我不想再吼了，有什么好办法吗？", "🗣️"));
-        prompts.add(buildCard(3L, "老大嫉妒老二",
-                "手足战争的和解指南", "生了二宝后大宝变得特别粘人又爱发脾气，该如何平衡两个孩子的爱？", "👨‍👩‍👧‍👦"));
-        prompts.add(buildCard(4L, "写作业像打仗",
-                "不吼不叫的陪读进阶攻略", "每天写作业磨蹭拖拉、注意力不集中，我快被逼疯了怎么办？", "📝"));
-        prompts.add(buildCard(5L, "孩子总玩手机",
-                "从对抗到约定的屏幕时间管理", "孩子一拿手机就放不下，强行收走就大吵，有没有更好的处理方式？", "📱"));
-        prompts.add(buildCard(6L, "孩子说我偏心",
-                "重建孩子安全感的沟通策略", "孩子总说我只爱弟弟/妹妹不爱ta，我明明一样爱，该怎么让ta感受到？", "💝"));
-        prompts.add(buildCard(7L, "如何夸奖才有效",
-                "从表扬到鼓励，激发内在动力", "大家都说要多夸孩子，可我越夸他越依赖表扬怎么办？什么叫正确的夸奖？", "⭐"));
-        prompts.add(buildCard(8L, "和青春期的孩子沟通",
-                "从\"撞墙\"到\"搭桥\"的对话艺术", "孩子进入青春期后不愿跟我说话了，一开口就嫌烦，我该怎么走进ta的世界？", "🦋"));
-
-        return success(prompts);
     }
 
     /**
@@ -438,34 +408,6 @@ public class ChatController extends BaseController {
     }
 
     /**
-     * 编辑用户画像（管理端）
-     */
-    @PutMapping("/admin/profile/{userId}")
-    public AjaxResult updateUserProfile(@PathVariable Long userId, @RequestBody Map<String, Object> body) {
-        String profileJson = (String) body.get("profileJson");
-        if (profileJson == null || profileJson.isEmpty()) {
-            return error("profileJson 不能为空");
-        }
-        try {
-            objectMapper.readTree(profileJson);
-        } catch (Exception e) {
-            return error("profileJson 格式无效");
-        }
-        Integer version = body.get("version") != null ? (Integer) body.get("version") : 1;
-        AiUserProfile saved = userProfileService.saveOrUpdate(userId, profileJson, version);
-        return success(saved);
-    }
-
-    /**
-     * 删除用户画像（管理端）
-     */
-    @DeleteMapping("/admin/profile/{userId}")
-    public AjaxResult deleteUserProfile(@PathVariable Long userId) {
-        boolean deleted = userProfileService.deleteProfile(userId);
-        return deleted ? success("已删除") : error("删除失败");
-    }
-
-    /**
      * AI 消息反馈 (PRD P0-1)
      */
     @PostMapping("/feedback")
@@ -511,33 +453,6 @@ public class ChatController extends BaseController {
     }
 
     /**
-     * 获取反馈统计数据 (PRD P0-1 管理端)
-     */
-    @GetMapping("/feedback/stats")
-    public AjaxResult getFeedbackStats(@RequestParam(defaultValue = "30") int days) {
-        List<Map<String, Object>> counts = messageFeedbackMapper.countByFeedback(days);
-        List<Map<String, Object>> reasons = messageFeedbackMapper.countNegativeReasons(days);
-
-        Map<String, Object> result = new HashMap<>();
-        long positive = 0, negative = 0;
-        for (Map<String, Object> row : counts) {
-            String fb = (String) row.get("feedback");
-            long cnt = ((Number) row.get("cnt")).longValue();
-            if ("positive".equals(fb)) positive = cnt;
-            else if ("negative".equals(fb)) negative = cnt;
-        }
-        result.put("positive", positive);
-        result.put("negative", negative);
-
-        Map<String, Long> reasonMap = new HashMap<>();
-        for (Map<String, Object> row : reasons) {
-            reasonMap.put((String) row.get("reason"), ((Number) row.get("cnt")).longValue());
-        }
-        result.put("reasons", reasonMap);
-        return success(result);
-    }
-
-    /**
      * 批量查询消息反馈状态 (管理端用)
      */
     @GetMapping("/feedback/batch")
@@ -566,13 +481,4 @@ public class ChatController extends BaseController {
         return success(result);
     }
 
-    private PromptCardResponse buildCard(Long id, String title, String description, String promptText, String icon) {
-        PromptCardResponse card = new PromptCardResponse();
-        card.setId(id);
-        card.setTitle(title);
-        card.setDescription(description);
-        card.setPromptText(promptText);
-        card.setIcon(icon);
-        return card;
-    }
 }

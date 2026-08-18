@@ -204,15 +204,6 @@ public class ScenarioController extends BaseController {
     }
 
     /**
-     * 管理端：风格日记列表
-     */
-    @GetMapping("/admin/diaries")
-    public AjaxResult adminDiaries() {
-        // 全量查询所有用户的风格日记（结合 Mapper + DB）
-        return success(scenarioService.getAdminStats()); // 暂用 stats 兜底，前端页面用 records+collections
-    }
-
-    /**
      * 管理端：父母型格全局统计
      */
     @GetMapping("/admin/overview")

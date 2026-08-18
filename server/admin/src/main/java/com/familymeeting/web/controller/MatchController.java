@@ -48,20 +48,6 @@ public class MatchController extends BaseController {
     }
 
     /**
-     * 接受邀请完成匹配
-     */
-    @PostMapping("/invite/{code}/accept")
-    public AjaxResult acceptInvite(@PathVariable String code) {
-        try {
-            Long userId = getUserId();
-            Map<String, Object> result = matchService.acceptMatch(userId, code);
-            return success(result);
-        } catch (RuntimeException e) {
-            return error(e.getMessage());
-        }
-    }
-
-    /**
      * 获取匹配报告
      */
     @GetMapping("/report/{matchId}")
