@@ -1,5 +1,7 @@
 package com.familymeeting.service;
 
+import com.familymeeting.common.constant.CacheConstants;
+import com.familymeeting.common.core.redis.RedisCache;
 import com.familymeeting.system.service.ISysConfigService;
 import com.familymeeting.web.config.AiConfig;
 import com.familymeeting.web.domain.FmAssessmentResult;
@@ -25,6 +27,7 @@ import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 双人匹配服务 — 父母型格
@@ -53,6 +56,50 @@ public class MatchService {
             "uninvolved", "从容放手型",
             "mixed", "灵活切换型");
 
+    /**
+     * 双人剧场场景模板 — 按场景类别差异化文案。
+     * 数组索引：0=伴侣倾向预测 / 1=差异分析 / 2=协作策略。
+     * 场景 id 与前端 toolbox.vue 的 DUET_SCENES 一一对应。
+     */
+    private static final Map<String, String[]> DUET_SCENE_TEMPLATES = Map.of(
+            "study", new String[]{
+                    "先立规则——「定好时间，写不完就取消动画片」",
+                    "在作业场景中，你们的差异可能集中在「边界 vs 情绪」的优先级上——一个倾向于先照顾孩子的感受再谈任务，一个倾向于先把规则立住再谈感受。孩子可能因此收到「做作业到底是谁的事」的矛盾信号。",
+                    "试试「分工接力」：伴侣先给出清晰的时间边界（「8 点半前写完」），你接着补一句共情+支持（「卡在哪了？我帮你看看」）。孩子同时得到边界和支持，也更明白作业是自己的责任。"
+            },
+            "emotion", new String[]{
+                    "当场冷处理——先带走孩子，事后再讲道理",
+                    "面对孩子的情绪爆发，你们的核心差异可能在「先处理情绪还是先处理行为」——一个觉得先接住情绪孩子才能平静，一个觉得当场不惯着坏习惯才是负责。孩子可能会困惑：哭到底有没有用？",
+                    "试试「先共情后定规」的接力：你（温暖方）先蹲下来接住情绪，等孩子安静下来后，伴侣（规则方）再平静地重申「哭闹得不到玩具，但我们可以聊聊别的办法」。同一立场，两种节奏。"
+            },
+            "rule", new String[]{
+                    "严格按约定执行——超时就关，绝不退让",
+                    "在规则执行上，你们的差异可能是「力度的分寸」——一个倾向温和提醒、再给机会，一个倾向当即立规矩、说到做到。如果处理不一致，孩子会试探底线，在爸妈面前表现完全不同。",
+                    "试试「底线共识」：提前和伴侣约定规则执行的口径（比如超时怎么办），无论谁在场都按同一套执行。孩子看到的是「爸妈一条心」，规则才能真正立住。"
+            },
+            "habit", new String[]{
+                    "用明确的起床时间表管住节奏",
+                    "生活习惯的分歧往往藏在「效率 vs 尊重节奏」里——一个觉得磨蹭就是习惯问题该整治，一个觉得慢慢来也是孩子的节奏。两种声音交替，孩子反而不知道以谁为准。",
+                    "试试「可视化流程」：一起画一张早晨流程图（起床→穿衣→刷牙→出门），每完成一步打勾。你负责温和提醒，伴侣负责按时间表推进，把「催」变成「玩」。"
+            },
+            "social", new String[]{
+                    "教孩子学会捍卫自己的东西",
+                    "面对孩子的人际冲突，你们的分歧可能是「教他争取 vs 教他包容」——一个觉得要让孩子学会表达和捍卫，一个觉得吃点亏不是坏事。孩子可能被两种标准拉扯，不知道怎么和小朋友相处。",
+                    "试试「情景演练」：在家里用玩偶把冲突演一遍，一个人扮孩子，一个人扮同学。先练习表达（「这是我的，请还给我」），再聊聊什么时候包容、什么时候坚持。孩子会慢慢分清两者的边界。"
+            },
+            "independence", new String[]{
+                    "给出建议并帮他做最终决定",
+                    "自主独立的分歧通常是「放手尺度」——一个觉得孩子就该自己试错，一个觉得大人的判断更靠谱。如果来回拉扯，孩子会学会「先问爸妈，反正说了也不算」。",
+                    "试试「划圈子」：和伴侣商定几个「安全自主区」（比如穿衣、挑书），在这些事上完全放手让孩子决定；超出圈子的（比如安全、健康）再共同把关。孩子有了自主空间，你们也有了统一原则。"
+            });
+
+    /** 双人剧场未知场景的默认回退模板。 */
+    private static final String[] DEFAULT_DUET_TEMPLATE = new String[]{
+            "直接而明确的处理方式",
+            "你们的核心差异可能在于「节奏」——一个倾向于先理解再行动，一个倾向于先建立规则。在情绪激烈的场景中，这种差异可能让孩子的感受被「拉扯」在两个方向之间。",
+            "试试「接力」模式：一方先用自己的方式回应（比如共情），另一方观察10秒再补充（比如给规则）。孩子同时得到两者的好处。"
+    };
+
     private static final String MATCH_REPORT_SYSTEM_PROMPT =
             "你是一位家庭关系顾问，专门帮助不同教养风格的家长理解彼此、找到共同点。\n\n" +
             "现在有两个家长完成了育儿风格测评：\n" +
@@ -68,6 +115,33 @@ public class MatchService {
             "}\n\n" +
             "仅输出JSON，不要在JSON之前或之后添加任何其他文本。";
 
+    /**
+     * 双人剧场 AI prompt：基于双方真实风格 + 具体场景生成伴侣预测与差异分析。
+     * 占位符 @@VAL0@@~@@VAL8@@ 依次替换为：labelA / styleA / labelB / styleB /
+     * 场景标题 / 场景描述 / 选项A / 选项B / 选项C（编号替换避免 String.format 处理文本中的 % 字符）。
+     */
+    private static final String DUET_SCENE_SYSTEM_PROMPT =
+            "你是一位家庭关系顾问，帮助一对教养风格不同的家长理解彼此在具体育儿场景中的差异。\n\n" +
+            "用户A的风格：@@VAL0@@（@@VAL1@@）\n" +
+            "用户B的风格：@@VAL2@@（@@VAL3@@）\n\n" +
+            "当前场景：\n" +
+            "标题：@@VAL4@@\n" +
+            "描述：@@VAL5@@\n" +
+            "可选回应方式：\n" +
+            "A. @@VAL6@@\n" +
+            "B. @@VAL7@@\n" +
+            "C. @@VAL8@@\n\n" +
+            "请基于用户A和用户B各自的风格特质，针对【这个具体场景】生成以下内容（输出严格JSON格式）：\n" +
+            "{\n" +
+            "  \"partnerLikelyChoice\": \"用户B（伴侣）在这个场景下更可能倾向的回应方式，结合TA的风格用一句话说明（40字内，不要带「用户B可能更倾向于」前缀）\",\n" +
+            "  \"differenceAnalysis\": \"用户A和用户B在这个具体场景中可能的分歧点，结合双方风格特质分析（120字内）\",\n" +
+            "  \"collaborationStrategy\": \"针对这个场景给出一个具体的、可操作的协作方式（100字内）\"\n" +
+            "}\n\n" +
+            "仅输出JSON，不要在JSON之前或之后添加任何其他文本。";
+
+    /** 双人剧场 AI 结果缓存 TTL：30 天。 */
+    private static final int DUET_CACHE_TTL_DAYS = 30;
+
     private static final DateTimeFormatter DATETIME_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -77,6 +151,9 @@ public class MatchService {
 
     @Autowired
     private AiConfig aiConfig;
+
+    @Autowired
+    private RedisCache redisCache;
 
     @Autowired
     private ISysConfigService sysConfigService;
@@ -498,7 +575,8 @@ public class MatchService {
     /**
      * 双人剧场：匹配用户在同一场景中的预测选择，AI 分析差异。
      */
-    public Map<String, Object> getDuetScenario(Long userId, String scenarioId, int userChoice) {
+    public Map<String, Object> getDuetScenario(Long userId, String scenarioId, int userChoice, String choiceText,
+                                               String sceneTitle, String sceneDescription, List<String> sceneOptions) {
         // 检查匹配状态
         FmMatchRecord match = getActiveMatch(userId);
         if (match == null) {
@@ -512,12 +590,164 @@ public class MatchService {
         String myLabel = STYLE_LABELS.getOrDefault(myStyle, "未知");
         String partnerLabel = STYLE_LABELS.getOrDefault(partnerStyle, "未知");
 
+        // 按场景类别取差异化文案（AI 失败时回退）
+        String[] templates = DUET_SCENE_TEMPLATES.getOrDefault(scenarioId, DEFAULT_DUET_TEMPLATE);
+
+        // 1. 尝试读缓存：同一风格组合 + 同一场景 30 天内直接复用
+        String cacheKey = buildDuetCacheKey(myStyle, partnerStyle, scenarioId);
+        Map<String, Object> cached = getDuetCached(cacheKey);
+        if (cached != null) {
+            return buildDuetResult(myLabel, partnerLabel, choiceText, cached);
+        }
+
+        // 2. 缓存未命中：调 AI 实时生成（失败回退场景模板，不回写缓存）
+        Map<String, Object> aiResult;
+        try {
+            aiResult = callAiForDuet(myLabel, myStyle, partnerLabel, partnerStyle,
+                    sceneTitle, sceneDescription, sceneOptions);
+        } catch (Exception e) {
+            log.warn("[双人剧场] AI 生成失败，回退场景模板: {}", e.getMessage());
+            Map<String, Object> fallback = new LinkedHashMap<>();
+            fallback.put("partnerLikelyChoice", templates[0]);
+            fallback.put("differenceAnalysis", templates[1]);
+            fallback.put("collaborationStrategy", templates[2]);
+            return buildDuetResult(myLabel, partnerLabel, choiceText, fallback);
+        }
+
+        // 3. 生成成功：写缓存（30 天）
+        cacheDuet(cacheKey, aiResult);
+
+        return buildDuetResult(myLabel, partnerLabel, choiceText, aiResult);
+    }
+
+    /**
+     * 双人剧场缓存 key：风格A×风格B×场景。
+     */
+    private String buildDuetCacheKey(String styleA, String styleB, String scenarioId) {
+        return CacheConstants.DUET_SCENE_KEY + styleA + ":" + styleB + ":" + scenarioId;
+    }
+
+    /**
+     * 读取双人剧场 AI 结果缓存。
+     */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> getDuetCached(String key) {
+        try {
+            String json = redisCache.getCacheObject(key);
+            if (json == null || json.isBlank()) return null;
+            return objectMapper.readValue(json, Map.class);
+        } catch (Exception e) {
+            log.warn("[双人剧场] 缓存解析失败: key={}", key, e);
+            return null;
+        }
+    }
+
+    /**
+     * 写入双人剧场 AI 结果缓存（30 天）。
+     */
+    private void cacheDuet(String key, Map<String, Object> result) {
+        try {
+            String json = objectMapper.writeValueAsString(result);
+            redisCache.setCacheObject(key, json, DUET_CACHE_TTL_DAYS, TimeUnit.DAYS);
+            log.info("[双人剧场] 缓存写入: key={}", key);
+        } catch (Exception e) {
+            log.warn("[双人剧场] 缓存写入失败: key={}", key, e);
+        }
+    }
+
+    /**
+     * 组装双人剧场结果：myChoice 按用户实际选择现场拼装，其余字段来自 AI/缓存/回退。
+     */
+    private Map<String, Object> buildDuetResult(String myLabel, String partnerLabel,
+                                                String choiceText, Map<String, Object> ai) {
+        // 回显用户实际选择的选项文本（与操作一致）；无选项文本时回退风格标签描述
+        String myChoice = (choiceText != null && !choiceText.isBlank())
+                ? "你选择了：「" + choiceText + "」"
+                : "你选择了偏向" + myLabel + "的回应方式";
+
         Map<String, Object> result = new LinkedHashMap<>();
-        result.put("myChoice", "你选择了偏向" + myLabel + "的回应方式");
-        result.put("partnerLikelyChoice", "你的伴侣（" + partnerLabel + "）可能更倾向于直接而明确的处理方式");
-        result.put("differenceAnalysis", "你们的核心差异可能在于「节奏」——一个倾向于先理解再行动，一个倾向于先建立规则。在情绪激烈的场景中，这种差异可能让孩子的感受被「拉扯」在两个方向之间。");
-        result.put("collaborationStrategy", "试试「接力」模式：一方先用自己的方式回应（比如共情），另一方观察10秒再补充（比如给规则）。孩子同时得到两者的好处。");
+        result.put("myChoice", myChoice);
+        result.put("partnerLikelyChoice", "你的伴侣（" + partnerLabel + "）可能更倾向于"
+                + ai.getOrDefault("partnerLikelyChoice", "直接而明确的处理方式"));
+        result.put("differenceAnalysis", ai.getOrDefault("differenceAnalysis", ""));
+        result.put("collaborationStrategy", ai.getOrDefault("collaborationStrategy", ""));
         return result;
+    }
+
+    /**
+     * 调用 AI 生成双人剧场内容（伴侣预测 + 差异分析 + 协作策略）。
+     */
+    private Map<String, Object> callAiForDuet(String labelA, String styleA, String labelB, String styleB,
+                                              String sceneTitle, String sceneDescription,
+                                              List<String> sceneOptions) throws IOException {
+        String optA = sceneOptions != null && sceneOptions.size() > 0 ? sceneOptions.get(0) : "";
+        String optB = sceneOptions != null && sceneOptions.size() > 1 ? sceneOptions.get(1) : "";
+        String optC = sceneOptions != null && sceneOptions.size() > 2 ? sceneOptions.get(2) : "";
+
+        String systemPrompt = DUET_SCENE_SYSTEM_PROMPT
+                .replace("@@VAL0@@", labelA)
+                .replace("@@VAL1@@", styleA)
+                .replace("@@VAL2@@", labelB)
+                .replace("@@VAL3@@", styleB)
+                .replace("@@VAL4@@", sceneTitle != null ? sceneTitle : "")
+                .replace("@@VAL5@@", sceneDescription != null ? sceneDescription : "")
+                .replace("@@VAL6@@", optA)
+                .replace("@@VAL7@@", optB)
+                .replace("@@VAL8@@", optC);
+
+        Map<String, Object> requestBody = new LinkedHashMap<>();
+        requestBody.put("model", getEffectiveModel());
+        requestBody.put("stream", false);
+
+        List<Map<String, String>> messages = new ArrayList<>();
+        messages.add(Map.of("role", "system", "content", systemPrompt));
+        messages.add(Map.of("role", "user", "content", "请分析这组家长在这个场景中的差异。"));
+        requestBody.put("messages", messages);
+
+        String jsonBody = objectMapper.writeValueAsString(requestBody);
+
+        HttpRequest httpRequest = HttpRequest.newBuilder()
+                .uri(URI.create(getEffectiveApiUrl()))
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + getEffectiveApiKey())
+                .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                .build();
+
+        HttpResponse<String> httpResponse;
+        try {
+            httpResponse = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("AI API 请求被中断", e);
+        }
+        int statusCode = httpResponse.statusCode();
+        if (statusCode != 200) {
+            throw new IOException("AI API 返回错误 " + statusCode + ": " + httpResponse.body());
+        }
+
+        JsonNode root = objectMapper.readTree(httpResponse.body());
+        JsonNode choices = root.get("choices");
+        if (choices != null && choices.size() > 0) {
+            JsonNode message = choices.get(0).get("message");
+            if (message != null) {
+                JsonNode content = message.get("content");
+                if (content != null && !content.isNull()) {
+                    String rawContent = content.asText().trim();
+                    int jsonStart = rawContent.indexOf('{');
+                    int jsonEnd = rawContent.lastIndexOf('}');
+                    if (jsonStart >= 0 && jsonEnd > jsonStart) {
+                        String jsonStr = rawContent.substring(jsonStart, jsonEnd + 1);
+                        JsonNode parsed = objectMapper.readTree(jsonStr);
+                        Map<String, Object> result = new LinkedHashMap<>();
+                        result.put("partnerLikelyChoice", parsed.path("partnerLikelyChoice").asText(""));
+                        result.put("differenceAnalysis", parsed.path("differenceAnalysis").asText(""));
+                        result.put("collaborationStrategy", parsed.path("collaborationStrategy").asText(""));
+                        return result;
+                    }
+                }
+            }
+        }
+        throw new IOException("AI API 返回格式异常: " + httpResponse.body());
     }
 
     // ── 单人侧写伴侣 ──

@@ -93,7 +93,13 @@ public class MatchController extends BaseController {
             String scenarioId = (String) body.getOrDefault("scenarioId", "current");
             int userChoice = body.get("userChoice") != null
                     ? ((Number) body.get("userChoice")).intValue() : -1;
-            Map<String, Object> result = matchService.getDuetScenario(userId, scenarioId, userChoice);
+            String choiceText = (String) body.getOrDefault("choiceText", "");
+            String sceneTitle = (String) body.getOrDefault("sceneTitle", "");
+            String sceneDescription = (String) body.getOrDefault("sceneDescription", "");
+            @SuppressWarnings("unchecked")
+            List<String> sceneOptions = (List<String>) body.getOrDefault("sceneOptions", List.of());
+            Map<String, Object> result = matchService.getDuetScenario(userId, scenarioId, userChoice, choiceText,
+                    sceneTitle, sceneDescription, sceneOptions);
             return success(result);
         } catch (RuntimeException e) {
             return error(e.getMessage());

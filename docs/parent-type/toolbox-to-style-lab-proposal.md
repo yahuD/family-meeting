@@ -176,9 +176,25 @@
 
 ### 技术实现
 - 数据来源：`fm_match_records`（双方 user_id + AI 报告）+ `fm_assessment_results`（双方四型得分）
-- 场景生成：优先从匹配报告的"注意区"类别中选取场景 → 备选从用户未训练过的场景中选取
-- AI 调用：1 次/实验（输入：双方风格画像 + 场景 + 用户选择 → 输出：伴侣预测选择 + 差异分析 + 协作策略）
+- 场景生成：~~优先从匹配报告的"注意区"类别中选取场景~~（2026-08-18 起改为前端内置 6 类别场景库随机切换）
+- AI 调用：1 次/实验（输入：双方风格画像 + 场景 + 用户选择 → 输出：伴侣预测选择 + 差异分析 + 协作策略）——2026-08-18 已落地为真实 AI 调用 + 30 天缓存
 - **隐私注意**：不展示伴侣的真实训练记录，只基于评估风格做**预测**（避免"你在监视我"的不适感）
+
+#### 当前实现（2026-08-18）
+
+修复了"换场景始终同一个场景题、结果固定"的问题，并将双人剧场升级为**真实 AI 动态生成 + 缓存**：
+
+| 项 | 说明 |
+|----|------|
+| **场景库** | 前端 `toolbox.vue` 内置 `DUET_SCENES` 6 个类别场景（study/emotion/rule/habit/social/independence），「换一个场景」随机切换到不同场景题 |
+| **AI 生成** | 后端 `MatchService.callAiForDuet()`：输入双方真实风格（标签+风格键）+ 场景标题/描述/3 选项，输出 `partnerLikelyChoice`/`differenceAnalysis`/`collaborationStrategy` |
+| **缓存** | key = `duet:scene:{styleA}:{styleB}:{scenarioId}`（`CacheConstants.DUET_SCENE_KEY`），**TTL 30 天**——同一风格组合 + 同一场景只调一次 AI；双方重做测评换风格 → key 变 → 重新生成 |
+| **myChoice** | 不走缓存，每次现场回显用户**实际选择的选项文本**（与操作一致） |
+| **降级链** | AI 失败 → 回退场景类别模板文案（不写缓存，下次重试）；Redis 不可用 → 自动跳过缓存直接走 AI，不影响功能 |
+
+**关键文件**：`MatchService.java`（`getDuetScenario` / `callAiForDuet` / `buildDuetCacheKey` / `getDuetCached` / `cacheDuet` / `buildDuetResult`）、`MatchController.java`（透传场景内容）、`CacheConstants.java`、`parent-type/src/pages/toolbox/toolbox.vue`、`parent-type/src/api/match.js`。
+
+**API 契约**：`POST /v1/match/duet-scenario`，body 增加 `sceneTitle`/`sceneDescription`/`sceneOptions`（AI prompt 的场景输入）；`scenarioId` 不再是无意义的 `'current'`，而是场景库 id。
 
 ---
 

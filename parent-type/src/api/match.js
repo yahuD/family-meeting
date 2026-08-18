@@ -31,8 +31,8 @@ export function bindMatch(code) {
 }
 
 /** 双人剧场：同一场景预测伴侣选择 */
-export function getDuetScenario(scenarioId, userChoice) {
-  return post(`${BASE}/duet-scenario`, { scenarioId, userChoice })
+export function getDuetScenario(scenarioId, userChoice, choiceText, sceneTitle, sceneDescription, sceneOptions) {
+  return post(`${BASE}/duet-scenario`, { scenarioId, userChoice, choiceText, sceneTitle, sceneDescription, sceneOptions })
 }
 
 /** 单人侧写伴侣：凭印象 5 题预测 */

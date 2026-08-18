@@ -71,4 +71,9 @@ public class CacheConstants
      * 场景风格穿越缓存 key (scenario:whatif:{scenarioId}:{selectedOption}:{alternativeOption})
      */
     public static final String SCENARIO_WHATIF_KEY = "scenario:whatif:";
+
+    /**
+     * 双人剧场 AI 结果缓存 key (duet:scene:{styleA}:{styleB}:{scenarioId})，TTL 30 天
+     */
+    public static final String DUET_SCENE_KEY = "duet:scene:";
 }

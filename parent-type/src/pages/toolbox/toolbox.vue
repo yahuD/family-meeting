@@ -495,21 +495,90 @@ const oracle = reactive({
 })
 
 // ── 实验三：双人剧场 ──
+// 场景库：id 与后端 MatchService.DUET_SCENE_TEMPLATES 的 key 一一对应
+const DUET_SCENES = [
+  {
+    id: 'study',
+    category: 'study',
+    title: '孩子写作业拖到很晚，说"我好累不想写"',
+    description: '晚饭后你提醒孩子该写作业了，他趴在沙发上说不想写。',
+    partnerDefault: '先立规则——「定好时间，写不完就取消动画片」',
+    options: [
+      '先共情他的疲惫，聊聊今天学校发生了什么，再一起定个小目标',
+      '严肃告诉他作业必须完成，累不是借口',
+      '看他的确挺辛苦，今天就先不写了'
+    ]
+  },
+  {
+    id: 'emotion',
+    category: 'emotion',
+    title: '孩子在商场因为玩具大哭大闹',
+    description: '路过玩具店，孩子非要买新玩具，被拒绝后躺在地上大哭，引来围观。',
+    partnerDefault: '当场冷处理——先带走孩子，事后再讲道理',
+    options: [
+      '蹲下来先安抚情绪，承诺回家后好好商量',
+      '抱起孩子直接离开现场，事后再讲道理',
+      '当场妥协买下玩具，尽快平息尴尬'
+    ]
+  },
+  {
+    id: 'rule',
+    category: 'rule',
+    title: '孩子看电视超时，关了又偷偷打开',
+    description: '约好看 20 分钟动画片，时间到了你关掉电视，一转身他又偷偷打开。',
+    partnerDefault: '严格按约定执行——超时就关，绝不退让',
+    options: [
+      '直接没收遥控器，并说明明天也不能看',
+      '再给一次机会，同时解释为什么必须遵守约定',
+      '睁一只眼闭一只眼，不想因为小事争吵'
+    ]
+  },
+  {
+    id: 'habit',
+    category: 'habit',
+    title: '早上赖床磨蹭，上学总是踩着铃声到',
+    description: '每天早上叫孩子起床都要反复催，穿衣刷牙能吃一小时，经常踩着铃声进教室。',
+    partnerDefault: '用明确的起床时间表管住节奏',
+    options: [
+      '提前一晚约定起床流程，第二天按步骤打卡',
+      '每天早上大声催促加快节奏，效率优先',
+      '帮他穿好衣服挤好牙膏，保证不迟到'
+    ]
+  },
+  {
+    id: 'social',
+    category: 'social',
+    title: '孩子被同学抢了玩具，回家委屈巴巴',
+    description: '孩子回家说同桌总是抢他的彩笔，他不敢要回来，越说越委屈。',
+    partnerDefault: '教孩子学会捍卫自己的东西',
+    options: [
+      '教他下次直接说"这是我的，请还给我"',
+      '告诉他要学会分享，同学不是故意的',
+      '找老师沟通，请老师帮忙协调'
+    ]
+  },
+  {
+    id: 'independence',
+    category: 'independence',
+    title: '孩子想自己挑衣服，搭配得很奇怪',
+    description: '孩子坚持自己搭配衣服，颜色花哨不搭调，你觉得穿出门不合适。',
+    partnerDefault: '给出建议并帮他做最终决定',
+    options: [
+      '尊重他的选择，让他自己决定穿什么',
+      '指出问题并帮他重新搭配好再出门',
+      '限定范围：周末可以自由穿，上学按你搭配的来'
+    ]
+  }
+]
+
 const duet = reactive({
   loading: true,
   userChoice: -1,
   generating: false,
   result: null
 })
-const duetScene = ref({
-  title: '孩子写作业拖到很晚，说"我好累不想写"',
-  description: '晚饭后你提醒孩子该写作业了，他趴在沙发上说不想写。',
-  options: [
-    '先共情他的疲惫，聊聊今天学校发生了什么，再一起定个小目标',
-    '严肃告诉他作业必须完成，累不是借口',
-    '看他的确挺辛苦，今天就先不写了'
-  ]
-})
+const duetSceneIndex = ref(0)
+const duetScene = ref(DUET_SCENES[0])
 
 // ── 策略抽屉 ──
 const showStrategies = ref(false)
@@ -737,7 +806,9 @@ async function doDuetTheater() {
   duet.generating = true
   duet.result = null
   try {
-    const res = await getDuetScenario('current', duet.userChoice)
+    const scene = duetScene.value
+    const choiceText = duet.userChoice >= 0 ? (scene.options[duet.userChoice] || '') : ''
+    const res = await getDuetScenario(scene.id, duet.userChoice, choiceText, scene.title, scene.description, scene.options)
     if (res && res.data) {
       duet.result = res.data
     } else {
@@ -752,11 +823,13 @@ async function doDuetTheater() {
 }
 
 function generateLocalDuet() {
+  const scene = duetScene.value
+  const choiceText = duet.userChoice >= 0 ? (scene.options[duet.userChoice] || '') : ''
   return {
-    myChoice: '你选择了先共情再定小目标——这是高温暖+高规则的权威型反应',
-    partnerLikelyChoice: '你的伴侣可能更倾向于直接设定规则——"定好时间，写不完就取消动画片"',
-    differenceAnalysis: '这就是你们的"注意区"——一个想先理解原因再行动，一个想先执行规则再调整。在作业场景中，这种差异可能导致孩子收到"不一致的信号"。',
-    collaborationStrategy: '试试这个协作方式：伴侣先给出清晰的时间边界（"8 点半前写完"），你接着补一句共情+支持（"卡在哪了？我帮你看看"）。孩子同时得到了边界和支持。'
+    myChoice: choiceText ? '你选择了：「' + choiceText + '」' : '你选择了你的方式',
+    partnerLikelyChoice: '你的伴侣可能更倾向于' + (scene.partnerDefault || '直接而明确的处理方式'),
+    differenceAnalysis: '这就是你们的「注意区」——一个倾向于先理解再行动，一个倾向于先建立规则。在这种场景中，你们可能给孩子的信号不一致，孩子会困惑到底听谁的。',
+    collaborationStrategy: '试试「接力」模式：一方先用自己擅长的方式回应，另一方观察几秒再补充。孩子同时得到规则和温暖，两种方式的益处都不落下。'
   }
 }
 
@@ -765,6 +838,15 @@ function shareDuetResult() {
 }
 
 function resetDuet() {
+  // 随机切换到不同场景
+  if (DUET_SCENES.length > 1) {
+    let next = duetSceneIndex.value
+    while (next === duetSceneIndex.value) {
+      next = Math.floor(Math.random() * DUET_SCENES.length)
+    }
+    duetSceneIndex.value = next
+    duetScene.value = DUET_SCENES[next]
+  }
   duet.userChoice = -1
   duet.result = null
   duet.generating = false
