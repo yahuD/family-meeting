@@ -127,28 +127,18 @@
       </view>
       <view class="doodle-menu-divider" />
       <button class="menu-item contact-btn" open-type="contact" hover-class="menu-item-active">
-        <text class="menu-label">联系客服</text>
-        <AppIcon name="chevron-right" :size="18" color="#C4A882" />
+        <text class="menu-label">意见反馈</text>
+        <AppIcon name="chat-bubble-doodle" :size="18" color="#7EA8C7" />
       </button>
       <view class="doodle-menu-divider" />
       <view class="menu-item" @click="showAbout = true">
         <text class="menu-label">关于父母型格</text>
         <AppIcon name="chevron-right" :size="18" color="#C4A882" />
       </view>
-    </view>
-
-    <!-- 绑定伴侣弹窗 -->
-    <view class="overlay" v-if="showBindModal" @click="showBindModal = false">
-      <view class="modal-box" @click.stop>
-        <text class="modal-title">绑定已有伴侣</text>
-        <text class="modal-desc">输入伴侣的邀请码，立即建立匹配关系</text>
-        <input class="code-input" v-model="bindInviteCode" placeholder="输入 6 位邀请码" maxlength="6" />
-        <view class="btn-primary modal-btn" @click="doBindMatch">
-          <text>{{ bindSubmitting ? '绑定中...' : '立即绑定' }}</text>
-        </view>
-        <view class="modal-close" @click="showBindModal = false">
-          <text>取消</text>
-        </view>
+      <view class="doodle-menu-divider" />
+      <view class="menu-item" @click="showPrivacy = true">
+        <text class="menu-label">隐私政策</text>
+        <AppIcon name="chevron-right" :size="18" color="#C4A882" />
       </view>
     </view>
 
@@ -160,6 +150,26 @@
         <text class="about-version">版本 {{ appVersion }}</text>
         <view class="btn-primary about-close" @click="showAbout = false">
           <text>关闭</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 隐私政策弹窗 -->
+    <view class="overlay" v-if="showPrivacy" @click="showPrivacy = false">
+      <view class="modal-box about-modal privacy-modal" @click.stop>
+        <text class="about-title">隐私政策</text>
+        <scroll-view scroll-y class="privacy-scroll" :show-scrollbar="false">
+          <text class="privacy-section-title">我们收集哪些信息</text>
+          <text class="privacy-text">你主动填写的孩子资料（昵称、年龄）、风格探索的答案、场景训练与收藏记录，以及用于匹配的伴侣信息。</text>
+          <text class="privacy-section-title">信息的用途</text>
+          <text class="privacy-text">用于生成育儿风格画像、个性化场景训练与 AI 反馈、伴侣匹配报告。AI 对话仅在回答你问题时使用你的数据。</text>
+          <text class="privacy-section-title">信息安全与共享</text>
+          <text class="privacy-text">数据加密存储于服务器，不会出售或提供给第三方，仅在你主动分享时展示相关结果。</text>
+          <text class="privacy-section-title">你的权利</text>
+          <text class="privacy-text">你可随时通过「意见反馈」联系我们对数据进行查看或删除。</text>
+        </scroll-view>
+        <view class="btn-primary about-close" @click="showPrivacy = false">
+          <text>我已了解</text>
         </view>
       </view>
     </view>
@@ -189,7 +199,7 @@ import { ref, computed, onMounted } from 'vue'
 import { onShow, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { getLatestAssessment } from '@/api/assessment'
 import { getRadarData } from '@/api/profile'
-import { generateMatchCode, getMatchReport, getMyMatchStatus, bindMatch } from '@/api/match'
+import { generateMatchCode, getMyMatchStatus } from '@/api/match'
 import profileApi from '@/api/profile'
 import { useUserStore } from '@/store/user'
 import AppIcon from '@/components/app-icon/app-icon.vue'
@@ -203,18 +213,14 @@ const showNicknamePopup = ref(false)
 const editingNickname = ref('')
 const hasAssessment = ref(false)
 const assessmentResult = ref(null)
-const assessmentCount = ref(0)
 const partnerMatched = ref(false)
 const partnerInvited = ref(false)
 const partnerStyleLabel = ref('')
 const receivedInvite = ref(false)
-const receivedPartnerStyle = ref('')
 const partnerMatchId = ref('')
 const showShareModal = ref(false)
 const showAbout = ref(false)
-const showBindModal = ref(false)
-const bindInviteCode = ref('')
-const bindSubmitting = ref(false)
+const showPrivacy = ref(false)
 const inviteCode = ref('')
 const radarDimensions = ref({})
 const FAMILY_MEETING_APPID = 'wx55340aa5e9d3729c'
@@ -230,7 +236,7 @@ async function loadData() {
   loading.value = true
   try {
     const res = await getLatestAssessment()
-    if (res && res.data) { hasAssessment.value = true; assessmentResult.value = res.data; assessmentCount.value = res.data.assessmentCount || 1; loadRadarData() }
+    if (res && res.data) { hasAssessment.value = true; assessmentResult.value = res.data; loadRadarData() }
     else { hasAssessment.value = false }
     await loadMatchStatus()
   } catch (e) { console.warn('[父母型格] 加载数据失败:', e); const cached = uni.getStorageSync('assessment_result'); if (cached) { hasAssessment.value = true; assessmentResult.value = cached }; checkLocalInviteState() }
@@ -263,7 +269,6 @@ const initial = computed(() => { const name = userStore.userInfo.nickname; retur
 function openNicknamePopup() { editingNickname.value = userStore.userInfo.nickname || ''; showNicknamePopup.value = true }
 async function saveNickname() { const name = editingNickname.value.trim(); if (name) { await userStore.updateProfile({ nickname: name }) }; showNicknamePopup.value = false }
 const styleLabel = computed(() => { if (!assessmentResult.value) return ''; return assessmentResult.value.primaryLabel || styleLabels[assessmentResult.value.primaryStyle] || '' })
-const styleTagline = computed(() => { const map = { authoritative: '有规则也有拥抱，孩子心里特有底气', authoritarian: '爱得深、盼得切，希望孩子少走弯路', permissive: '满满的爱与自由，孩子如沐春风', uninvolved: '给孩子空间，相信成长自有节奏', mixed: '看情况出招，你的育儿工具箱很丰富' }; return map[assessmentResult.value?.primaryStyle] || '' })
 const figureTitle = computed(() => {
   if (!assessmentResult.value) return ''
   const map = {
@@ -294,17 +299,13 @@ async function onChooseAvatar(e) {
   catch (err) { uni.showToast({ title: '上传失败，请重试', icon: 'none' }) } finally { uni.hideLoading() }
 }
 
-function goToIndex() { uni.switchTab({ url: '/pages/index/index' }) }
 function goToStyleLab() { uni.switchTab({ url: '/pages/toolbox/toolbox' }) }
 function onRadarDimensionClick(_dimKey) { uni.switchTab({ url: '/pages/toolbox/toolbox' }) }
 function goToPredictPartner() { uni.navigateTo({ url: '/subpackages/match/predict-partner' }) }
 function startAssessment() { uni.navigateTo({ url: '/subpackages/assessment/assessment' }) }
 function goToResult() { uni.navigateTo({ url: '/subpackages/assessment/result' }) }
 async function doGenerateCode() { try { const res = await generateMatchCode(); const code = (res && res.data && res.data.inviteCode) || ''; if (!code) throw new Error('未获取到邀请码'); inviteCode.value = code; showShareModal.value = true; uni.setStorageSync('partner_invited', true); partnerInvited.value = true; if (res.data && res.data.reused) { uni.showToast({ title: '已为你复用邀请码，无需重复生成', icon: 'none' }) } } catch (e) { console.warn('[父母型格] 生成匹配码失败:', e); uni.showToast({ title: '生成邀请码失败，请稍后重试', icon: 'none' }) } }
-function checkLocalInviteState() { const pendingInviteCode = uni.getStorageSync('match_invite_code'); if (pendingInviteCode) { receivedInvite.value = true; const partnerInfo = uni.getStorageSync('match_partner_info'); if (partnerInfo) { try { const info = JSON.parse(partnerInfo); receivedPartnerStyle.value = info.userAStyleLabel || '' } catch (_) {} } }; const invited = uni.getStorageSync('partner_invited'); if (invited) partnerInvited.value = true }
-function clearReceivedInvite() { uni.removeStorageSync('match_invite_code'); uni.removeStorageSync('match_partner_info'); receivedInvite.value = false; receivedPartnerStyle.value = '' }
-function openBindModal() { bindInviteCode.value = ''; showBindModal.value = true }
-async function doBindMatch() { const code = bindInviteCode.value.trim().toUpperCase(); if (!code || code.length < 4) { uni.showToast({ title: '请输入有效的邀请码', icon: 'none' }); return }; bindSubmitting.value = true; try { const res = await bindMatch(code); if (res && res.data) { showBindModal.value = false; uni.showToast({ title: '绑定成功！', icon: 'success' }); await loadMatchStatus() } } catch (e) { console.warn('[父母型格] 绑定伴侣失败:', e); uni.showToast({ title: '绑定失败，请检查邀请码是否正确', icon: 'none' }) } finally { bindSubmitting.value = false } }
+function checkLocalInviteState() { const pendingInviteCode = uni.getStorageSync('match_invite_code'); if (pendingInviteCode) receivedInvite.value = true; const invited = uni.getStorageSync('partner_invited'); if (invited) partnerInvited.value = true }
 function copyInviteCode() { uni.setClipboardData({ data: inviteCode.value, success: () => { uni.showToast({ title: '已复制邀请码', icon: 'success' }); showShareModal.value = false } }) }
 function goToMatchReport() { if (partnerMatchId.value) { uni.navigateTo({ url: `/subpackages/match/match-report?matchId=${partnerMatchId.value}` }) } }
 function openFamilyMeeting() { uni.navigateToMiniProgram({ appId: FAMILY_MEETING_APPID, path: '/pages/chat/chat', fail: (err) => { console.error('[父母型格] 跳转家晤失败:', err) } }) }
@@ -441,40 +442,6 @@ onShareTimeline(() => ({ title: '父母型格 — 发现你的育儿风格', ima
   font-weight: 600;
 }
 
-/* ── 伴侣匹配 ── */
-.section-card { padding: 28rpx; margin-bottom: 16rpx; }
-.section-title {
-  font-size: 30rpx; font-weight: 700; color: $fg;
-  letter-spacing: var(--tracking-tight);
-  display: flex; align-items: center; gap: 8rpx;
-  margin-bottom: 22rpx;
-}
-.partner-matched { display: flex; flex-direction: column; align-items: center; }
-.partner-row { display: flex; align-items: center; gap: 20rpx; margin-bottom: 24rpx; }
-.partner-item { display: flex; flex-direction: column; align-items: center; gap: 8rpx; }
-.partner-role { font-size: 24rpx; color: $muted; letter-spacing: var(--tracking-normal); }
-.partner-tag {
-  font-size: 26rpx; font-weight: 600;
-  padding: 8rpx 22rpx;
-  border-radius: var(--radius-sketchy-sm);
-  letter-spacing: var(--tracking-normal);
-
-  &.mine { color: $crayon-peach; background: $crayon-peach-soft; border: 1.5rpx dashed $crayon-peach; }
-  &.partner { color: $crayon-lavender; background: $crayon-lavender-soft; border: 1.5rpx dashed $crayon-lavender; }
-}
-.partner-report-btn { padding: 22rpx 52rpx; gap: 8rpx; }
-.partner-waiting { text-align: center; padding: 16rpx 0; }
-.waiting-text { font-size: 26rpx; color: $muted; letter-spacing: 0.01em; display: block; margin-bottom: 12rpx; }
-.waiting-sub { font-size: 26rpx; color: $accent; font-weight: 600; display: block; margin-bottom: 22rpx; }
-.invite-actions { display: flex; gap: 16rpx; justify-content: center; }
-.invite-accept-btn { padding: 20rpx 44rpx; gap: 8rpx; }
-.invite-ignore-btn, .invite-retry-btn { padding: 20rpx 36rpx; }
-.partner-invite { text-align: center; padding: 12rpx 0; }
-.invite-desc { font-size: 26rpx; color: $muted; letter-spacing: 0.01em; display: block; margin-bottom: 22rpx; }
-.invite-btn { padding: 22rpx 44rpx; display: inline-flex; gap: 8rpx; }
-.bind-entry { margin-top: 22rpx; padding: 12rpx 0; }
-.bind-entry-text { font-size: 24rpx; color: $muted; letter-spacing: 0.01em; }
-
 /* ── 成长雷达 — 太阳光芒图 ── */
 .radar-section {
   margin-bottom: 24rpx;
@@ -559,4 +526,11 @@ onShareTimeline(() => ({ title: '父母型格 — 发现你的育儿风格', ima
 .about-desc { font-size: 26rpx; color: $muted; line-height: 1.6; letter-spacing: 0.01em; display: block; margin-bottom: 28rpx; }
 .about-version { font-size: 24rpx; color: $muted; display: block; margin-bottom: 36rpx; }
 .about-close { padding: 22rpx 56rpx; display: inline-flex; }
+
+/* ── 隐私政策弹窗 ── */
+.privacy-modal { width: 620rpx; }
+.privacy-scroll { max-height: 480rpx; margin-bottom: 24rpx; text-align: left; }
+.privacy-section-title { font-size: 28rpx; font-weight: 700; color: $fg; display: block; margin: 20rpx 0 8rpx; }
+.privacy-section-title:first-child { margin-top: 0; }
+.privacy-text { font-size: 24rpx; color: $muted; line-height: 1.7; display: block; }
 </style>

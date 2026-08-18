@@ -39,13 +39,6 @@ export function deleteChild(id) {
 }
 
 /**
- * 获取用户家庭画像
- */
-export function getAiProfile() {
-  return get('/api/v1/profile/ai-profile')
-}
-
-/**
  * 获取成长雷达数据（7 维度聚合）
  */
 export function getRadarData() {

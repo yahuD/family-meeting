@@ -98,6 +98,10 @@
               <AppIcon name="heart-doodle" :size="18" color="#fff" />
               <text>分享给伴侣验证</text>
             </view>
+            <view class="btn-outline confirm-btn" @click="confirmAndInvite">
+              <AppIcon name="check-circle" :size="16" color="#E8815A" />
+              <text>{{ confirming ? '确认中...' : '预测准 · 邀请 TA 匹配' }}</text>
+            </view>
             <text class="share-skip" @click="goHome">先不分享</text>
           </view>
         </view>
@@ -117,7 +121,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onLoad, onShareAppMessage } from '@dcloudio/uni-app'
-import { predictPartner } from '@/api/match'
+import { predictPartner, confirmPrediction, generateMatchCode } from '@/api/match'
 import { getLatestAssessment } from '@/api/assessment'
 import AppIcon from '@/components/app-icon/app-icon.vue'
 
@@ -172,6 +176,7 @@ const questions = [
 const answers = ref({})
 const submitted = ref(false)
 const generating = ref(false)
+const confirming = ref(false)
 const report = ref(null)
 const myStyleLabel = ref('')
 
@@ -224,6 +229,26 @@ function generateLocalReport() {
 
 function shareToPartner() {
   uni.showToast({ title: '点击右上角分享给伴侣', icon: 'none', duration: 2500 })
+}
+
+// 确认侧写预测 → 生成邀请码 → 激活正式匹配
+async function confirmAndInvite() {
+  if (confirming.value) return
+  confirming.value = true
+  try {
+    const codeRes = await generateMatchCode()
+    const code = (codeRes && codeRes.data && codeRes.data.inviteCode) || ''
+    if (!code) throw new Error('未获取到邀请码')
+    await confirmPrediction(code, [])
+    uni.setStorageSync('partner_invited', true)
+    uni.showToast({ title: '预测已确认，邀请码已生成', icon: 'success' })
+    setTimeout(() => { uni.switchTab({ url: '/pages/mine/mine' }) }, 800)
+  } catch (e) {
+    console.warn('[侧写伴侣] 确认预测失败:', e)
+    uni.showToast({ title: '确认失败，请重试', icon: 'none' })
+  } finally {
+    confirming.value = false
+  }
 }
 
 function goHome() { uni.switchTab({ url: '/pages/index/index' }) }
@@ -516,6 +541,17 @@ onShareAppMessage(() => {
 .share-skip {
   font-size: 24rpx;
   color: $muted;
+}
+
+.confirm-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  padding: 20rpx 40rpx;
+  font-size: 26rpx;
+  border-color: $crayon-peach;
+  color: $crayon-peach;
 }
 
 .empty-card {

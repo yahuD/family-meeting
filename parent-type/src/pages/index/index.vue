@@ -500,6 +500,7 @@ async function loadScene() {
 function useMockScene() {
   currentScene.value = {
     id: 1,
+    isMock: true,
     title: '孩子不想写作业，说"我好累"',
     description: '晚饭后，你提醒孩子该写作业了，他趴在沙发上说「我好累，今天不想写」。',
     category: 'study',
@@ -531,44 +532,49 @@ async function selectOption(idx) {
     })
   })
   try {
-    try {
-      const choiceRes = await submitChoice(currentScene.value.scenarioId, idx, childAge.value)
-      if (choiceRes && choiceRes.data) currentRecordId.value = choiceRes.data.recordId
-    } catch (e) { console.warn('[父母型格] 提交选择 API 失败:', e) }
-    try {
-      const res = await getFeedback(currentScene.value.scenarioId, currentRecordId.value)
-      if (res && res.data) {
-        const fb = res.data
-        feedbackSummary.value = fb.summary || fb.feedbackSummary || generateLocalSummary(idx)
-        // 尝试从 feedbackDetail JSON 中提取 microAction
-        let detailObj = {}
-        try {
-          const rawDetail = fb.feedbackDetail || fb.detail || '{}'
-          detailObj = typeof rawDetail === 'string' ? JSON.parse(rawDetail) : rawDetail
-        } catch (_) {}
-        microAction.value = fb.microAction || detailObj.microAction || ''
-        feedbackDetail.value = {
-          analysis: detailObj.analysis || fb.analysis || '',
-          styleInsight: detailObj.styleInsight || fb.styleInsight || '',
-          weeklyChallenge: detailObj.weeklyChallenge || fb.weeklyChallenge || ''
+    // 离线 mock 场景（后端不可用时兜底）：跳过 API 提交/拉取，直接本地反馈（数据不落库）
+    if (currentScene.value.isMock) {
+      useMockFeedback(idx)
+    } else {
+      try {
+        const choiceRes = await submitChoice(currentScene.value.scenarioId, idx, childAge.value)
+        if (choiceRes && choiceRes.data) currentRecordId.value = choiceRes.data.recordId
+      } catch (e) { console.warn('[父母型格] 提交选择 API 失败:', e) }
+      try {
+        const res = await getFeedback(currentScene.value.scenarioId, currentRecordId.value)
+        if (res && res.data) {
+          const fb = res.data
+          feedbackSummary.value = fb.summary || fb.feedbackSummary || generateLocalSummary(idx)
+          // 尝试从 feedbackDetail JSON 中提取 microAction
+          let detailObj = {}
+          try {
+            const rawDetail = fb.feedbackDetail || fb.detail || '{}'
+            detailObj = typeof rawDetail === 'string' ? JSON.parse(rawDetail) : rawDetail
+          } catch (_) {}
+          microAction.value = fb.microAction || detailObj.microAction || ''
+          feedbackDetail.value = {
+            analysis: detailObj.analysis || fb.analysis || '',
+            styleInsight: detailObj.styleInsight || fb.styleInsight || '',
+            weeklyChallenge: detailObj.weeklyChallenge || fb.weeklyChallenge || ''
+          }
+        } else if (res) {
+          feedbackSummary.value = res.summary || res.feedbackSummary || generateLocalSummary(idx)
+          let detailObj = {}
+          try {
+            const rawDetail = res.feedbackDetail || res.detail || '{}'
+            detailObj = typeof rawDetail === 'string' ? JSON.parse(rawDetail) : rawDetail
+          } catch (_) {}
+          microAction.value = res.microAction || detailObj.microAction || ''
+          feedbackDetail.value = {
+            analysis: detailObj.analysis || res.analysis || '',
+            styleInsight: detailObj.styleInsight || res.styleInsight || '',
+            weeklyChallenge: detailObj.weeklyChallenge || res.weeklyChallenge || ''
+          }
+        } else {
+          useMockFeedback(idx)
         }
-      } else if (res) {
-        feedbackSummary.value = res.summary || res.feedbackSummary || generateLocalSummary(idx)
-        let detailObj = {}
-        try {
-          const rawDetail = res.feedbackDetail || res.detail || '{}'
-          detailObj = typeof rawDetail === 'string' ? JSON.parse(rawDetail) : rawDetail
-        } catch (_) {}
-        microAction.value = res.microAction || detailObj.microAction || ''
-        feedbackDetail.value = {
-          analysis: detailObj.analysis || res.analysis || '',
-          styleInsight: detailObj.styleInsight || res.styleInsight || '',
-          weeklyChallenge: detailObj.weeklyChallenge || res.weeklyChallenge || ''
-        }
-      } else {
-        useMockFeedback(idx)
-      }
-    } catch (e) { console.warn('[父母型格] 获取反馈失败:', e); useMockFeedback(idx) }
+      } catch (e) { console.warn('[父母型格] 获取反馈失败:', e); useMockFeedback(idx) }
+    }
     feedbackVisible.value = true
     expanded.value = false
     scenesCompleted.value = true
@@ -597,6 +603,7 @@ function generateLocalSummary(idx) {
 
 async function doCollect() {
   if (isCollected.value) return
+  if (!currentRecordId.value) { uni.showToast({ title: '离线场景暂不能收藏', icon: 'none' }); return }
   try {
     await collectStrategy(currentRecordId.value, currentScene.value.title, JSON.stringify({ summary: feedbackSummary.value, analysis: feedbackDetail.value?.analysis || '', alternative: feedbackDetail.value?.alternative || '', styleInsight: feedbackDetail.value?.styleInsight || '', weeklyChallenge: feedbackDetail.value?.weeklyChallenge || '' }), currentScene.value.category || 'general')
     isCollected.value = true

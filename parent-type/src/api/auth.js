@@ -63,18 +63,4 @@ function retry(retriesLeft, resolve, reject, reason) {
   }
 }
 
-/**
- * 刷新 token
- */
-export function refreshToken() {
-  return post('/api/v1/auth/refresh-token')
-}
-
-/**
- * 登出
- */
-export function logout() {
-  return post('/api/v1/auth/logout')
-}
-
-export default { wechatLogin, refreshToken, logout }
+export default { wechatLogin }

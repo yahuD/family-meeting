@@ -428,11 +428,29 @@
           </view>
         </view>
 
-        <!-- 空态 -->
+        <!-- 空态：示例策略卡片预览 -->
         <view class="strat-empty" v-if="!stratLoading && strategies.length === 0">
           <AppIcon name="star-outline" :size="28" color="#C4A882" />
           <text class="strat-empty-text">收藏的策略会出现在这里</text>
           <text class="strat-empty-sub">在首页完成场景训练后，点击"收藏策略"即可</text>
+
+          <!-- 示例策略卡 — 预览收藏后的样子 -->
+          <view class="example-strategy">
+            <view class="example-badge">示例</view>
+            <view class="strategy-meta-top">
+              <text class="strategy-cat-tag cat-study">学习习惯</text>
+              <text class="strategy-date-text">今天</text>
+            </view>
+            <text class="strategy-scene-title">孩子写作业拖到很晚，说"我好累不想写"</text>
+            <text class="strategy-action-text">"我知道你今天很累，我们先休息 5 分钟，喝点水，然后再一起看看作业有什么，好吗？"</text>
+            <view class="strategy-footer">
+              <view class="tried-btn">
+                <AppIcon name="star-outline" :size="14" color="#E8815A" />
+                <text>标记已尝试</text>
+              </view>
+            </view>
+          </view>
+          <text class="example-hint">👆 收藏策略后会长这样</text>
         </view>
       </view>
     </view>
@@ -441,7 +459,7 @@
 
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue'
-import { onShow, onHide, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
+import { onShow, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { getScenarioHistory, getWhatIf, getCollections, markStrategyTried } from '@/api/scenario'
 import { getStyleOracle, getLatestAssessment } from '@/api/assessment'
 import { getMyMatchStatus, getDuetScenario } from '@/api/match'
@@ -459,7 +477,6 @@ const CATEGORY_LABELS = {
 const activeTab = ref('timetravel')
 const hasAssessment = ref(false)
 const partnerMatched = ref(false)
-const partnerMatchId = ref('')
 
 // ── 实验一：风格穿越 ──
 const timeTravel = reactive({
@@ -700,7 +717,6 @@ async function checkMatchStatus() {
     const res = await getMyMatchStatus()
     if (res && res.data && res.data.status === 'matched') {
       partnerMatched.value = true
-      partnerMatchId.value = res.data.matchId || ''
     } else {
       partnerMatched.value = false
     }
@@ -800,11 +816,8 @@ async function loadCollections() {
       }
       return {
         ...item,
-        _expanded: false,
         summary: parsedContent.summary || '',
-        microAction: parsedContent.microAction || '',
-        styleInsight: parsedContent.styleInsight || '',
-        detail: parsedContent
+        microAction: parsedContent.microAction || ''
       }
     }).sort((a, b) => {
       if (a.tried !== b.tried) return a.tried ? 1 : -1
@@ -1791,13 +1804,43 @@ onShareTimeline(() => ({ title: '父母型格 — 风格实验室', imageUrl: 'h
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 12rpx;
-  padding: 40rpx 32rpx;
+  padding: 48rpx 32rpx 32rpx;
 }
 
 .strat-empty-text { font-size: 26rpx; color: $muted; font-weight: 550; }
 .strat-empty-sub { font-size: 22rpx; color: $muted; }
+
+/* 空态示例策略卡 — 预览收藏后的样子 */
+.example-strategy {
+  width: 100%;
+  margin-top: 28rpx;
+  padding: 24rpx 26rpx;
+  background: $surface;
+  border: 1.5rpx dashed $border;
+  border-radius: var(--radius-sketchy-md);
+  opacity: 0.65;
+  position: relative;
+}
+
+.example-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-size: 18rpx;
+  font-weight: 600;
+  color: #fff;
+  background: $crayon-kraft;
+  border-radius: 0 var(--radius-sketchy-md) 0 var(--radius-sketchy-sm);
+  padding: 4rpx 14rpx;
+}
+
+.example-hint {
+  margin-top: 16rpx;
+  font-size: 22rpx;
+  color: $muted;
+}
 
 .sketchy-skeleton { padding: 22rpx 24rpx; background: $surface; border-radius: var(--radius-sketchy-md); }
 .skel-text { width: 75%; }
