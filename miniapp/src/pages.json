@@ -32,7 +32,6 @@
     {
       "root": "subpackages/moment",
       "pages": [
-        { "path": "challenge-detail" },
         { "path": "weekly-report", "style": { "navigationBarTitleText": "成长周报" } }
       ]
     },

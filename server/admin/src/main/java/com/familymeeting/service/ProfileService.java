@@ -6,7 +6,6 @@ import com.familymeeting.web.domain.FmMessage;
 import com.familymeeting.web.domain.FmUser;
 import com.familymeeting.web.mapper.AiUserProfileMapper;
 import com.familymeeting.web.mapper.FmAssessmentResultMapper;
-import com.familymeeting.web.mapper.FmChallengeCheckinMapper;
 import com.familymeeting.web.mapper.FmChildObservationMapper;
 import com.familymeeting.web.mapper.FmChildProfileMapper;
 import com.familymeeting.web.mapper.FmConversationMapper;
@@ -17,7 +16,6 @@ import com.familymeeting.web.mapper.FmSavedInsightMapper;
 import com.familymeeting.web.mapper.FmMatchRecordMapper;
 import com.familymeeting.web.mapper.FmScenarioRecordMapper;
 import com.familymeeting.web.mapper.FmStrategyCollectionMapper;
-import com.familymeeting.web.mapper.FmUserChallengeMapper;
 import com.familymeeting.web.mapper.FmUserMapper;
 import com.familymeeting.web.mapper.FmWeeklyReportMapper;
 import com.familymeeting.web.model.ChildProfileRequest;
@@ -75,12 +73,6 @@ public class ProfileService {
 
     @Autowired
     private FmSavedInsightMapper savedInsightMapper;
-
-    @Autowired
-    private FmUserChallengeMapper userChallengeMapper;
-
-    @Autowired
-    private FmChallengeCheckinMapper challengeCheckinMapper;
 
     @Autowired
     private FmChildObservationMapper childObservationMapper;
@@ -398,22 +390,16 @@ public class ProfileService {
         // 2. 收藏洞察
         counts.put("savedInsights", savedInsightMapper.deleteByUserId(userId));
 
-        // 3. 挑战打卡
-        counts.put("challengeCheckins", challengeCheckinMapper.deleteByUserId(userId));
-
-        // 4. 用户挑战
-        counts.put("userChallenges", userChallengeMapper.deleteByUserId(userId));
-
-        // 5. 孩子观察
+        // 3. 孩子观察
         counts.put("childObservations", childObservationMapper.deleteByUserId(userId));
 
-        // 6. 周报
+        // 4. 周报
         counts.put("weeklyReports", weeklyReportMapper.deleteByUserId(userId));
 
-        // 6a. 测评记录
+        // 5. 测评记录
         counts.put("assessments", assessmentResultMapper.deleteByUserId(userId));
 
-        // 6b. 场景训练记录（父母型格）
+        // 6. 场景训练记录（父母型格）
         counts.put("scenarioRecords", scenarioRecordMapper.deleteByUserId(userId));
 
         // 6c. 策略收藏（父母型格）
