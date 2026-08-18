@@ -116,9 +116,10 @@ public class MatchService {
             "仅输出JSON，不要在JSON之前或之后添加任何其他文本。";
 
     /**
-     * 双人剧场 AI prompt：基于双方真实风格 + 具体场景生成伴侣预测与差异分析。
-     * 占位符 @@VAL0@@~@@VAL8@@ 依次替换为：labelA / styleA / labelB / styleB /
-     * 场景标题 / 场景描述 / 选项A / 选项B / 选项C（编号替换避免 String.format 处理文本中的 % 字符）。
+     * 双人剧场 AI prompt：基于双方真实风格 + 具体场景 + 用户真实选择生成伴侣预测与差异分析。
+     * 占位符 @@VAL0@@~@@VAL9@@ 依次替换为：labelA / styleA / labelB / styleB /
+     * 场景标题 / 场景描述 / 选项A / 选项B / 选项C / 用户A的真实选择文本
+     * （编号替换避免 String.format 处理文本中的 % 字符）。
      */
     private static final String DUET_SCENE_SYSTEM_PROMPT =
             "你是一位家庭关系顾问，帮助一对教养风格不同的家长理解彼此在具体育儿场景中的差异。\n\n" +
@@ -131,11 +132,12 @@ public class MatchService {
             "A. @@VAL6@@\n" +
             "B. @@VAL7@@\n" +
             "C. @@VAL8@@\n\n" +
-            "请基于用户A和用户B各自的风格特质，针对【这个具体场景】生成以下内容（输出严格JSON格式）：\n" +
+            "用户A在本场景实际选择了：@@VAL9@@\n\n" +
+            "请基于双方风格特质和用户A的真实选择，输出严格JSON格式：\n" +
             "{\n" +
-            "  \"partnerLikelyChoice\": \"用户B（伴侣）在这个场景下更可能倾向的回应方式，结合TA的风格用一句话说明（40字内，不要带「用户B可能更倾向于」前缀）\",\n" +
-            "  \"differenceAnalysis\": \"用户A和用户B在这个具体场景中可能的分歧点，结合双方风格特质分析（120字内）\",\n" +
-            "  \"collaborationStrategy\": \"针对这个场景给出一个具体的、可操作的协作方式（100字内）\"\n" +
+            "  \"partnerLikelyChoice\": \"用一句完整的自然语言描述用户B（伴侣）在这个场景下更可能采取的做法（例如「TA可能先和孩子约定规则，写不完就取消动画片」），40字内。禁止出现风格标签（如「规则掌舵型」）和选项编号（A/B/C），不要带「你的伴侣可能更倾向于」前缀。\",\n" +
+            "  \"differenceAnalysis\": \"对比用户A的真实选择（@@VAL9@@）与伴侣可能的选择之间的差异，结合双方风格特质分析。用「你选择了…」「伴侣可能…」等句式，120字内。禁止出现风格标签和选项编号。\",\n" +
+            "  \"collaborationStrategy\": \"针对这个场景给出一个具体的、可操作的协作方式，100字内。\"\n" +
             "}\n\n" +
             "仅输出JSON，不要在JSON之前或之后添加任何其他文本。";
 
@@ -587,44 +589,40 @@ public class MatchService {
         Long partnerId = match.getUserBId().equals(userId) ? match.getUserAId() : match.getUserBId();
         String partnerStyle = getUserStyle(partnerId);
 
-        String myLabel = STYLE_LABELS.getOrDefault(myStyle, "未知");
-        String partnerLabel = STYLE_LABELS.getOrDefault(partnerStyle, "未知");
-
         // 按场景类别取差异化文案（AI 失败时回退）
         String[] templates = DUET_SCENE_TEMPLATES.getOrDefault(scenarioId, DEFAULT_DUET_TEMPLATE);
 
-        // 1. 尝试读缓存：同一风格组合 + 同一场景 30 天内直接复用
-        String cacheKey = buildDuetCacheKey(myStyle, partnerStyle, scenarioId);
+        // 1. 尝试读缓存：同一风格组合 + 同一场景 + 同一选项 30 天内直接复用
+        String cacheKey = buildDuetCacheKey(myStyle, partnerStyle, scenarioId, userChoice);
         Map<String, Object> cached = getDuetCached(cacheKey);
         if (cached != null) {
-            return buildDuetResult(myLabel, partnerLabel, choiceText, cached);
+            return buildDuetResult(choiceText, cached);
         }
 
         // 2. 缓存未命中：调 AI 实时生成（失败回退场景模板，不回写缓存）
         Map<String, Object> aiResult;
         try {
-            aiResult = callAiForDuet(myLabel, myStyle, partnerLabel, partnerStyle,
-                    sceneTitle, sceneDescription, sceneOptions);
+            aiResult = callAiForDuet(myStyle, partnerStyle, sceneTitle, sceneDescription, sceneOptions, choiceText);
         } catch (Exception e) {
             log.warn("[双人剧场] AI 生成失败，回退场景模板: {}", e.getMessage());
             Map<String, Object> fallback = new LinkedHashMap<>();
             fallback.put("partnerLikelyChoice", templates[0]);
             fallback.put("differenceAnalysis", templates[1]);
             fallback.put("collaborationStrategy", templates[2]);
-            return buildDuetResult(myLabel, partnerLabel, choiceText, fallback);
+            return buildDuetResult(choiceText, fallback);
         }
 
         // 3. 生成成功：写缓存（30 天）
         cacheDuet(cacheKey, aiResult);
 
-        return buildDuetResult(myLabel, partnerLabel, choiceText, aiResult);
+        return buildDuetResult(choiceText, aiResult);
     }
 
     /**
-     * 双人剧场缓存 key：风格A×风格B×场景。
+     * 双人剧场缓存 key：风格A×风格B×场景×选项（差异分析依赖用户真实选择，故按选项缓存）。
      */
-    private String buildDuetCacheKey(String styleA, String styleB, String scenarioId) {
-        return CacheConstants.DUET_SCENE_KEY + styleA + ":" + styleB + ":" + scenarioId;
+    private String buildDuetCacheKey(String styleA, String styleB, String scenarioId, int userChoice) {
+        return CacheConstants.DUET_SCENE_KEY + styleA + ":" + styleB + ":" + scenarioId + ":" + userChoice;
     }
 
     /**
@@ -657,18 +655,17 @@ public class MatchService {
 
     /**
      * 组装双人剧场结果：myChoice 按用户实际选择现场拼装，其余字段来自 AI/缓存/回退。
+     * partnerLikelyChoice 为 AI 生成的完整自然语言句，直接回显，不再拼接风格标签前缀。
      */
-    private Map<String, Object> buildDuetResult(String myLabel, String partnerLabel,
-                                                String choiceText, Map<String, Object> ai) {
-        // 回显用户实际选择的选项文本（与操作一致）；无选项文本时回退风格标签描述
+    private Map<String, Object> buildDuetResult(String choiceText, Map<String, Object> ai) {
+        // 回显用户实际选择的选项文本（与操作一致）
         String myChoice = (choiceText != null && !choiceText.isBlank())
                 ? "你选择了：「" + choiceText + "」"
-                : "你选择了偏向" + myLabel + "的回应方式";
+                : "你还没有选择回应方式";
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("myChoice", myChoice);
-        result.put("partnerLikelyChoice", "你的伴侣（" + partnerLabel + "）可能更倾向于"
-                + ai.getOrDefault("partnerLikelyChoice", "直接而明确的处理方式"));
+        result.put("partnerLikelyChoice", ai.getOrDefault("partnerLikelyChoice", "TA可能更倾向于直接而明确的处理方式"));
         result.put("differenceAnalysis", ai.getOrDefault("differenceAnalysis", ""));
         result.put("collaborationStrategy", ai.getOrDefault("collaborationStrategy", ""));
         return result;
@@ -677,9 +674,11 @@ public class MatchService {
     /**
      * 调用 AI 生成双人剧场内容（伴侣预测 + 差异分析 + 协作策略）。
      */
-    private Map<String, Object> callAiForDuet(String labelA, String styleA, String labelB, String styleB,
+    private Map<String, Object> callAiForDuet(String styleA, String styleB,
                                               String sceneTitle, String sceneDescription,
-                                              List<String> sceneOptions) throws IOException {
+                                              List<String> sceneOptions, String choiceText) throws IOException {
+        String labelA = STYLE_LABELS.getOrDefault(styleA, styleA);
+        String labelB = STYLE_LABELS.getOrDefault(styleB, styleB);
         String optA = sceneOptions != null && sceneOptions.size() > 0 ? sceneOptions.get(0) : "";
         String optB = sceneOptions != null && sceneOptions.size() > 1 ? sceneOptions.get(1) : "";
         String optC = sceneOptions != null && sceneOptions.size() > 2 ? sceneOptions.get(2) : "";
@@ -693,7 +692,8 @@ public class MatchService {
                 .replace("@@VAL5@@", sceneDescription != null ? sceneDescription : "")
                 .replace("@@VAL6@@", optA)
                 .replace("@@VAL7@@", optB)
-                .replace("@@VAL8@@", optC);
+                .replace("@@VAL8@@", optC)
+                .replace("@@VAL9@@", choiceText != null ? choiceText : "");
 
         Map<String, Object> requestBody = new LinkedHashMap<>();
         requestBody.put("model", getEffectiveModel());

@@ -187,8 +187,9 @@
 | 项 | 说明 |
 |----|------|
 | **场景库** | 前端 `toolbox.vue` 内置 `DUET_SCENES` 6 个类别场景（study/emotion/rule/habit/social/independence），「换一个场景」随机切换到不同场景题 |
-| **AI 生成** | 后端 `MatchService.callAiForDuet()`：输入双方真实风格（标签+风格键）+ 场景标题/描述/3 选项，输出 `partnerLikelyChoice`/`differenceAnalysis`/`collaborationStrategy` |
-| **缓存** | key = `duet:scene:{styleA}:{styleB}:{scenarioId}`（`CacheConstants.DUET_SCENE_KEY`），**TTL 30 天**——同一风格组合 + 同一场景只调一次 AI；双方重做测评换风格 → key 变 → 重新生成 |
+| **AI 生成** | 后端 `MatchService.callAiForDuet()`：输入双方真实风格 + 场景标题/描述/3 选项 + **用户真实选择文本**，输出 `partnerLikelyChoice`/`differenceAnalysis`/`collaborationStrategy`。差异分析真实对比「用户实际选择 vs 伴侣预测」，不猜用户倾向 |
+| **表述约束** | prompt 明确禁止输出风格标签（规则掌舵型等）和选项编号（A/B/C）；`partnerLikelyChoice` 输出完整自然语言句（自带主语如「TA可能先和孩子约定规则」），后端**不再拼接**「你的伴侣（X型）可能更倾向于」前缀 |
+| **缓存** | key = `duet:scene:{styleA}:{styleB}:{scenarioId}:{userChoice}`（`CacheConstants.DUET_SCENE_KEY`），**TTL 30 天**——因差异分析依赖用户真实选择，按选项细分（同一场景最多 3 份）；双方重做测评换风格或换选项 → key 变 → 重新生成 |
 | **myChoice** | 不走缓存，每次现场回显用户**实际选择的选项文本**（与操作一致） |
 | **降级链** | AI 失败 → 回退场景类别模板文案（不写缓存，下次重试）；Redis 不可用 → 自动跳过缓存直接走 AI，不影响功能 |
 
