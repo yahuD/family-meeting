@@ -94,10 +94,10 @@
           <text class="share-title">推给 TA 看看？</text>
           <text class="share-desc">AI 觉得伴侣可能是"{{ report.predictedStyleLabel || '...' }}型"，发给他/她来验证一下？</text>
           <view class="share-actions">
-            <view class="btn-primary share-btn" @click="shareToPartner">
+            <button class="btn-primary share-btn" open-type="share">
               <AppIcon name="heart-doodle" :size="18" color="#fff" />
               <text>分享给伴侣验证</text>
-            </view>
+            </button>
             <view class="btn-outline confirm-btn" @click="confirmAndInvite">
               <AppIcon name="check-circle" :size="16" color="#E8815A" />
               <text>{{ confirming ? '确认中...' : '预测准 · 邀请 TA 匹配' }}</text>
@@ -225,10 +225,6 @@ function generateLocalReport() {
     conflictAreas: '在"规则执行的时机"上可能出现碰撞。你可能觉得伴侣太急，伴侣可能觉得你太软。尤其是在孩子哭闹时，一个想先抱抱，一个想先立规矩。',
     advice: '试试"分场景协作"：情绪激烈的场景由你的方式主导（先共情），规则明确的场景由伴侣主导（先立边界）。关键是——在孩子面前，不要当场否定对方的方式。'
   }
-}
-
-function shareToPartner() {
-  uni.showToast({ title: '点击右上角分享给伴侣', icon: 'none', duration: 2500 })
 }
 
 // 确认侧写预测 → 生成邀请码 → 激活正式匹配
@@ -535,7 +531,12 @@ onShareAppMessage(() => {
   justify-content: center;
   gap: 8rpx;
   padding: 22rpx 48rpx;
+  margin: 0;
+  line-height: 1.4;
+  border-radius: var(--radius-btn-primary);
   font-size: 28rpx;
+
+  &::after { border: none; }
 }
 
 .share-skip {

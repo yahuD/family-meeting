@@ -70,14 +70,10 @@
       </view>
 
       <view class="actions">
-        <view class="action-btn secondary" @click="saveReport">
-          <AppIcon name="document" :size="18" color="#8B7D6E" />
-          <text>保存报告</text>
-        </view>
-        <view class="action-btn primary" @click="shareToPartner">
+        <button class="action-btn primary" open-type="share">
           <AppIcon name="heart-doodle" :size="18" color="#fff" />
           <text>分享给对方</text>
-        </view>
+        </button>
       </view>
 
       <text class="report-disclaimer">以上内容基于你们的评估结果生成，仅供参考和交流。</text>
@@ -99,7 +95,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onShareAppMessage } from '@dcloudio/uni-app'
 import { getMatchReport } from '@/api/match'
 import { getLatestAssessment } from '@/api/assessment'
 import AppIcon from '@/components/app-icon/app-icon.vue'
@@ -159,9 +155,13 @@ async function loadReport() {
   finally { loading.value = false }
 }
 
-function saveReport() { uni.showToast({ title: '报告已保存', icon: 'success' }); try { uni.setStorageSync('match_report', JSON.stringify(report.value)) } catch (_) {} }
-function shareToPartner() { uni.showToast({ title: '点击右上角分享给伴侣', icon: 'none', duration: 2000 }) }
 function goHome() { uni.switchTab({ url: '/pages/index/index' }) }
+
+onShareAppMessage(() => ({
+  title: '我们的匹配报告：看看你们有多搭',
+  path: '/subpackages/match/match-report' + (matchId.value ? '?matchId=' + matchId.value : ''),
+  imageUrl: 'https://fm.demo-dev.cn/static/parent-type.png'
+}))
 </script>
 
 <style lang="scss" scoped>
@@ -246,10 +246,14 @@ function goHome() { uni.switchTab({ url: '/pages/index/index' }) }
   gap: 8rpx;
   text-align: center;
   padding: 26rpx 0;
+  margin: 0;
+  line-height: 1.4;
   border-radius: var(--radius-btn-primary);
   font-size: 28rpx;
   font-weight: 600;
   letter-spacing: var(--tracking-normal);
+
+  &::after { border: none; }
 
   &.primary {
     background: $accent;

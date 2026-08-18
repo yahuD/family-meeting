@@ -341,10 +341,10 @@
           </view>
 
           <view class="duet-actions">
-            <view class="btn-primary duet-share-btn" @click="shareDuetResult">
+            <button class="btn-primary duet-share-btn" open-type="share">
               <AppIcon name="heart-doodle" :size="16" color="#fff" />
               <text>分享给伴侣看看</text>
-            </view>
+            </button>
             <view class="btn-outline duet-retry-btn" @click="resetDuet">
               <text>换一个场景</text>
             </view>
@@ -833,10 +833,6 @@ function generateLocalDuet() {
   }
 }
 
-function shareDuetResult() {
-  uni.showToast({ title: '点击右上角分享给伴侣', icon: 'none', duration: 2000 })
-}
-
 function resetDuet() {
   // 随机切换到不同场景
   if (DUET_SCENES.length > 1) {
@@ -955,7 +951,17 @@ function goToAssessment() { uni.navigateTo({ url: '/subpackages/assessment/asses
 // 打开策略抽屉时加载数据
 watch(showStrategies, (v) => { if (v) loadCollections() })
 
-onShareAppMessage(() => ({ title: '父母型格 — 风格实验室', path: '/pages/toolbox/toolbox', imageUrl: 'https://fm.demo-dev.cn/static/parent-type.png' }))
+onShareAppMessage(() => {
+  // 双人剧场结果页：分享给伴侣看两人在同一场景的选择差异
+  if (activeTab.value === 'duet' && duet.result) {
+    return {
+      title: '我们在同一育儿场景下的选择差异，你也来看看',
+      path: '/pages/toolbox/toolbox',
+      imageUrl: 'https://fm.demo-dev.cn/static/parent-type.png'
+    }
+  }
+  return { title: '父母型格 — 风格实验室', path: '/pages/toolbox/toolbox', imageUrl: 'https://fm.demo-dev.cn/static/parent-type.png' }
+})
 onShareTimeline(() => ({ title: '父母型格 — 风格实验室', imageUrl: 'https://fm.demo-dev.cn/static/parent-type.png' }))
 </script>
 
@@ -1634,6 +1640,11 @@ onShareTimeline(() => ({ title: '父母型格 — 风格实验室', imageUrl: 'h
   display: flex;
   align-items: center;
   justify-content: center;
+  margin: 0;
+  line-height: 1.4;
+  border-radius: var(--radius-btn-primary);
+
+  &::after { border: none; }
 }
 
 .duet-retry-btn {

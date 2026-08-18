@@ -56,11 +56,11 @@
           <AppIcon name="sparkle" :size="18" color="#fff" />
           <text>试试你的风格在真实场景中表现如何</text>
         </view>
-        <view class="btn-outline rs-cta-btn" @click="invitePartner">
+        <view class="btn-outline rs-cta-btn" @click="invitePartner" v-if="!hasPartner">
           <AppIcon name="heart-doodle" :size="18" color="#E8815A" />
           <text>邀请伴侣测一测</text>
         </view>
-        <button class="rs-share-btn" open-type="share">
+        <button class="rs-share-btn" @click="openSharePanel">
           <AppIcon name="star-outline" :size="16" color="#8B7D6E" />
           分享给好友，一起测一测
         </button>
@@ -83,14 +83,33 @@
       </view>
       <text>加载中...</text>
     </view>
+
+    <!-- 分享面板：转发好友 / 保存海报发朋友圈 -->
+    <view class="share-overlay" v-if="showSharePanel" @click="closeSharePanel">
+      <view class="share-sheet" @click.stop>
+        <text class="share-sheet-title">分享你的育儿风格</text>
+        <button class="share-sheet-item share-to-friend" open-type="share" @click="closeSharePanel">
+          <AppIcon name="chat-bubble-doodle" :size="20" color="#E8815A" />
+          <text>分享给微信好友</text>
+        </button>
+        <button class="share-sheet-item share-to-moments" @click="savePoster">
+          <AppIcon name="sparkle" :size="20" color="#5A8A74" />
+          <text>保存图片，分享到朋友圈</text>
+        </button>
+        <text class="share-sheet-cancel" @click="closeSharePanel">取消</text>
+      </view>
+    </view>
+
+    <!-- 离线海报画布（移出屏幕，用于生成朋友圈图片） -->
+    <canvas canvas-id="sharePoster" class="poster-canvas" />
   </view>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
-import { onLoad, onShareAppMessage } from '@dcloudio/uni-app'
+import { onLoad, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { getLatestAssessment } from '@/api/assessment'
-import { generateMatchCode } from '@/api/match'
+import { generateMatchCode, getMyMatchStatus } from '@/api/match'
 import { styleCards, DISCLAIMER, CTA_TEXT } from './data/parenting-style'
 import AppIcon from '@/components/app-icon/app-icon.vue'
 
@@ -98,35 +117,136 @@ const result = ref(null)
 const disclaimer = DISCLAIMER
 const ctaText = CTA_TEXT
 const isFirstAssessment = ref(true)
+const hasPartner = ref(false)
 const showDesc = ref(false)
 const FAMILY_MEETING_APPID = 'wx55340aa5e9d3729c'
 
 const primaryCard = computed(() => { if (!result.value) return styleCards.mixed; return styleCards[result.value.primaryStyle] || styleCards.mixed })
 const secondaryCard = computed(() => { if (!result.value || !result.value.secondaryStyle) return null; return styleCards[result.value.secondaryStyle] || null })
 
-onLoad(() => { loadResult() })
+onLoad(() => { loadResult(); checkPartner() })
 
 async function loadResult() { try { const res = await getLatestAssessment(); const data = res && res.data; if (!data) { uni.redirectTo({ url: '/subpackages/assessment/assessment' }); return }; result.value = data; isFirstAssessment.value = !data.assessmentCount || data.assessmentCount <= 1; if (data.primaryLabel) uni.setStorageSync('assessment_primary_label', data.primaryLabel) } catch (e) { uni.showToast({ title: '加载失败', icon: 'none' }) } }
 function goToSceneCoach() { uni.switchTab({ url: '/pages/index/index' }) }
+async function checkPartner() { try { const res = await getMyMatchStatus(); if (res && res.data && res.data.status === 'matched') hasPartner.value = true } catch (_) {} }
 function openFamilyMeeting() { uni.navigateToMiniProgram({ appId: FAMILY_MEETING_APPID, path: '/pages/chat/chat', fail: (err) => { console.error('[父母型格] 跳转家晤失败:', err) } }) }
 async function invitePartner() { try { const res = await generateMatchCode(); const code = (res && res.data && res.data.inviteCode) || ''; if (!code) throw new Error('未获取到邀请码'); uni.setStorageSync('partner_invited', true); uni.setClipboardData({ data: code, success: () => { uni.showModal({ title: '邀请码已生成', content: `邀请码：${code}\n\n已复制到剪贴板，请发送给伴侣。\n伴侣在小程序首页点击"收到伴侣邀请"入口，输入此码即可。`, showCancel: false, confirmText: '知道了' }) }, fail: () => { uni.showToast({ title: `邀请码：${code}，请截图保存`, icon: 'none', duration: 5000 }) } }) } catch (e) { console.warn('[父母型格] 生成邀请码失败:', e); uni.showToast({ title: '生成邀请码失败，请稍后重试', icon: 'none' }) } }
 function retest() { uni.redirectTo({ url: '/subpackages/assessment/assessment' }) }
-onShareAppMessage(() => {
+// 分享卡片标题/图片（好友转发 + 朋友圈共用）
+function buildShareCard() {
   const card = result.value ? primaryCard.value : null
   const figure = card && card.figure
   if (figure) {
     return {
-      title: `测测你的育儿底色：你是「${figure.title}」吗？`,
-      path: '/subpackages/assessment/assessment?from=share',
+      title: `我是「${figure.title}」，你呢？来测测你的育儿风格`,
       imageUrl: figure.image || 'https://fm.demo-dev.cn/static/parent-type.png'
     }
   }
   return {
-    title: result.value && result.value.primaryLabel ? `我发现自己的育儿风格是「${result.value.primaryLabel}」，你也来试试` : '2 分钟测一测你的育儿风格，让 AI 的建议更懂你',
-    path: '/subpackages/assessment/assessment?from=share',
+    title: result.value && result.value.primaryLabel ? `我是「${result.value.primaryLabel}」，你呢？来测测你的育儿风格` : '2 分钟测一测你的育儿风格，让 AI 的建议更懂你',
     imageUrl: 'https://fm.demo-dev.cn/static/parent-type.png'
   }
+}
+
+// 转发给好友
+onShareAppMessage(() => {
+  const card = buildShareCard()
+  return {
+    title: card.title,
+    path: '/subpackages/assessment/assessment?from=share',
+    imageUrl: card.imageUrl
+  }
 })
+
+// 分享到朋友圈（path 不能带参数，参数放 query；朋友圈图片建议 5:4）
+onShareTimeline(() => {
+  const card = buildShareCard()
+  return {
+    title: card.title,
+    query: 'from=timeline',
+    imageUrl: card.imageUrl
+  }
+})
+
+// ── 分享面板：转发好友 / 保存海报发朋友圈 ──
+const showSharePanel = ref(false)
+function openSharePanel() { showSharePanel.value = true }
+function closeSharePanel() { showSharePanel.value = false }
+
+// 生成风格海报并保存到相册，供用户发朋友圈
+function savePoster() {
+  const card = result.value ? primaryCard.value : null
+  const figure = card && card.figure
+  const styleLabel = (result.value && result.value.primaryLabel) || (card && card.label) || '灵活切换型'
+  const figureTitle = figure ? figure.title : ''
+  const W = 375
+  const H = 500
+  const ctx = uni.createCanvasContext('sharePoster')
+  ctx.setFillStyle('#FFFDF6')
+  ctx.fillRect(0, 0, W, H)
+  // 顶部色条
+  ctx.setFillStyle('#E8815A')
+  ctx.fillRect(0, 0, W, 6)
+  // 品牌
+  ctx.setFillStyle('#8B7D6E')
+  ctx.setFontSize(13)
+  ctx.fillText('父母型格 · 育儿风格探索', 36, 56)
+  // "我是"
+  ctx.setFillStyle('#5A4A3A')
+  ctx.setFontSize(17)
+  ctx.fillText('我是', 36, 150)
+  // 风格名（大）
+  ctx.setFillStyle('#E8815A')
+  ctx.setFontSize(40)
+  ctx.fillText('「' + styleLabel + '」', 36, 210)
+  // 人物称号
+  if (figureTitle) {
+    ctx.setFillStyle('#8B7D6E')
+    ctx.setFontSize(15)
+    ctx.fillText(figureTitle, 36, 250)
+  }
+  // 引导语
+  ctx.setFillStyle('#5A4A3A')
+  ctx.setFontSize(18)
+  ctx.fillText('你呢？来测测你的育儿风格', 36, 380)
+  // 底部品牌
+  ctx.setFillStyle('#8B7D6E')
+  ctx.setFontSize(12)
+  ctx.fillText('父母型格 · 2分钟测一测', 36, 470)
+
+  ctx.draw(false, () => {
+    uni.canvasToTempFilePath({
+      canvasId: 'sharePoster',
+      destWidth: W * 2,
+      destHeight: H * 2,
+      success: (res) => {
+        uni.saveImageToPhotosAlbum({
+          filePath: res.tempFilePath,
+          success: () => {
+            showSharePanel.value = false
+            uni.showToast({ title: '已保存，去朋友圈分享吧', icon: 'none', duration: 2500 })
+          },
+          fail: (err) => handleSavePosterFail(err)
+        })
+      },
+      fail: () => { uni.showToast({ title: '海报生成失败，请重试', icon: 'none' }) }
+    })
+  })
+}
+
+function handleSavePosterFail(err) {
+  const msg = (err && err.errMsg) || ''
+  if (msg.includes('auth deny') || msg.includes('auth denied') || msg.includes('authorize')) {
+    uni.showModal({
+      title: '需要相册权限',
+      content: '保存海报需要访问你的相册，请在设置中开启权限',
+      confirmText: '去设置',
+      success: (r) => { if (r.confirm) uni.openSetting() }
+    })
+  } else {
+    uni.showToast({ title: '保存失败，请重试', icon: 'none' })
+  }
+}
 </script>
 
 <style lang="scss" scoped>
@@ -357,4 +477,50 @@ onShareAppMessage(() => {
 .dot-peach { background: $crayon-peach; }
 .dot-mint { background: $crayon-mint; animation-delay: 0.15s; }
 .dot-lavender { background: $crayon-lavender; animation-delay: 0.3s; }
+
+/* ── 离线海报画布 ── */
+.poster-canvas {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 375px;
+  height: 500px;
+}
+
+/* ── 分享面板 ── */
+.share-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(61, 50, 40, 0.45);
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+}
+.share-sheet {
+  width: 100%;
+  background: $surface;
+  border-radius: 40rpx 40rpx 0 0;
+  padding: 40rpx 32rpx calc(40rpx + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+.share-sheet-title { text-align: center; font-size: 30rpx; font-weight: 700; color: $fg; }
+.share-sheet-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  padding: 26rpx;
+  margin: 0;
+  border-radius: var(--radius-sketchy-md);
+  font-size: 28rpx;
+  font-weight: 600;
+  line-height: 1.4;
+
+  &::after { border: none; }
+}
+.share-to-friend { background: $accent-soft; color: $accent; border: 1.5rpx dashed $accent; }
+.share-to-moments { background: $crayon-mint-soft; color: #5A8A74; border: 1.5rpx dashed $crayon-mint; }
+.share-sheet-cancel { text-align: center; color: $muted; font-size: 26rpx; padding: 16rpx 0; }
 </style>
