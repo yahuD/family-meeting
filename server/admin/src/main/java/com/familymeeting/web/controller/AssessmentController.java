@@ -1,14 +1,19 @@
 package com.familymeeting.web.controller;
 
+import com.familymeeting.common.annotation.Anonymous;
 import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.service.AssessmentService;
 import com.familymeeting.service.MatchService;
+import com.familymeeting.service.WechatService;
 import com.familymeeting.web.model.AssessmentSubmitRequest;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -31,6 +36,9 @@ public class AssessmentController extends BaseController {
 
     @Autowired
     private MatchService matchService;
+
+    @Autowired
+    private WechatService wechatService;
 
     /**
      * 提交测评
@@ -64,6 +72,22 @@ public class AssessmentController extends BaseController {
     public AjaxResult latest(@RequestParam(defaultValue = AssessmentService.TYPE_PARENTING_STYLE) String type) {
         Long userId = getUserId();
         return success(assessmentService.getLatest(userId, type));
+    }
+
+    /**
+     * 测评海报小程序码（PNG 图片）— 供结果页分享海报绘制，scene=poster 用于渠道统计
+     */
+    @GetMapping("/poster-qrcode")
+    @Anonymous
+    public ResponseEntity<byte[]> posterQrcode() {
+        byte[] qrcode = wechatService.getPosterQrcode();
+        if (qrcode == null) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_TYPE, "image/png")
+                .header(HttpHeaders.CACHE_CONTROL, "public, max-age=86400")
+                .body(qrcode);
     }
 
     // ── 管理端 ──

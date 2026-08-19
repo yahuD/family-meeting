@@ -76,4 +76,9 @@ public class CacheConstants
      * 双人剧场 AI 结果缓存 key (duet:scene:{styleA}:{styleB}:{scenarioId})，TTL 30 天
      */
     public static final String DUET_SCENE_KEY = "duet:scene:";
+
+    /**
+     * 海报小程序码缓存 key (poster_qrcode:poster)，TTL 30 天
+     */
+    public static final String POSTER_QRCODE_KEY = "poster_qrcode:";
 }

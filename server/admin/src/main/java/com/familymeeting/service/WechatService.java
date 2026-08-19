@@ -1,5 +1,6 @@
 package com.familymeeting.service;
 
+import com.familymeeting.common.constant.CacheConstants;
 import com.familymeeting.common.core.redis.RedisCache;
 import com.familymeeting.web.config.WechatProperties;
 import tools.jackson.databind.ObjectMapper;
@@ -13,6 +14,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.Base64;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -27,9 +29,11 @@ public class WechatService {
     private static final String TOKEN_URL = "https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid=%s&secret=%s";
     private static final String MSG_SEC_CHECK_URL = "https://api.weixin.qq.com/wxa/msg_sec_check?access_token=%s";
     private static final String IMG_SEC_CHECK_URL = "https://api.weixin.qq.com/wxa/img_sec_check?access_token=%s";
+    private static final String GET_UNLIMITED_URL = "https://api.weixin.qq.com/wxa/getwxacodeunlimit?access_token=%s";
 
     private static final String REDIS_KEY_ACCESS_TOKEN = "wechat:access_token";
     private static final int TOKEN_EXPIRE_SECONDS = 7000; // 提前200秒过期，实际7200秒
+    private static final int QRCODE_EXPIRE_DAYS = 30; // 海报小程序码缓存 30 天
 
     @Autowired
     private WechatProperties wechatProperties;
@@ -41,15 +45,29 @@ public class WechatService {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
-     * 获取微信 access_token（带 Redis 缓存）
+     * 获取微信 access_token（带 Redis 缓存），默认家晤小程序
      */
     public String getAccessToken() {
-        String cached = redisCache.getCacheObject(REDIS_KEY_ACCESS_TOKEN);
+        return getAccessToken("family_meeting");
+    }
+
+    /**
+     * 获取微信 access_token（带 Redis 缓存），按小程序来源区分。
+     * family_meeting=家晤（默认，内容安全检测等），parent_type=父母型格（小程序码等）。
+     * 不同小程序的 token 必须用各自的 appid/secret 换取，且 Redis key 隔离。
+     */
+    public String getAccessToken(String appSource) {
+        boolean isParentType = "parent_type".equals(appSource);
+        String redisKey = isParentType ? REDIS_KEY_ACCESS_TOKEN + ":parent_type" : REDIS_KEY_ACCESS_TOKEN;
+        String appid = isParentType ? wechatProperties.getParentTypeAppid() : wechatProperties.getAppid();
+        String secret = isParentType ? wechatProperties.getParentTypeSecret() : wechatProperties.getSecret();
+
+        String cached = redisCache.getCacheObject(redisKey);
         if (cached != null && !cached.isEmpty()) {
             return cached;
         }
 
-        String url = String.format(TOKEN_URL, wechatProperties.getAppid(), wechatProperties.getSecret());
+        String url = String.format(TOKEN_URL, appid, secret);
         try {
             HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
@@ -57,18 +75,18 @@ public class WechatService {
             Map<String, Object> result = objectMapper.readValue(response.body(), Map.class);
 
             if (result.containsKey("errcode")) {
-                log.error("获取 access_token 失败: {}", result);
+                log.error("获取 access_token 失败: appSource={}, result={}", appSource, result);
                 return null;
             }
 
             String token = (String) result.get("access_token");
             Integer expiresIn = (Integer) result.get("expires_in");
             int ttl = expiresIn != null ? expiresIn - 200 : TOKEN_EXPIRE_SECONDS;
-            redisCache.setCacheObject(REDIS_KEY_ACCESS_TOKEN, token, ttl, TimeUnit.SECONDS);
-            log.info("access_token 已刷新，有效期 {} 秒", ttl);
+            redisCache.setCacheObject(redisKey, token, ttl, TimeUnit.SECONDS);
+            log.info("access_token 已刷新: appSource={}, 有效期 {} 秒", appSource, ttl);
             return token;
         } catch (Exception e) {
-            log.error("获取 access_token 异常", e);
+            log.error("获取 access_token 异常: appSource={}", appSource, e);
             return null;
         }
     }
@@ -190,6 +208,63 @@ public class WechatService {
             log.error("图片安全检测异常", e);
             return true;
         }
+    }
+
+    /**
+     * 生成测评海报专用小程序码（scene=poster → 测评入口），带 Redis 缓存 30 天。
+     * 用父母型格小程序的 access_token 生成——码所属小程序必须与 token 匹配。
+     *
+     * @return 小程序码 PNG 字节数组；失败返回 null
+     */
+    public byte[] getPosterQrcode() {
+        String cacheKey = CacheConstants.POSTER_QRCODE_KEY + "poster";
+        String cached = redisCache.getCacheObject(cacheKey);
+        if (cached != null && !cached.isEmpty()) {
+            return Base64.getDecoder().decode(cached);
+        }
+
+        String token = getAccessToken("parent_type");
+        if (token == null) {
+            log.error("生成海报小程序码失败: parent_type access_token 不可用");
+            return null;
+        }
+
+        String url = String.format(GET_UNLIMITED_URL, token);
+        try {
+            Map<String, Object> body = new java.util.HashMap<>();
+            body.put("scene", "poster");
+            body.put("page", "subpackages/assessment/assessment");
+            body.put("width", 1000); // 高清源图，前端缩放绘制到海报时保持锐利可扫
+            String json = objectMapper.writeValueAsString(body);
+
+            HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json))
+                .build();
+
+            HttpResponse<byte[]> response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());
+            byte[] data = response.body();
+            // getUnlimited 成功返回图片二进制；失败返回 JSON 错误（以 { 开头）
+            if (isJsonError(data)) {
+                log.error("生成海报小程序码失败: {}",
+                    new String(data, java.nio.charset.StandardCharsets.UTF_8));
+                return null;
+            }
+
+            redisCache.setCacheObject(cacheKey,
+                Base64.getEncoder().encodeToString(data), QRCODE_EXPIRE_DAYS, TimeUnit.DAYS);
+            log.info("海报小程序码已生成并缓存，大小 {} 字节", data.length);
+            return data;
+        } catch (Exception e) {
+            log.error("生成海报小程序码异常", e);
+            return null;
+        }
+    }
+
+    /** 微信接口成功返回图片二进制，失败返回 JSON 错误（以 { 开头） */
+    private boolean isJsonError(byte[] data) {
+        return data != null && data.length > 0 && data[0] == '{';
     }
 
     private byte[] buildMultipartBody(String boundary, String fieldName, byte[] fileData, String openid) {
