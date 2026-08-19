@@ -94,9 +94,21 @@
         </button>
         <button class="share-sheet-item share-to-moments" @click="savePoster">
           <AppIcon name="sparkle" :size="20" color="#5A8A74" />
-          <text>保存图片，分享到朋友圈</text>
+          <text>保存海报到相册</text>
         </button>
         <text class="share-sheet-cancel" @click="closeSharePanel">取消</text>
+      </view>
+    </view>
+
+    <!-- 海报预览：生成后先预览，确认保存才存相册 -->
+    <view class="poster-preview-overlay" v-if="posterPreview" @click="closePosterPreview">
+      <view class="poster-preview-sheet" @click.stop>
+        <image class="poster-preview-img" :src="posterPreview" mode="aspectFit" />
+        <text class="poster-preview-hint">保存后可分享到朋友圈或小红书</text>
+        <view class="poster-preview-actions">
+          <button class="poster-preview-save" @click="confirmSavePoster">保存到相册</button>
+          <text class="poster-preview-cancel" @click="closePosterPreview">取消</text>
+        </view>
       </view>
     </view>
 
@@ -120,6 +132,10 @@ const isFirstAssessment = ref(true)
 const hasPartner = ref(false)
 const showDesc = ref(false)
 const FAMILY_MEETING_APPID = 'wx55340aa5e9d3729c'
+
+const BASE_URL = import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'
+// 海报小程序码（后端 @Anonymous 返回 image/png，uni.downloadFile 拿本地路径供 canvas 绘制）
+const QRCODE_URL = `${BASE_URL}/api/v1/assessments/poster-qrcode`
 
 const primaryCard = computed(() => { if (!result.value) return styleCards.mixed; return styleCards[result.value.primaryStyle] || styleCards.mixed })
 const secondaryCard = computed(() => { if (!result.value || !result.value.secondaryStyle) return null; return styleCards[result.value.secondaryStyle] || null })
@@ -168,70 +184,163 @@ onShareTimeline(() => {
   }
 })
 
-// ── 分享面板：转发好友 / 保存海报发朋友圈 ──
+// ── 分享面板：转发好友 / 生成海报 ──
 const showSharePanel = ref(false)
 function openSharePanel() { showSharePanel.value = true }
 function closeSharePanel() { showSharePanel.value = false }
 
-// 生成风格海报并保存到相册，供用户发朋友圈
+// 海报预览：生成后先预览，确认保存才存相册
+const posterPreview = ref('')
+
+// 生成风格海报并保存到相册，供用户发朋友圈 / 小红书（3:4 竖图，小红书封面适配）
+// 布局：封面钩子 + 历史人物头像（居中）+ 风格名 + 特征一句话
 function savePoster() {
   const card = result.value ? primaryCard.value : null
   const figure = card && card.figure
   const styleLabel = (result.value && result.value.primaryLabel) || (card && card.label) || '灵活切换型'
   const figureTitle = figure ? figure.title : ''
+  const tagline = card ? card.tagline : ''
+  const figureImage = figure && figure.image ? figure.image : ''
   const W = 375
   const H = 500
-  const ctx = uni.createCanvasContext('sharePoster')
-  ctx.setFillStyle('#FFFDF6')
-  ctx.fillRect(0, 0, W, H)
-  // 顶部色条
-  ctx.setFillStyle('#E8815A')
-  ctx.fillRect(0, 0, W, 6)
-  // 品牌
-  ctx.setFillStyle('#8B7D6E')
-  ctx.setFontSize(13)
-  ctx.fillText('父母型格 · 育儿风格探索', 36, 56)
-  // "我是"
-  ctx.setFillStyle('#5A4A3A')
-  ctx.setFontSize(17)
-  ctx.fillText('我是', 36, 150)
-  // 风格名（大）
-  ctx.setFillStyle('#E8815A')
-  ctx.setFontSize(40)
-  ctx.fillText('「' + styleLabel + '」', 36, 210)
-  // 人物称号
-  if (figureTitle) {
-    ctx.setFillStyle('#8B7D6E')
-    ctx.setFontSize(15)
-    ctx.fillText(figureTitle, 36, 250)
-  }
-  // 引导语
-  ctx.setFillStyle('#5A4A3A')
-  ctx.setFontSize(18)
-  ctx.fillText('你呢？来测测你的育儿风格', 36, 380)
-  // 底部品牌
-  ctx.setFillStyle('#8B7D6E')
-  ctx.setFontSize(12)
-  ctx.fillText('父母型格 · 2分钟测一测', 36, 470)
 
-  ctx.draw(false, () => {
-    uni.canvasToTempFilePath({
-      canvasId: 'sharePoster',
-      destWidth: W * 2,
-      destHeight: H * 2,
-      success: (res) => {
-        uni.saveImageToPhotosAlbum({
-          filePath: res.tempFilePath,
-          success: () => {
-            showSharePanel.value = false
-            uni.showToast({ title: '已保存，去朋友圈分享吧', icon: 'none', duration: 2500 })
-          },
-          fail: (err) => handleSavePosterFail(err)
-        })
-      },
-      fail: () => { uni.showToast({ title: '海报生成失败，请重试', icon: 'none' }) }
+  const drawPoster = (avatarPath, qrcodePath) => {
+    const ctx = uni.createCanvasContext('sharePoster')
+    ctx.setFillStyle('#FFFDF6')
+    ctx.fillRect(0, 0, W, H)
+    // 顶部色条
+    ctx.setFillStyle('#E8815A')
+    ctx.fillRect(0, 0, W, 6)
+    // 封面主钩子（小红书封面感，一眼知道是什么，居中）
+    ctx.setFillStyle('#8B7D6E')
+    ctx.setFontSize(23)
+    ctx.fillText('测一测 你是哪种育儿风格', centerX(ctx, '测一测 你是哪种育儿风格', W), 58)
+    // 风格代表头像（历史人物图，居中；下载失败则纯文字兜底）
+    if (avatarPath) {
+      const avatarSize = 84
+      ctx.drawImage(avatarPath, (W - avatarSize) / 2, 82, avatarSize, avatarSize)
+    }
+    // "我是"
+    ctx.setFillStyle('#5A4A3A')
+    ctx.setFontSize(16)
+    ctx.fillText('我是', centerX(ctx, '我是', W), 198)
+    // 风格名（大）
+    ctx.setFillStyle('#E8815A')
+    ctx.setFontSize(36)
+    const styleText = '「' + styleLabel + '」'
+    ctx.fillText(styleText, centerX(ctx, styleText, W), 244)
+    // 风格特征一句话（tagline，超长自动截断）
+    if (tagline) {
+      ctx.setFillStyle('#8B7D6E')
+      ctx.setFontSize(13)
+      const tagText = clipText(ctx, tagline, W - 72)
+      ctx.fillText(tagText, centerX(ctx, tagText, W), 284)
+    }
+    // 人物称号（小字）
+    if (figureTitle) {
+      ctx.setFillStyle('#B5A797')
+      ctx.setFontSize(13)
+      const figText = clipText(ctx, figureTitle, W - 72)
+      ctx.fillText(figText, centerX(ctx, figText, W), 306)
+    }
+    // 引导语
+    ctx.setFillStyle('#5A4A3A')
+    ctx.setFontSize(17)
+    ctx.fillText('你呢？来测测你的育儿风格', centerX(ctx, '你呢？来测测你的育儿风格', W), 372)
+    // 底部小程序码（白色底衬保证扫码留白，码源高清 width=1000；下载失败跳过）
+    if (qrcodePath) {
+      const qrSize = 72
+      const pad = 6 // 白底衬比码大一圈，隔离周围文字干扰
+      ctx.setFillStyle('#FFFFFF')
+      ctx.fillRect((W - qrSize - pad * 2) / 2, 380, qrSize + pad * 2, qrSize + pad * 2)
+      ctx.drawImage(qrcodePath, (W - qrSize) / 2, 386, qrSize, qrSize)
+    }
+    // 底部品牌
+    ctx.setFillStyle('#8B7D6E')
+    ctx.setFontSize(12)
+    ctx.fillText('父母型格 · 2分钟测一测', centerX(ctx, '父母型格 · 2分钟测一测', W), 480)
+
+    ctx.draw(false, () => {
+      uni.canvasToTempFilePath({
+        canvasId: 'sharePoster',
+        destWidth: W * 3,
+        destHeight: H * 3,
+        success: (res) => {
+          // 先关闭分享面板，弹出海报预览，用户确认后再保存
+          showSharePanel.value = false
+          posterPreview.value = res.tempFilePath
+        },
+        fail: () => { uni.showToast({ title: '海报生成失败，请重试', icon: 'none' }) }
+      })
+    })
+  }
+
+  // 头像 + 小程序码都需先下载为本地临时路径，canvas 才能绘制
+  // （网络图受 downloadFile 合法域名限制；开发者工具勾选"不校验合法域名"可绕过）
+  Promise.all([loadImage(figureImage), loadQrcode()]).then(([avatarPath, qrcodePath]) => {
+    drawPoster(avatarPath, qrcodePath)
+  })
+}
+
+// canvas 文本截断：超出 maxWidth 时从尾部裁并以省略号结尾（依赖当前 font 设置）
+function clipText(ctx, text, maxWidth) {
+  if (!text) return ''
+  if (ctx.measureText(text).width <= maxWidth) return text
+  let end = text.length
+  while (end > 1) {
+    const candidate = text.slice(0, end - 1) + '…'
+    if (ctx.measureText(candidate).width <= maxWidth) return candidate
+    end--
+  }
+  return text.slice(0, 1) + '…'
+}
+
+// canvas 文本水平居中：返回左对齐 x 坐标（需先 setFontSize，measureText 依赖当前 font）
+function centerX(ctx, text, width) {
+  return Math.max(0, Math.round((width - ctx.measureText(text).width) / 2))
+}
+
+// 加载网络图片为本地临时路径（canvas 只能绘制本地路径）；失败返回空串
+function loadImage(src) {
+  return new Promise((resolve) => {
+    if (!src) return resolve('')
+    uni.getImageInfo({
+      src,
+      success: (info) => resolve(info.path || ''),
+      fail: () => resolve('')
     })
   })
+}
+
+// 下载海报小程序码为本地临时路径；失败返回空串（海报仍可用，只是无码）
+function loadQrcode() {
+  return new Promise((resolve) => {
+    uni.downloadFile({
+      url: QRCODE_URL,
+      success: (res) => {
+        if (res.statusCode === 200 && res.tempFilePath) resolve(res.tempFilePath)
+        else resolve('')
+      },
+      fail: () => resolve('')
+    })
+  })
+}
+
+// 预览确认后保存到相册
+function confirmSavePoster() {
+  if (!posterPreview.value) return
+  uni.saveImageToPhotosAlbum({
+    filePath: posterPreview.value,
+    success: () => {
+      posterPreview.value = ''
+      uni.showToast({ title: '已保存到相册', icon: 'none', duration: 2500 })
+    },
+    fail: (err) => handleSavePosterFail(err)
+  })
+}
+
+function closePosterPreview() {
+  posterPreview.value = ''
 }
 
 function handleSavePosterFail(err) {
@@ -523,4 +632,48 @@ function handleSavePosterFail(err) {
 .share-to-friend { background: $accent-soft; color: $accent; border: 1.5rpx dashed $accent; }
 .share-to-moments { background: $crayon-mint-soft; color: #5A8A74; border: 1.5rpx dashed $crayon-mint; }
 .share-sheet-cancel { text-align: center; color: $muted; font-size: 26rpx; padding: 16rpx 0; }
+
+/* ── 海报预览浮层：生成后先预览，确认保存才存相册 ── */
+.poster-preview-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(61, 50, 40, 0.55);
+  z-index: 1001; /* 高于分享面板 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60rpx 48rpx;
+}
+.poster-preview-sheet {
+  width: 100%;
+  background: $surface;
+  border-radius: var(--radius-sketchy-lg);
+  border: var(--border-doodle);
+  box-shadow: var(--shadow-doodle-lg);
+  padding: 36rpx 28rpx 28rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28rpx;
+}
+.poster-preview-img {
+  width: 480rpx;
+  height: 640rpx; /* 3:4 竖图 */
+  border-radius: var(--radius-sketchy-md);
+  background: #FFFDF6;
+}
+.poster-preview-hint { color: $muted; font-size: 24rpx; }
+.poster-preview-actions { width: 100%; display: flex; flex-direction: column; gap: 12rpx; }
+.poster-preview-save {
+  width: 100%;
+  background: $accent;
+  color: #fff;
+  border-radius: var(--radius-sketchy-md);
+  font-size: 30rpx;
+  font-weight: 700;
+  padding: 24rpx;
+  line-height: 1.4;
+  &::after { border: none; }
+}
+.poster-preview-cancel { text-align: center; color: $muted; font-size: 26rpx; padding: 8rpx 0; }
 </style>

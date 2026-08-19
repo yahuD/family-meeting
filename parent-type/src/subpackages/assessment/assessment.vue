@@ -80,6 +80,11 @@ const isLastQuestion = computed(() => currentIndex.value === questions.length - 
 
 onLoad((options) => {
   fromShare.value = options && options.from === 'share'
+  // 渠道识别：海报小程序码 scene=poster 扫码进入（统计以微信公众平台「小程序码分析」为准）
+  const scene = options && options.scene
+  if (scene) {
+    console.log('[父母型格] 测评页渠道进入: scene =', scene)
+  }
   const matchInviteCode = options && (options.inviteCode || options.code)
   if (matchInviteCode) uni.setStorageSync('match_invite_code', matchInviteCode)
   try { lastLabel.value = uni.getStorageSync('assessment_primary_label') || '' } catch (_) {}
