@@ -15,6 +15,7 @@ import com.familymeeting.web.mapper.FmPartnerSourceMapper;
 import com.familymeeting.web.mapper.FmUserMapper;
 import com.familymeeting.web.model.WechatLoginRequest;
 import com.familymeeting.web.model.WechatLoginResponse;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -170,10 +171,22 @@ public class AuthController extends BaseController {
             user.setSourceChannel(sourceChannel);
             user.setNickname("用户" + generateRandomCode(4));
             user.setAvatarUrl("");
-            userMapper.insert(user);
-            logger.info("新用户注册: appSource={}, openid={}, userId={}", appSource, realOpenid, user.getId());
-        } else {
-            // 已有用户：检查 unionid 是否需要补全
+            try {
+                userMapper.insert(user);
+                logger.info("新用户注册: appSource={}, openid={}, userId={}", appSource, realOpenid, user.getId());
+            } catch (DuplicateKeyException e) {
+                // 并发登录竞态：另一个请求已插入同 openid 用户，回查已有记录转老用户流程
+                logger.warn("并发注册冲突，回查已有用户: openid={}", realOpenid);
+                user = userMapper.findByOpenidOrUnionid(realOpenid, realUnionid);
+                if (user == null) {
+                    throw e; // 极端情况：回查仍不存在，重抛
+                }
+                isNewUser = false;
+            }
+        }
+
+        if (!isNewUser) {
+            // 已有用户：检查 unionid 是否需要补全（含并发竞态转老用户的情况）
             if (realUnionid != null && !realUnionid.isEmpty()
                 && !realUnionid.equals(user.getUnionid())) {
                 needUpdateUnionid = true;
