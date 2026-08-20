@@ -117,6 +117,12 @@
               </template>
               成长雷达
             </t-menu-item>
+            <t-menu-item value="partner-management" @click="$router.push('/parent-type/partners')">
+              <template #icon>
+                <t-icon name="usergroup" />
+              </template>
+              公众号合作
+            </t-menu-item>
           </t-submenu>
 
           <t-menu-item value="users" @click="$router.push('/users')">
@@ -246,6 +252,7 @@ watch(
     else if (path.includes('/parent-type/diary')) appStore.setActiveMenu('style-diary')
     else if (path.includes('/parent-type/match')) appStore.setActiveMenu('match-management')
     else if (path.includes('/parent-type/radar')) appStore.setActiveMenu('radar-debug')
+    else if (path.includes('/parent-type/partners')) appStore.setActiveMenu('partner-management')
   },
   { immediate: true }
 )

@@ -96,6 +96,12 @@ const routes = [
     meta: { title: '成长雷达', icon: 'chart-radar' },
   },
   {
+    path: '/parent-type/partners',
+    name: 'PartnerManagement',
+    component: () => import('@/views/parent-type/PartnerManagement.vue'),
+    meta: { title: '公众号合作', icon: 'usergroup' },
+  },
+  {
     path: '/seed-review',
     name: 'SeedReview',
     component: () => import('@/views/seed/SeedReview.vue'),

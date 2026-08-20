@@ -10,9 +10,12 @@ import { onLaunch, onShow, onHide, onError } from '@dcloudio/uni-app'
 import { useUserStore } from '@/store/user'
 import { useAppStore } from '@/store/app'
 import { getAppConfig } from '@/api/app'
+import { captureSourceChannel } from '@/utils/source-channel'
 
-onLaunch(() => {
+onLaunch((options) => {
   console.log('[父母型格] App 启动')
+  // 先捕获归因来源（小程序码 scene / 卡片 ref），确保后台自动登录携带来源
+  captureSourceChannel(options)
   const userStore = useUserStore()
   const appStore = useAppStore()
 
@@ -67,7 +70,9 @@ onLaunch(() => {
   }
 })
 
-onShow(() => {
+onShow((options) => {
+  // 热启动兜底：App 存活时从公众号扫码/点卡片再次进入
+  captureSourceChannel(options)
   console.log('[父母型格] App 显示')
 })
 

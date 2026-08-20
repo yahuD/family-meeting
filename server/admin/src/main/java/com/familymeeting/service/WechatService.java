@@ -17,6 +17,7 @@ import java.net.http.HttpResponse;
 import java.util.Base64;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 /**
  * 微信服务 — access_token 管理 + 内容安全检测
@@ -34,6 +35,9 @@ public class WechatService {
     private static final String REDIS_KEY_ACCESS_TOKEN = "wechat:access_token";
     private static final int TOKEN_EXPIRE_SECONDS = 7000; // 提前200秒过期，实际7200秒
     private static final int QRCODE_EXPIRE_DAYS = 30; // 海报小程序码缓存 30 天
+
+    /** 归因 scene 白名单：字母数字/短横线/下划线，长度 1-32（对齐 getwxacodeunlimit scene 限制） */
+    private static final Pattern POSTER_SCENE_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{1,32}$");
 
     @Autowired
     private WechatProperties wechatProperties;
@@ -211,14 +215,28 @@ public class WechatService {
     }
 
     /**
-     * 生成测评海报专用小程序码（scene=poster → 测评入口），带 Redis 缓存 30 天。
-     * 用父母型格小程序的 access_token 生成——码所属小程序必须与 token 匹配。
-     *
-     * @return 小程序码 PNG 字节数组；失败返回 null
+     * 生成默认海报小程序码（scene=poster），兼容既有调用。
      */
     public byte[] getPosterQrcode() {
-        // v2：落地页改为 tabBar 首页 pages/index/index（扫码进入有 tabbar，可自由导航），scene=poster 保留渠道统计
-        String cacheKey = CacheConstants.POSTER_QRCODE_KEY + "poster:v2";
+        return getPosterQrcode("poster");
+    }
+
+    /**
+     * 生成测评海报小程序码，带 Redis 缓存 30 天。
+     * 用父母型格小程序的 access_token 生成——码所属小程序必须与 token 匹配。
+     * scene 支持归因短码（poster=默认海报 / bd_001 / pub_001 等），缓存 key 按 scene 隔离。
+     *
+     * @param scene 归因来源短码；非法值回退 poster
+     * @return 小程序码 PNG 字节数组；失败返回 null
+     */
+    public byte[] getPosterQrcode(String scene) {
+        String safeScene = (scene == null || scene.isBlank()) ? "poster" : scene.trim();
+        if (!POSTER_SCENE_PATTERN.matcher(safeScene).matches()) {
+            log.warn("非法 scene 参数，回退 poster: {}", safeScene);
+            safeScene = "poster";
+        }
+        // v2：落地页为 tabBar 首页 pages/index/index；缓存 key 带 scene 隔离各渠道码
+        String cacheKey = CacheConstants.POSTER_QRCODE_KEY + "poster:v2:" + safeScene;
         String cached = redisCache.getCacheObject(cacheKey);
         if (cached != null && !cached.isEmpty()) {
             return Base64.getDecoder().decode(cached);
@@ -233,7 +251,7 @@ public class WechatService {
         String url = String.format(GET_UNLIMITED_URL, token);
         try {
             Map<String, Object> body = new java.util.HashMap<>();
-            body.put("scene", "poster");
+            body.put("scene", safeScene);
             // tabBar 首页：扫码进入显示底部 tabbar，未测评用户见「开始探索」引导、已测评用户见完整首页
             body.put("page", "pages/index/index");
             body.put("width", 1000); // 高清源图，前端缩放绘制到海报时保持锐利可扫

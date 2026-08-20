@@ -285,7 +285,8 @@
 
 <script setup>
 import { ref, onMounted, computed, nextTick, watch } from 'vue'
-import { onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
+import { onLoad, onShow, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
+import { captureSourceChannel } from '@/utils/source-channel'
 import { getTodaysScene, submitChoice, getFeedback, collectStrategy, getWeeklySummary, getPerspective, getWhatIf } from '@/api/scenario'
 import { getLatestAssessment } from '@/api/assessment'
 import { getMyMatchStatus } from '@/api/match'
@@ -296,6 +297,10 @@ import RadarChart from '@/components/radar-chart/radar-chart.vue'
 import DrawerSheet from '@/components/drawer-sheet/drawer-sheet.vue'
 
 const userStore = useUserStore()
+
+// 归因捕获：海报/卡片落地页（tabBar 首页）；onLoad 覆盖冷启动，onShow 覆盖 tabBar 复用实例热启动
+onLoad((options) => captureSourceChannel(options))
+onShow((options) => captureSourceChannel(options))
 
 const CATEGORY_LABELS = {
   emotion: '情绪冲突', rule: '规则执行', study: '学习习惯',

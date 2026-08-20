@@ -14,6 +14,7 @@ public class FmUser {
     private String openid;
     private String unionid;
     private String appSource;
+    private String sourceChannel;
     private String nickname;
     private String avatarUrl;
     private Integer shareCount;
@@ -38,6 +39,9 @@ public class FmUser {
 
     public String getAppSource() { return appSource; }
     public void setAppSource(String appSource) { this.appSource = appSource; }
+
+    public String getSourceChannel() { return sourceChannel; }
+    public void setSourceChannel(String sourceChannel) { this.sourceChannel = sourceChannel; }
 
     public String getNickname() { return nickname; }
     public void setNickname(String nickname) { this.nickname = nickname; }

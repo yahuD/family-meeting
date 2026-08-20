@@ -90,6 +90,7 @@ Vue3 管理后台 ──►          │                    ├──► Redis 7
 | `/api/v1/assessments` | 育儿风格探索（小程序提交/查询 + 管理端 admin 端点） |
 | `/api/v1/match` | 双人伴侣匹配（生成邀请码/查询/绑定/匹配报告/我的状态/双人剧场） |
 | `/api/v1/scenarios` | 场景训练（今日场景/提交选择/AI反馈/策略收藏/周统计） |
+| `/api/v1/partners` | 公众号合作号主归因（`/admin/*` 管理端：号主 CRUD + 每号注册/测评统计 + scene 有效性）— 2026-08-20 |
 | `/api/v1/profile/radar` | 成长雷达聚合端点（7 维度数据，聚合评估/训练/收藏/匹配） — 2026-07-30 规划 |
 | `/api/v1/profile/seed/*` | 种子用户申请/状态（小程序） + `/admin/seed/*` 管理端审核 |
 | `/system/*` | 系统管理（用户/角色/菜单，复用若依） |
@@ -165,7 +166,8 @@ AI 通过三层记忆机制"越来越懂用户"：
 │   ├── 策略收藏 → 全量策略收藏列表
 │   ├── 风格日记 → 全局统计 + 场景/收藏类别分布
 │   ├── 伴侣匹配 → 匹配对列表（双方风格/状态）+ 风格组合分布 + 匹配报告 Drawer
-│   └── 成长雷达 → 单用户 7 维雷达调试端点（输入用户 ID 查看）
+│   ├── 成长雷达 → 单用户 7 维雷达调试端点（输入用户 ID 查看）
+│   └── 公众号合作 → 号主列表（自动分配归因码 bd_/pub_）/每号注册+测评统计/专属小程序码下载/启停
 ├── 用户管理 → 用户列表（含来源列/育儿风格列）→ 详情 → 危险操作 → 一键清空用户业务数据
 └── 系统设置 → AI 引擎配置 → 上下文消息数
 ```
@@ -186,6 +188,8 @@ AI 通过三层记忆机制"越来越懂用户"：
 **数据库迁移**：`V6__user_profile.sql`（新增 `ai_user_profile` 表 + `fm_conversations.child_name` 列）
 - `V15__seed_user.sql`：`fm_users` 加 `seed_status`、`seed_joined_at`、`seed_application_note`、`last_login_at`（2026-07-22）
 - `V16__match_updated_at.sql`：`fm_match_records` 加 `updated_at` 列（2026-07-22）
+- `V21__source_channel.sql`：`fm_users` 加 `source_channel` 列（公众号归因来源短码，2026-08-20）
+- `V22__partner_sources.sql`：新增 `fm_partner_sources` 号主归因映射表（scene_code/ref_code/号主名/状态，2026-08-20）
 
 #### 育儿风格探索（2026-07-17 上线）
 
@@ -333,7 +337,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 
 **双人伴侣匹配系统**（2026-07-22 重构）：父母型格的核心社交功能。A 生成邀请码 → B 输入码完成测评 → 后端自动匹配 + AI 生成兼容性报告。匹配状态由服务端 `GET /v1/match/my-status` API 驱动（非本地缓存），清除缓存后关系不丢失。支持独立用户后期绑定（`POST /v1/match/bind/{code}`），已测评用户可跳过重做直接匹配。`generateInviteCode` 复用已有 pending 记录，避免垃圾数据。`fm_match_records` 表记录完整匹配链（邀请码/双方风格/AI 报告/状态）。未测评用户 `getUserStyle()` 返回 `"unknown"`，`styleLabel()` 统一映射为「未测评」（2026-08-20 修复管理端匹配数据显示 unknown，所有用户可见 label 调用点均走 `styleLabel()`）。
 
-**双人剧场**（风格实验室实验三，2026-08-18 升级为真实 AI + 缓存）：前端 `toolbox.vue` 内置 6 类别场景库（study/emotion/rule/habit/social/independence），「换一个场景」随机切换。后端 `MatchService.getDuetScenario()` 输入双方真实风格 + 场景 + **用户真实选择**，AI 生成 `partnerLikelyChoice`/`differenceAnalysis`/`collaborationStrategy`——差异分析真实对比「我的选择 vs 伴侣预测」，prompt 禁止输出风格标签与选项编号、`partnerLikelyChoice` 为完整自然句（后端不拼前缀）。缓存 key `duet:scene:{styleA}:{styleB}:{scenarioId}:{userChoice}`（`CacheConstants.DUET_SCENE_KEY`），TTL 30 天；AI 失败回退场景模板，Redis 不可用自动跳过缓存。分享按钮均为真实微信转发（`open-type="share"` + `onShareAppMessage`）；结果页（`subpackages/assessment/result.vue`）支持微信好友 + 朋友圈 + **小红书海报**（`onShareTimeline` + canvas 海报 3:4 居中布局，含历史人物头像 `drawImage`；分享面板「保存海报到相册」单入口 + **海报预览**「生成→预览→确认保存」+ 提示可分享朋友圈/小红书 + 底部**小程序码**（`GET /v1/assessments/poster-qrcode`，scene=poster 扫码进入 tabBar 首页——2026-08-20 调整：原指向测评分包页导致无 tabbar，现改 `page=pages/index/index` + 缓存 key 升级 `poster:v2`；2026-08-19 为小红书推广适配），有伴侣（matched）时隐藏「邀请伴侣测一测」；匹配报告已移除仅写本地缓存 `match_report` 的「保存报告」按钮。
+**双人剧场**（风格实验室实验三，2026-08-18 升级为真实 AI + 缓存）：前端 `toolbox.vue` 内置 6 类别场景库（study/emotion/rule/habit/social/independence），「换一个场景」随机切换。后端 `MatchService.getDuetScenario()` 输入双方真实风格 + 场景 + **用户真实选择**，AI 生成 `partnerLikelyChoice`/`differenceAnalysis`/`collaborationStrategy`——差异分析真实对比「我的选择 vs 伴侣预测」，prompt 禁止输出风格标签与选项编号、`partnerLikelyChoice` 为完整自然句（后端不拼前缀）。缓存 key `duet:scene:{styleA}:{styleB}:{scenarioId}:{userChoice}`（`CacheConstants.DUET_SCENE_KEY`），TTL 30 天；AI 失败回退场景模板，Redis 不可用自动跳过缓存。分享按钮均为真实微信转发（`open-type="share"` + `onShareAppMessage`）；结果页（`subpackages/assessment/result.vue`）支持微信好友 + 朋友圈 + **小红书海报**（`onShareTimeline` + canvas 海报 3:4 居中布局，含历史人物头像 `drawImage`；分享面板「保存海报到相册」单入口 + **海报预览**「生成→预览→确认保存」+ 提示可分享朋友圈/小红书 + 底部**小程序码**（`GET /v1/assessments/poster-qrcode`，scene=poster 扫码进入 tabBar 首页——2026-08-20 调整：原指向测评分包页导致无 tabbar，现改 `page=pages/index/index` + 缓存 key 升级 `poster:v2` + **scene 参数化归因**：支持 `?scene=bd_001`/`pub_001` 每号一码，落地页 `pages/index/index` onLoad/onShow 捕获 scene/ref 落 `fm_users.source_channel`，登录接口携带归因（新用户写入/老用户 COALESCE 补写），result.vue 生成海报透传当前来源实现分享裂变溯源；2026-08-19 为小红书推广适配），有伴侣（matched）时隐藏「邀请伴侣测一测」；匹配报告已移除仅写本地缓存 `match_report` 的「保存报告」按钮。
 
 **待完成**：
 - ~~P2-1 语音输入~~（2026-08-18 冗余清理移除 VoiceController/Service——返回模拟文本，无真实 STT 集成；如未来需 STT 需重新实现）

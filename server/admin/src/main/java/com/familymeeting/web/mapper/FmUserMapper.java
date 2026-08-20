@@ -15,11 +15,12 @@ import java.util.List;
 public interface FmUserMapper {
 
     String SELECT_COLUMNS =
-        "id, openid, unionid, app_source, nickname, avatar_url, share_count, last_share_date, last_share_reward, seed_status, seed_joined_at, seed_application_note, last_login_at, wx_review_flag, created_at, updated_at";
+        "id, openid, unionid, app_source, source_channel, nickname, avatar_url, share_count, last_share_date, last_share_reward, seed_status, seed_joined_at, seed_application_note, last_login_at, wx_review_flag, created_at, updated_at";
 
     String RESULT_MAPPINGS = "{"
         + "@Result(column = \"avatar_url\", property = \"avatarUrl\"),"
         + "@Result(column = \"app_source\", property = \"appSource\"),"
+        + "@Result(column = \"source_channel\", property = \"sourceChannel\"),"
         + "@Result(column = \"share_count\", property = \"shareCount\"),"
         + "@Result(column = \"last_share_date\", property = \"lastShareDate\"),"
         + "@Result(column = \"last_share_reward\", property = \"lastShareReward\"),"
@@ -35,6 +36,7 @@ public interface FmUserMapper {
     @Results(id = "fmUserResult", value = {
         @Result(column = "avatar_url", property = "avatarUrl"),
         @Result(column = "app_source", property = "appSource"),
+        @Result(column = "source_channel", property = "sourceChannel"),
         @Result(column = "share_count", property = "shareCount"),
         @Result(column = "last_share_date", property = "lastShareDate"),
         @Result(column = "last_share_reward", property = "lastShareReward"),
@@ -69,9 +71,15 @@ public interface FmUserMapper {
     @ResultMap("fmUserResult")
     FmUser findById(@Param("id") Long id);
 
-    @Insert("INSERT INTO fm_users (openid, unionid, app_source, nickname, avatar_url) VALUES (#{openid}, #{unionid}, #{appSource}, #{nickname}, #{avatarUrl})")
+    @Insert("INSERT INTO fm_users (openid, unionid, app_source, source_channel, nickname, avatar_url) VALUES (#{openid}, #{unionid}, #{appSource}, #{sourceChannel}, #{nickname}, #{avatarUrl})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(FmUser user);
+
+    /**
+     * 老用户首次归因补写：仅当 source_channel 为 NULL 时写入，COALESCE 保证不覆盖非空来源
+     */
+    @Update("UPDATE fm_users SET source_channel = COALESCE(source_channel, #{sourceChannel}) WHERE openid = #{openid}")
+    int updateSourceChannelIfNull(@Param("openid") String openid, @Param("sourceChannel") String sourceChannel);
 
     @Update("UPDATE fm_users SET nickname = #{nickname}, avatar_url = #{avatarUrl} WHERE id = #{id}")
     int update(FmUser user);

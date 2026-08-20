@@ -5,6 +5,7 @@ import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.service.AssessmentService;
 import com.familymeeting.service.MatchService;
+import com.familymeeting.service.PartnerSourceService;
 import com.familymeeting.service.WechatService;
 import com.familymeeting.web.model.AssessmentSubmitRequest;
 import jakarta.validation.Valid;
@@ -39,6 +40,9 @@ public class AssessmentController extends BaseController {
 
     @Autowired
     private WechatService wechatService;
+
+    @Autowired
+    private PartnerSourceService partnerSourceService;
 
     /**
      * 提交测评
@@ -75,12 +79,17 @@ public class AssessmentController extends BaseController {
     }
 
     /**
-     * 测评海报小程序码（PNG 图片）— 供结果页分享海报绘制，scene=poster 用于渠道统计
+     * 测评海报小程序码（PNG 图片）— 供结果页分享海报绘制。
+     * scene 支持归因短码（poster=默认海报 / bd_001 / pub_001 等），默认 poster。
+     * 非空 scene 必须是默认海报或号主表已占用，防止匿名枚举未知码。
      */
     @GetMapping("/poster-qrcode")
     @Anonymous
-    public ResponseEntity<byte[]> posterQrcode() {
-        byte[] qrcode = wechatService.getPosterQrcode();
+    public ResponseEntity<byte[]> posterQrcode(@RequestParam(required = false) String scene) {
+        if (scene != null && !scene.isBlank() && !partnerSourceService.isValidScene(scene)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
+        byte[] qrcode = wechatService.getPosterQrcode(scene);
         if (qrcode == null) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }

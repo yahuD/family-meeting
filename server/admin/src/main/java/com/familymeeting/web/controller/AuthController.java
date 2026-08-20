@@ -11,6 +11,7 @@ import com.familymeeting.common.utils.ip.IpUtils;
 import com.familymeeting.framework.web.service.TokenService;
 import com.familymeeting.web.config.WechatProperties;
 import com.familymeeting.web.domain.FmUser;
+import com.familymeeting.web.mapper.FmPartnerSourceMapper;
 import com.familymeeting.web.mapper.FmUserMapper;
 import com.familymeeting.web.model.WechatLoginRequest;
 import com.familymeeting.web.model.WechatLoginResponse;
@@ -47,6 +48,9 @@ public class AuthController extends BaseController {
     private FmUserMapper userMapper;
 
     @Autowired
+    private FmPartnerSourceMapper partnerSourceMapper;
+
+    @Autowired
     private TokenService tokenService;
 
     @Autowired
@@ -60,6 +64,9 @@ public class AuthController extends BaseController {
 
     /** 微信 js_code 白名单：仅允许字母数字、短横线、下划线，长度 1-128 */
     private static final Pattern WX_CODE_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{1,128}$");
+
+    /** 公众号归因来源码白名单：字母数字/短横线/下划线，长度 1-32（对齐 getwxacodeunlimit scene 限制） */
+    private static final Pattern SOURCE_CHANNEL_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{1,32}$");
 
     private final HttpClient httpClient = HttpClient.newBuilder()
         .connectTimeout(java.time.Duration.ofSeconds(3))
@@ -113,6 +120,9 @@ public class AuthController extends BaseController {
 
         String appSource = request.getAppSource() != null ? request.getAppSource() : "family_meeting";
 
+        // 公众号合作归因来源：白名单 + 号主表存在性校验，未知码忽略不落库
+        String sourceChannel = normalizeSourceChannel(request.getSourceChannel());
+
         // 根据来源选择对应的 appid/secret
         String appid = wechatProperties.getAppid();
         String secret = wechatProperties.getSecret();
@@ -157,6 +167,7 @@ public class AuthController extends BaseController {
             user.setOpenid(realOpenid);
             user.setUnionid(realUnionid);
             user.setAppSource(appSource);
+            user.setSourceChannel(sourceChannel);
             user.setNickname("用户" + generateRandomCode(4));
             user.setAvatarUrl("");
             userMapper.insert(user);
@@ -177,6 +188,13 @@ public class AuthController extends BaseController {
         } else if (!isNewUser) {
             // 已有用户仅更新登录时间
             userMapper.updateLastLogin(user.getId());
+        }
+
+        // 老用户首次归因：source_channel 为空时补写（COALESCE 保证不覆盖非空来源）
+        if (!isNewUser && sourceChannel != null && user.getSourceChannel() == null) {
+            userMapper.updateSourceChannelIfNull(realOpenid, sourceChannel);
+            user.setSourceChannel(sourceChannel);
+            logger.info("老用户归因补写: openid={}, sourceChannel={}", realOpenid, sourceChannel);
         }
 
         LoginUser loginUser = buildLoginUser(user);
@@ -210,6 +228,29 @@ public class AuthController extends BaseController {
 
         HttpResponse<String> response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
         return objectMapper.readValue(response.body(), Map.class);
+    }
+
+    /**
+     * 归一化公众号归因来源码：白名单校验；poster 为默认海报来源直接保留；
+     * 其余必须命中 fm_partner_sources 号主表才记录，避免未知码污染归因数据。
+     */
+    private String normalizeSourceChannel(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String s = raw.trim();
+        if (!SOURCE_CHANNEL_PATTERN.matcher(s).matches()) {
+            logger.warn("来源码格式非法，忽略: {}", s);
+            return null;
+        }
+        if ("poster".equals(s)) {
+            return s;
+        }
+        if (partnerSourceMapper.existsByCode(s) != null) {
+            return s;
+        }
+        logger.warn("来源码不在号主表中，忽略: {}", s);
+        return null;
     }
 
     private LoginUser buildLoginUser(FmUser fmUser) {

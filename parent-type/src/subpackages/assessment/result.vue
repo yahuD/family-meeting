@@ -122,6 +122,7 @@ import { ref, computed } from 'vue'
 import { onLoad, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { getLatestAssessment } from '@/api/assessment'
 import { generateMatchCode, getMyMatchStatus } from '@/api/match'
+import { getSourceChannel } from '@/utils/source-channel'
 import { styleCards, DISCLAIMER, CTA_TEXT } from './data/parenting-style'
 import AppIcon from '@/components/app-icon/app-icon.vue'
 
@@ -313,10 +314,12 @@ function loadImage(src) {
 }
 
 // 下载海报小程序码为本地临时路径；失败返回空串（海报仍可用，只是无码）
+// scene 透传当前归因来源：从号主进来的用户，其分享海报的码仍归因到同一号主（分享裂变溯源）
 function loadQrcode() {
   return new Promise((resolve) => {
+    const scene = getSourceChannel() || 'poster'
     uni.downloadFile({
-      url: QRCODE_URL,
+      url: `${QRCODE_URL}?scene=${encodeURIComponent(scene)}`,
       success: (res) => {
         if (res.statusCode === 200 && res.tempFilePath) resolve(res.tempFilePath)
         else resolve('')
