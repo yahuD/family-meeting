@@ -181,8 +181,7 @@ public class MatchService {
             result.put("inviteCode", existingPending.getInviteCode());
             result.put("matchId", existingPending.getId());
             result.put("userStyle", existingPending.getUserAStyle());
-            result.put("userStyleLabel", STYLE_LABELS.getOrDefault(
-                    existingPending.getUserAStyle(), existingPending.getUserAStyle() != null ? existingPending.getUserAStyle() : ""));
+            result.put("userStyleLabel", styleLabel(existingPending.getUserAStyle()));
             result.put("status", "pending");
             result.put("createdAt", existingPending.getCreatedAt() != null
                     ? existingPending.getCreatedAt().format(DATETIME_FORMAT) : "");
@@ -219,7 +218,7 @@ public class MatchService {
         result.put("inviteCode", inviteCode);
         result.put("matchId", record.getId());
         result.put("userStyle", userStyle);
-        result.put("userStyleLabel", STYLE_LABELS.getOrDefault(userStyle, userStyle));
+        result.put("userStyleLabel", styleLabel(userStyle));
         result.put("status", "pending");
         result.put("createdAt", LocalDateTime.now().format(DATETIME_FORMAT));
         result.put("reused", false);
@@ -240,12 +239,9 @@ public class MatchService {
         result.put("matchId", record.getId());
         result.put("inviteCode", record.getInviteCode());
         result.put("userAStyle", record.getUserAStyle());
-        result.put("userAStyleLabel", STYLE_LABELS.getOrDefault(
-                record.getUserAStyle(), record.getUserAStyle() != null ? record.getUserAStyle() : "未测评"));
+        result.put("userAStyleLabel", styleLabel(record.getUserAStyle()));
         result.put("userBStyle", record.getUserBStyle());
-        result.put("userBStyleLabel", record.getUserBStyle() != null
-                ? STYLE_LABELS.getOrDefault(record.getUserBStyle(), record.getUserBStyle())
-                : null);
+        result.put("userBStyleLabel", styleLabel(record.getUserBStyle()));
         result.put("status", record.getStatus());
         result.put("createdAt", record.getCreatedAt() != null
                 ? record.getCreatedAt().format(DATETIME_FORMAT) : "");
@@ -310,11 +306,9 @@ public class MatchService {
         result.put("matchId", updated.getId());
         result.put("inviteCode", updated.getInviteCode());
         result.put("userAStyle", updated.getUserAStyle());
-        result.put("userAStyleLabel", STYLE_LABELS.getOrDefault(
-                updated.getUserAStyle(), updated.getUserAStyle() != null ? updated.getUserAStyle() : ""));
+        result.put("userAStyleLabel", styleLabel(updated.getUserAStyle()));
         result.put("userBStyle", updated.getUserBStyle());
-        result.put("userBStyleLabel", STYLE_LABELS.getOrDefault(
-                updated.getUserBStyle(), updated.getUserBStyle() != null ? updated.getUserBStyle() : ""));
+        result.put("userBStyleLabel", styleLabel(updated.getUserBStyle()));
         result.put("status", updated.getStatus());
 
         // 解析报告 JSON
@@ -345,12 +339,9 @@ public class MatchService {
         result.put("matchId", record.getId());
         result.put("inviteCode", record.getInviteCode());
         result.put("userAStyle", record.getUserAStyle());
-        result.put("userAStyleLabel", STYLE_LABELS.getOrDefault(
-                record.getUserAStyle(), record.getUserAStyle() != null ? record.getUserAStyle() : ""));
+        result.put("userAStyleLabel", styleLabel(record.getUserAStyle()));
         result.put("userBStyle", record.getUserBStyle());
-        result.put("userBStyleLabel", record.getUserBStyle() != null
-                ? STYLE_LABELS.getOrDefault(record.getUserBStyle(), record.getUserBStyle())
-                : null);
+        result.put("userBStyleLabel", styleLabel(record.getUserBStyle()));
         result.put("status", record.getStatus());
         result.put("createdAt", record.getCreatedAt() != null
                 ? record.getCreatedAt().format(DATETIME_FORMAT) : "");
@@ -399,8 +390,7 @@ public class MatchService {
             boolean isUserA = matched.getUserAId().equals(userId);
             String partnerStyle = isUserA ? matched.getUserBStyle() : matched.getUserAStyle();
             result.put("partnerStyle", partnerStyle);
-            result.put("partnerStyleLabel", partnerStyle != null
-                    ? STYLE_LABELS.getOrDefault(partnerStyle, partnerStyle) : "");
+            result.put("partnerStyleLabel", styleLabel(partnerStyle));
             result.put("matchedAt", matched.getMatchedAt() != null
                     ? matched.getMatchedAt().format(DATETIME_FORMAT) : "");
 
@@ -496,8 +486,8 @@ public class MatchService {
      * 调用 AI 生成匹配报告。
      */
     private String generateMatchReport(String styleA, String styleB) throws IOException {
-        String labelA = STYLE_LABELS.getOrDefault(styleA, styleA);
-        String labelB = STYLE_LABELS.getOrDefault(styleB, styleB);
+        String labelA = styleLabel(styleA);
+        String labelB = styleLabel(styleB);
 
         String systemPrompt = String.format(MATCH_REPORT_SYSTEM_PROMPT,
                 labelA, styleA, labelB, styleB);
@@ -564,8 +554,8 @@ public class MatchService {
      * AI 调用失败时的默认匹配报告。
      */
     private String generateDefaultReport(String styleA, String styleB) {
-        String labelA = STYLE_LABELS.getOrDefault(styleA, styleA);
-        String labelB = STYLE_LABELS.getOrDefault(styleB, styleB);
+        String labelA = styleLabel(styleA);
+        String labelB = styleLabel(styleB);
 
         return String.format(
                 "{\"compatibility\":\"'%s'和'%s'的组合各有特点。不同的教养风格可以互相补充，关键是在理解彼此差异的基础上找到共同育儿的节奏。\",\"strengths\":[\"两种风格带来不同的视角\",\"孩子接触到多样化的互动方式\",\"双方可以互相学习和补充\"],\"challenges\":[\"在规则执行力度上可能存在分歧\",\"需要明确沟通找到平衡点\"],\"tips\":[\"定期沟通双方的教育理念\",\"在孩子面前保持统一战线\",\"欣赏彼此风格中的优点\"],\"oneWord\":\"互补共进\"}",
@@ -677,8 +667,8 @@ public class MatchService {
     private Map<String, Object> callAiForDuet(String styleA, String styleB,
                                               String sceneTitle, String sceneDescription,
                                               List<String> sceneOptions, String choiceText) throws IOException {
-        String labelA = STYLE_LABELS.getOrDefault(styleA, styleA);
-        String labelB = STYLE_LABELS.getOrDefault(styleB, styleB);
+        String labelA = styleLabel(styleA);
+        String labelB = styleLabel(styleB);
         String optA = sceneOptions != null && sceneOptions.size() > 0 ? sceneOptions.get(0) : "";
         String optB = sceneOptions != null && sceneOptions.size() > 1 ? sceneOptions.get(1) : "";
         String optC = sceneOptions != null && sceneOptions.size() > 2 ? sceneOptions.get(2) : "";
@@ -757,7 +747,7 @@ public class MatchService {
      */
     public Map<String, Object> predictPartner(Long userId, List<Map<String, Object>> answers) {
         String myStyle = getUserStyle(userId);
-        String myLabel = STYLE_LABELS.getOrDefault(myStyle, "灵活切换型");
+        String myLabel = styleLabel(myStyle);
 
         // 基于答案简单推断风格
         int aCount = 0, bCount = 0, cCount = 0, dCount = 0;
@@ -781,7 +771,7 @@ public class MatchService {
         else if (bCount >= 2) predictedStyle = "authoritarian";
         else predictedStyle = "mixed";
 
-        String predictedLabel = STYLE_LABELS.getOrDefault(predictedStyle, "灵活切换型");
+        String predictedLabel = styleLabel(predictedStyle);
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("predictedStyle", predictedStyle);
@@ -864,7 +854,11 @@ public class MatchService {
     }
 
     private String styleLabel(String style) {
-        return style == null ? "未知" : STYLE_LABELS.getOrDefault(style, style);
+        // 未测评用户 getUserStyle() 返回 "unknown"，统一展示为「未测评」；null/空串同样兜底
+        if (style == null || style.isEmpty() || "unknown".equals(style)) {
+            return "未测评";
+        }
+        return STYLE_LABELS.getOrDefault(style, style);
     }
 
     private Map<String, Object> parseReport(String report) {

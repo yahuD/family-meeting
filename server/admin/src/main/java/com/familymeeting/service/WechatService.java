@@ -217,7 +217,8 @@ public class WechatService {
      * @return 小程序码 PNG 字节数组；失败返回 null
      */
     public byte[] getPosterQrcode() {
-        String cacheKey = CacheConstants.POSTER_QRCODE_KEY + "poster";
+        // v2：落地页改为 tabBar 首页 pages/index/index（扫码进入有 tabbar，可自由导航），scene=poster 保留渠道统计
+        String cacheKey = CacheConstants.POSTER_QRCODE_KEY + "poster:v2";
         String cached = redisCache.getCacheObject(cacheKey);
         if (cached != null && !cached.isEmpty()) {
             return Base64.getDecoder().decode(cached);
@@ -233,7 +234,8 @@ public class WechatService {
         try {
             Map<String, Object> body = new java.util.HashMap<>();
             body.put("scene", "poster");
-            body.put("page", "subpackages/assessment/assessment");
+            // tabBar 首页：扫码进入显示底部 tabbar，未测评用户见「开始探索」引导、已测评用户见完整首页
+            body.put("page", "pages/index/index");
             body.put("width", 1000); // 高清源图，前端缩放绘制到海报时保持锐利可扫
             String json = objectMapper.writeValueAsString(body);
 
