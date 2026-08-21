@@ -3,10 +3,13 @@ package com.familymeeting.web.controller;
 import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.service.PartnerSourceService;
+import com.familymeeting.web.domain.FmUser;
+import com.familymeeting.web.mapper.FmUserMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * 公众号合作号主归因管理控制器（管理端 /v1/partners/admin/*）
@@ -17,13 +20,53 @@ import java.util.Map;
 @RequestMapping("/v1/partners")
 public class PartnerSourceController extends BaseController {
 
+    /** 归因来源码白名单：字母数字/短横线/下划线，长度 1-32（对齐 getwxacodeunlimit scene 限制） */
+    private static final Pattern SOURCE_CHANNEL_PATTERN = Pattern.compile("^[A-Za-z0-9_-]{1,32}$");
+
     @Autowired
     private PartnerSourceService partnerSourceService;
+
+    @Autowired
+    private FmUserMapper userMapper;
 
     /** 号主列表（含每号注册数 / 测评完成数） */
     @GetMapping("/admin/list")
     public AjaxResult adminList() {
         return success(partnerSourceService.listForAdmin());
+    }
+
+    /**
+     * 已登录用户归因补写：捕获到新来源码时静默上报。
+     * 解决「已登录用户扫码进入不再触发登录 → 归因永不落库」的缺口
+     * （登录链路只在未登录→登录时写 source_channel，已登录用户扫新码不重登）。
+     * COALESCE 语义：仅当用户当前 source_channel 为空时才补写，不覆盖已有来源。
+     */
+    @PostMapping("/attribution")
+    public AjaxResult reportAttribution(@RequestBody Map<String, String> body) {
+        Long userId = getUserId();
+        if (userId == null) {
+            return error("未登录");
+        }
+        String raw = body.get("sourceChannel");
+        if (raw == null || raw.isBlank()) {
+            return error("来源码不能为空");
+        }
+        String sourceChannel = raw.trim();
+        if (!SOURCE_CHANNEL_PATTERN.matcher(sourceChannel).matches()) {
+            return error("来源码格式非法");
+        }
+        if (!partnerSourceService.isValidScene(sourceChannel)) {
+            return error("来源码无效");
+        }
+        FmUser user = userMapper.findById(userId);
+        if (user == null) {
+            return error("用户不存在");
+        }
+        if (user.getSourceChannel() == null) {
+            userMapper.updateSourceChannelIfNull(user.getOpenid(), sourceChannel);
+            logger.info("已登录用户归因补写: userId={}, sourceChannel={}", userId, sourceChannel);
+        }
+        return success();
     }
 
     /** 归因总览统计：合作号主数 / 合作中 / 累计注册 / 累计测评完成 */

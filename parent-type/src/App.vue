@@ -10,7 +10,7 @@ import { onLaunch, onShow, onHide, onError } from '@dcloudio/uni-app'
 import { useUserStore } from '@/store/user'
 import { useAppStore } from '@/store/app'
 import { getAppConfig } from '@/api/app'
-import { captureSourceChannel } from '@/utils/source-channel'
+import { captureSourceChannel, reportPendingSourceChannel } from '@/utils/source-channel'
 
 onLaunch((options) => {
   console.log('[父母型格] App 启动')
@@ -73,6 +73,8 @@ onLaunch((options) => {
 onShow((options) => {
   // 热启动兜底：App 存活时从公众号扫码/点卡片再次进入
   captureSourceChannel(options)
+  // 已登录用户扫码补写归因（登录未触发时的缺口）；fire-and-forget，等捕获与登录就绪
+  setTimeout(() => reportPendingSourceChannel(), 300)
   console.log('[父母型格] App 显示')
 })
 
