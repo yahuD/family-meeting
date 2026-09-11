@@ -306,4 +306,4 @@ export function getReportHistory(page, pageSize) {
   return get('/api/v1/weekly-report/history', { page, pageSize })
 }
 
-export default { getPrompts, sendMessage, sendMessageStream, submitFeedback, deleteFeedback, getCurrentReport, generateReport, getReportHistory }
+export default { sendMessage, sendMessageStream, submitFeedback, deleteFeedback, getCurrentReport, generateReport, getReportHistory }
