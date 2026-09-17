@@ -37,6 +37,7 @@ export const useChatStore = defineStore('chat', () => {
       isStreaming: true,
       insights: null,
       preInsightSections: ['emotions', 'scripts', 'pitfalls', 'methodology', 'principle'],
+      heartbeatCount: 0,
       time: Date.now()
     })
 
@@ -58,6 +59,12 @@ export const useChatStore = defineStore('chat', () => {
             // 服务端可能返回更精准的骨架板块，非空时替换默认骨架
             if (msg && sections && sections.length > 0) {
               msg.preInsightSections = sections
+            }
+          },
+          onHeartbeat() {
+            const msg = messages.value.find(m => m.id === aiMsgId)
+            if (msg) {
+              msg.heartbeatCount = (msg.heartbeatCount || 0) + 1
             }
           },
           onInsights(insightsData) {

@@ -105,7 +105,16 @@
         <div class="profile-section">
           <h4 class="profile-section-title">AI 用户画像</h4>
           <t-loading v-if="profileLoading" text="加载中..." size="small" />
-          <div v-else-if="userProfileData" class="profile-grid">
+          <template v-else>
+          <div v-if="profileMeta?.lastExtractStatus" class="extract-status" :class="'es-' + profileMeta.lastExtractStatus">
+            <span class="pf-label">提取状态</span>
+            <span class="pf-value">
+              {{ extractStatusLabel }}
+              <template v-if="profileMeta.lastExtractAt"> · {{ dayjs(profileMeta.lastExtractAt).format('MM-DD HH:mm') }}</template>
+              <div v-if="profileMeta.lastExtractError" class="es-error">{{ profileMeta.lastExtractError }}</div>
+            </span>
+          </div>
+          <div v-if="hasProfileFields" class="profile-grid">
             <div class="profile-field" v-if="hasChildren">
               <span class="pf-label">孩子信息</span>
               <span class="pf-value">{{ formatChildren(userProfileData.children) }}</span>
@@ -130,8 +139,22 @@
               <span class="pf-label">最近互动</span>
               <span class="pf-value">{{ userProfileData.interactionSummary }}</span>
             </div>
+            <div class="profile-field" v-if="userProfileData.parentingStyle?.primary">
+              <span class="pf-label">教养风格</span>
+              <span class="pf-value">{{ parentingStyleText }}</span>
+            </div>
           </div>
-          <div v-else class="profile-empty">暂无画像数据</div>
+          <div v-else class="profile-empty">{{ profileEmptyText }}</div>
+          <div v-if="chatFailures.length" class="failure-section">
+            <h4 class="profile-section-title">最近对话失败记录（最多 20 条）</h4>
+            <div v-for="f in chatFailures" :key="f.id" class="failure-row">
+              <span class="fr-time">{{ dayjs(f.createdAt).format('MM-DD HH:mm') }}</span>
+              <span class="fr-stage">{{ f.stage }}</span>
+              <span v-if="f.scenarioId != null" class="fr-scene">场景{{ f.scenarioId }}<template v-if="f.childAge != null">·{{ f.childAge }}岁</template></span>
+              <span class="fr-error">{{ f.error }}</span>
+            </div>
+          </div>
+          </template>
         </div>
       </div>
     </t-drawer>
@@ -141,7 +164,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import dayjs from 'dayjs'
-import { getConversations, getConversationMessages, getUserProfile, getFeedbackBatch } from '@/api/chat'
+import { getConversations, getConversationMessages, getUserProfile, getFeedbackBatch, getChatFailures } from '@/api/chat'
 import { getWechatUsers } from '@/api/user'
 
 const loading = ref(false)
@@ -160,6 +183,42 @@ const feedbackMap = ref({})
 const profileLoading = ref(false)
 const userProfileData = ref(null)
 const hasChildren = ref(false)
+// 画像行原始元数据（含提取状态），userProfileData 是解析后的 profileJson
+const profileMeta = ref(null)
+const chatFailures = ref([])
+
+const EXTRACT_STATUS_LABELS = {
+  success: '提取成功',
+  empty: '已提取 · 本次对话无新信息',
+  invalid_json: '提取失败 · 模型返回非法 JSON',
+  api_error: '提取失败 · AI API 调用异常',
+  error: '提取失败 · 内部异常'
+}
+const extractStatusLabel = computed(() =>
+  EXTRACT_STATUS_LABELS[profileMeta.value?.lastExtractStatus] || profileMeta.value?.lastExtractStatus || '')
+
+const hasProfileFields = computed(() => {
+  const d = userProfileData.value
+  if (!d) return false
+  return hasChildren.value
+    || d.parentingConcerns?.length || d.familyStructure || d.communicationStyle
+    || d.parentingValues || d.interactionSummary || d.parentingStyle?.primary
+})
+
+const profileEmptyText = computed(() => {
+  if (!profileMeta.value) return '暂无画像数据（尚未触发过提取）'
+  if (profileMeta.value.lastExtractStatus === 'empty') return '已尝试提取，但对话中暂无可提取信息'
+  return '暂无画像字段'
+})
+
+const parentingStyleText = computed(() => {
+  const ps = userProfileData.value?.parentingStyle
+  if (!ps) return ''
+  let t = ps.primaryLabel || ps.primary
+  if (ps.secondary) t += `（次要：${ps.secondaryLabel || ps.secondary}）`
+  if (ps.traits?.length) t += `；特质：${ps.traits.join('、')}`
+  return t
+})
 
 async function fetchData() {
   loading.value = true
@@ -279,21 +338,30 @@ async function openMessageDetail(conv) {
   // Load feedback for AI messages
   fetchFeedbackForMessages()
 
-  // Load user profile
+  // Load user profile + extraction status + recent chat failures
   profileLoading.value = true
   userProfileData.value = null
   hasChildren.value = false
+  profileMeta.value = null
+  chatFailures.value = []
   try {
-    const profileRes = await getUserProfile(currentUser.value.userId)
+    const [profileRes, failuresRes] = await Promise.all([
+      getUserProfile(currentUser.value.userId),
+      getChatFailures(currentUser.value.userId).catch(() => null)
+    ])
     const profile = profileRes.data
-    if (profile && profile.profileJson) {
-      const parsed = typeof profile.profileJson === 'string'
-        ? JSON.parse(profile.profileJson)
-        : profile.profileJson
-      userProfileData.value = parsed
-      hasChildren.value = parsed.children && typeof parsed.children === 'object'
-        && Object.keys(parsed.children).length > 0
+    if (profile) {
+      profileMeta.value = profile
+      if (profile.profileJson) {
+        const parsed = typeof profile.profileJson === 'string'
+          ? JSON.parse(profile.profileJson)
+          : profile.profileJson
+        userProfileData.value = parsed
+        hasChildren.value = parsed.children && typeof parsed.children === 'object'
+          && Object.keys(parsed.children).length > 0
+      }
     }
+    if (failuresRes?.data) chatFailures.value = failuresRes.data
   } catch (e) {
     console.error('获取用户画像失败:', e)
   } finally {
@@ -603,6 +671,61 @@ onMounted(async () => {
     font-size: 13px;
     color: var(--td-text-color-placeholder);
     padding: 8px 0;
+  }
+
+  .extract-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 8px;
+    margin-bottom: 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    background: var(--td-bg-color-secondarycontainer);
+
+    .pf-label {
+      color: var(--td-text-color-placeholder);
+      min-width: 72px;
+      flex-shrink: 0;
+    }
+
+    .pf-value { color: var(--td-text-color-secondary); }
+
+    &.es-success { background: var(--td-success-color-1); }
+    &.es-empty { background: var(--td-bg-color-secondarycontainer); }
+    &.es-invalid_json, &.es-api_error, &.es-error { background: var(--td-warning-color-1); }
+
+    .es-error {
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--td-text-color-secondary);
+      word-break: break-all;
+    }
+  }
+
+  .failure-section {
+    margin-top: 12px;
+
+    .failure-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px;
+      padding: 4px 0;
+      font-size: 12px;
+      border-bottom: 1px dashed var(--td-border-level-1-color);
+
+      .fr-time { color: var(--td-text-color-placeholder); flex-shrink: 0; }
+      .fr-stage {
+        color: var(--td-text-color-primary);
+        background: var(--td-bg-color-secondarycontainer);
+        padding: 0 6px;
+        border-radius: 3px;
+        flex-shrink: 0;
+      }
+      .fr-scene { color: var(--td-text-color-secondary); flex-shrink: 0; }
+      .fr-error { color: var(--td-text-color-secondary); word-break: break-all; }
+    }
   }
 }
 

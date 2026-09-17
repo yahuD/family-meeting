@@ -3,7 +3,9 @@ package com.familymeeting.service;
 import com.familymeeting.system.service.ISysConfigService;
 import com.familymeeting.web.config.AiConfig;
 import com.familymeeting.web.domain.AiUserProfile;
+import com.familymeeting.web.domain.FmChildProfile;
 import com.familymeeting.web.mapper.AiUserProfileMapper;
+import com.familymeeting.web.mapper.FmChildProfileMapper;
 import com.familymeeting.web.model.ChatStreamRequest;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -43,6 +45,9 @@ public class UserProfileService {
 
     @Autowired
     private AiUserProfileMapper profileMapper;
+
+    @Autowired
+    private FmChildProfileMapper childProfileMapper;
 
     @Autowired
     private AiConfig aiConfig;
@@ -99,24 +104,47 @@ public class UserProfileService {
             String existingJson = (existing != null && existing.getProfileJson() != null)
                     ? existing.getProfileJson() : "{}";
 
-            String extractionPrompt = buildExtractionPrompt(existingJson, userMessage, aiResponse,
-                    childContext);
-            String extractedJson = callDeepSeekForExtraction(extractionPrompt);
+            String extractionPrompt = buildExtractionPrompt(userId, existingJson, userMessage,
+                    aiResponse, childContext);
+
+            String extractedJson;
+            try {
+                extractedJson = callDeepSeekForExtraction(extractionPrompt);
+            } catch (Exception apiEx) {
+                log.warn("画像提取 API 调用失败: userId={}: {}", userId, apiEx.getMessage());
+                recordExtractStatus(userId, "api_error", apiEx.getMessage());
+                return;
+            }
+
             if (extractedJson == null || extractedJson.isEmpty() || extractedJson.equals("{}")) {
                 log.debug("本次对话未提取到新画像信息: userId={}", userId);
+                recordExtractStatus(userId, "empty", null);
                 return;
             }
 
             // 校验提取结果是否为合法 JSON，防止截断/格式错误导致后续合并失败
             if (!isValidJson(extractedJson)) {
                 log.warn("画像提取结果不是合法JSON，跳过合并 | userId={} | rawContent={}", userId, extractedJson);
+                recordExtractStatus(userId, "invalid_json", extractedJson);
                 return;
             }
 
             String mergedJson = mergeJson(existingJson, extractedJson);
             persistMergedProfile(userId, existing, mergedJson);
+            recordExtractStatus(userId, "success", null);
         } catch (Exception e) {
             log.error("画像提取失败: userId={}: {}", userId, e.getMessage());
+            recordExtractStatus(userId, "error", e.getMessage());
+        }
+    }
+
+    /** 提取状态落库（success/empty/invalid_json/api_error/error），失败本身不再抛出 */
+    private void recordExtractStatus(Long userId, String status, String error) {
+        try {
+            String abbrev = (error == null) ? null : (error.length() <= 500 ? error : error.substring(0, 500));
+            profileMapper.upsertExtractStatus(userId, status, abbrev);
+        } catch (Exception e) {
+            log.warn("画像提取状态写入失败（忽略）: userId={}, status={}, cause={}", userId, status, e.getMessage());
         }
     }
 
@@ -284,9 +312,9 @@ public class UserProfileService {
 
     /**
      * 构建给 LLM 的提取提示词。
-     * 包含已有画像和本次对话内容，要求只提取新信息。
+     * 包含已有画像、用户设置的孩子资料和本次对话内容，要求只提取新信息。
      */
-    private String buildExtractionPrompt(String existingJson, String userMessage,
+    private String buildExtractionPrompt(Long userId, String existingJson, String userMessage,
                                           String aiResponse, ChatStreamRequest.ChildContext childContext) {
         StringBuilder sb = new StringBuilder();
         sb.append("# 任务\n");
@@ -301,6 +329,23 @@ public class UserProfileService {
             sb.append("（以上信息来自用户手动选择，可作为已知信息）\n");
         } else {
             sb.append("通用模式（未指定具体孩子）\n");
+        }
+
+        // 用户引导/资料页设置过的孩子——children key 的合法名字来源，也能兜底年龄性别
+        try {
+            List<FmChildProfile> knownChildren = childProfileMapper.findByUserId(userId);
+            if (knownChildren != null && !knownChildren.isEmpty()) {
+                sb.append("\n# 已知孩子（来自用户设置）\n");
+                for (FmChildProfile cp : knownChildren) {
+                    sb.append("- ").append(cp.getName());
+                    if (cp.getAge() != null) sb.append("，").append(cp.getAge()).append("岁");
+                    if (cp.getGender() != null && !cp.getGender().isEmpty()) sb.append("，").append(cp.getGender());
+                    sb.append("\n");
+                }
+                sb.append("（对话中涉及这些孩子时，用上面的名字作为 children 的 key；年龄/性别缺失时可由此补齐）\n");
+            }
+        } catch (Exception e) {
+            log.warn("查询已知孩子资料失败（跳过注入）: userId={}, cause={}", userId, e.getMessage());
         }
 
         sb.append("\n# 已有画像\n");
@@ -325,7 +370,9 @@ public class UserProfileService {
         sb.append("- 已有画像中已存在的字段如果本次对话未涉及，输出 null（不要覆盖已有数据）\n");
         sb.append("- 对于数组字段（如 parentingConcerns），只输出本次新发现的关注点\n");
         sb.append("- children 字段按孩子名索引，如涉及多个孩子请分别记录\n");
-        sb.append("- 【重要】children 的 key 必须是孩子真实名字。优先使用\"当前讨论的孩子\"中给出的名称；如果家长在对话中提到了孩子名字，就用那个名字；如果完全不知道孩子叫什么，则不要输出 children 字段，禁止使用 \"child\"、\"孩子\"、\"宝宝\" 等泛称作为 key\n");
+        sb.append("- 【重要】children 的 key 按此优先级取名：\"当前讨论的孩子\"名称 → \"已知孩子\"列表中的名字 → 家长对话中提到的名字/昵称（如\"大宝\"\"朵朵\"）。" +
+                "若对话明确涉及孩子但完全无法得知名字，用\"未命名孩子\"作 key 并照常记录年龄/性格等信息——" +
+                "只有在有名字可用时才禁止用\"孩子\"\"宝宝\"泛称；绝不因缺少名字而整个丢弃 children 信息\n");
         sb.append("- 如果对话中没有可提取的任何新信息，返回 {}\n");
 
         return sb.toString();
@@ -385,13 +432,13 @@ public class UserProfileService {
             response = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            log.warn("画像提取 API 请求被中断");
-            return null;
+            throw new IOException("画像提取 API 请求被中断");
         }
 
         if (response.statusCode() != 200) {
-            log.warn("画像提取 API 返回非 200: status={}, body={}", response.statusCode(), response.body());
-            return null;
+            String body = response.body();
+            throw new IOException("HTTP " + response.statusCode() + ": "
+                    + (body != null && body.length() > 300 ? body.substring(0, 300) : body));
         }
 
         JsonNode root = objectMapper.readTree(response.body());
@@ -402,8 +449,7 @@ public class UserProfileService {
             log.info("画像提取原始结果: {}", content);
             return content;
         }
-        log.warn("画像提取 API 返回格式异常: {}", response.body());
-        return null;
+        throw new IOException("画像提取 API 返回格式异常（无 choices）");
     }
 
     /**

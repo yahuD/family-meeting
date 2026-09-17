@@ -130,7 +130,8 @@ const props = defineProps({
   fullText: { type: String, default: '' },
   isThinking: { type: Boolean, default: false },
   streaming: { type: Boolean, default: false },
-  preSections: { type: Array, default: () => [] }
+  preSections: { type: Array, default: () => [] },
+  heartbeatCount: { type: Number, default: 0 }
 })
 
 const emit = defineEmits(['favorite', 'copy'])
@@ -149,6 +150,14 @@ function startProgressTimer() { stopProgressTimer(); currentStep.value = 0; cons
 function stopProgressTimer() { if (stepTimer) { stepTimer.forEach(t => clearTimeout(t)); stepTimer = null } }
 
 watch(() => props.isThinking, (thinking) => { if (thinking) startProgressTimer(); else { currentStep.value = progressSteps.length; stopProgressTimer() } }, { immediate: true })
+
+// 后端心跳事件驱动进度条前进，但不超过倒数第二步（保留"生成建议"给 insights 到达时）
+watch(() => props.heartbeatCount, () => {
+  if (props.isThinking && currentStep.value < progressSteps.length - 1) {
+    currentStep.value = Math.min(currentStep.value + 1, progressSteps.length - 1)
+  }
+})
+
 onUnmounted(() => { stopProgressTimer() })
 
 function toggle(key) { activeSection.value = activeSection.value === key ? null : key }

@@ -4,6 +4,7 @@ import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.service.AiChatService;
 import jakarta.validation.Valid;
+import com.familymeeting.service.ChatFailureRecorder;
 import com.familymeeting.service.UserProfileService;
 import com.familymeeting.service.ScenarioCacheService;
 import com.familymeeting.service.WechatService;
@@ -12,7 +13,9 @@ import com.familymeeting.system.mapper.SysConfigMapper;
 import com.familymeeting.system.service.ISysConfigService;
 import com.familymeeting.web.config.AiConfig;
 import com.familymeeting.web.domain.AiUserProfile;
+import com.familymeeting.web.domain.FmChatFailure;
 import com.familymeeting.web.domain.FmMessageFeedback;
+import com.familymeeting.web.mapper.FmChatFailureMapper;
 import com.familymeeting.web.mapper.FmMessageFeedbackMapper;
 import com.familymeeting.web.model.ChatStreamRequest;
 import tools.jackson.databind.ObjectMapper;
@@ -66,6 +69,12 @@ public class ChatController extends BaseController {
 
     @Autowired
     private FmMessageFeedbackMapper messageFeedbackMapper;
+
+    @Autowired
+    private FmChatFailureMapper chatFailureMapper;
+
+    @Autowired
+    private ChatFailureRecorder failureRecorder;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -138,12 +147,22 @@ public class ChatController extends BaseController {
             @SuppressWarnings("unchecked")
             Map<String, Object> cachedInsights = (Map<String, Object>) cachedResponse.get("insights");
             String cachedContent = (String) cachedResponse.get("content");
-            aiChatService.replayCachedResponse(userId, request, cachedInsights, cachedContent, response);
+            try {
+                aiChatService.replayCachedResponse(userId, request, cachedInsights, cachedContent, response);
+            } catch (Exception e) {
+                failureRecorder.record(userId, request, "cache_replay", e.getMessage());
+                throw e;
+            }
             return;
         }
 
         // 6. AI 流式对话（insights → text → done）
-        aiChatService.chatStream(userId, request, response);
+        try {
+            aiChatService.chatStream(userId, request, response);
+        } catch (Exception e) {
+            failureRecorder.record(userId, request, "stream_unhandled", e.getMessage());
+            throw e;
+        }
     }
 
     /**
@@ -172,11 +191,22 @@ public class ChatController extends BaseController {
                 @SuppressWarnings("unchecked")
                 Map<String, Object> cachedInsights = (Map<String, Object>) cached.get("insights");
                 String cachedContent = (String) cached.get("content");
-                return success(aiChatService.chatFromCache(userId, request, cachedInsights, cachedContent));
+                try {
+                    return success(aiChatService.chatFromCache(userId, request, cachedInsights, cachedContent));
+                } catch (Exception e) {
+                    failureRecorder.record(userId, request, "cache_replay", e.getMessage());
+                    throw e;
+                }
             }
         }
 
-        Map<String, Object> result = aiChatService.chat(userId, request);
+        Map<String, Object> result;
+        try {
+            result = aiChatService.chat(userId, request);
+        } catch (Exception e) {
+            failureRecorder.record(userId, request, "send_unhandled", e.getMessage());
+            throw e;
+        }
         return success(result);
     }
 
@@ -405,6 +435,15 @@ public class ChatController extends BaseController {
         AiUserProfile profile = userProfileService.getProfile(userId);
         if (profile == null) return success(null);
         return success(profile);
+    }
+
+    /**
+     * 查看用户最近对话失败留痕（管理端）
+     */
+    @GetMapping("/admin/failures/{userId}")
+    public AjaxResult getChatFailures(@PathVariable Long userId) {
+        List<FmChatFailure> failures = chatFailureMapper.findRecentByUserId(userId, 20);
+        return success(failures);
     }
 
     /**

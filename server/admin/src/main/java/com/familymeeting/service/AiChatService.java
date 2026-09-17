@@ -28,6 +28,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -140,7 +141,9 @@ public class AiChatService {
             "- JSON 必须是合法可解析的，属性名用双引号\n" +
             "- 务必先输出 ```insights 块，再输出正文，顺序不可颠倒";
 
-    private final HttpClient httpClient = HttpClient.newHttpClient();
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(30))
+            .build();
 
     @Autowired
     private AiConfig aiConfig;
@@ -170,6 +173,9 @@ public class AiChatService {
 
     @Autowired
     private FmMessageObservationRefMapper observationRefMapper;
+
+    @Autowired
+    private ChatFailureRecorder failureRecorder;
 
     private static final String CONFIG_KEY_DAILY_LIMIT = "familymeeting.chat.dailyLimit";
     private static final String CONFIG_KEY_SHARE_REWARD = "familymeeting.share.rewardCount";
@@ -286,6 +292,7 @@ public class AiChatService {
             rawResponse = callDeepSeekApiNonStream(systemPrompt, priorMessages, request.getMessage());
         } catch (Exception e) {
             log.error("AI API 调用失败，使用默认回复", e);
+            failureRecorder.record(userId, request, "ai_api_fallback", e.getMessage());
             rawResponse = "非常抱歉，AI 服务暂时不可用，请稍后再试。";
         }
 
@@ -787,18 +794,35 @@ public class AiChatService {
             streamCtx = callDeepSeekApi(systemPrompt, priorMessages, request.getMessage(), out);
         } catch (Exception e) {
             log.error("AI API 调用失败，使用 Mock 回复", e);
+            if (!isOutputDead(e)) {
+                failureRecorder.record(userId, request, "ai_api_mock", e.getMessage());
+            }
             streamCtx = new StreamContext();
             streamCtx.responseBuilder = new StringBuilder();
             if (!isOutputDead(e)) {
                 String mockResponse = generateMockResponse(request.getMessage(), request.getChildAge());
+                streamCtx.responseBuilder = new StringBuilder(mockResponse);
                 try {
-                    writeJsonLine(out, "text", mockResponse);
+                    // 从 mock 中提取 insights，分别发送结构化事件和正文
+                    Map<String, Object> extracted = extractInsights(mockResponse);
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> mockInsights = (Map<String, Object>) extracted.get("insights");
+                    String mockClean = (String) extracted.get("content");
+                    if (mockInsights != null) {
+                        streamCtx.insights = mockInsights;
+                        String jsonLine = "{\"type\":\"insights\",\"data\":" +
+                                objectMapper.writeValueAsString(mockInsights) + "}\n";
+                        out.write(jsonLine.getBytes(StandardCharsets.UTF_8));
+                        out.flush();
+                    }
+                    String textToSend = mockClean != null && !mockClean.isEmpty() ? mockClean : mockResponse;
+                    streamCtx.cleanContent = textToSend;
+                    writeJsonLine(out, "text", textToSend);
                     out.flush();
                 } catch (Exception writeEx) {
                     log.warn("Mock 回复写入失败，输出流已不可用", writeEx);
                     streamCtx.outDead = true;
                 }
-                streamCtx.responseBuilder = new StringBuilder(mockResponse);
             } else {
                 streamCtx.outDead = true;
             }
@@ -927,16 +951,24 @@ public class AiChatService {
         String insightsJson = objectMapper.writeValueAsString(cachedInsights);
         out.write(("{\"type\":\"insights\",\"data\":" + insightsJson + "}\n")
                 .getBytes(StandardCharsets.UTF_8));
+        out.flush();
 
-        // 6b. 流式发送正文
+        // 6b. 流式发送正文（逐块 flush + 短延迟，模拟打字机效果）
         if (cachedContent != null && !cachedContent.isEmpty()) {
-            int chunkSize = 10;
+            int chunkSize = 6;
             for (int i = 0; i < cachedContent.length(); i += chunkSize) {
                 int end = Math.min(i + chunkSize, cachedContent.length());
                 String chunk = cachedContent.substring(i, end);
                 out.write(("{\"type\":\"text\",\"content\":" +
                         objectMapper.writeValueAsString(chunk) + "}\n")
                         .getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                try {
+                    Thread.sleep(30);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
             }
         }
 
@@ -950,6 +982,14 @@ public class AiChatService {
         log.info("缓存回放完成: userId={}, conversationId={}, scenarioId={}, ageBucket={}",
                 userId, conversation.getId(), request.getScenarioId(),
                 scenarioCacheService.getAgeBucket(request.getChildAge()));
+
+        // 7. 异步提取用户画像——回放路径同样要触发，否则新用户首聊（多为场景卡回放）零画像
+        try {
+            userProfileService.extractAndMergeProfile(
+                    userId, request.getMessage(), cachedContent, request.getChildContext());
+        } catch (Exception e) {
+            log.warn("触发画像提取失败（回放路径）: userId={}", userId, e);
+        }
     }
 
     /**
@@ -1010,7 +1050,15 @@ public class AiChatService {
                 (conversation.getMessageCount() == null ? 0 : conversation.getMessageCount()) + 2);
         conversationMapper.update(conversation);
 
-        // 5. 返回结果
+        // 5. 异步提取用户画像（与流式回放路径一致）
+        try {
+            userProfileService.extractAndMergeProfile(
+                    userId, request.getMessage(), cachedContent, request.getChildContext());
+        } catch (Exception e) {
+            log.warn("触发画像提取失败（缓存非流式路径）: userId={}", userId, e);
+        }
+
+        // 6. 返回结果
         Map<String, Object> result = new HashMap<>();
         result.put("content", cachedContent != null ? cachedContent : "");
         result.put("conversationId", conversation.getId());
@@ -1066,6 +1114,7 @@ public class AiChatService {
                 .header("Content-Type", "application/json")
                 .header("Authorization", "Bearer " + getEffectiveApiKey())
                 .header("Accept", "text/event-stream")
+                .timeout(Duration.ofSeconds(60))
                 .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                 .build();
 
@@ -1093,11 +1142,36 @@ public class AiChatService {
         StringBuilder buffer = new StringBuilder();
         StringBuilder insightsJsonBuf = new StringBuilder();
         String prefixText = "";
+        long lastEventTime = System.currentTimeMillis();
 
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(httpResponse.body(), StandardCharsets.UTF_8))) {
             String line;
-            while ((line = reader.readLine()) != null) {
+            while (true) {
+                // State 0 心跳：等待 insights 期间定期发送 heartbeat，消除"死等"感知
+                if (state == 0 && !reader.ready()) {
+                    long now = System.currentTimeMillis();
+                    if (now - lastEventTime > 800) {
+                        try {
+                            out.write("{\"type\":\"heartbeat\"}\n".getBytes(StandardCharsets.UTF_8));
+                            out.flush();
+                            lastEventTime = now;
+                        } catch (IOException e) {
+                            ctx.outDead = true;
+                            break;
+                        }
+                    }
+                    try {
+                        Thread.sleep(100);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                    continue;
+                }
+
+                line = reader.readLine();
+                if (line == null) break;
                 if (line.isEmpty()) continue;
                 if (line.startsWith("data: ")) {
                     String data = line.substring(6);
@@ -1115,6 +1189,7 @@ public class AiChatService {
 
                                     if (state == 2) {
                                         writeJsonLine(out, "text", text);
+                                        lastEventTime = System.currentTimeMillis();
                                         ctx.cleanContent = (ctx.cleanContent != null ? ctx.cleanContent : "") + text;
                                     } else {
                                         buffer.append(text);
@@ -1152,11 +1227,13 @@ public class AiChatService {
                                                             objectMapper.writeValueAsString(parsed) + "}\n";
                                                     out.write(jsonLine.getBytes(StandardCharsets.UTF_8));
                                                     out.flush();
+                                                    lastEventTime = System.currentTimeMillis();
                                                 }
                                                 // 发送 insights 之前的前缀文本 + 之后的残留文本
                                                 String remaining = (prefixText + afterBlock).replaceFirst("^```\\w*\\s*", "");
                                                 if (!remaining.isEmpty()) {
                                                     writeJsonLine(out, "text", remaining);
+                                                    lastEventTime = System.currentTimeMillis();
                                                 }
                                                 ctx.cleanContent = remaining;
                                                 state = 2;

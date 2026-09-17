@@ -32,6 +32,10 @@ export function getUserProfile(userId) {
   return get(`/v1/chat/admin/profile/${userId}`)
 }
 
+export function getChatFailures(userId) {
+  return get(`/v1/chat/admin/failures/${userId}`)
+}
+
 /**
  * 下载系统提示词文件（带 auth token 触发浏览器下载）
  */

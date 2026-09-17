@@ -1,7 +1,7 @@
 <template>
   <view class="msg" :class="[isAiMsg ? 'ai' : message.role]">
     <view class="msg-bubble" :class="[isAiMsg ? 'ai' : message.role, { 'has-cards': isAiMsg && (message.isThinking || message.insights) }]">
-      <insight-block v-if="isAiMsg && (message.isThinking || message.insights)" :insights="message.insights || {}" :fullText="message.content" :isThinking="message.isThinking || false" :streaming="message.isStreaming || false" :preSections="message.preInsightSections || []" @favorite="onFavorite" @copy="onCopy" />
+      <insight-block v-if="isAiMsg && (message.isThinking || message.insights)" :insights="message.insights || {}" :fullText="message.content" :isThinking="message.isThinking || false" :streaming="message.isStreaming || false" :preSections="message.preInsightSections || []" :heartbeatCount="message.heartbeatCount || 0" @favorite="onFavorite" @copy="onCopy" />
       <view v-else-if="isAiMsg && !message.isStreaming" class="md-content">
         <block v-for="(block, bi) in parsedBlocks" :key="'b' + bi">
           <text v-if="block.type === 'heading'" :class="'md-h md-h' + block.level">

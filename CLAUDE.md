@@ -116,6 +116,21 @@ AI 通过三层记忆机制"越来越懂用户"：
 - `familymeeting.share.rewardCount` — 分享奖励次数（默认 5）
 - `familymeeting.chat.model` / `familymeeting.chat.apiKey` / `familymeeting.chat.apiUrl` — AI 核心配置（唯一正确来源，火山方舟 Ark；所有 AI 调用统一「优先 sys_config，fallback aiConfig」，已不再用 `.env` 的 `AI_API_KEY`/`AI_MODEL`）
 
+#### 画像提取与对话失败可观测性（2026-09-17）
+
+针对生产诊断（23 用户仅 4 画像、其中 3 个来自测评写入，对话提取近乎不工作；"场景无法生成"类失败 DB 零痕迹）的四项修复：
+
+| # | 修复 | 说明 |
+|---|------|------|
+| 1 | 回放路径补挂提取 | `replayCachedResponse` / `chatFromCache` 原样不触发画像提取——新用户首聊多走场景卡回放，注定零画像。现四条路径（实时流式/非流式/流回放/非流回放）全部触发提取 |
+| 2 | 提取状态持久化 | `ai_user_profile` 新增 `last_extract_status/at/error` 三列（`success/empty/invalid_json/api_error/error`），`upsertExtractStatus` 落库；`callDeepSeekForExtraction` 失败改抛异常（原静默返 null 与"无信息"混淆）；ChatMonitor.vue 画像区显示"提取状态"行 |
+| 3 | children 规则放宽 | 提取 prompt 注入 `fm_child_profiles` 已知孩子作 key 来源；无名字时允许"未命名孩子"占位，不再因缺名字整体丢弃 children |
+| 4 | 对话失败留痕 | 新表 `fm_chat_failures` + `ChatFailureRecorder`，落库前/降级路径失败记录（stage: `ai_api_mock/ai_api_fallback/cache_replay/stream_unhandled/send_unhandled`）；端点 `GET /v1/chat/admin/failures/{userId}`；对话详情附最近失败列表 |
+
+**部署顺序**：必须先在生产库应用 `V23__chat_observability.sql` 再部署新 JAR——新代码 SELECT 引用新列，缺列会导致画像查询报错。
+
+**顺带修复**：工作区未提交的 insights 心跳改动存在编译错误（循环内 `Thread.sleep` 未 catch `InterruptedException` + 悬空 catch），已修正。
+
 #### 聊天体验优化（2026-07-16 上线，2026-07-16 修复缓存完整性问题）
 
 针对用户反馈"聊天等待太慢"的四项 P0/P1 改进：
@@ -190,6 +205,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 - `V16__match_updated_at.sql`：`fm_match_records` 加 `updated_at` 列（2026-07-22）
 - `V21__source_channel.sql`：`fm_users` 加 `source_channel` 列（公众号归因来源短码，2026-08-20）
 - `V22__partner_sources.sql`：新增 `fm_partner_sources` 号主归因映射表（scene_code/ref_code/号主名/状态，2026-08-20）
+- `V23__chat_observability.sql`：`ai_user_profile` 加画像提取状态三列 + 新增 `fm_chat_failures` 对话失败留痕表（2026-09-17）
 
 #### 育儿风格探索（2026-07-17 上线）
 

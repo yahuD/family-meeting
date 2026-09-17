@@ -109,7 +109,7 @@ export async function sendMessage(data) {
  */
 export function sendMessageStream(data, callbacks) {
   const userStore = useUserStore()
-  const { onPreInsights, onInsights, onText, onDone, onError } = callbacks
+  const { onPreInsights, onInsights, onText, onDone, onError, onHeartbeat } = callbacks
 
   const conversationId = (data.conversationId && !String(data.conversationId).startsWith('conv-'))
     ? data.conversationId
@@ -190,6 +190,9 @@ export function sendMessageStream(data, callbacks) {
                 break
               case 'done':
                 if (onDone) onDone(msg)
+                break
+              case 'heartbeat':
+                if (onHeartbeat) onHeartbeat()
                 break
               case 'error':
                 aborted = true
