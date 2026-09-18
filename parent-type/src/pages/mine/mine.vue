@@ -76,6 +76,19 @@
         :compact="true"
         @dimensionClick="onRadarDimensionClick"
       />
+      <!-- 近 7 天行动 — 只读内嵌行（PRD §7.5：不做独立卡片、点击不跳转、失败静默隐藏） -->
+      <view class="radar-action-row" v-if="microTrajectory && microTrajectory.totalCount > 0">
+        <text class="radar-action-label">近7天行动</text>
+        <view class="radar-action-dots">
+          <view
+            v-for="d in microTrajectory.days"
+            :key="d.date"
+            class="mini-dot"
+            :class="`mini-${d.state}`"
+          />
+        </view>
+        <text class="radar-action-count">{{ microTrajectory.doneCount }}/{{ microTrajectory.totalCount }}</text>
+      </view>
     </view>
 
     <!-- 伴侣状态条 — 精简为一行 -->
@@ -199,7 +212,9 @@ import { ref, computed, onMounted } from 'vue'
 import { onShow, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { getLatestAssessment } from '@/api/assessment'
 import { getRadarData } from '@/api/profile'
+import { getActionTrajectory } from '@/api/microAction'
 import { generateMatchCode, getMyMatchStatus } from '@/api/match'
+import { trackEvent } from '@/api/events'
 import profileApi from '@/api/profile'
 import { useUserStore } from '@/store/user'
 import AppIcon from '@/components/app-icon/app-icon.vue'
@@ -223,20 +238,21 @@ const showAbout = ref(false)
 const showPrivacy = ref(false)
 const inviteCode = ref('')
 const radarDimensions = ref({})
+const microTrajectory = ref(null)
 const FAMILY_MEETING_APPID = 'wx55340aa5e9d3729c'
 
 const dataReady = ref(false)
 onMounted(async () => { await loadData(); dataReady.value = true })
 onShow(async () => {
   if (!dataReady.value) return
-  Promise.allSettled([loadMatchStatus(), loadRadarData()])
+  Promise.allSettled([loadMatchStatus(), loadRadarData(), loadMicroTrajectory()])
 })
 
 async function loadData() {
   loading.value = true
   try {
     const res = await getLatestAssessment()
-    if (res && res.data) { hasAssessment.value = true; assessmentResult.value = res.data; loadRadarData() }
+    if (res && res.data) { hasAssessment.value = true; assessmentResult.value = res.data; loadRadarData(); loadMicroTrajectory() }
     else { hasAssessment.value = false }
     await loadMatchStatus()
   } catch (e) { console.warn('[父母型格] 加载数据失败:', e); const cached = uni.getStorageSync('assessment_result'); if (cached) { hasAssessment.value = true; assessmentResult.value = cached }; checkLocalInviteState() }
@@ -251,6 +267,15 @@ async function loadMatchStatus() {
     else if (d.status === 'pending_sent') { partnerInvited.value = true; inviteCode.value = d.inviteCode || ''; uni.setStorageSync('partner_invited', true) }
     else { checkLocalInviteState() }
   } catch (e) { console.warn('[父母型格] 获取匹配状态失败，使用本地缓存:', e); checkLocalInviteState() }
+}
+
+async function loadMicroTrajectory() {
+  try {
+    const res = await getActionTrajectory(7)
+    if (res && res.data) microTrajectory.value = res.data
+  } catch (e) {
+    // 静默隐藏（PRD §7.5）
+  }
 }
 
 async function loadRadarData() {
@@ -304,7 +329,7 @@ function onRadarDimensionClick(_dimKey) { uni.switchTab({ url: '/pages/toolbox/t
 function goToPredictPartner() { uni.navigateTo({ url: '/subpackages/match/predict-partner' }) }
 function startAssessment() { uni.navigateTo({ url: '/subpackages/assessment/assessment' }) }
 function goToResult() { uni.navigateTo({ url: '/subpackages/assessment/result' }) }
-async function doGenerateCode() { try { const res = await generateMatchCode(); const code = (res && res.data && res.data.inviteCode) || ''; if (!code) throw new Error('未获取到邀请码'); inviteCode.value = code; showShareModal.value = true; uni.setStorageSync('partner_invited', true); partnerInvited.value = true; if (res.data && res.data.reused) { uni.showToast({ title: '已为你复用邀请码，无需重复生成', icon: 'none' }) } } catch (e) { console.warn('[父母型格] 生成匹配码失败:', e); uni.showToast({ title: '生成邀请码失败，请稍后重试', icon: 'none' }) } }
+async function doGenerateCode() { try { const res = await generateMatchCode(); const code = (res && res.data && res.data.inviteCode) || ''; if (!code) throw new Error('未获取到邀请码'); inviteCode.value = code; showShareModal.value = true; uni.setStorageSync('partner_invited', true); partnerInvited.value = true; trackEvent('match_invite', { reused: !!(res.data && res.data.reused) }); if (res.data && res.data.reused) { uni.showToast({ title: '已为你复用邀请码，无需重复生成', icon: 'none' }) } } catch (e) { console.warn('[父母型格] 生成匹配码失败:', e); uni.showToast({ title: '生成邀请码失败，请稍后重试', icon: 'none' }) } }
 function checkLocalInviteState() { const pendingInviteCode = uni.getStorageSync('match_invite_code'); if (pendingInviteCode) receivedInvite.value = true; const invited = uni.getStorageSync('partner_invited'); if (invited) partnerInvited.value = true }
 function copyInviteCode() { uni.setClipboardData({ data: inviteCode.value, success: () => { uni.showToast({ title: '已复制邀请码', icon: 'success' }); showShareModal.value = false } }) }
 function goToMatchReport() { if (partnerMatchId.value) { uni.navigateTo({ url: `/subpackages/match/match-report?matchId=${partnerMatchId.value}` }) } }
@@ -451,6 +476,44 @@ onShareTimeline(() => ({ title: '父母型格 — 发现你的育儿风格', ima
   border: 2rpx dashed rgba($color: #C4A882, $alpha: 0.35);
   box-shadow: var(--shadow-doodle-sm);
   transform: rotate(-0.3deg);
+}
+
+/* ── 近7天行动 — 只读内嵌行 ── */
+.radar-action-row {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  margin-top: 10rpx;
+  padding: 12rpx 14rpx 4rpx;
+  border-top: 1.5rpx dashed rgba($color: #C4A882, $alpha: 0.35);
+}
+.radar-action-label {
+  font-size: 22rpx;
+  color: $muted;
+  flex-shrink: 0;
+}
+.radar-action-dots {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+.mini-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 55% 45% 60% 40%;
+  border: 1.5rpx solid transparent;
+}
+.mini-done { background: $crayon-rose; }
+.mini-not_done { background: transparent; border-color: $crayon-rose; }
+.mini-missed { background: #D8CDBE; }
+.mini-pending { background: rgba($color: #D49A4F, $alpha: 0.5); }
+.mini-empty { background: rgba($color: #8B7D6E, $alpha: 0.12); }
+.radar-action-count {
+  font-size: 22rpx;
+  color: $crayon-rose;
+  font-weight: 600;
+  flex-shrink: 0;
 }
 
 /* ── 菜单 ── */

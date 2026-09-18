@@ -34,6 +34,8 @@ function isAuthExpired(statusCode, data) {
  * 执行一次请求（带 token 的 uni.request 封装）
  */
 function doRequest(url, method, data, headers, rest) {
+  // silent: 业务码非200时不弹 toast（40901 已反馈过/埋点等静默场景，PRD action-loop §6.2）
+  const { silent, ...uniRest } = rest || {}
   const userStore = getUserStore()
   const mergedHeaders = {
     'Content-Type': 'application/json',
@@ -49,7 +51,7 @@ function doRequest(url, method, data, headers, rest) {
       method,
       header: mergedHeaders,
       timeout: 30000,
-      ...rest
+      ...uniRest
     }
     // GET/HEAD 请求不传空的 data，避免序列化为 ?{}
     const skipData = (method === 'GET' || method === 'HEAD') && (!data || Object.keys(data).length === 0)
@@ -67,8 +69,12 @@ function doRequest(url, method, data, headers, rest) {
         }
 
         if (resData && resData.code !== undefined && resData.code !== 200) {
-          uni.showToast({ title: resData.msg || '请求失败', icon: 'none' })
-          reject(new Error(resData.msg || '请求失败'))
+          if (!silent) {
+            uni.showToast({ title: resData.msg || '请求失败', icon: 'none' })
+          }
+          const bizErr = new Error(resData.msg || '请求失败')
+          bizErr.bizCode = resData.code
+          reject(bizErr)
           return
         }
 
@@ -124,21 +130,21 @@ async function request(options) {
 /**
  * GET 请求
  */
-export function get(url, params = {}) {
+export function get(url, params = {}, options = {}) {
   const queryString = Object.keys(params)
     .filter(key => params[key] !== undefined && params[key] !== null)
     .map(key => `${encodeURIComponent(key)}=${encodeURIComponent(params[key])}`)
     .join('&')
 
   const fullUrl = queryString ? `${url}?${queryString}` : url
-  return request({ url: fullUrl, method: 'GET' })
+  return request({ url: fullUrl, method: 'GET', ...options })
 }
 
 /**
  * POST 请求
  */
-export function post(url, data = {}) {
-  return request({ url, method: 'POST', data })
+export function post(url, data = {}, options = {}) {
+  return request({ url, method: 'POST', data, ...options })
 }
 
 /**

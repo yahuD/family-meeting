@@ -90,6 +90,12 @@ public class ProfileService {
     private FmMatchRecordMapper matchRecordMapper;
 
     @Autowired
+    private com.familymeeting.web.mapper.FmMicroActionMapper microActionMapper;
+
+    @Autowired
+    private com.familymeeting.web.mapper.FmUserEventMapper userEventMapper;
+
+    @Autowired
     private FmMessageFeedbackMapper messageFeedbackMapper;
 
     @Autowired
@@ -100,6 +106,9 @@ public class ProfileService {
 
     @Autowired
     private FmAssessmentResultMapper assessmentResultMapper;
+
+    @Autowired
+    private MicroActionService microActionService;
 
     /**
      * 获取用户完整资料（用户信息 + 孩子列表）
@@ -307,6 +316,13 @@ public class ProfileService {
         double strategyCollection = Math.min(10, totalCollections / 50.0 * 10);
         double actionConversion = totalCollections > 0
                 ? Math.min(10, (double) triedCount / totalCollections * 10) : 0;
+        // 配置 checkin_first → 真实打卡数据（近28天 done÷(done+not_done+missed)×10）；分母0/异常回退 tried（PRD action-loop §7.4）
+        if (microActionService.isRadarCheckinFirst()) {
+            Double real = microActionService.computeCheckinFirstConversion(userId);
+            if (real != null) {
+                actionConversion = real;
+            }
+        }
         dimensions.put("strategyCollection", round1(strategyCollection));
         dimensions.put("actionConversion", round1(actionConversion));
 
@@ -399,7 +415,9 @@ public class ProfileService {
         // 5. 测评记录
         counts.put("assessments", assessmentResultMapper.deleteByUserId(userId));
 
-        // 6. 场景训练记录（父母型格）
+        // 6. 场景训练记录（父母型格）+ 微行动（先删子表）+ 埋点事件
+        counts.put("microActions", microActionMapper.deleteByUserId(userId));
+        counts.put("userEvents", userEventMapper.deleteByUserId(userId));
         counts.put("scenarioRecords", scenarioRecordMapper.deleteByUserId(userId));
 
         // 6c. 策略收藏（父母型格）

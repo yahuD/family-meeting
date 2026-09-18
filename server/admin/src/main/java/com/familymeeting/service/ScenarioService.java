@@ -333,6 +333,9 @@ public class ScenarioService {
     private FmStrategyCollectionMapper strategyCollectionMapper;
 
     @Autowired
+    private MicroActionService microActionService;
+
+    @Autowired
     private RedisCache redisCache;
 
     @Autowired
@@ -463,10 +466,13 @@ public class ScenarioService {
         String chosenLabel = choiceIndex < options.size() ? options.get(choiceIndex).get("label") : "?";
         String chosenText = choiceIndex < options.size() ? options.get(choiceIndex).get("text") : "";
 
+        // 断点 2：近 7 天真实行为注入主反馈 prompt（仅实时路径；what-if/perspective 跨用户缓存禁止注入）
+        String behaviorSection = microActionService.buildRecentBehaviorSection(userId);
+
         // 调用 AI 生成反馈
         String aiResponse;
         try {
-            aiResponse = callAiForFeedback(scene, choiceIndex, chosenLabel, chosenText);
+            aiResponse = callAiForFeedback(scene, choiceIndex, chosenLabel, chosenText, behaviorSection);
         } catch (Exception e) {
             log.error("AI 反馈生成失败，使用默认反馈", e);
             aiResponse = generateDefaultFeedback(scene, choiceIndex, chosenLabel);
@@ -498,7 +504,29 @@ public class ScenarioService {
         result.put("feedbackDetail", detailJson);
         result.put("createdAt", LocalDateTime.now().format(DATETIME_FORMAT));
 
+        // 「今晚行动」：microAction 非空则落行动记录（PRD Story 1；失败不影响主流程）
+        String microActionText = extractMicroAction(detailJson);
+        Map<String, Object> action = microActionService.createFromFeedback(userId, record, microActionText);
+        if (action != null) {
+            result.put("action", action);
+        }
+
         return result;
+    }
+
+    /** 从 feedback_detail JSON 中提取 microAction 字段（提不到返回 null，前端零影响） */
+    private String extractMicroAction(String detailJson) {
+        if (detailJson == null || detailJson.isEmpty()) {
+            return null;
+        }
+        try {
+            Map<String, Object> detail = objectMapper.readValue(detailJson, Map.class);
+            Object v = detail.get("microAction");
+            return v != null ? v.toString() : null;
+        } catch (Exception e) {
+            log.warn("microAction 提取失败: {}", e.getMessage());
+            return null;
+        }
     }
 
     /**
@@ -877,7 +905,8 @@ public class ScenarioService {
      * 调用 AI API 生成场景反馈。
      */
     private String callAiForFeedback(Map<String, Object> scene, int choiceIndex,
-                                      String chosenLabel, String chosenText) throws IOException {
+                                      String chosenLabel, String chosenText,
+                                      String behaviorSection) throws IOException {
         String description = (String) scene.get("description");
         String title = (String) scene.get("title");
 
@@ -892,6 +921,9 @@ public class ScenarioService {
         String userMessage = String.format(
                 "场景：%s\n\n%s\n\n选项：\n%s\n用户选择了：%s. %s",
                 title, description, optionText.toString(), chosenLabel, chosenText);
+        if (behaviorSection != null && !behaviorSection.isEmpty()) {
+            userMessage += behaviorSection;
+        }
 
         Map<String, Object> requestBody = new LinkedHashMap<>();
         requestBody.put("model", getEffectiveModel());

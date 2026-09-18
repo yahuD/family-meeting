@@ -238,7 +238,68 @@
       <text class="empty-state-title">暂无场景</text>
       <text class="empty-state-desc">今天的场景正在准备中，稍后再来看看</text>
     </view>
+
+      <!-- 今晚行动卡 — butter 虚线 + 7 天点条（PRD §7.1；开关关闭/无数据/已忽略时整体不渲染） -->
+      <view class="card tonight-card" v-if="actionCardVisible">
+        <view class="tonight-head">
+          <text class="pill pill-tonight">{{ tonightCard.isYesterday ? '昨晚说好的一件事' : '🌙 今晚行动' }}</text>
+        </view>
+        <text class="tonight-text">{{ tonightCard.actionText }}</text>
+        <view class="tonight-strip" v-if="trajectory && trajectory.days && trajectory.days.length">
+          <view
+            v-for="d in trajectory.days"
+            :key="d.date"
+            class="strip-dot"
+            :class="`strip-${d.state}`"
+          />
+        </view>
+        <view class="tonight-foot">
+          <view class="tonight-cta" v-if="tonightCard.isYesterday" @click="openSheetFromCard">
+            <text>顺手回一下</text>
+          </view>
+          <text class="tonight-streak" v-if="trajectory && trajectory.streakDone > 0">连着 {{ trajectory.streakDone }} 天有行动</text>
+          <text class="tonight-dismiss" @click="dismissTonight">稍后再说</text>
+        </view>
+      </view>
     </template>
+
+    <!-- 试过了吗弹层 — 每日一次，逐条 ≤3（PRD §7.2） -->
+    <view class="checkin-overlay" v-if="sheetVisible" @touchmove.stop.prevent>
+      <view class="checkin-sheet">
+        <template v-if="currentCheckin">
+          <text class="checkin-question">昨晚说的「{{ currentCheckin.actionText }}」，做了吗？</text>
+          <view class="checkin-btns" v-if="sheetStep === 'ask'">
+            <view class="checkin-btn checkin-yes" @click="answerDone">
+              <text>做了</text>
+            </view>
+            <view class="checkin-btn checkin-no" @click="answerNotDone">
+              <text>没做</text>
+            </view>
+          </view>
+          <template v-else>
+            <text class="checkin-sub">孩子接得怎么样？</text>
+            <view class="checkin-btns">
+              <view class="checkin-btn checkin-smooth" @click="submitCheckin('done', 'effective')">
+                <text>顺</text>
+              </view>
+              <view class="checkin-btn checkin-rough" @click="submitCheckin('done', 'not_effective')">
+                <text>不太顺</text>
+              </view>
+            </view>
+            <input
+              class="checkin-note-input"
+              v-model="checkinNote"
+              placeholder="想说一句也可以（可选）"
+              :maxlength="200"
+            />
+          </template>
+          <view class="checkin-meta">
+            <text class="checkin-count" v-if="sheetQueue.length > 1">{{ sheetIndex + 1 }}/{{ sheetQueue.length }}</text>
+            <text class="checkin-skip" @click="closeSheet">先不回了</text>
+          </view>
+        </template>
+      </view>
+    </view>
 
     <!-- 伴侣邀请入口 — 涂鸦链接 -->
     <view class="invite-entry" v-if="!loading && showInviteEntry" @click="enterInviteCode">
@@ -291,6 +352,8 @@ import { getTodaysScene, submitChoice, getFeedback, collectStrategy, getWeeklySu
 import { getLatestAssessment } from '@/api/assessment'
 import { getMyMatchStatus } from '@/api/match'
 import { getRadarData } from '@/api/profile'
+import { getPendingActions, checkinAction, getActionTrajectory } from '@/api/microAction'
+import { trackEvent } from '@/api/events'
 import { useUserStore } from '@/store/user'
 import AppIcon from '@/components/app-icon/app-icon.vue'
 import RadarChart from '@/components/radar-chart/radar-chart.vue'
@@ -301,6 +364,12 @@ const userStore = useUserStore()
 // 归因捕获：海报/卡片落地页（tabBar 首页）；onLoad 覆盖冷启动，onShow 覆盖 tabBar 复用实例热启动
 onLoad((options) => captureSourceChannel(options))
 onShow((options) => captureSourceChannel(options))
+
+// 微行动闭环：每日 app_open 埋点 + 热启动刷新行动数据/弹层
+onShow(() => {
+  trackAppOpen()
+  if (hasAssessment.value) loadMicroActions()
+})
 
 const CATEGORY_LABELS = {
   emotion: '情绪冲突', rule: '规则执行', study: '学习习惯',
@@ -335,16 +404,170 @@ const perspectiveResult = ref(null)
 const whatIfLoading = ref(false)
 const whatIfResult = ref(null)
 
+// ── 今晚行动（微行动闭环，PRD action-loop v1.1）──
+const microEnabled = ref(false)
+const todayActions = ref([])
+const yesterdayUncheckin = ref([])
+const trajectory = ref(null)
+const dismissedToday = ref(false)
+const sheetVisible = ref(false)
+const sheetQueue = ref([])
+const sheetIndex = ref(0)
+const sheetStep = ref('ask')       // ask → reaction（仅"做了"）
+const checkinNote = ref('')
+const checkinSubmitting = ref(false)
+
+const tonightCard = computed(() => {
+  if (!microEnabled.value) return null
+  if (yesterdayUncheckin.value.length > 0) {
+    return { ...yesterdayUncheckin.value[0], isYesterday: true }
+  }
+  const pendingToday = todayActions.value.filter(a => a.status === 'pending')
+  if (pendingToday.length > 0) return { ...pendingToday[0], isYesterday: false }
+  return null
+})
+const actionCardVisible = computed(() => !!tonightCard.value && !dismissedToday.value)
+const currentCheckin = computed(() => sheetQueue.value[sheetIndex.value] || null)
+
+function getSheetSeenKey() {
+  const d = new Date()
+  return `ma_sheet_seen_${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
+}
+
+async function loadMicroActions() {
+  try {
+    const res = await getPendingActions()
+    const data = res && res.data
+    if (!data) return
+    microEnabled.value = !!data.enabled
+    todayActions.value = data.todayActions || []
+    yesterdayUncheckin.value = data.yesterdayUncheckin || []
+    if (!microEnabled.value) { trajectory.value = null; return }
+    if (!dismissedToday.value) {
+      const d = new Date()
+      dismissedToday.value = !!uni.getStorageSync(`ma_dismiss_${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`)
+    }
+    loadTrajectory()
+    maybeAutoOpenSheet()
+    if (actionCardVisible.value && tonightCard.value) {
+      const showKey = `ma_shown_${tonightCard.value.id}`
+      if (!uni.getStorageSync(showKey)) {
+        uni.setStorageSync(showKey, 1)
+        trackEvent('micro_action_show', { id: tonightCard.value.id, category: tonightCard.value.scenarioCategory })
+      }
+    }
+  } catch (e) {
+    console.warn('[父母型格] 微行动数据加载失败（静默隐藏）:', e)
+  }
+}
+
+async function loadTrajectory() {
+  try {
+    const res = await getActionTrajectory(7)
+    if (res && res.data) trajectory.value = res.data
+  } catch (_) {}
+}
+
+// 每日一次自动弹层：有昨日未回且当日未弹过 → 逐条（≤3）
+function maybeAutoOpenSheet() {
+  if (!microEnabled.value || yesterdayUncheckin.value.length === 0) return
+  if (uni.getStorageSync(getSheetSeenKey())) return
+  uni.setStorageSync(getSheetSeenKey(), 1)
+  openSheet(yesterdayUncheckin.value.slice(0, 3))
+  trackEvent('micro_action_sheet_show', { count: Math.min(yesterdayUncheckin.value.length, 3) })
+}
+
+function openSheet(queue) {
+  if (!queue || queue.length === 0) return
+  sheetQueue.value = queue
+  sheetIndex.value = 0
+  sheetStep.value = 'ask'
+  checkinNote.value = ''
+  sheetVisible.value = true
+}
+
+function openSheetFromCard() {
+  if (tonightCard.value && tonightCard.value.isYesterday) {
+    openSheet(yesterdayUncheckin.value.slice(0, 3))
+  }
+}
+
+function answerDone() {
+  sheetStep.value = 'reaction'
+}
+
+function answerNotDone() {
+  submitCheckin('not_done', null)
+}
+
+async function submitCheckin(status, reaction) {
+  if (checkinSubmitting.value) return
+  const item = currentCheckin.value
+  if (!item) { closeSheet(); return }
+  checkinSubmitting.value = true
+  try {
+    const note = sheetStep.value === 'reaction' ? checkinNote.value.trim() : ''
+    await checkinAction(item.id, { status, reaction, note })
+    trackEvent('micro_action_checkin_submit', { id: item.id, status, reaction: reaction || null, has_note: !!note })
+  } catch (err) {
+    if (err && err.bizCode === 40901) {
+      // 已反馈过 → 静默前进
+    } else {
+      console.warn('[父母型格] 行动回复提交失败:', err)
+      uni.showToast({ title: '没保存上，稍后再试一次', icon: 'none' })
+      checkinSubmitting.value = false
+      return
+    }
+  }
+  checkinSubmitting.value = false
+  if (sheetIndex.value < sheetQueue.value.length - 1) {
+    sheetIndex.value++
+    sheetStep.value = 'ask'
+    checkinNote.value = ''
+  } else {
+    closeSheet()
+  }
+  loadMicroActions()
+}
+
+function closeSheet() {
+  sheetVisible.value = false
+  sheetQueue.value = []
+  sheetIndex.value = 0
+  sheetStep.value = 'ask'
+  checkinNote.value = ''
+}
+
+function dismissTonight() {
+  dismissedToday.value = true
+  const d = new Date()
+  uni.setStorageSync(`ma_dismiss_${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, 1)
+}
+
+// app_open：每日首次进首页上报一次
+function trackAppOpen() {
+  const d = new Date()
+  const key = `ma_open_${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
+  if (!uni.getStorageSync(key)) {
+    uni.setStorageSync(key, 1)
+    trackEvent('app_open', {})
+  }
+}
+
 // 抽屉统计 — 基于雷达维度数据
 const CAT_LABELS = { emotion: '情绪冲突', rule: '规则执行', study: '学习习惯', habit: '生活习惯', social: '社交冲突', independence: '自主独立' }
 const CAT_COLORS = { emotion: '#9B8EC7', rule: '#7EA8C7', study: '#7EB8A0', habit: '#F0D875', social: '#E8815A', independence: '#D98B9E' }
 const drawerStats = computed(() => {
   const s = weeklySummary.value || {}
-  return [
+  const stats = [
     { label: '本周训练', value: s.totalScenes || 0, color: '#7EB8A0' },
     { label: '累计收藏', value: s.totalCollections || 0, color: '#F0D875' },
     { label: '已尝试', value: s.triedStrategies || 0, color: '#D98B9E' }
   ]
+  if (microEnabled.value && trajectory.value) {
+    stats.push({ label: '近7天行动', value: `${trajectory.value.doneCount}/${trajectory.value.totalCount}`, color: '#E8815A' })
+  }
+  return stats
 })
 const drawerCategories = computed(() => {
   const breakdown = weeklySummary.value?.categoryBreakdown || {}
@@ -458,6 +681,7 @@ async function initPage() {
         if (res && res.data && res.data.dimensions) radarDimensions.value = res.data.dimensions
       }).catch(() => {})
       loadWeeklySummary()
+      loadMicroActions()
       const todayKey = getTodayKey()
       const savedRefresh = uni.getStorageSync(`pt_refresh_${todayKey}`)
       dailyRefreshLeft.value = savedRefresh !== '' ? savedRefresh : 3
@@ -583,6 +807,8 @@ async function selectOption(idx) {
     feedbackVisible.value = true
     expanded.value = false
     scenesCompleted.value = true
+    // 训练成功后行动记录已生成 → 后台刷新行动卡与轨迹（不阻塞反馈展示）
+    loadMicroActions()
     // 后台刷新雷达数据
     getRadarData().then(res => {
       if (res && res.data && res.data.dimensions) radarDimensions.value = res.data.dimensions
@@ -1305,6 +1531,171 @@ onShareTimeline(() => ({ title: '父母型格 — 发现你的育儿风格', ima
     color: $muted;
     display: block;
   }
+}
+
+/* ── 今晚行动卡 — butter 系（PRD §7.1）── */
+.tonight-card {
+  margin-top: 28rpx;
+  padding: 28rpx 30rpx;
+  background: $crayon-butter-soft;
+  border: 2rpx dashed $crayon-warning;
+  border-radius: var(--radius-sketchy-md);
+  box-shadow: var(--shadow-doodle-sm);
+  transform: rotate(0.4deg);
+  animation: fadeInUp 0.5s var(--ease-out);
+}
+.tonight-head { margin-bottom: 14rpx; }
+.pill-tonight {
+  background: rgba($color: #E0B93F, $alpha: 0.22);
+  color: $crayon-warning-deep;
+  border: 1.5rpx dashed $crayon-warning;
+}
+.tonight-text {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: $fg;
+  line-height: 1.6;
+  margin-bottom: 18rpx;
+}
+.tonight-strip {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  margin-bottom: 18rpx;
+}
+.strip-dot {
+  width: 18rpx;
+  height: 18rpx;
+  border-radius: 55% 45% 60% 40%;
+  border: 2rpx solid transparent;
+}
+.strip-done { background: $crayon-rose; }
+.strip-not_done { background: transparent; border-color: $crayon-rose; }
+.strip-missed { background: #D8CDBE; }
+.strip-pending { background: transparent; border-color: $crayon-warning-deep; animation: dotBounce 1.4s ease-in-out infinite; }
+.strip-empty { background: rgba($color: #8B7D6E, $alpha: 0.12); }
+.tonight-foot {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+.tonight-cta {
+  display: inline-flex;
+  padding: 14rpx 34rpx;
+  border-radius: var(--radius-btn-primary);
+  background: $crayon-warning-deep;
+  color: #fff;
+  font-size: 26rpx;
+  font-weight: 600;
+
+  &:active { transform: scale(0.96); }
+}
+.tonight-streak {
+  font-size: 22rpx;
+  color: $crayon-warning-deep;
+  font-weight: 550;
+}
+.tonight-dismiss {
+  margin-left: auto;
+  font-size: 24rpx;
+  color: $muted;
+  text-decoration: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 4rpx;
+}
+
+/* ── 试过了吗弹层（PRD §7.2）── */
+.checkin-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba($color: #3A3226, $alpha: 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.checkin-sheet {
+  width: 600rpx;
+  padding: 44rpx 36rpx 30rpx;
+  background: $surface;
+  border-radius: var(--radius-sketchy-lg);
+  border: 2rpx dashed $crayon-warning;
+  box-shadow: var(--shadow-doodle-md);
+  transform: rotate(-0.4deg);
+}
+.checkin-question {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: $fg;
+  line-height: 1.7;
+  margin-bottom: 32rpx;
+}
+.checkin-sub {
+  display: block;
+  font-size: 26rpx;
+  color: $muted;
+  margin-bottom: 20rpx;
+}
+.checkin-btns {
+  display: flex;
+  gap: 20rpx;
+}
+.checkin-btn {
+  flex: 1;
+  text-align: center;
+  padding: 24rpx 0;
+  border-radius: var(--radius-btn-primary);
+  font-size: 30rpx;
+  font-weight: 600;
+  transition: all var(--duration-fast);
+
+  &:active { transform: scale(0.96); }
+}
+.checkin-yes {
+  background: $crayon-mint;
+  color: #fff;
+}
+.checkin-no {
+  background: $surface;
+  color: $muted;
+  border: 2rpx dashed $border;
+}
+.checkin-smooth {
+  background: $crayon-rose;
+  color: #fff;
+}
+.checkin-rough {
+  background: $crayon-sky-soft;
+  color: $crayon-sky;
+  border: 1.5rpx dashed $crayon-sky;
+}
+.checkin-note-input {
+  margin-top: 24rpx;
+  padding: 18rpx 22rpx;
+  background: $bg;
+  border: 1.5rpx dashed $border;
+  border-radius: var(--radius-sketchy-sm);
+  font-size: 26rpx;
+  color: $fg;
+}
+.checkin-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 28rpx;
+}
+.checkin-count {
+  font-size: 22rpx;
+  color: $muted;
+}
+.checkin-skip {
+  font-size: 24rpx;
+  color: $muted;
+  text-decoration: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 4rpx;
 }
 
 /* ── 伴侣邀请入口 ── */

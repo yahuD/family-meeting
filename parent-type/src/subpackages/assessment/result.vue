@@ -122,6 +122,7 @@ import { ref, computed } from 'vue'
 import { onLoad, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { getLatestAssessment } from '@/api/assessment'
 import { generateMatchCode, getMyMatchStatus } from '@/api/match'
+import { trackEvent } from '@/api/events'
 import { getSourceChannel } from '@/utils/source-channel'
 import { styleCards, DISCLAIMER, CTA_TEXT } from './data/parenting-style'
 import AppIcon from '@/components/app-icon/app-icon.vue'
@@ -143,7 +144,7 @@ const secondaryCard = computed(() => { if (!result.value || !result.value.second
 
 onLoad(() => { loadResult(); checkPartner() })
 
-async function loadResult() { try { const res = await getLatestAssessment(); const data = res && res.data; if (!data) { uni.redirectTo({ url: '/subpackages/assessment/assessment' }); return }; result.value = data; isFirstAssessment.value = !data.assessmentCount || data.assessmentCount <= 1; if (data.primaryLabel) uni.setStorageSync('assessment_primary_label', data.primaryLabel) } catch (e) { uni.showToast({ title: '加载失败', icon: 'none' }) } }
+async function loadResult() { try { const res = await getLatestAssessment(); const data = res && res.data; if (!data) { uni.redirectTo({ url: '/subpackages/assessment/assessment' }); return }; result.value = data; isFirstAssessment.value = !data.assessmentCount || data.assessmentCount <= 1; if (data.primaryLabel) uni.setStorageSync('assessment_primary_label', data.primaryLabel); trackEvent('assessment_complete', { primary_style: data.primaryStyle, is_retest: !isFirstAssessment.value }) } catch (e) { uni.showToast({ title: '加载失败', icon: 'none' }) } }
 function goToSceneCoach() { uni.switchTab({ url: '/pages/index/index' }) }
 async function checkPartner() { try { const res = await getMyMatchStatus(); if (res && res.data && res.data.status === 'matched') hasPartner.value = true } catch (_) {} }
 function openFamilyMeeting() { uni.navigateToMiniProgram({ appId: FAMILY_MEETING_APPID, path: '/pages/chat/chat', fail: (err) => { console.error('[父母型格] 跳转家晤失败:', err) } }) }
@@ -168,6 +169,7 @@ function buildShareCard() {
 // 转发给好友
 onShareAppMessage(() => {
   const card = buildShareCard()
+  trackEvent('result_share', { channel: 'friend' })
   return {
     title: card.title,
     path: '/subpackages/assessment/assessment?from=share',
@@ -178,6 +180,7 @@ onShareAppMessage(() => {
 // 分享到朋友圈（path 不能带参数，参数放 query；朋友圈图片建议 5:4）
 onShareTimeline(() => {
   const card = buildShareCard()
+  trackEvent('result_share', { channel: 'moments' })
   return {
     title: card.title,
     query: 'from=timeline',
@@ -196,6 +199,7 @@ const posterPreview = ref('')
 // 生成风格海报并保存到相册，供用户发朋友圈 / 小红书（3:4 竖图，小红书封面适配）
 // 布局：封面钩子 + 历史人物头像（居中）+ 风格名 + 特征一句话
 function savePoster() {
+  trackEvent('result_share', { channel: 'xhs_poster' })
   const card = result.value ? primaryCard.value : null
   const figure = card && card.figure
   const styleLabel = (result.value && result.value.primaryLabel) || (card && card.label) || '灵活切换型'
