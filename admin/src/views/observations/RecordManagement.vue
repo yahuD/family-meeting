@@ -151,7 +151,14 @@ const columns = [
   { colKey: 'action', title: '操作', width: 80, fixed: 'right' }
 ]
 
+// 现行 mood-picker 存英文 value，历史数据为中文 value——两套都要映射
 const moodMap = {
+  happy: '😊',
+  surprise: '🤩',
+  calm: '😌',
+  sad: '😢',
+  angry: '😠',
+  proud: '💪',
   '开心': '😊',
   '感动': '🥹',
   '担忧': '😟',

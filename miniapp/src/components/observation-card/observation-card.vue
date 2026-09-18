@@ -58,7 +58,13 @@ const MOOD_MAP = {
   calm: '😌',
   sad: '😢',
   angry: '😠',
-  proud: '💪'
+  proud: '💪',
+  // 历史数据中文词表
+  '开心': '😊',
+  '感动': '🥹',
+  '担忧': '😟',
+  '生气': '😤',
+  '平常': '😌'
 }
 
 const moodEmoji = computed(() => MOOD_MAP[props.mood] || '')

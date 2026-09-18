@@ -380,7 +380,20 @@ function initLineChart() {
   })
 }
 
-const MOOD_EMOJI = { '开心': '😊', '感动': '🥹', '担忧': '😟', '生气': '😤', '平常': '😌' }
+// 心情词表两套并存：mood-picker 存英文 value（现行），历史数据为中文 value——均需映射为中文标签
+const MOOD_META = {
+  happy: { label: '开心', emoji: '😊' },
+  surprise: { label: '惊喜', emoji: '🤩' },
+  calm: { label: '平静', emoji: '😌' },
+  sad: { label: '委屈', emoji: '😢' },
+  angry: { label: '生气', emoji: '😠' },
+  proud: { label: '骄傲', emoji: '💪' },
+  '开心': { label: '开心', emoji: '😊' },
+  '感动': { label: '感动', emoji: '🥹' },
+  '担忧': { label: '担忧', emoji: '😟' },
+  '生气': { label: '生气', emoji: '😤' },
+  '平常': { label: '平常', emoji: '😌' },
+}
 
 function initMoodChart() {
   if (!moodChartRef.value) return
@@ -432,9 +445,18 @@ function updateLineChart(dailyConversations) {
 
 function updateMoodChart(moodDistribution) {
   if (!moodChart) return
-  const data = (moodDistribution && moodDistribution.length > 0)
-    ? moodDistribution.map((item, i) => ({
-        value: item.count, name: (MOOD_EMOJI[item.name] || '') + ' ' + item.name,
+  // 按中文标签聚合——英文/中文两套词表的同类心情合并为一个扇区
+  const merged = new Map()
+  for (const item of moodDistribution || []) {
+    const meta = MOOD_META[item.name]
+    const label = meta ? meta.label : (item.name || '未知')
+    const cur = merged.get(label) || { count: 0, emoji: meta ? meta.emoji : '' }
+    cur.count += Number(item.count) || 0
+    merged.set(label, cur)
+  }
+  const data = merged.size > 0
+    ? [...merged.entries()].map(([label, v], i) => ({
+        value: v.count, name: v.emoji + ' ' + label,
         itemStyle: { color: CHART_COLORS[i % CHART_COLORS.length] }
       }))
     : [{ value: 0, name: '暂无数据', itemStyle: { color: '#E0E0E0' } }]

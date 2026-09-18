@@ -193,7 +193,10 @@ const observationStore = useObservationStore()
 const userStore = useUserStore()
 const chatStore = useChatStore()
 
+// mood-picker 存英文 value（现行），历史数据为中文 value——两套都要映射
 const moods = [
+  { value: 'happy', emoji: '😊' }, { value: 'surprise', emoji: '🤩' }, { value: 'calm', emoji: '😌' },
+  { value: 'sad', emoji: '😢' }, { value: 'angry', emoji: '😠' }, { value: 'proud', emoji: '💪' },
   { value: '开心', emoji: '😊' }, { value: '感动', emoji: '🥹' }, { value: '担忧', emoji: '😟' },
   { value: '生气', emoji: '😤' }, { value: '平常', emoji: '😌' }
 ]
