@@ -2,6 +2,7 @@
  * 认证 API — 微信登录、token 管理
  */
 import { post } from './request'
+import { getSourceChannel } from '../utils/source-channel'
 
 /**
  * 微信一键登录
@@ -25,7 +26,7 @@ function doWechatLogin(retriesLeft) {
           return
         }
 
-        post('/api/v1/auth/wechat-login', { code: loginRes.code, appSource: 'family_meeting' })
+        post('/api/v1/auth/wechat-login', { code: loginRes.code, appSource: 'family_meeting', sourceChannel: getSourceChannel() })
           .then((res) => {
             const data = res.data || res
             resolve({

@@ -14,6 +14,7 @@ public class FmPartnerSource {
     private String refCode;
     private String partnerName;
     private String channelType;
+    private String targetApps;
     private String status;
     private String remark;
     private LocalDateTime createdAt;
@@ -33,6 +34,9 @@ public class FmPartnerSource {
 
     public String getChannelType() { return channelType; }
     public void setChannelType(String channelType) { this.channelType = channelType; }
+
+    public String getTargetApps() { return targetApps; }
+    public void setTargetApps(String targetApps) { this.targetApps = targetApps; }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }

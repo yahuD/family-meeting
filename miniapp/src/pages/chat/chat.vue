@@ -53,11 +53,7 @@
           </view>
           <view class="fm-book-stage" @touchstart="onTouchStart" @touchend="onTouchEnd">
             <view class="fm-book-page" :class="{ folded: isFolded, forward: flipForward, backward: !flipForward }" @tap="selectCurrentCard">
-              <view class="fm-bp-inner">
-                <text class="fm-bp-emoji">{{ currentCard.emoji }}</text>
-                <text class="fm-bp-headline">{{ currentCard.title }}</text>
-                <text class="fm-bp-desc">{{ currentCard.desc }}</text>
-              </view>
+              <image class="fm-bp-img" :src="currentCard.img" mode="aspectFill" />
               <view class="fm-bp-hint">
                 <app-icon name="chat-heart" :size="24" color="#E8815A" />
                 <text>轻触开始对话</text>
@@ -74,6 +70,11 @@
           <view v-for="(card, i) in scenarioCards" :key="i" class="fm-book-dot" :class="{ active: i === currentCardIndex, seen: i < currentCardIndex }" @tap="jumpToCard(i)" />
         </view>
         <text class="fm-book-counter fm-fade-in">{{ currentCardIndex + 1 }} / {{ scenarioCards.length }}</text>
+
+        <!-- 隐藏预加载池：视图层提前下载 8 张场景插画，翻页零延迟（image 的 preload 属性为 Skyline 特有，WebView 下无效） -->
+        <view class="fm-bp-preload">
+          <image v-for="card in scenarioCards" :key="card.id" :src="card.img" mode="scaleToFill" />
+        </view>
 
         <!-- Free Chat Entry -->
         <view class="fm-free-chat-entry fm-fade-in" @click="onFreeChat">
@@ -271,7 +272,8 @@
 
 <script setup>
 import { ref, computed, watch, nextTick, onMounted } from 'vue'
-import { onHide, onShow, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
+import { onHide, onShow, onLoad, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
+import { captureSourceChannel } from '@/utils/source-channel'
 import { useChatStore } from '@/store/chat'
 import { useUserStore } from '@/store/user'
 import { useAppStore } from '@/store/app'
@@ -394,15 +396,17 @@ const isFolded = ref(false)
 const flipForward = ref(true)
 const touchStartX = ref(0)
 const touchStartY = ref(0)
+// 场景卡插画托管于 Nginx 站点根目录 /static/（与分享图 family-meeting.png 同通道），文件名按卡片 id 编号
+const scenarioImgBase = `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/family-meeting`
 const scenarioCards = ref([
-  { id: 1, emoji: '😤', title: '孩子不听话', desc: '说了一百遍，像没听见一样' },
-  { id: 2, emoji: '😭', title: '情绪爆发', desc: '我也想冷静，可每次都忍不住吼' },
-  { id: 3, emoji: '📱', title: '手机/游戏沉迷', desc: '抢走手机会恨我，不抢又怕害了他' },
-  { id: 4, emoji: '📚', title: '学习动力不足', desc: '陪写作业陪到心累，他比我还痛苦' },
-  { id: 5, emoji: '🥊', title: '兄弟姐妹冲突', desc: '每天都当裁判，哪个都舍不得委屈' },
-  { id: 6, emoji: '😴', title: '睡眠问题', desc: '哄了两小时还没睡，我先崩溃了' },
-  { id: 7, emoji: '🫣', title: '社交困难', desc: '看别的小朋友一起玩，替 ta 心疼' },
-  { id: 8, emoji: '🤥', title: '撒谎问题', desc: '不是气他撒谎，是担心他为什么不敢说' }
+  { id: 1, title: '孩子不听话', img: `${scenarioImgBase}/scenario-01.jpg` },
+  { id: 2, title: '情绪爆发', img: `${scenarioImgBase}/scenario-02.jpg` },
+  { id: 3, title: '手机/游戏沉迷', img: `${scenarioImgBase}/scenario-03.jpg` },
+  { id: 4, title: '学习动力不足', img: `${scenarioImgBase}/scenario-04.jpg` },
+  { id: 5, title: '兄弟姐妹冲突', img: `${scenarioImgBase}/scenario-05.jpg` },
+  { id: 6, title: '睡眠问题', img: `${scenarioImgBase}/scenario-06.jpg` },
+  { id: 7, title: '社交困难', img: `${scenarioImgBase}/scenario-07.jpg` },
+  { id: 8, title: '撒谎问题', img: `${scenarioImgBase}/scenario-08.jpg` }
 ])
 const currentCard = computed(() => scenarioCards.value[currentCardIndex.value])
 function onTouchStart(e) { touchStartX.value = e.touches[0].clientX; touchStartY.value = e.touches[0].clientY }
@@ -424,7 +428,8 @@ watch(() => userStore.children, (newChildren) => {
   }, { immediate: false })
 watch(() => chatStore.isLoading, (loading, prevLoading) => { if (prevLoading && !loading) setTimeout(() => fetchQuota(), 500) })
 onHide(() => { if (chatStore.isInChat) { chatStore.clearMessages(); uni.showTabBar({ animation: false }) } })
-onShow(() => { fetchQuota(); try { const cached = uni.getStorageSync('assessment_primary_label'); if (cached) assessmentLabel.value = cached } catch (_) {}; consumePendingStyleChat() })
+onLoad((options) => captureSourceChannel(options))
+onShow((options) => { captureSourceChannel(options); fetchQuota(); try { const cached = uni.getStorageSync('assessment_primary_label'); if (cached) assessmentLabel.value = cached } catch (_) {}; consumePendingStyleChat() })
 onShareAppMessage(() => ({ title: '每日家晤，让爱清晰', path: '/pages/chat/chat', imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/family-meeting.png` }))
 onShareTimeline(() => ({ title: '每日家晤，让爱清晰', imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/family-meeting.png` }))
 watch(() => chatStore.isInChat, (inChat) => { nextTick(() => { if (inChat) uni.hideTabBar({ animation: false }); else uni.showTabBar({ animation: false }) }) })
@@ -675,11 +680,10 @@ function onRefClick(seg) { if (!seg) return; uni.switchTab({ url: '/pages/moment
   &.disabled { opacity: 0.25; pointer-events: none; }
 }
 .fm-book-arrow-left { transform: rotate(180deg); }
-.fm-book-stage { flex: 1; position: relative; height: 340rpx; max-width: 560rpx; }
+.fm-book-stage { flex: 1; position: relative; height: 420rpx; max-width: 560rpx; }
 .fm-book-page {
   position: absolute; top: 0; left: 0; right: 0; bottom: 0;
   background: $fm-card; border-radius: var(--fm-radius-hero);
-  padding: 36rpx 32rpx 28rpx;
   border: var(--fm-border); box-shadow: var(--fm-shadow-hero);
   display: flex; flex-direction: column;
   transform-origin: left center;
@@ -688,14 +692,18 @@ function onRefClick(seg) { if (!seg) return; uni.switchTab({ url: '/pages/moment
   &.forward.folded { transform: rotateY(-82deg) scale(0.96); opacity: 0.3; }
   &.backward.folded { transform: rotateY(82deg) scale(0.96); opacity: 0.3; transform-origin: right center; }
 }
-.fm-bp-inner { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; z-index: 1; }
-.fm-bp-emoji { font-size: 72rpx; display: block; margin-bottom: 16rpx; line-height: 1; }
-.fm-bp-headline { font-size: var(--fm-font-xl); font-weight: 700; color: $fm-ink; letter-spacing: var(--fm-tracking-tight); display: block; margin-bottom: 12rpx; }
-.fm-bp-desc { font-size: var(--fm-font-sm); color: $fm-ink-soft; letter-spacing: 0.01em; line-height: 1.5; }
+.fm-bp-img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.fm-bp-preload {
+  position: fixed; top: -9999rpx; left: 0; width: 1rpx; height: 1rpx;
+  overflow: hidden; opacity: 0; pointer-events: none;
+  image { width: 1rpx; height: 1rpx; }
+}
 .fm-bp-hint {
+  margin-top: auto;
   display: flex; align-items: center; justify-content: center; gap: 8rpx;
   font-size: var(--fm-font-xs); color: $fm-peach; font-weight: 600;
-  letter-spacing: 0.02em; padding-top: 12rpx;
+  letter-spacing: 0.02em; padding: 14rpx 12rpx;
+  background: rgba(255, 252, 245, 0.93);
   border-top: 2rpx dashed $fm-kraft-border;
   position: relative; z-index: 1;
 }

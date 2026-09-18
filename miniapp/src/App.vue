@@ -10,9 +10,12 @@ import { onLaunch, onShow, onHide, onError } from '@dcloudio/uni-app'
 import { useUserStore } from '@/store/user'
 import { useAppStore } from '@/store/app'
 import { getAppConfig } from '@/api/app'
+import { captureSourceChannel, reportPendingSourceChannel } from '@/utils/source-channel'
 
-onLaunch(() => {
+onLaunch((options) => {
   console.log('[家晤] App 启动')
+  // 先捕获归因来源（公众号合作小程序码 scene / 图文卡片 ref），确保后台自动登录携带来源
+  captureSourceChannel(options)
   const userStore = useUserStore()
   const appStore = useAppStore()
 
@@ -67,8 +70,11 @@ onLaunch(() => {
   }
 })
 
-onShow(() => {
+onShow((options) => {
   console.log('[家晤] App 显示')
+  // 热启动兜底：已登录用户扫码进入不触发登录，靠补写端点落归因
+  captureSourceChannel(options)
+  setTimeout(() => reportPendingSourceChannel(), 300)
 })
 
 onHide(() => {

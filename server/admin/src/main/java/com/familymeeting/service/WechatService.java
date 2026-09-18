@@ -222,29 +222,42 @@ public class WechatService {
     }
 
     /**
-     * 生成测评海报小程序码，带 Redis 缓存 30 天。
-     * 用父母型格小程序的 access_token 生成——码所属小程序必须与 token 匹配。
-     * scene 支持归因短码（poster=默认海报 / bd_001 / pub_001 等），缓存 key 按 scene 隔离。
+     * 生成测评海报小程序码（父母型格端），兼容既有调用。
      *
      * @param scene 归因来源短码；非法值回退 poster
      * @return 小程序码 PNG 字节数组；失败返回 null
      */
     public byte[] getPosterQrcode(String scene) {
+        return getPosterQrcode(scene, "parent_type");
+    }
+
+    /**
+     * 生成归因/海报小程序码，带 Redis 缓存 30 天，按目标小程序分别生成——
+     * 码所属小程序必须与 access_token 的 appid 匹配，同一 scene 两端各一张码图。
+     * scene 支持归因短码（poster=默认海报 / bd_001 / pub_001 等），缓存 key 按端+scene 隔离。
+     *
+     * @param scene 归因来源短码；非法值回退 poster
+     * @param app   目标小程序：parent_type=父母型格(缺省,落地 pages/index/index) / family_meeting=家晤(落地 pages/chat/chat)
+     * @return 小程序码 PNG 字节数组；失败返回 null
+     */
+    public byte[] getPosterQrcode(String scene, String app) {
+        boolean fam = "family_meeting".equals(app);
         String safeScene = (scene == null || scene.isBlank()) ? "poster" : scene.trim();
         if (!POSTER_SCENE_PATTERN.matcher(safeScene).matches()) {
             log.warn("非法 scene 参数，回退 poster: {}", safeScene);
             safeScene = "poster";
         }
-        // v2：落地页为 tabBar 首页 pages/index/index；缓存 key 带 scene 隔离各渠道码
-        String cacheKey = CacheConstants.POSTER_QRCODE_KEY + "poster:v2:" + safeScene;
+        // v2：落地页为各自 tabBar 首页；父母型格沿用 poster:v2 老 key（存量缓存不失效），家晤新起 fam:v2 key
+        String cacheKey = CacheConstants.POSTER_QRCODE_KEY + (fam ? "fam:v2:" : "poster:v2:") + safeScene;
         String cached = redisCache.getCacheObject(cacheKey);
         if (cached != null && !cached.isEmpty()) {
             return Base64.getDecoder().decode(cached);
         }
 
-        String token = getAccessToken("parent_type");
+        String appSource = fam ? "family_meeting" : "parent_type";
+        String token = getAccessToken(appSource);
         if (token == null) {
-            log.error("生成海报小程序码失败: parent_type access_token 不可用");
+            log.error("生成海报小程序码失败: {} access_token 不可用", appSource);
             return null;
         }
 
@@ -252,8 +265,8 @@ public class WechatService {
         try {
             Map<String, Object> body = new java.util.HashMap<>();
             body.put("scene", safeScene);
-            // tabBar 首页：扫码进入显示底部 tabbar，未测评用户见「开始探索」引导、已测评用户见完整首页
-            body.put("page", "pages/index/index");
+            // tabBar 首页：扫码进入显示底部 tabbar（父母型格=探索首页 / 家晤=对话首页）
+            body.put("page", fam ? "pages/chat/chat" : "pages/index/index");
             body.put("width", 1000); // 高清源图，前端缩放绘制到海报时保持锐利可扫
             String json = objectMapper.writeValueAsString(body);
 

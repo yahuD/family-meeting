@@ -79,17 +79,20 @@ public class AssessmentController extends BaseController {
     }
 
     /**
-     * 测评海报小程序码（PNG 图片）— 供结果页分享海报绘制。
+     * 测评海报小程序码（PNG 图片）— 供结果页分享海报绘制，也供管理端下载号主归因码。
      * scene 支持归因短码（poster=默认海报 / bd_001 / pub_001 等），默认 poster。
-     * 非空 scene 必须是默认海报或号主表已占用，防止匿名枚举未知码。
+     * 非空 scene 必须是默认海报或号主表已占用且目标端覆盖 app，防止匿名枚举未知码。
+     * app=目标小程序（parent_type 缺省 / family_meeting），码图按端各自生成；poster 仅属父母型格。
      */
     @GetMapping("/poster-qrcode")
     @Anonymous
-    public ResponseEntity<byte[]> posterQrcode(@RequestParam(required = false) String scene) {
-        if (scene != null && !scene.isBlank() && !partnerSourceService.isValidScene(scene)) {
+    public ResponseEntity<byte[]> posterQrcode(@RequestParam(required = false) String scene,
+                                               @RequestParam(required = false) String app) {
+        String target = PartnerSourceService.normalizeApp(app);
+        if (scene != null && !scene.isBlank() && !partnerSourceService.isValidScene(scene, target)) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
-        byte[] qrcode = wechatService.getPosterQrcode(scene);
+        byte[] qrcode = wechatService.getPosterQrcode(scene, target);
         if (qrcode == null) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }

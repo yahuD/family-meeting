@@ -39,6 +39,7 @@ public class PartnerSourceController extends BaseController {
      * 已登录用户归因补写：捕获到新来源码时静默上报。
      * 解决「已登录用户扫码进入不再触发登录 → 归因永不落库」的缺口
      * （登录链路只在未登录→登录时写 source_channel，已登录用户扫新码不重登）。
+     * 来源码须命中号主表且目标端（target_apps）覆盖用户所在小程序。
      * COALESCE 语义：仅当用户当前 source_channel 为空时才补写，不覆盖已有来源。
      */
     @PostMapping("/attribution")
@@ -55,12 +56,13 @@ public class PartnerSourceController extends BaseController {
         if (!SOURCE_CHANNEL_PATTERN.matcher(sourceChannel).matches()) {
             return error("来源码格式非法");
         }
-        if (!partnerSourceService.isValidScene(sourceChannel)) {
-            return error("来源码无效");
-        }
         FmUser user = userMapper.findById(userId);
         if (user == null) {
             return error("用户不存在");
+        }
+        String app = "parent_type".equals(user.getAppSource()) ? "parent_type" : "family_meeting";
+        if (!partnerSourceService.isValidScene(sourceChannel, app)) {
+            return error("来源码无效");
         }
         if (user.getSourceChannel() == null) {
             userMapper.updateSourceChannelIfNull(user.getOpenid(), sourceChannel);
@@ -75,24 +77,26 @@ public class PartnerSourceController extends BaseController {
         return success(partnerSourceService.stats());
     }
 
-    /** 新增号主：按合作形态自动分配归因短码 */
+    /** 新增号主：按合作形态自动分配归因短码，targetApps=目标小程序多选（数组） */
     @PostMapping("/admin")
     public AjaxResult create(@RequestBody Map<String, Object> body) {
         try {
             return success(partnerSourceService.create(
                     (String) body.get("partnerName"),
                     (String) body.get("channelType"),
-                    (String) body.get("remark")));
+                    (String) body.get("remark"),
+                    body.get("targetApps")));
         } catch (RuntimeException e) {
             return error(e.getMessage());
         }
     }
 
-    /** 更新号主名称/备注 */
+    /** 更新号主名称/备注/目标小程序 */
     @PutMapping("/admin/{id}")
     public AjaxResult update(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         try {
-            partnerSourceService.update(id, (String) body.get("partnerName"), (String) body.get("remark"));
+            partnerSourceService.update(id, (String) body.get("partnerName"), (String) body.get("remark"),
+                    body.get("targetApps"));
             return success();
         } catch (RuntimeException e) {
             return error(e.getMessage());

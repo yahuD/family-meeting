@@ -26,13 +26,17 @@ public class PartnerSourceService {
     private static final List<String> CHANNEL_TYPES = List.of("scene", "ref", "both");
     private static final List<String> STATUSES = List.of("active", "paused", "ended");
 
+    /** 目标小程序取值：parent_type=父母型格 / family_meeting=家晤 / both=两端共用（对齐 channel_type 语义） */
+    private static final String APP_PARENT_TYPE = "parent_type";
+    private static final String APP_FAMILY_MEETING = "family_meeting";
+
     @Autowired
     private FmPartnerSourceMapper partnerSourceMapper;
 
     /**
      * 新增号主，按合作形态自动分配归因短码（bd_001 / pub_001，取最小未占用）。
      */
-    public Map<String, Object> create(String partnerName, String channelType, String remark) {
+    public Map<String, Object> create(String partnerName, String channelType, String remark, Object targetApps) {
         if (partnerName == null || partnerName.isBlank()) {
             throw new RuntimeException("号主名称不能为空");
         }
@@ -44,6 +48,7 @@ public class PartnerSourceService {
         FmPartnerSource source = new FmPartnerSource();
         source.setPartnerName(partnerName.trim());
         source.setChannelType(type);
+        source.setTargetApps(normalizeTargetApps(targetApps));
         source.setRemark(remark);
         source.setStatus("active");
         if ("scene".equals(type) || "both".equals(type)) {
@@ -57,7 +62,8 @@ public class PartnerSourceService {
     }
 
     /**
-     * 号主列表（含每号注册数 / 测评完成数，scene_code 与 ref_code 两个码的归因合并计数）。
+     * 号主列表（含每号注册数 / 测评完成数，scene_code 与 ref_code 两个码的归因合并计数；
+     * 另附 countsByApp 分端明细：{parent_type:{register,assessed}, family_meeting:{...}}）。
      */
     public List<Map<String, Object>> listForAdmin() {
         Map<String, Long> register = aggregateCodeCount(partnerSourceMapper.countRegisterBySourceChannel());
@@ -77,6 +83,24 @@ public class PartnerSourceService {
             }
             m.put("registerCount", reg);
             m.put("assessedCount", ass);
+
+            Map<String, Object> countsByApp = new LinkedHashMap<>();
+            for (String app : List.of(APP_PARENT_TYPE, APP_FAMILY_MEETING)) {
+                long appReg = 0, appAss = 0;
+                if (s.getSceneCode() != null) {
+                    appReg += register.getOrDefault(s.getSceneCode() + "|" + app, 0L);
+                    appAss += assessed.getOrDefault(s.getSceneCode() + "|" + app, 0L);
+                }
+                if (s.getRefCode() != null) {
+                    appReg += register.getOrDefault(s.getRefCode() + "|" + app, 0L);
+                    appAss += assessed.getOrDefault(s.getRefCode() + "|" + app, 0L);
+                }
+                Map<String, Object> one = new LinkedHashMap<>();
+                one.put("register", appReg);
+                one.put("assessed", appAss);
+                countsByApp.put(app, one);
+            }
+            m.put("countsByApp", countsByApp);
             result.add(m);
         }
         return result;
@@ -113,31 +137,83 @@ public class PartnerSourceService {
     }
 
     /**
-     * 更新号主名称与备注。
+     * 更新号主名称/备注/目标小程序。
      */
-    public void update(Long id, String partnerName, String remark) {
+    public void update(Long id, String partnerName, String remark, Object targetApps) {
         if (partnerName == null || partnerName.isBlank()) {
             throw new RuntimeException("号主名称不能为空");
         }
-        if (partnerSourceMapper.update(id, partnerName.trim(), remark) == 0) {
+        if (partnerSourceMapper.update(id, partnerName.trim(), remark, normalizeTargetApps(targetApps)) == 0) {
             throw new RuntimeException("号主不存在");
         }
     }
 
     /**
-     * scene 是否可用于生成归因码：默认海报 poster 或号主表已占用（任意状态，含已暂停/结束以支持预览）。
+     * scene 是否可用于生成归因码（不限端）：默认海报 poster 或号主表已占用（任意状态，含已暂停/结束以支持预览）。
      */
     public boolean isValidScene(String scene) {
+        return isValidScene(scene, null);
+    }
+
+    /**
+     * scene 对某目标小程序是否有效：poster 海报码仅属父母型格；号主码需 target_apps 覆盖该端。
+     *
+     * @param app parent_type / family_meeting；null=不限端（任意端有效即可）
+     */
+    public boolean isValidScene(String scene, String app) {
         if (scene == null || scene.isBlank()) {
             return false;
         }
         if ("poster".equals(scene)) {
-            return true;
+            return !APP_FAMILY_MEETING.equals(app);
         }
-        return partnerSourceMapper.existsByCode(scene) != null;
+        return app == null
+            ? partnerSourceMapper.existsByCode(scene) != null
+            : partnerSourceMapper.existsByCodeForApp(scene, app) != null;
+    }
+
+    /** 归一化目标端取值：非 family_meeting 一律按 parent_type（与存量语义一致） */
+    public static String normalizeApp(String app) {
+        return APP_FAMILY_MEETING.equals(app) ? APP_FAMILY_MEETING : APP_PARENT_TYPE;
     }
 
     // ── 私有方法 ──
+
+    /**
+     * 归一化目标小程序多选（JSON 数组或单值字符串）为存储值：
+     * 双选=both / 单选=该值 / 空=报错 / null 缺省=parent_type（兼容旧调用与存量语义）。
+     */
+    private String normalizeTargetApps(Object raw) {
+        if (raw == null) {
+            return APP_PARENT_TYPE;
+        }
+        List<String> apps = new ArrayList<>();
+        if (raw instanceof List<?> list) {
+            for (Object o : list) {
+                if (o != null) {
+                    apps.add(String.valueOf(o).trim());
+                }
+            }
+        } else {
+            apps.add(String.valueOf(raw).trim());
+        }
+        apps.removeIf(String::isBlank);
+        boolean pt = apps.contains(APP_PARENT_TYPE);
+        boolean fm = apps.contains(APP_FAMILY_MEETING);
+        if (apps.size() > (pt ? 1 : 0) + (fm ? 1 : 0)) {
+            throw new RuntimeException("目标小程序非法: " + apps);
+        }
+        if (pt && fm) {
+            return "both";
+        }
+        if (pt) {
+            return APP_PARENT_TYPE;
+        }
+        if (fm) {
+            return APP_FAMILY_MEETING;
+        }
+        throw new RuntimeException("至少选择一个目标小程序");
+    }
 
     /** 分配下一个最短可用短码：bd_001..bd_999 取最小未占用 */
     private String nextCode(List<String> existing, String prefix) {
@@ -159,13 +235,24 @@ public class PartnerSourceService {
         throw new RuntimeException("归因码已用尽（超过999个）");
     }
 
+    /**
+     * 聚合分端计数行（code/app/cnt）为双键 map：
+     * "code"=不分端的总数，"code|app"=分端数。
+     */
     private Map<String, Long> aggregateCodeCount(List<Map<String, Object>> rows) {
         Map<String, Long> map = new HashMap<>();
         for (Map<String, Object> row : rows) {
             Object code = row.get("code");
             Object cnt = row.get("cnt");
-            if (code != null && cnt != null) {
-                map.put(String.valueOf(code), ((Number) cnt).longValue());
+            if (code == null || cnt == null) {
+                continue;
+            }
+            long count = ((Number) cnt).longValue();
+            String key = String.valueOf(code);
+            map.merge(key, count, Long::sum);
+            Object app = row.get("app");
+            if (app != null) {
+                map.merge(key + "|" + app, count, Long::sum);
             }
         }
         return map;
@@ -178,6 +265,7 @@ public class PartnerSourceService {
         m.put("sceneCode", s.getSceneCode());
         m.put("refCode", s.getRefCode());
         m.put("channelType", s.getChannelType());
+        m.put("targetApps", s.getTargetApps());
         m.put("status", s.getStatus());
         m.put("remark", s.getRemark());
         m.put("createdAt", s.getCreatedAt() != null ? s.getCreatedAt().format(DATETIME_FORMAT) : "");

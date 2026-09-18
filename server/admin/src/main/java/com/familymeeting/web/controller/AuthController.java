@@ -121,8 +121,8 @@ public class AuthController extends BaseController {
 
         String appSource = request.getAppSource() != null ? request.getAppSource() : "family_meeting";
 
-        // 公众号合作归因来源：白名单 + 号主表存在性校验，未知码忽略不落库
-        String sourceChannel = normalizeSourceChannel(request.getSourceChannel());
+        // 公众号合作归因来源：白名单 + 号主表存在性 + 目标端校验，未知/端不匹配码忽略不落库
+        String sourceChannel = normalizeSourceChannel(request.getSourceChannel(), appSource);
 
         // 根据来源选择对应的 appid/secret
         String appid = wechatProperties.getAppid();
@@ -244,10 +244,11 @@ public class AuthController extends BaseController {
     }
 
     /**
-     * 归一化公众号归因来源码：白名单校验；poster 为默认海报来源直接保留；
-     * 其余必须命中 fm_partner_sources 号主表才记录，避免未知码污染归因数据。
+     * 归一化公众号归因来源码：白名单校验；poster 为默认海报来源仅父母型格端保留；
+     * 其余必须命中 fm_partner_sources 号主表且目标端（target_apps）覆盖登录端才记录，
+     * 避免未知码/跨端码污染归因数据。
      */
-    private String normalizeSourceChannel(String raw) {
+    private String normalizeSourceChannel(String raw, String appSource) {
         if (raw == null || raw.isBlank()) {
             return null;
         }
@@ -256,13 +257,14 @@ public class AuthController extends BaseController {
             logger.warn("来源码格式非法，忽略: {}", s);
             return null;
         }
+        String app = "parent_type".equals(appSource) ? "parent_type" : "family_meeting";
         if ("poster".equals(s)) {
+            return "parent_type".equals(app) ? s : null;
+        }
+        if (partnerSourceMapper.existsByCodeForApp(s, app) != null) {
             return s;
         }
-        if (partnerSourceMapper.existsByCode(s) != null) {
-            return s;
-        }
-        logger.warn("来源码不在号主表中，忽略: {}", s);
+        logger.warn("来源码不在号主表中或目标端不含 {}，忽略: {}", app, s);
         return null;
     }
 

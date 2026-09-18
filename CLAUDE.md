@@ -24,7 +24,7 @@ npm run build                                         # 构建
 ### 后端 (server/)
 ```bash
 cd server
-./mvnw spring-boot:run -Dspring-boot.run.profiles=druid   # 启动（druid profile）
+bash start-local.sh   # 本地启动（local profile；DB 强制打回本机 family，微信凭据取自 .env）
 ./mvnw test                                               # 运行测试
 ./mvnw clean package -DskipTests                          # 构建所有模块
 ./mvnw clean package -pl admin -DskipTests                # 仅构建 admin 模块
@@ -90,8 +90,8 @@ Vue3 管理后台 ──►          │                    ├──► Redis 7
 | `/api/v1/assessments` | 育儿风格探索（小程序提交/查询 + 管理端 admin 端点） |
 | `/api/v1/match` | 双人伴侣匹配（生成邀请码/查询/绑定/匹配报告/我的状态/双人剧场） |
 | `/api/v1/scenarios` | 场景训练（今日场景/提交选择/AI反馈/策略收藏/周统计） |
-| `/api/v1/partners` | 公众号合作号主归因（`/admin/*` 管理端：号主 CRUD + 每号注册/测评统计 + scene 有效性；`/attribution` 小程序端已登录用户归因补写，COALESCE 不覆盖）— 2026-08-20/08-21 |
-| `/api/v1/profile/radar` | 成长雷达聚合端点（7 维度数据，聚合评估/训练/收藏/匹配） — 2026-07-30 规划 |
+| `/api/v1/partners` | 公众号合作号主归因（`/admin/*` 管理端：号主 CRUD + 每号注册/测评统计（含 countsByApp 分端）+ scene 有效性；`/attribution` 小程序端已登录用户归因补写，COALESCE 不覆盖）— 2026-08-20/08-21；2026-09-18 加 `target_apps`（parent_type/family_meeting/both）：一码两端共用，`/v1/assessments/poster-qrcode` 加 `app` 参按端出码（家晤落地 `pages/chat/chat`），归因校验按端核对 target_apps；家晤 miniapp 已补齐 scene/ref 捕获→登录携带→attribution 补写全链路（`miniapp/src/utils/source-channel.js`） |
+| `/api/v1/profile/radar` | 成长雷达聚合端点（7 维度数据，聚合评估/训练/收藏/匹配）— 已上线（`ProfileService.getRadarData()`；附管理端调试端点 `/v1/profile/admin/radar/{userId}`，2026-08-14） |
 | `/api/v1/profile/seed/*` | 种子用户申请/状态（小程序） + `/admin/seed/*` 管理端审核 |
 | `/system/*` | 系统管理（用户/角色/菜单，复用若依） |
 | `/monitor/*` | 监控（在线用户/日志，复用若依） |
@@ -141,6 +141,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 | **msgSecCheck 异步化** | 微信内容安全审核改为 @Async 乐观通过策略，不阻塞主流程 | 消除 100~500ms 同步等待 |
 | **进度步骤条** | insight-block 展示 4 步进度指示器（理解问题→查阅知识库→分析情况→生成建议） | 等待可理解，焦虑感降低 |
 | **场景卡片缓存** | 8 个场景 × 5 个年龄桶 = 40 条预生成缓存，首次 AI 回复自动回写 Redis（7 天 TTL） | 新用户首次 <1s 秒开 |
+| **场景卡插画化**（2026-09-17） | 聊天页首页 8 张翻页场景卡由 emoji+文字卡改为整面手绘插画（场景文案已烧在图内），撤掉文字层；翻页手势/圆点/提示条不变 | 插画托管 Nginx 站点根目录 `static/family-meeting/scenario-0{1..8}.jpg`，URL 走 `/static/family-meeting/`（与分享图 family-meeting.png 同通道，后端零改动）；文件名编号=卡片 id=后端 scenarioId，源图压缩副本在 `docs/assets/upload/` |
 
 **缓存命中条件（三重判断）**：
 1. `scenarioId != null` — 场景卡片触发
@@ -164,7 +165,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 - **user.js**（miniapp + parent-type）：`needsUnionidUpdate` 重新登录后 `userInfo.value` 改用展开合并 `{ ...userInfo.value, ...res.userInfo }`，防止丢失 `id` 字段
 - **chat.vue**（miniapp）：`checkOnboarding()` 重构为 5 层递进检查（children → onboarding_completed 标记 → fetchProfile → 已登录用户兜底 → 真正新用户），不再删除已完成的引导标记；新增 watch 监听 children 到达自动关闭引导
 
-**管理后台菜单结构**（左侧栏按产品分组）：
+**管理后台菜单结构**（左侧栏按产品分组；菜单为前端硬编码 `App.vue`，非 sys_menu）：
 
 ```
 仪表盘（Tab 切换：家晤 / 父母型格）
@@ -181,8 +182,8 @@ AI 通过三层记忆机制"越来越懂用户"：
 │   ├── 策略收藏 → 全量策略收藏列表
 │   ├── 风格日记 → 全局统计 + 场景/收藏类别分布
 │   ├── 伴侣匹配 → 匹配对列表（双方风格/状态）+ 风格组合分布 + 匹配报告 Drawer
-│   ├── 成长雷达 → 单用户 7 维雷达调试端点（输入用户 ID 查看）
-│   └── 公众号合作 → 号主列表（自动分配归因码 bd_/pub_）/每号注册+测评统计/专属小程序码下载/启停
+│   └── 成长雷达 → 单用户 7 维雷达调试端点（输入用户 ID 查看）
+├── 公众号合作（一级菜单，跨产品）→ 号主列表（归因码 bd_/pub_ 自动分配 + 目标小程序多选：家晤/父母型格/双端）/每号注册+测评统计（双端拆分）/按端下载专属小程序码/启停（`/partners`，视图 `views/partners/`）
 ├── 用户管理 → 用户列表（含来源列/育儿风格列）→ 详情 → 危险操作 → 一键清空用户业务数据
 └── 系统设置 → AI 引擎配置 → 上下文消息数
 ```
@@ -206,6 +207,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 - `V21__source_channel.sql`：`fm_users` 加 `source_channel` 列（公众号归因来源短码，2026-08-20）
 - `V22__partner_sources.sql`：新增 `fm_partner_sources` 号主归因映射表（scene_code/ref_code/号主名/状态，2026-08-20）
 - `V23__chat_observability.sql`：`ai_user_profile` 加画像提取状态三列 + 新增 `fm_chat_failures` 对话失败留痕表（2026-09-17）
+- `V25__partner_target_apps.sql`：`fm_partner_sources` 加 `target_apps` 列（号主归因码目标小程序，存量默认 parent_type；2026-09-18）——**须先执行再部署新 JAR**（insert/update/统计 SQL 已引用该列）
 
 #### 育儿风格探索（2026-07-17 上线）
 
@@ -275,13 +277,13 @@ AI 通过三层记忆机制"越来越懂用户"：
 | 文件 | 说明 |
 |------|------|
 | `server/.../service/ScenarioService.java` | submitChoice / getFeedback / collectStrategy / getCollections / getWeeklySummary / generateDiaryEntry / callAiForDiary / parseAiFeedback / triggerAsyncDiaryGeneration / getScenarioRecordsForAdmin / getCollectionsForAdmin / getAdminStats |
-| `server/.../controller/ScenarioController.java` | `/v1/scenarios/*` 全部 7 个端点 + `/admin/records` `/admin/collections` `/admin/overview` 管理端端点 |
+| `server/.../controller/ScenarioController.java` | `/v1/scenarios/*` 全部 9 个端点（基础 7 + what-if + perspective）+ `/admin/records` `/admin/collections` `/admin/overview` 管理端端点（「今晚行动」将再 +3，见 action-loop-prd.md） |
 | `server/.../constant/CacheConstants.java` | `STYLE_DIARY_KEY = "style_diary:"` / `STYLE_DIARY_PENDING_KEY = "style_diary:pending:"` |
 | `server/.../domain/FmStyleDiary.java` | 风格日记实体类（持久化到 `fm_style_diary` 表） |
 | `server/.../mapper/FmStyleDiaryMapper.java` | upsert / findByUserAndWeek / findByUser |
 | `server/sql/V18__style_diary.sql` | `fm_style_diary` 表迁移 |
 | `parent-type/src/pages/toolbox/toolbox.vue` | 工具箱页面（已重构为「风格实验室」：风格穿越/预言/双人剧场 + 策略抽屉；风格日记 Tab 已移除） |
-| `parent-type/src/api/scenario.js` | 6 个 API 函数：getTodaysScene / submitChoice / getFeedback / collectStrategy / getCollections / getWeeklySummary |
+| `parent-type/src/api/scenario.js` | API 函数封装：getTodaysScene / submitChoice / getFeedback / collectStrategy / getCollections / getWeeklySummary / getWhatIf / getPerspective |
 | `admin/src/views/parent-type/ScenarioRecords.vue` | 管理端：场景训练记录列表（支持按类别筛选） |
 | `admin/src/views/parent-type/StrategyCollections.vue` | 管理端：策略收藏列表 |
 | `admin/src/views/parent-type/StyleDiary.vue` | 管理端：风格日记全局统计 + 分布 |
@@ -301,7 +303,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 - 底部 crosslink 可跳转家晤小程序聊天页（`wx55340aa5e9d3729c` → `/pages/chat/chat`）
 - **首页抽屉"本周训练回顾"**（`index.vue` 的 `drawerCategories`/`drawerStats`）：数据源为 `getWeeklySummary()` 返回的 `categoryBreakdown`（本周实际训练类别分布）/`totalScenes`/`totalCollections`/`triedStrategies`。2026-08-14 修复——原实现误用成长雷达 `radarDimensions` 维度（仅 emotion/rule 有对应维度，其余四类恒 false，且是"近 4 周"而非"本周"），导致只做一次 study 类训练时 6 个类别全部无高亮
 
-#### 成长雷达（2026-07-30 产品方案确认，P0 开发待排期）
+#### 成长雷达（2026-07-30 产品方案确认；聚合端点与「我的」页光芒图已上线，首页顶部卡片未排期）
 
 7 维成长雷达将分散在各模块的数据聚合为一个多维成长全景，填补当前产品"成长可视化"的空白。采用纯 CSS **太阳光芒图**（7 条彩色蜡笔柱从中心辐射）而非 Canvas 多边形雷达图——兼容性好、契合涂鸦风格。
 
@@ -314,22 +316,23 @@ AI 通过三层记忆机制"越来越懂用户"：
 | 情绪智慧 | lavender | category=emotion 近 4 周 | min(周均情绪类, 5)/5×10 |
 | 边界建立 | sky | category=rule 近 4 周 | min(周均规则类, 5)/5×10 |
 | 策略沉淀 | butter | fm_strategy_collections 累计 | min(累计收藏, 50)/50×10 |
-| 行动转化 | rose | tried/totalCollections | 比例×10 |
+| 行动转化 | rose | tried/totalCollections | 比例×10（升级计划：切换为真实打卡数据，见 `docs/parent-type/action-loop-prd.md`） |
 | 伴侣共鸣 | kraft | match/my-status | none=0/…/看过报告=10 |
 
-**API**: `GET /api/v1/profile/radar`（聚合端点，计划新增）— 前端并行 3 个现有 API 也可实现。
+**API**: `GET /api/v1/profile/radar`（聚合端点，已上线，返回 `dimensions` 7 维对象）— 小程序端经 `parent-type/src/api/profile.js` 的 `getRadarData()` 由 `mine.vue` 消费渲染光芒图。
 
-**首页布局**: 顶部紧凑雷达卡片（约 400rpx）+ 下方保留场景训练卡片（首屏可见）。半屏抽屉定位为训练完成后的扩展入口，非主入口。
+**首页布局（规划，未实施）**: 顶部紧凑雷达卡片（约 400rpx）+ 下方保留场景训练卡片（首屏可见）。半屏抽屉定位为训练完成后的扩展入口，非主入口——现状：「本周训练回顾」抽屉由 `index.vue` 内部实现，未建独立 `drawer-sheet` 组件。
 
-**关键文件**（规划中）:
-| 文件 | 说明 |
-|------|------|
-| `parent-type/src/pages/index/index.vue` | 首页新增雷达卡片 + 保留场景训练 |
-| `parent-type/src/pages/mine/mine.vue` | "我的"页便签区升级为光芒图（P0 A/B 验证） |
-| `parent-type/src/components/drawer-sheet/` | 半屏抽屉组件（P1 新建） |
-| `server/.../controller/ProfileController.java` | 新增 `/radar` 聚合端点 |
-| `server/.../service/ProfileService.java` | 聚合查询逻辑 |
-| `docs/parent-type/scenario-style-diary.md` | 第 10 章「成长雷达」完整产品方案 |
+**关键文件**（状态对账 2026-09-18）:
+| 文件 | 说明 | 状态 |
+|------|------|------|
+| `parent-type/src/pages/index/index.vue` | 首页顶部紧凑雷达卡片 | ❌ 未实施（首页保留场景训练主入口） |
+| `parent-type/src/pages/mine/mine.vue` | "我的"页便签区升级为光芒图（P0 A/B 验证） | ✅ 已实装 |
+| `parent-type/src/components/radar-chart/radar-chart.vue` | 太阳光芒图组件（compact 模式 + dimensionClick） | ✅ 已实装 |
+| `parent-type/src/components/drawer-sheet/` | 半屏抽屉独立组件（P1） | ❌ 未新建（抽屉逻辑在 index.vue 内） |
+| `server/.../controller/ProfileController.java` | `/radar` 聚合端点 + `/admin/radar/{userId}` 调试端点 | ✅ 已上线 |
+| `server/.../service/ProfileService.java` | `getRadarData()` 聚合查询逻辑 | ✅ 已上线 |
+| `docs/parent-type/scenario-style-diary.md` | 第 10 章「成长雷达」完整产品方案 | ✅ 文档（10 章状态已对账） |
 
 **设计决策**: 见 `docs/memo.md` 2026-07-30 条目。
 
@@ -345,7 +348,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 - **图标**：`app-icon.vue` — 18 个手绘 SVG（不规则路径 + `stroke-linecap="round"`），其中 6 个为新增涂鸦装饰图标（sparkle / heart-doodle / squiggle-divider / pencil-doodle / star-outline / chat-bubble-doodle）
 - **设计 Token**：`styles/handdrawn-tokens.scss` — CSS 自定义属性 + SCSS 变量（含向后兼容别名 `$accent` `$bg` `$surface` 等），通过 `vite.config.ts` additionalData 注入全局
 - **全局样式**：`styles/global.scss` — 纸张纹理背景（CSS 点阵）、手绘卡片/按钮/pill 基础类、涂鸦动画（crayonShimmer / dotBounce / wiggle）
-- **页面**：7 页面（index / mine / toolbox / assessment / result / invite-landing / match-report）+ 2 组件（app-icon / empty-state），全部采用不对称圆角 + 微旋转 + 彩铅配色
+- **页面**：8 页面（index / mine / toolbox / assessment / result / invite-landing / match-report / predict-partner 侧写伴侣）+ 3 组件（app-icon / empty-state / radar-chart），全部采用不对称圆角 + 微旋转 + 彩铅配色
 
 **UnionID 用户合并**：家晤老用户 unionid 可能为空，父母型格上线前需先完成开放平台绑定 + 1-2 周静默补全期，避免同一真人产生两条记录。详见 `docs/competition/competition-strategy-discussion.md` 第九节。
 
@@ -360,7 +363,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 - P2-2 微信服务通知推送（依赖订阅消息模板申请）
 - **微信小程序审核**：已解决（企业主体切换完成），可重新提交
 
-**下一步重点**：接入埋点数据、观察聊天体验优化效果、解决审核问题。
+**下一步重点**（2026-09-18 对账更新）：父母型格「今晚行动」微行动闭环开发 + 北极星埋点上线（`docs/parent-type/action-loop-prd.md`，10-17 参赛提交前唯一功能主线）；风格定位查询三选一冻结至赛后（`docs/parent-type/hook-tools.md` 2026-09-18 裁决）；观察家晤聊天体验优化效果。~~解决审核问题~~（企业主体切换已完成）。
 
 #### 安全加固 — 全局异常处理与信息泄露修复（2026-07-28）
 
