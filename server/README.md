@@ -28,8 +28,8 @@ server/
 ## 开发
 
 ```bash
-# 启动（开发环境，使用 application-druid.yml 数据源配置）
-./mvnw spring-boot:run -Dspring-boot.run.profiles=druid
+# 启动（开发环境，local profile：微信凭据取 .env，DB 强制打回本机）
+bash start-local.sh
 
 # 指定 profile
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
