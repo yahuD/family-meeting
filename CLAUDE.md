@@ -207,6 +207,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 - `V21__source_channel.sql`：`fm_users` 加 `source_channel` 列（公众号归因来源短码，2026-08-20）
 - `V22__partner_sources.sql`：新增 `fm_partner_sources` 号主归因映射表（scene_code/ref_code/号主名/状态，2026-08-20）
 - `V23__chat_observability.sql`：`ai_user_profile` 加画像提取状态三列 + 新增 `fm_chat_failures` 对话失败留痕表（2026-09-17）
+- `V24__micro_action_loop.sql`：新增 `fm_micro_actions`（今晚行动，UNIQUE scenario_record_id）+ `fm_user_events`（埋点）+ sys_config 种子 `familymeeting.microAction.enabled` / `familymeeting.radar.actionConversion`（2026-09-18，PRD `docs/parent-type/action-loop-prd.md`）
 - `V25__partner_target_apps.sql`：`fm_partner_sources` 加 `target_apps` 列（号主归因码目标小程序，存量默认 parent_type；2026-09-18）——**须先执行再部署新 JAR**（insert/update/统计 SQL 已引用该列）
 
 #### 育儿风格探索（2026-07-17 上线）
@@ -303,7 +304,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 - 底部 crosslink 可跳转家晤小程序聊天页（`wx55340aa5e9d3729c` → `/pages/chat/chat`）
 - **首页抽屉"本周训练回顾"**（`index.vue` 的 `drawerCategories`/`drawerStats`）：数据源为 `getWeeklySummary()` 返回的 `categoryBreakdown`（本周实际训练类别分布）/`totalScenes`/`totalCollections`/`triedStrategies`。2026-08-14 修复——原实现误用成长雷达 `radarDimensions` 维度（仅 emotion/rule 有对应维度，其余四类恒 false，且是"近 4 周"而非"本周"），导致只做一次 study 类训练时 6 个类别全部无高亮
 
-#### 成长雷达（2026-07-30 产品方案确认；聚合端点与「我的」页光芒图已上线，首页顶部卡片未排期）
+#### 成长雷达（2026-07-30 产品方案确认；P0/P1 主体已上线，Canvas 多边形图 P2 未启动）
 
 7 维成长雷达将分散在各模块的数据聚合为一个多维成长全景，填补当前产品"成长可视化"的空白。采用纯 CSS **太阳光芒图**（7 条彩色蜡笔柱从中心辐射）而非 Canvas 多边形雷达图——兼容性好、契合涂鸦风格。
 
@@ -316,20 +317,20 @@ AI 通过三层记忆机制"越来越懂用户"：
 | 情绪智慧 | lavender | category=emotion 近 4 周 | min(周均情绪类, 5)/5×10 |
 | 边界建立 | sky | category=rule 近 4 周 | min(周均规则类, 5)/5×10 |
 | 策略沉淀 | butter | fm_strategy_collections 累计 | min(累计收藏, 50)/50×10 |
-| 行动转化 | rose | tried/totalCollections | 比例×10（升级计划：切换为真实打卡数据，见 `docs/parent-type/action-loop-prd.md`） |
+| 行动转化 | rose | 默认 `tried`/totalCollections；`checkin_first`＝fm_micro_actions 近 28 天 done÷(done+not_done+missed)×10，分母 0 回退 tried | 配置 `familymeeting.radar.actionConversion`（切换条件见 PRD §7.4，免发版可回滚） |
 | 伴侣共鸣 | kraft | match/my-status | none=0/…/看过报告=10 |
 
 **API**: `GET /api/v1/profile/radar`（聚合端点，已上线，返回 `dimensions` 7 维对象）— 小程序端经 `parent-type/src/api/profile.js` 的 `getRadarData()` 由 `mine.vue` 消费渲染光芒图。
 
-**首页布局（规划，未实施）**: 顶部紧凑雷达卡片（约 400rpx）+ 下方保留场景训练卡片（首屏可见）。半屏抽屉定位为训练完成后的扩展入口，非主入口——现状：「本周训练回顾」抽屉由 `index.vue` 内部实现，未建独立 `drawer-sheet` 组件。
+**首页布局（已实施，2026-09-18 读码确认）**: 已测评态首页顶部为紧凑光芒图（`RadarChart` `:mini` 态，点击 `@expand` 展开为 compact 态）+ 下方保留场景训练卡。维度点击跳转（DIM_ROUTES）：风格觉察→结果页 / 策略沉淀、行动转化→实验室 / 伴侣共鸣→我的页 / 训练三类维度不跳转。「本周训练回顾」半屏抽屉已独立为 `components/drawer-sheet/` 组件（含"再来一题"footer）。
 
 **关键文件**（状态对账 2026-09-18）:
 | 文件 | 说明 | 状态 |
 |------|------|------|
-| `parent-type/src/pages/index/index.vue` | 首页顶部紧凑雷达卡片 | ❌ 未实施（首页保留场景训练主入口） |
-| `parent-type/src/pages/mine/mine.vue` | "我的"页便签区升级为光芒图（P0 A/B 验证） | ✅ 已实装 |
-| `parent-type/src/components/radar-chart/radar-chart.vue` | 太阳光芒图组件（compact 模式 + dimensionClick） | ✅ 已实装 |
-| `parent-type/src/components/drawer-sheet/` | 半屏抽屉独立组件（P1） | ❌ 未新建（抽屉逻辑在 index.vue 内） |
+| `parent-type/src/pages/index/index.vue` | 首页顶部紧凑雷达卡片（mini→expand 两态）+ 保留场景训练 | ✅ 已实装 |
+| `parent-type/src/pages/mine/mine.vue` | "我的"页光芒图 + 内嵌"近7天行动"只读行 | ✅ 已实装 |
+| `parent-type/src/components/radar-chart/radar-chart.vue` | 太阳光芒图组件（mini/compact 模式 + dimensionClick） | ✅ 已实装 |
+| `parent-type/src/components/drawer-sheet/` | 半屏抽屉独立组件（本周训练回顾） | ✅ 已实装 |
 | `server/.../controller/ProfileController.java` | `/radar` 聚合端点 + `/admin/radar/{userId}` 调试端点 | ✅ 已上线 |
 | `server/.../service/ProfileService.java` | `getRadarData()` 聚合查询逻辑 | ✅ 已上线 |
 | `docs/parent-type/scenario-style-diary.md` | 第 10 章「成长雷达」完整产品方案 | ✅ 文档（10 章状态已对账） |
@@ -340,7 +341,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 
 项目处于 **V2 功能完整，早期运营与迭代阶段**。四个迁移阶段基本完成（阶段一~四），核心功能已上线：AI 对话引擎（流式+记忆系统）、一刻观察记录（含照片）、成长周报、冷启动引导、反馈闭环。管理后台（Vue3 + TDesign Vue）已完成仪表盘、对话监控、用户管理、AI 配置、周报管理等功能。管理后台菜单已按产品分组（家晤/父母型格），新增评估总览页。
 
-**新产品线**：父母型格小程序（`parent-type/`）——基于 Baurnrind 四型理论的育儿风格探索独立产品，参赛 2026 微信小程序开发大赛。与家晤共用后端，通过 `app_source` 字段区分用户来源，UnionID 跨小程序打通。详细策略见 `docs/competition/competition-strategy-discussion.md`。
+**新产品线**：父母型格小程序（`parent-type/`）——基于 Baurnrind 四型理论的育儿风格探索独立产品，参赛 2026 微信小程序开发大赛。与家晤共用后端，通过 `app_source` 字段区分用户来源，UnionID 跨小程序打通。**产品线唯一事实总纲（逐模块细节/入口/边界态/坑）见 `docs/parent-type/product-overview.md`**；策略史见 `docs/competition/competition-strategy-discussion.md`。
 
 **父母型格 UI 设计系统**（2026-07-24）：「彩铅手绘涂鸦风」— 完全自定义风格，不使用第三方 UI 库。
 - **设计理念**：模拟蜡笔/彩色铅笔的涂鸦质感——不对称圆角、卡片微旋转、虚线边框、剪纸偏移阴影
@@ -363,7 +364,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 - P2-2 微信服务通知推送（依赖订阅消息模板申请）
 - **微信小程序审核**：已解决（企业主体切换完成），可重新提交
 
-**下一步重点**（2026-09-18 对账更新）：父母型格「今晚行动」微行动闭环开发 + 北极星埋点上线（`docs/parent-type/action-loop-prd.md`，10-17 参赛提交前唯一功能主线）；风格定位查询三选一冻结至赛后（`docs/parent-type/hook-tools.md` 2026-09-18 裁决）；观察家晤聊天体验优化效果。~~解决审核问题~~（企业主体切换已完成）。
+**下一步重点**（2026-09-18 更新）：「今晚行动」微行动闭环 + 北极星埋点**代码已完成（编译/构建通过，PRD v1.2 勘误已记录）**，进入真机验收与 §9 发布门槛核对，稳定节点 10-08；随后冻结范围、准备参赛材料（10-17 提交）。风格定位查询三选一冻结至赛后（`docs/parent-type/hook-tools.md`）；观察家晤聊天体验优化效果。~~解决审核问题~~（企业主体切换已完成）。
 
 #### 安全加固 — 全局异常处理与信息泄露修复（2026-07-28）
 
