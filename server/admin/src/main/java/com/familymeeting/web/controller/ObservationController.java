@@ -136,7 +136,13 @@ public class ObservationController extends BaseController {
      * 上传观察记录照片
      */
     @PostMapping("/upload-image")
-    public AjaxResult uploadImage(@RequestParam("file") MultipartFile file) {
+    public AjaxResult uploadImage(@RequestParam(value = "file", required = false) MultipartFile file) {
+        // required=false + 判空：客户端偶发发出非 multipart 空请求（如微信临时文件被回收），
+        // 在此拦截并给出明确提示，不再抛 MultipartException 走异常兜底
+        if (file == null || file.isEmpty()) {
+            logger.warn("照片上传未收到文件（可能为非 multipart 空请求）");
+            return error("未收到照片文件，请重试");
+        }
         try {
             Long userId = getUserId();
 

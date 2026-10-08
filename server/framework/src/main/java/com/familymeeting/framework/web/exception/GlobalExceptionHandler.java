@@ -12,6 +12,8 @@ import org.springframework.web.bind.MissingPathVariableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import com.familymeeting.common.constant.HttpStatus;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.common.core.ip.IpBlacklistService;
@@ -139,6 +141,30 @@ public class GlobalExceptionHandler
 
         log.error("请求参数格式异常'{}'", requestURI, e);
         return AjaxResult.error("请求参数格式错误");
+    }
+
+    /**
+     * 上传大小超限（MaxUploadSizeExceededException 是 MultipartException 子类，优先于下方处理器匹配）
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public AjaxResult handleMaxUploadSizeExceededException(MaxUploadSizeExceededException e, HttpServletRequest request)
+    {
+        String requestURI = request.getRequestURI();
+        log.warn("请求地址'{}',上传内容超过大小限制", requestURI);
+        return AjaxResult.error(HttpStatus.BAD_REQUEST, "上传内容过大，请压缩后重试");
+    }
+
+    /**
+     * 文件上传异常（请求非 multipart 格式 / multipart 解析失败等）
+     * 多为客户端偶发异常（如微信临时文件被回收后发出空 POST），属客户端错误，
+     * 以 WARN 记录并返回 400，不再混入「未知异常」ERROR 日志
+     */
+    @ExceptionHandler(MultipartException.class)
+    public AjaxResult handleMultipartException(MultipartException e, HttpServletRequest request)
+    {
+        String requestURI = request.getRequestURI();
+        log.warn("请求地址'{}',文件上传请求异常: {}", requestURI, e.getMessage());
+        return AjaxResult.error(HttpStatus.BAD_REQUEST, "上传请求格式不正确，请重试");
     }
 
     /**

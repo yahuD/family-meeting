@@ -238,7 +238,9 @@
 **北极星**：测评完成数 × 分享裂变率（2026-08-21 三方验证定）。K = i（人均有效邀请）× c（每邀请转化率）。
 
 ### 5.1 埋点事件（fm_user_events，今日已上线可查）
-`app_open` / `assessment_complete`(primary_style,is_retest) / `result_share`(channel) / `micro_action_show` / `micro_action_sheet_show` / `micro_action_checkin_submit` / `match_invite`——7 类，前端接线见 index.vue、events.js。
+`app_open` / `assessment_complete`(primary_style,is_retest) / `result_share`(channel) / `micro_action_show` / `micro_action_sheet_show` / `micro_action_checkin_submit` / `match_invite` / `scenario_training_complete`(category)——8 类。
+
+**落库通道（2026-10-08 起双轨）**：`assessment_complete`、`match_invite` 由**服务端兜底落库**（`ServerEventRecorder`，分别在 AssessmentService.submit / MatchService.generateInviteCode 内，前端上报已移除防双计——旧版小程序与新 JAR 并存窗口期可能双计，统计时按 user_id+event+日期去重）；其余事件仍走前端旁路端点（`events.js` → `POST /v1/common/events`）。`scenario_training_complete` 仅真实落库的训练计入（离线 mock 不计）。
 
 ### 5.2 SQL 直查示例
 ```sql

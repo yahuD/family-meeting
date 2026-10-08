@@ -214,7 +214,6 @@ import { getLatestAssessment } from '@/api/assessment'
 import { getRadarData } from '@/api/profile'
 import { getActionTrajectory } from '@/api/microAction'
 import { generateMatchCode, getMyMatchStatus } from '@/api/match'
-import { trackEvent } from '@/api/events'
 import profileApi from '@/api/profile'
 import { useUserStore } from '@/store/user'
 import AppIcon from '@/components/app-icon/app-icon.vue'
@@ -329,7 +328,8 @@ function onRadarDimensionClick(_dimKey) { uni.switchTab({ url: '/pages/toolbox/t
 function goToPredictPartner() { uni.navigateTo({ url: '/subpackages/match/predict-partner' }) }
 function startAssessment() { uni.navigateTo({ url: '/subpackages/assessment/assessment' }) }
 function goToResult() { uni.navigateTo({ url: '/subpackages/assessment/result' }) }
-async function doGenerateCode() { try { const res = await generateMatchCode(); const code = (res && res.data && res.data.inviteCode) || ''; if (!code) throw new Error('未获取到邀请码'); inviteCode.value = code; showShareModal.value = true; uni.setStorageSync('partner_invited', true); partnerInvited.value = true; trackEvent('match_invite', { reused: !!(res.data && res.data.reused) }); if (res.data && res.data.reused) { uni.showToast({ title: '已为你复用邀请码，无需重复生成', icon: 'none' }) } } catch (e) { console.warn('[父母型格] 生成匹配码失败:', e); uni.showToast({ title: '生成邀请码失败，请稍后重试', icon: 'none' }) } }
+async function doGenerateCode() { try { const res = await generateMatchCode(); const code = (res && res.data && res.data.inviteCode) || ''; if (!code) throw new Error('未获取到邀请码'); inviteCode.value = code; showShareModal.value = true; uni.setStorageSync('partner_invited', true); partnerInvited.value = true; if (res.data && res.data.reused) { uni.showToast({ title: '已为你复用邀请码，无需重复生成', icon: 'none' }) } } catch (e) { console.warn('[父母型格] 生成匹配码失败:', e); uni.showToast({ title: '生成邀请码失败，请稍后重试', icon: 'none' }) } }
+// match_invite 埋点已移至服务端 MatchService.generateInviteCode 落库
 function checkLocalInviteState() { const pendingInviteCode = uni.getStorageSync('match_invite_code'); if (pendingInviteCode) receivedInvite.value = true; const invited = uni.getStorageSync('partner_invited'); if (invited) partnerInvited.value = true }
 function copyInviteCode() { uni.setClipboardData({ data: inviteCode.value, success: () => { uni.showToast({ title: '已复制邀请码', icon: 'success' }); showShareModal.value = false } }) }
 function goToMatchReport() { if (partnerMatchId.value) { uni.navigateTo({ url: `/subpackages/match/match-report?matchId=${partnerMatchId.value}` }) } }

@@ -222,3 +222,11 @@ AC：
 | 3 | §11 缓解"microAction 为空则回退用 `alternative` 首句" | **作废撤回**：现行 AI prompt 已无 alternative 字段；按 Story 1 AC 执行——空则不生成行动行、不显示卡 | §11 该行已同步修正；虚假回补（非"今晚可做"语义的句子）比无供给更伤行动卡信任度 |
 
 验收清单（§9）与发布顺序（先生产库 V24 再部署 JAR）不因上述偏差变化；范围红线不变。
+
+## 15. v1.3 变更（2026-10-08 赛前修复，代码已完成）
+
+| # | 变更 | 说明 |
+|---|------|------|
+| 1 | `assessment_complete` / `match_invite` 改服务端落库 | 新增 `ServerEventRecorder`（照 ChatFailureRecorder 模式，写入失败静默）。北极星两数不再单押前端上报——旧版客户端/漏报不缺数。前端 result 页 / mine 页上报已移除防双计；**新旧端并存窗口期可能双计，统计按 user_id+event+日期去重** |
+| 2 | 新增埋点 `scenario_training_complete`(category) | 场景训练完成此前漏埋（核心行为）；仅真实落库的训练计入，离线 mock 不计 |
+| 3 | 假成功/假数据修复（4 处） | toolbox `markTried` catch 不再假成功；match-report 拉取失败改失败态+重试（原硬编码假报告）；invite-landing 验证失败不再编造「温暖引路型」；index 提交失败标注「本次训练未保存」+ toast（离线 mock 反馈照常展示，符合 2.2 离线体验设计） |

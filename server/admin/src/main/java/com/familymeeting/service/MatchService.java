@@ -169,6 +169,9 @@ public class MatchService {
     @Autowired
     private FmAssessmentResultMapper assessmentResultMapper;
 
+    @Autowired
+    private ServerEventRecorder serverEventRecorder;
+
     /**
      * 生成 6 位唯一邀请码。
      * 如果用户已有未过期的 pending 记录，直接复用，避免垃圾数据。
@@ -186,6 +189,8 @@ public class MatchService {
             result.put("createdAt", existingPending.getCreatedAt() != null
                     ? existingPending.getCreatedAt().format(DATETIME_FORMAT) : "");
             result.put("reused", true); // 前端可用此标记提示"已为你复用已有邀请码"
+            // match_invite 服务端落库（前端 mine 页上报已移除，避免重复计数）
+            serverEventRecorder.record(userId, "match_invite", Map.of("reused", true));
             return result;
         }
 
@@ -222,6 +227,7 @@ public class MatchService {
         result.put("status", "pending");
         result.put("createdAt", LocalDateTime.now().format(DATETIME_FORMAT));
         result.put("reused", false);
+        serverEventRecorder.record(userId, "match_invite", Map.of("reused", false));
 
         return result;
     }

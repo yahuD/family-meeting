@@ -144,7 +144,8 @@ const secondaryCard = computed(() => { if (!result.value || !result.value.second
 
 onLoad(() => { loadResult(); checkPartner() })
 
-async function loadResult() { try { const res = await getLatestAssessment(); const data = res && res.data; if (!data) { uni.redirectTo({ url: '/subpackages/assessment/assessment' }); return }; result.value = data; isFirstAssessment.value = !data.assessmentCount || data.assessmentCount <= 1; if (data.primaryLabel) uni.setStorageSync('assessment_primary_label', data.primaryLabel); trackEvent('assessment_complete', { primary_style: data.primaryStyle, is_retest: !isFirstAssessment.value }) } catch (e) { uni.showToast({ title: '加载失败', icon: 'none' }) } }
+async function loadResult() { try { const res = await getLatestAssessment(); const data = res && res.data; if (!data) { uni.redirectTo({ url: '/subpackages/assessment/assessment' }); return }; result.value = data; isFirstAssessment.value = !data.assessmentCount || data.assessmentCount <= 1; if (data.primaryLabel) uni.setStorageSync('assessment_primary_label', data.primaryLabel) } catch (e) { uni.showToast({ title: '加载失败', icon: 'none' }) } }
+// assessment_complete 埋点已移至服务端 AssessmentService.submit 落库（本页每次回看都会触发，会虚增"完成"数）
 function goToSceneCoach() { uni.switchTab({ url: '/pages/index/index' }) }
 async function checkPartner() { try { const res = await getMyMatchStatus(); if (res && res.data && res.data.status === 'matched') hasPartner.value = true } catch (_) {} }
 function openFamilyMeeting() { uni.navigateToMiniProgram({ appId: FAMILY_MEETING_APPID, path: '/pages/chat/chat', fail: (err) => { console.error('[父母型格] 跳转家晤失败:', err) } }) }

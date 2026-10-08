@@ -215,7 +215,7 @@
 
         <view class="completion-hint" v-if="scenesCompleted">
           <AppIcon name="sparkle" :size="16" color="#7EB8A0" />
-          <text>今日训练完成</text>
+          <text>{{ trainingSaved ? '今日训练完成' : '网络不佳，本次训练未保存' }}</text>
           <text class="completion-link" @click="showDrawer = true">查看本周回顾</text>
         </view>
       </view>
@@ -392,6 +392,7 @@ const expanded = ref(false)
 const isCollected = ref(false)
 const dailyRefreshLeft = ref(3)
 const scenesCompleted = ref(false)
+const trainingSaved = ref(true)
 const excludedSceneIds = ref([])
 const showInviteEntry = ref(true)
 const showDrawer = ref(false)
@@ -752,6 +753,7 @@ async function selectOption(idx) {
   if (selectedOption.value >= 0 || submitting.value) return
   selectedOption.value = idx
   submitting.value = true
+  trainingSaved.value = true
   // 立刻滚到场景卡片底部，让用户看到加载动画
   nextTick(() => {
     uni.createSelectorQuery().select('#scene-card').boundingClientRect().exec((res) => {
@@ -768,7 +770,12 @@ async function selectOption(idx) {
       try {
         const choiceRes = await submitChoice(currentScene.value.scenarioId, idx, childAge.value)
         if (choiceRes && choiceRes.data) currentRecordId.value = choiceRes.data.recordId
-      } catch (e) { console.warn('[父母型格] 提交选择 API 失败:', e) }
+      } catch (e) {
+        // 提交失败：本地 mock 反馈照常展示（离线体验设计），但训练记录未落库需如实标注
+        console.warn('[父母型格] 提交选择 API 失败:', e)
+        trainingSaved.value = false
+        uni.showToast({ title: '网络不佳，本次训练暂未保存', icon: 'none', duration: 2500 })
+      }
       try {
         const res = await getFeedback(currentScene.value.scenarioId, currentRecordId.value)
         if (res && res.data) {
@@ -807,6 +814,10 @@ async function selectOption(idx) {
     feedbackVisible.value = true
     expanded.value = false
     scenesCompleted.value = true
+    // 训练完成埋点：仅真实落库的训练计入（离线 mock 不计）
+    if (trainingSaved.value) {
+      trackEvent('scenario_training_complete', { category: currentScene.value.category || 'general' })
+    }
     // 训练成功后行动记录已生成 → 后台刷新行动卡与轨迹（不阻塞反馈展示）
     loadMicroActions()
     // 后台刷新雷达数据

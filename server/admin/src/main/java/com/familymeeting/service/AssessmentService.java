@@ -96,6 +96,9 @@ public class AssessmentService {
     private UserProfileService userProfileService;
 
     @Autowired
+    private ServerEventRecorder serverEventRecorder;
+
+    @Autowired
     private AiConfig aiConfig;
 
     @Autowired
@@ -126,6 +129,9 @@ public class AssessmentService {
             scores.merge(item.getStyle(), 1, Integer::sum);
         }
 
+        // 北极星埋点兜底：落库前判复测（此后每次提交都算新事件），props 口径与前端一致
+        boolean isRetest = getLatest(userId, TYPE_PARENTING_STYLE) != null;
+
         String[] styles = judgeStyles(scores);
         String primary = styles[0];
         String secondary = styles[1];
@@ -144,6 +150,10 @@ public class AssessmentService {
         String fragmentJson = buildProfileFragment(primary, secondary, scores, traits,
                 request.getAssessmentVersion());
         userProfileService.mergeExternalProfile(userId, fragmentJson);
+
+        // assessment_complete 服务端落库（前端 result 页上报已移除，避免重复计数）
+        serverEventRecorder.record(userId, "assessment_complete",
+                Map.of("primary_style", primary, "is_retest", isRetest));
 
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("id", result.getId());

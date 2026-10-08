@@ -921,8 +921,9 @@ async function markTried(item) {
     item.tried = !item.tried
     uni.showToast({ title: item.tried ? '已标记为已尝试' : '已取消标记', icon: 'success' })
   } catch (e) {
-    item.tried = !item.tried
-    uni.showToast({ title: item.tried ? '已标记为已尝试' : '已取消标记', icon: 'success' })
+    // 服务端未落库：不翻转本地状态，明确告知失败（雷达 tried 口径依赖此标记）
+    console.warn('[风格实验室] 标记已尝试失败:', e)
+    uni.showToast({ title: '网络不佳，稍后再试', icon: 'none' })
   }
 }
 

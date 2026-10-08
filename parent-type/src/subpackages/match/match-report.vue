@@ -11,6 +11,18 @@
       <text class="loading-text">正在生成匹配报告...</text>
     </view>
 
+    <!-- 加载失败 -->
+    <view class="report-empty" v-else-if="loadFailed">
+      <view class="empty-icon-box">
+        <AppIcon name="close-circle" :size="38" color="#8b7d72" />
+      </view>
+      <text class="empty-text">报告加载失败</text>
+      <text class="empty-desc">网络似乎不太顺畅，稍后再试一次</text>
+      <view class="btn-primary empty-action-btn" @click="loadReport">
+        <text>重新加载</text>
+      </view>
+    </view>
+
     <template v-else-if="report">
       <view class="report-header">
         <view class="report-icon">
@@ -102,16 +114,16 @@ import AppIcon from '@/components/app-icon/app-icon.vue'
 
 const loading = ref(true)
 const report = ref(null)
+const loadFailed = ref(false)
 const matchId = ref('')
 const myStyleLabel = ref('')
 const partnerStyleLabel = ref('')
-
-const styleLabels = { authoritative: '温暖引路型', authoritarian: '规则掌舵型', permissive: '自由暖阳型', uninvolved: '从容放手型', mixed: '灵活切换型' }
 
 onLoad((options = {}) => { matchId.value = options.matchId || ''; loadReport() })
 
 async function loadReport() {
   loading.value = true
+  loadFailed.value = false
   try {
     if (matchId.value) {
       const res = await getMatchReport(matchId.value)
@@ -142,15 +154,9 @@ async function loadReport() {
     }
     // matchId 为空时不请求后端（避免拼出 /report/undefined），report 保持 null → 展示空态
   } catch (e) {
+    // 拉取失败展示失败态 + 重试，不再展示本地编造的兜底报告（假数据比空态更伤信任）
     console.warn('[父母型格] 获取匹配报告失败:', e)
-    try { const assessRes = await getLatestAssessment(); if (assessRes && assessRes.data) myStyleLabel.value = assessRes.data.primaryLabel || styleLabels[assessRes.data.primaryStyle] || '' } catch (_) {}
-    report.value = {
-      compatibility: '你们在「情绪回应」和「规则设定」两个维度形成了天然的分工互补。孩子闹情绪时，温暖型一方先给予共情和安全感，规则型一方随后温和地引导行为边界。',
-      strengths: ['温暖与规则的天然分工', '孩子同时获得安全感和边界感', '双方视角互补，减少盲区'],
-      challenges: ['在作业监督和屏幕时间管理上标准可能不一致', '紧急场景下本能反应可能相反'],
-      tips: ['每周 15 分钟「家庭规则共识会」，就 1-2 条最重要的事达成一致', '情绪场景温暖方主导，规则场景规则方主导', '孩子面前保持统一战线'],
-      oneWord: '互补共进'
-    }
+    loadFailed.value = true
   }
   finally { loading.value = false }
 }

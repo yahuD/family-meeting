@@ -78,7 +78,7 @@ onLoad((options = {}) => { inviteCode.value = options.inviteCode || options.code
 async function verifyCode() {
   loading.value = true
   try { const res = await getMatchByCode(inviteCode.value); if (res && res.data) { valid.value = true; partnerStyle.value = res.data.userAStyleLabel || styleLabels[res.data.userAStyle] || '未测评'; uni.setStorageSync('match_invite_code', inviteCode.value); uni.setStorageSync('match_partner_info', JSON.stringify(res.data)); try { const assessRes = await getLatestAssessment(); if (assessRes && assessRes.data) alreadyAssessed.value = true } catch (_) {} } else { valid.value = false } }
-  catch (e) { console.warn('[父母型格] 验证邀请码失败:', e); valid.value = true; partnerStyle.value = '温暖引路型'; uni.setStorageSync('match_invite_code', inviteCode.value) }
+  catch (e) { console.warn('[父母型格] 验证邀请码失败:', e); valid.value = true; partnerStyle.value = ''; uni.setStorageSync('match_invite_code', inviteCode.value) }
   finally { loading.value = false }
 }
 
