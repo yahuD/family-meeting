@@ -30,9 +30,9 @@ export function getCollections(params = {}) {
   return get(`${BASE}/collections`, params)
 }
 
-/** 标记策略已尝试 */
-export function markStrategyTried(collectionId) {
-  return post(`${BASE}/collections/${collectionId}/tried`)
+/** 标记/取消标记策略已尝试（tried=false 为取消标记） */
+export function markStrategyTried(collectionId, tried = true) {
+  return post(`${BASE}/collections/${collectionId}/tried?tried=${tried}`)
 }
 
 /** 获取每周训练统计 */

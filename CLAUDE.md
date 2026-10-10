@@ -432,3 +432,17 @@ AI 通过三层记忆机制"越来越懂用户"：
 旧版云函数（12个，在 `legacy/cloudfunctions/`）的功能已迁移到 Spring Boot Service 层。新版数据库使用 MySQL（迁移 V2~V20），不再依赖 CloudBase 文档数据库。`legacy/` 目录仅作历史参考，**不要再修改其中的代码**。
 
 详细架构和迁移计划见 `docs/project.md`。
+
+## Agent skills
+
+### Issue tracker
+
+Issue 以本地 markdown 文件形式跟踪于 `.scratch/<feature-slug>/`。See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+使用五个默认分类标签（needs-triage / needs-info / ready-for-agent / ready-for-human / wontfix）。See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+单上下文布局：根目录 `GLOSSARY.md` + `docs/adr/`（当前均不存在，技能会静默跳过）。See `docs/agents/domain.md`.

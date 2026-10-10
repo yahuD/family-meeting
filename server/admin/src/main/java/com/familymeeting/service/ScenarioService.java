@@ -588,10 +588,10 @@ public class ScenarioService {
     }
 
     /**
-     * 标记策略为已尝试。
+     * 标记/取消标记策略已尝试（tried 口径被雷达"行动转化"维度消费，取消必须真实落库）。
      */
-    public void markTried(Long userId, Long collectionId) {
-        int rows = strategyCollectionMapper.markTried(collectionId, userId);
+    public void markTried(Long userId, Long collectionId, boolean tried) {
+        int rows = strategyCollectionMapper.markTried(collectionId, userId, tried);
         if (rows == 0) {
             throw new RuntimeException("收藏记录不存在或无权操作");
         }

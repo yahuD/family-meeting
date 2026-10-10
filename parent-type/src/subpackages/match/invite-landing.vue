@@ -11,13 +11,28 @@
     </view>
 
     <!-- 无效 -->
-    <view class="landing-card" v-else-if="!valid">
+    <view class="landing-card" v-else-if="!valid && !netError">
       <view class="landing-icon-box">
         <AppIcon name="close-circle" :size="48" color="#8b7d72" />
       </view>
       <text class="landing-title">邀请码无效</text>
       <text class="landing-desc">邀请码可能已过期或已被使用，请联系伴侣重新发送邀请。</text>
       <view class="btn-outline landing-btn" @click="goHome">
+        <text>返回首页</text>
+      </view>
+    </view>
+
+    <!-- 网络失败（未验证成功，不放行进入测评） -->
+    <view class="landing-card" v-else-if="netError">
+      <view class="landing-icon-box">
+        <AppIcon name="close-circle" :size="48" color="#8b7d72" />
+      </view>
+      <text class="landing-title">验证邀请失败</text>
+      <text class="landing-desc">网络不佳，暂时无法验证邀请码，请重试。</text>
+      <view class="btn-primary landing-btn" @click="verifyCode">
+        <text>重新验证</text>
+      </view>
+      <view class="btn-outline landing-btn" style="margin-top:16rpx;" @click="goHome">
         <text>返回首页</text>
       </view>
     </view>
@@ -66,6 +81,7 @@ import AppIcon from '@/components/app-icon/app-icon.vue'
 
 const loading = ref(true)
 const valid = ref(false)
+const netError = ref(false)
 const partnerStyle = ref('')
 const inviteCode = ref('')
 const alreadyAssessed = ref(false)
@@ -77,8 +93,9 @@ onLoad((options = {}) => { inviteCode.value = options.inviteCode || options.code
 
 async function verifyCode() {
   loading.value = true
+  netError.value = false
   try { const res = await getMatchByCode(inviteCode.value); if (res && res.data) { valid.value = true; partnerStyle.value = res.data.userAStyleLabel || styleLabels[res.data.userAStyle] || '未测评'; uni.setStorageSync('match_invite_code', inviteCode.value); uni.setStorageSync('match_partner_info', JSON.stringify(res.data)); try { const assessRes = await getLatestAssessment(); if (assessRes && assessRes.data) alreadyAssessed.value = true } catch (_) {} } else { valid.value = false } }
-  catch (e) { console.warn('[父母型格] 验证邀请码失败:', e); valid.value = true; partnerStyle.value = ''; uni.setStorageSync('match_invite_code', inviteCode.value) }
+  catch (e) { console.warn('[父母型格] 验证邀请码失败:', e); valid.value = false; netError.value = true }
   finally { loading.value = false }
 }
 

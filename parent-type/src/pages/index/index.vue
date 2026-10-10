@@ -347,7 +347,7 @@
 <script setup>
 import { ref, onMounted, computed, nextTick, watch } from 'vue'
 import { onLoad, onShow, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
-import { captureSourceChannel } from '@/utils/source-channel'
+import { captureSourceChannel, getSourceChannel } from '@/utils/source-channel'
 import { getTodaysScene, submitChoice, getFeedback, collectStrategy, getWeeklySummary, getPerspective, getWhatIf } from '@/api/scenario'
 import { getLatestAssessment } from '@/api/assessment'
 import { getMyMatchStatus } from '@/api/match'
@@ -551,7 +551,7 @@ function trackAppOpen() {
   const key = `ma_open_${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
   if (!uni.getStorageSync(key)) {
     uni.setStorageSync(key, 1)
-    trackEvent('app_open', {})
+    trackEvent('app_open', { source_channel: getSourceChannel() })
   }
 }
 

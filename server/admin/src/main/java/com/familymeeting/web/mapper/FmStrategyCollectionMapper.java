@@ -43,8 +43,8 @@ public interface FmStrategyCollectionMapper {
     })
     List<FmStrategyCollection> findByUser(@Param("userId") Long userId, @Param("category") String category);
 
-    @Update("UPDATE fm_strategy_collections SET tried = 1 WHERE id = #{id} AND user_id = #{userId}")
-    int markTried(@Param("id") Long id, @Param("userId") Long userId);
+    @Update("UPDATE fm_strategy_collections SET tried = #{tried} WHERE id = #{id} AND user_id = #{userId}")
+    int markTried(@Param("id") Long id, @Param("userId") Long userId, @Param("tried") boolean tried);
 
     @Delete("DELETE FROM fm_strategy_collections WHERE user_id = #{userId}")
     int deleteByUserId(@Param("userId") Long userId);

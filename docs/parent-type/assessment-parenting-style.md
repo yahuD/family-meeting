@@ -148,7 +148,9 @@ A. 一起评估风险，先陪练几次，再逐步放手 / B. 没怎么想过�
 | 分享         | `onShareAppMessage` 好友卡片；结果页 CTA 下方显性分享按钮（`open-type="share"`，正常态次级描边款 / 审核模式升主视觉） | 落地页为答题页（`?from=share`），结果是私有数据不直达                                                                          |
 | 管理端        | 用户管理列表"育儿风格"列 + 详情"育儿风格"卡片                                                         | 列表批量查询、详情含四型得分/测评次数                                                                                        |
 
-**本地缓存键**：`assessment_primary_label`（横幅卡已测态）、`pending_style_chat`（CTA 跳转意图，一次性）
+**本地缓存键**：`assessment_primary_label`（横幅卡已测态）、`pending_style_chat`（CTA 跳转意图，一次性，**仅家晤 miniapp 侧**）
+
+**双端差异（2026-10-10 对账）**：上表入口清单为家晤 miniapp 侧行为；父母型格端无 chat 页——结果页 CTA 为「基于你的风格，获得每日育儿建议」crosslink（非首次测评后显示），`navigateToMiniProgram` 跳家晤 `/pages/chat/chat`，无 `pending_style_chat` 机制。
 
 ## 10. 题库版本管理
 

@@ -25,7 +25,7 @@
 │  +今晚行动+弹层+抽屉                           └ predict-partner（侧写伴侣5题）
 ├ 实验室 toolbox（风格穿越/预言/双人剧场 + 策略抽屉）
 └ 我的 mine（风格卡+光芒图+近7天行动+伴侣条+菜单）
-组件 3：app-icon / empty-state / radar-chart（+ drawer-sheet 抽屉）
+组件 3：app-icon / radar-chart / drawer-sheet（empty-state 已不存在，空态为各页面内联——2026-10-10 对账修正）
 ```
 
 **核心循环**（今晚行动闭环上线后，2026-09-18）：
@@ -108,8 +108,8 @@
 
 - **入口**：首页反馈卡 [收藏策略]（离线保护，见 2.2）；查看=实验室右上「我的策略 N」→ 55vh 底部抽屉。
 - **抽屉（toolbox 实码）**：固定头（标题+计数+分类横滑带 `(count)`）；**"本周待尝试"清单**=未尝试策略的前 5 条 microAction||summary；列表排序未尝试优先、再按日期倒序；卡片双行极简（场景标题 + 行动句）；[标记已尝试] toggle；空态带"示例"策略卡预览。
-- **数据**：`POST /collect`（strategyContent 为 JSON **字符串**）；`GET /collections`；`POST /collections/{id}/tried`。
-- **已知坑**：① `markTried` 的 catch 分支也 toggle + 报成功 toast——**网络失败时本地显示"已尝试"但服务端没落**，会影响雷达 tried 口径（checkin_first 上线后此影响降级为回退路径，赛后修）；② 收藏 JSON 里仍带 `alternative: ''` 冗余键（无害）。
+- **数据**：`POST /collect`（strategyContent 为 JSON **字符串**）；`GET /collections`；`POST /collections/{id}/tried?tried=true|false`（toggle 真实落库，2026-10-10 起）。
+- **已知坑**：① ~~`markTried` 的 catch 分支也 toggle + 报成功 toast~~ 已修——PRD v1.3（10-08）修 catch 假成功；2026-10-10 又修"取消已尝试假成功"（原 SQL 恒置 1，现传目标值落库，雷达 tried 口径可回退）；② 收藏 JSON 里仍带 `alternative: ''` 冗余键（无害）。
 
 ### 2.5 风格实验室（toolbox 三实验）
 
@@ -295,5 +295,6 @@ SELECT SUM(status!='pending')/COUNT(*) FROM fm_micro_actions WHERE created_at>=C
 **冻结项**：风格定位查询/陪伴账本/情绪日历三选一（09-18 裁决，解冻条件见 hook-tools）；家晤零主动投入。
 **文档债（对账清单）**：`scenario-style-diary.md` 整篇重写待排（横幅已挂）；`assessment-parenting-style.md` §5 补历史人物版；本总纲 §2.1/2.7/2.9/2.11 标 ⚠️ 的分包页面细节待下轮读码收口；memo.md 补 09-18 条目（行动闭环上线 + 本总纲）。
 **赛后候选**（不进 10-17 范围）：题库 24→48+10-12 岁桶、订阅消息召回、轨迹分享卡、边界视角、收藏联动视角、checkin 数据喂家晤画像、风格地图国民报告、markTried 假成功修复、换场景本地限额改服务端。
+**闭环盘点（2026-10-10）**：全链对账完成，P0×3（markTried 取消假成功[区别于上面那条 v1.3 已修的 catch 分支]/predict-partner 假报告/invite-landing 验证失败放行）+ 一行 app_open 补 prop，P1×6——完整断点与裁决见 `.scratch/parent-type-loop-audit/`（spec + 9 tickets）。
 
 **维护规则**：父母型格任何功能增删改，PRD/勘误 → 更新本总纲对应模块节 → 必要时同步 CLAUDE.md 摘要行。本文件是"产品心智地图"，CLAUDE.md 是"工程地图"，两者以代码为共同上游。

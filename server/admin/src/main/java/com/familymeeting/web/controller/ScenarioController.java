@@ -114,13 +114,14 @@ public class ScenarioController extends BaseController {
     }
 
     /**
-     * 标记策略为已尝试
+     * 标记/取消标记策略已尝试（tried=false 为取消，缺省 true 兼容旧调用）
      */
     @PostMapping("/collections/{id}/tried")
-    public AjaxResult markTried(@PathVariable Long id) {
+    public AjaxResult markTried(@PathVariable Long id,
+                                @RequestParam(defaultValue = "true") boolean tried) {
         try {
             Long userId = getUserId();
-            scenarioService.markTried(userId, id);
+            scenarioService.markTried(userId, id, tried);
             return success();
         } catch (RuntimeException e) {
             return error(e.getMessage());

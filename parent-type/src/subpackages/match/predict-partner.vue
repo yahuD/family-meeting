@@ -207,23 +207,12 @@ async function submit() {
     const res = await predictPartner(answerList)
     if (res && res.data) {
       report.value = res.data
-    } else {
-      report.value = generateLocalReport()
     }
+    // 无数据/失败均走空态卡（失败态 UI 在 template 的 empty-card），不再生成假报告
   } catch (e) {
     console.warn('[侧写伴侣] 生成失败:', e)
-    report.value = generateLocalReport()
   } finally {
     generating.value = false
-  }
-}
-
-function generateLocalReport() {
-  return {
-    predictedStyleLabel: '规则掌舵型',
-    complementAreas: '你们在"情绪回应"上有天然的互补。你倾向于先理解再行动，伴侣可能更关注立刻建立规则。这种组合如果配合好，孩子能同时获得安全感和边界感。',
-    conflictAreas: '在"规则执行的时机"上可能出现碰撞。你可能觉得伴侣太急，伴侣可能觉得你太软。尤其是在孩子哭闹时，一个想先抱抱，一个想先立规矩。',
-    advice: '试试"分场景协作"：情绪激烈的场景由你的方式主导（先共情），规则明确的场景由伴侣主导（先立边界）。关键是——在孩子面前，不要当场否定对方的方式。'
   }
 }
 
@@ -248,7 +237,8 @@ async function confirmAndInvite() {
 }
 
 function goHome() { uni.switchTab({ url: '/pages/index/index' }) }
-function retry() { submitted.value = false; generating.value = false; report.value = null; answers.value = {} }
+// 失败重试：保留已答的 5 题，直接回到提交前状态
+function retry() { submitted.value = false; generating.value = false; report.value = null }
 
 onShareAppMessage(() => {
   return {
