@@ -333,11 +333,18 @@ public class MatchService {
     }
 
     /**
-     * 获取匹配报告。
+     * 获取匹配报告。仅匹配双方本人可读——报告含邀请码、双方昵称头像与风格，
+     * matchId 为自增 Long，若不校验归属，任意登录用户遍历 id 即可读取他人隐私。
+     * 越权时与「记录不存在」返回同样的 null，避免暴露记录是否存在。
      */
-    public Map<String, Object> getMatchReport(Long matchId) {
+    public Map<String, Object> getMatchReport(Long matchId, Long viewerUserId) {
         FmMatchRecord record = matchRecordMapper.findById(matchId);
         if (record == null) {
+            return null;
+        }
+        boolean isParty = viewerUserId != null
+                && (viewerUserId.equals(record.getUserAId()) || viewerUserId.equals(record.getUserBId()));
+        if (!isParty) {
             return null;
         }
 

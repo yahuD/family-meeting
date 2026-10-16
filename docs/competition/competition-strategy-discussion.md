@@ -1177,9 +1177,10 @@ ALTER TABLE fm_users ADD COLUMN seed_application_note VARCHAR(500) DEFAULT NULL
 
 ### 🟢 大赛材料
 
-- [x] 参赛介绍文档（`docs/competition-intro-parent-type.md`）
-- [x] 3 分钟演示视频脚本（`docs/competition/demo-video-script.md`，2026-08-18 完成）
+- [x] 参赛介绍文档（`docs/competition/competition-intro.md`，含 PDF / HTML 导出）
+- [x] 3 分钟演示视频脚本（`docs/competition/demo-video-script.md`，2026-08-18 完成，2026-10-16 修订至 v1.1）
+- [x] 答辩 QA 手册（`docs/competition/competition-qa.md`，2026-10-16 同步至 v1.0.6）
 
 ---
 
-> 📌 本文档为策略讨论草稿，待持续补充和细化。相关文档：[大赛参赛介绍（家晤/已弃用）](competition-intro.md)
+> 📌 本文档为策略讨论草稿，待持续补充和细化。相关文档：[父母型格参赛介绍](competition-intro.md) · [答辩 QA 手册](competition-qa.md) · [演示视频脚本](demo-video-script.md)

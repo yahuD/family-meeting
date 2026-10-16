@@ -359,12 +359,34 @@ AI 通过三层记忆机制"越来越懂用户"：
 
 **双人剧场**（风格实验室实验三，2026-08-18 升级为真实 AI + 缓存）：前端 `toolbox.vue` 内置 6 类别场景库（study/emotion/rule/habit/social/independence），「换一个场景」随机切换。后端 `MatchService.getDuetScenario()` 输入双方真实风格 + 场景 + **用户真实选择**，AI 生成 `partnerLikelyChoice`/`differenceAnalysis`/`collaborationStrategy`——差异分析真实对比「我的选择 vs 伴侣预测」，prompt 禁止输出风格标签与选项编号、`partnerLikelyChoice` 为完整自然句（后端不拼前缀）。缓存 key `duet:scene:{styleA}:{styleB}:{scenarioId}:{userChoice}`（`CacheConstants.DUET_SCENE_KEY`），TTL 30 天；AI 失败回退场景模板，Redis 不可用自动跳过缓存。分享按钮均为真实微信转发（`open-type="share"` + `onShareAppMessage`）；结果页（`subpackages/assessment/result.vue`）支持微信好友 + 朋友圈 + **小红书海报**（`onShareTimeline` + canvas 海报 3:4 居中布局，含历史人物头像 `drawImage`；分享面板「保存海报到相册」单入口 + **海报预览**「生成→预览→确认保存」+ 提示可分享朋友圈/小红书 + 底部**小程序码**（`GET /v1/assessments/poster-qrcode`，scene=poster 扫码进入 tabBar 首页——2026-08-20 调整：原指向测评分包页导致无 tabbar，现改 `page=pages/index/index` + 缓存 key 升级 `poster:v2` + **scene 参数化归因**：支持 `?scene=bd_001`/`pub_001` 每号一码，落地页 `pages/index/index` onLoad/onShow 捕获 scene/ref 落 `fm_users.source_channel`，登录接口携带归因（新用户写入/老用户 COALESCE 补写），result.vue 生成海报透传当前来源实现分享裂变溯源；2026-08-19 为小红书推广适配），有伴侣（matched）时隐藏「邀请伴侣测一测」；匹配报告已移除仅写本地缓存 `match_report` 的「保存报告」按钮。
 
+#### 赛前修复批（2026-10-16，提交截止前一日）
+
+7 处（2 P0 + 5 P1），均为读码复核后修复，非子代理报告直接采信：
+
+| # | 级别 | 文件 | 问题 | 修复 |
+|---|------|------|------|------|
+| 1 | P0 越权 | `MatchService.getMatchReport` + `MatchController` | **IDOR**：报告含邀请码、双方昵称头像与风格，`matchId` 为自增 Long，任意登录用户遍历 id 即可读他人隐私 | 方法加 `viewerUserId` 参，校验调用方为 `userAId`/`userBId`；越权与「记录不存在」同样返回 `null`，不暴露记录是否存在。全仓唯一调用方已同步 |
+| 2 | P0 功能 | `ScenarioService.getRecentByUser` + `toolbox.vue` | `/v1/scenarios/history` 只返回 `selectedOption` 下标不含选项文字，「风格穿越」只能硬编码占位文案且下标错位（选到最后一项时 what-if 指向用户原本的选择） | 后端附场景真实 `options`；前端用真实选项生成「另外两个选择」并**保留原始下标**，标签取 `opt.label`/`opt.text`；删掉 `generateLocalWhatIf()` 两段硬编码假 AI 叙事，失败改为显式失败卡；`getOptionDesc` 优先用真实选项文字，取不到才回退通用标签 |
+| 3 | P1 | `toolbox.vue` | 风格预言家按钮 `loadOracleWithAge(oracleChild.age, ...)` 无 optional chaining，`oracleChild = ref(null)` 时空点抛 `TypeError`；`.disabled` 只有 `opacity` 没有 `pointer-events: none`，禁用态仍可点 | 改 `oracleChild?.age` 等；补 `pointer-events: none` |
+| 4 | P1 | `index.vue` | 场景加载失败时 catch 分支设 `hasAssessment=true` + `useMockScene()`，**伪造已测评态**，且 mock 分支会照常计入「训练完成」北极星埋点（往必补数据灌假样本） | 改为 `loadFailed` 失败卡 + 重新加载；mock 分支加 `trainingSaved = false` |
+| 5 | P1 | `result.vue` | `loadResult()` catch 只 toast，`result` 保持 null → `v-else` 永久渲染「加载中…」（该页在 `pages.json` 未设 `navigationStyle: custom`，有原生返回按钮，故降为 P1 而非 P0） | 加 `loadError` + 重试分支 |
+| 6 | P1 | `mine.vue` | 2 处 `<AppIcon color="$muted">` 把 SCSS 变量当字面量传进模板，SVG `stroke="$muted"` 非法 → 图标不可见 | 改 `color="#8B7D6E"`（= `$crayon-pencil`） |
+| 7 | — | `manifest.json` | 版本号 | `1.0.6` → `1.0.7`（`versionCode` 106 → 107） |
+
+**部署顺序依赖**：前端依赖后端新返回的 `options` 字段，**JAR 必须先于小程序部署**；前端已加空态降级（「这条记录暂时取不到当时的选项」）兜底。
+
+**验证**：JDK 17 编译 EXIT=0；`javap` 确认 JAR 含 `getMatchReport(Long, Long)` 与 `lambda$getRecentByUser$5`；`dist` 确认 `generateLocalWhatIf` 零命中、`#8B7D6E` 出现 2 次。
+
+**参赛文件同步（同日）**：修正 `competition-intro.md` 3 处事实错误（雷达图位置「风格实验室」→「我的」页；「5 种风格色板 Coral/Indigo/Amber/Teal/Violet」→ 实际彩铅五色，且**只应用于结果页主卡 + 我的页风格画像卡**，反馈卡描边是四色轮转不绑风格）；`competition-qa.md` 修正「19 次 Flyway 迁移」→ 24 次版本化迁移 V2–V25，且项目**未用 Flyway**（`server/sql/` 手工按序执行）；QA 手册与演示脚本补「今晚行动」次日回访闭环与双人剧场，`demo-video-script.md` 升至 v1.1；`competition-strategy-discussion.md` 修正失效路径 `docs/competition-intro-parent-type.md`。PDF/HTML 由 `docs/competition/md-to-pdf.py` 重新生成（Python 3.12 + markdown 3.10 + Edge headless，12 页，小程序码已内嵌）。
+
 **待完成**：
 - ~~P2-1 语音输入~~（2026-08-18 冗余清理移除 VoiceController/Service——返回模拟文本，无真实 STT 集成；如未来需 STT 需重新实现）
 - P2-2 微信服务通知推送（依赖订阅消息模板申请）
 - **微信小程序审核**：已解决（企业主体切换完成），可重新提交
 
-**下一步重点**（2026-10-08 更新）：「今晚行动」闭环已上线生产（V24/V25 已应用、JAR 已部署）；2026-10-08 赛前修复批：北极星埋点 `assessment_complete`/`match_invite` 改服务端落库（新组件 `ServerEventRecorder`，前端上报移除防双计）、新增 `scenario_training_complete` 埋点、修复 4 处假成功/假数据（markTried/match-report/invite-landing/index 训练未保存标注，PRD §15）。**遗留红线：三个必补数据样本近乎为零（生产仅 5 父母型格用户、result_share 0 条），需立即开闸拉量**；待办：mp 后台 downloadFile 域名白名单核实、演示视频、§9 验收清单核对。风格定位查询三选一冻结至赛后（`docs/parent-type/hook-tools.md`）；观察家晤聊天体验优化效果。~~解决审核问题~~（企业主体切换已完成）。
+**下一步重点**（2026-10-16 更新，提交截止 10-17）：赛前修复批已完成并构建（JAR 11:51 / 小程序 dist 已重建为 v1.0.7），**待人工执行**：① 上传 `server/admin/target/family-meeting-admin.jar` 至宝塔并重启（必须先于小程序发布）；② 微信开发者工具上传 v1.0.7；③ 核实 MP 后台 **downloadFile 合法域名**是否含 `fm.demo-dev.cn`（影响结果页人物卡图、我的页画像卡图、海报 `getImageInfo`/`downloadFile`——失败静默返回空串，表现为「海报生成成功但没有小程序码」）。**遗留红线：三个必补数据样本近乎为零（生产仅 5 父母型格用户、result_share 0 条），需立即开闸拉量**；待办：演示视频拍摄、§9 验收清单核对。风格定位查询三选一冻结至赛后（`docs/parent-type/hook-tools.md`）。
+
+> 2026-10-08 赛前修复批：北极星埋点 `assessment_complete`/`match_invite` 改服务端落库（新组件 `ServerEventRecorder`，前端上报移除防双计）、新增 `scenario_training_complete` 埋点、修复 4 处假成功/假数据（markTried/match-report/invite-landing/index 训练未保存标注，PRD §15）。「今晚行动」闭环已上线生产（V24/V25 已应用、JAR 已部署）。~~解决审核问题~~（企业主体切换已完成）。
 
 #### 安全加固 — 全局异常处理与信息泄露修复（2026-07-28）
 

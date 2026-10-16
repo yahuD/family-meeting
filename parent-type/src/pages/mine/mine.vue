@@ -104,12 +104,12 @@
         <text class="partner-status-link" @click="startAssessment">去评估 ›</text>
       </template>
       <template v-else-if="partnerInvited">
-        <AppIcon name="heart-doodle" :size="16" color="$muted" />
+        <AppIcon name="heart-doodle" :size="16" color="#8B7D6E" />
         <text class="partner-status-text">等待伴侣接受邀请</text>
         <text class="partner-status-link" @click="doGenerateCode">再次邀请 ›</text>
       </template>
       <template v-else>
-        <AppIcon name="heart-doodle" :size="16" color="$muted" />
+        <AppIcon name="heart-doodle" :size="16" color="#8B7D6E" />
         <text class="partner-status-text">探索你和伴侣的匹配度</text>
         <text class="partner-status-link" @click="doGenerateCode">邀请伴侣 ›</text>
       </template>

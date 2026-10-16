@@ -52,7 +52,7 @@ public class MatchController extends BaseController {
      */
     @GetMapping("/report/{matchId}")
     public AjaxResult getReport(@PathVariable Long matchId) {
-        Map<String, Object> report = matchService.getMatchReport(matchId);
+        Map<String, Object> report = matchService.getMatchReport(matchId, getUserId());
         if (report == null) {
             return error("匹配记录不存在");
         }

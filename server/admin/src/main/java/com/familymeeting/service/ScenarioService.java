@@ -1104,6 +1104,14 @@ public class ScenarioService {
             item.put("category", r.getScenarioCategory());
             item.put("categoryLabel", CATEGORY_LABELS.getOrDefault(r.getScenarioCategory(), r.getScenarioCategory()));
             item.put("selectedOption", r.getSelectedOption());
+            // 附场景真实选项：前端「风格穿越」需按原始下标展示/回传，否则换选择会错位
+            Map<String, Object> scene = SCENARIOS.stream()
+                    .filter(s -> r.getScenarioId() != null && r.getScenarioId().equals(s.get("id")))
+                    .findFirst()
+                    .orElse(null);
+            if (scene != null) {
+                item.put("options", scene.get("options"));
+            }
             item.put("createdAt", r.getCreatedAt() != null ? r.getCreatedAt().toString() : null);
             result.add(item);
             count++;

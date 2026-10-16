@@ -75,6 +75,14 @@
       <view class="rs-bottom-space" />
     </scroll-view>
 
+    <view v-else-if="loadError" class="rs-loading">
+      <text>没能加载出你的风格卡</text>
+      <text class="rs-load-error-desc">网络好像不太稳定，稍后再试试</text>
+      <view class="btn-primary rs-load-retry" @click="loadResult">
+        <text>重新加载</text>
+      </view>
+    </view>
+
     <view v-else class="rs-loading">
       <view class="loading-dots">
         <view class="dot dot-peach"></view>
@@ -131,6 +139,7 @@ const result = ref(null)
 const disclaimer = DISCLAIMER
 const ctaText = CTA_TEXT
 const isFirstAssessment = ref(true)
+const loadError = ref(false)
 const hasPartner = ref(false)
 const showDesc = ref(false)
 const FAMILY_MEETING_APPID = 'wx55340aa5e9d3729c'
@@ -144,7 +153,25 @@ const secondaryCard = computed(() => { if (!result.value || !result.value.second
 
 onLoad(() => { loadResult(); checkPartner() })
 
-async function loadResult() { try { const res = await getLatestAssessment(); const data = res && res.data; if (!data) { uni.redirectTo({ url: '/subpackages/assessment/assessment' }); return }; result.value = data; isFirstAssessment.value = !data.assessmentCount || data.assessmentCount <= 1; if (data.primaryLabel) uni.setStorageSync('assessment_primary_label', data.primaryLabel) } catch (e) { uni.showToast({ title: '加载失败', icon: 'none' }) } }
+async function loadResult() {
+  loadError.value = false
+  try {
+    const res = await getLatestAssessment()
+    const data = res && res.data
+    if (!data) {
+      // 确实没有测评记录 → 引导去做测评（区别于「请求失败」）
+      uni.redirectTo({ url: '/subpackages/assessment/assessment' })
+      return
+    }
+    result.value = data
+    isFirstAssessment.value = !data.assessmentCount || data.assessmentCount <= 1
+    if (data.primaryLabel) uni.setStorageSync('assessment_primary_label', data.primaryLabel)
+  } catch (e) {
+    // 请求失败不能停在「加载中…」转圈——给失败态 + 重试入口
+    console.warn('[父母型格] 加载测评结果失败:', e)
+    loadError.value = true
+  }
+}
 // assessment_complete 埋点已移至服务端 AssessmentService.submit 落库（本页每次回看都会触发，会虚增"完成"数）
 function goToSceneCoach() { uni.switchTab({ url: '/pages/index/index' }) }
 async function checkPartner() { try { const res = await getMyMatchStatus(); if (res && res.data && res.data.status === 'matched') hasPartner.value = true } catch (_) {} }
@@ -589,6 +616,8 @@ function handleSavePosterFail(err) {
 
 /* ── 加载 ── */
 .rs-loading { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: $muted; font-size: 28rpx; gap: 16rpx; }
+.rs-load-error-desc { font-size: 24rpx; color: $muted; }
+.rs-load-retry { margin-top: 16rpx; }
 .loading-dots { display: flex; gap: 12rpx; }
 .loading-dots .dot { width: 16rpx; height: 16rpx; border-radius: 55% 45% 60% 40%; animation: dotBounce 1.4s ease-in-out infinite; }
 .dot-peach { background: $crayon-peach; }

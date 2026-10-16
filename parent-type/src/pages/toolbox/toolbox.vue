@@ -86,7 +86,7 @@
         <!-- 穿越结果展示 -->
         <view class="timetravel-result" v-if="timeTravel.selectedScene">
           <!-- 返回按钮 -->
-          <view class="result-back" @click="timeTravel.selectedScene = null; timeTravel.result = null">
+          <view class="result-back" @click="timeTravel.selectedScene = null; timeTravel.result = null; timeTravel.error = false">
             <view class="result-back-inner">
               <AppIcon name="chevron-right" :size="16" color="#E8815A" style="transform:rotate(180deg)" />
               <text>换一个场景</text>
@@ -104,16 +104,26 @@
           </view>
 
           <!-- 换种风格看看 -->
-          <view class="card alt-options-card card-tilt-right" v-if="!timeTravel.result && !timeTravel.generating">
+          <view class="card alt-options-card card-tilt-right" v-if="!timeTravel.result && !timeTravel.generating && !timeTravel.error">
             <text class="alt-title">🕳️ 换一种风格试试看？</text>
             <view
-              v-for="(opt, oi) in timeTravel.altOptions"
-              :key="oi"
+              v-for="opt in timeTravel.altOptions"
+              :key="opt.index"
               class="alt-option"
-              @click="doTimeTravel(oi)"
+              @click="doTimeTravel(opt.index)"
             >
-              <text class="alt-option-label">{{ ['A', 'B', 'C'][oi] }}</text>
-              <text class="alt-option-text">{{ opt }}</text>
+              <text class="alt-option-label">{{ opt.label }}</text>
+              <text class="alt-option-text">{{ opt.text }}</text>
+            </view>
+            <text class="alt-option-text" v-if="timeTravel.altOptions.length === 0">这条记录暂时取不到当时的选项，换一个场景试试吧。</text>
+          </view>
+
+          <!-- 穿越失败：如实告知 + 可重试，不伪造结果 -->
+          <view class="card alt-options-card card-tilt-right" v-if="timeTravel.error && !timeTravel.generating">
+            <text class="alt-title">😥 这次没穿过去</text>
+            <text class="alt-option-text">AI 暂时没能生成平行宇宙，稍后再试一次吧。</text>
+            <view class="btn-primary retry-btn" @click="startTimeTravel(timeTravel.selectedScene)">
+              <text>重新选择</text>
             </view>
           </view>
 
@@ -226,7 +236,7 @@
               <text class="child-age">{{ child.age || '?' }} 岁</text>
             </view>
           </view>
-          <view class="btn-primary oracle-age-submit" :class="{ disabled: !oracleChild }" @click="loadOracleWithAge(oracleChild.age, oracleChild.name, oracleChild.gender)">
+          <view class="btn-primary oracle-age-submit" :class="{ disabled: !oracleChild }" @click="loadOracleWithAge(oracleChild?.age, oracleChild?.name, oracleChild?.gender)">
             <AppIcon name="sparkle" :size="16" color="#fff" />
             <text>生成预言</text>
           </view>
@@ -485,6 +495,7 @@ const timeTravel = reactive({
   selectedScene: null,
   altOptions: [],
   generating: false,
+  error: false,
   result: null
 })
 
@@ -735,37 +746,39 @@ function startTimeTravel(scene) {
   timeTravel.selectedScene = scene
   timeTravel.result = null
   timeTravel.generating = false
-  // 生成另外两个选项的文字
-  const allOptions = ['先共情再定规则', '先执行规则再安抚', '接纳现状不干预']
-  const selected = scene.selectedOption || 0
-  timeTravel.altOptions = allOptions.filter((_, i) => i !== selected)
+  timeTravel.error = false
+  // 用场景真实选项生成「另外两个选择」。
+  // 关键：保留选项在场景中的原始下标——后端 what-if 按原始下标取选项拼 prompt，
+  // 若传去掉原选择后的新下标，选到最后一项时会指向用户原本的选择，AI 分析的内容与点击不符。
+  const options = Array.isArray(scene.options) ? scene.options : []
+  const selected = scene.selectedOption
+  timeTravel.altOptions = options
+    .map((opt, i) => ({
+      index: i,
+      label: opt.label || ['A', 'B', 'C', 'D'][i] || String(i + 1),
+      text: opt.text || ''
+    }))
+    .filter(o => o.index !== selected)
 }
 
 async function doTimeTravel(altIdx) {
   timeTravel.generating = true
   timeTravel.result = null
+  timeTravel.error = false
   try {
     const sceneId = timeTravel.selectedScene.scenarioId || timeTravel.selectedScene.id
     const res = await getWhatIf(sceneId, altIdx)
     if (res && res.data) {
       timeTravel.result = res.data
     } else {
-      timeTravel.result = generateLocalWhatIf(altIdx)
+      timeTravel.error = true
     }
   } catch (e) {
     console.warn('[风格实验室] 风格穿越失败:', e)
-    timeTravel.result = generateLocalWhatIf(altIdx)
+    timeTravel.error = true
   } finally {
     timeTravel.generating = false
   }
-}
-
-function generateLocalWhatIf(altIdx) {
-  const outcomes = [
-    { alternativeOutcome: '如果你选择了先安抚情绪再讨论规则——孩子可能会先感受到被理解，然后更容易接受你的引导。你可能会发现，在共情之后，他主动提出了"那我写完数学就休息"的方案。', keyInsight: '两种选择的核心差异在于：是先建立连接再给规则，还是先给规则再处理情绪。前者多花了 30 秒共情，但节省了 15 分钟的对抗。', styleComparison: '你原来的选择体现了"高控制"的规则型特质；这个替代选择体现了"高回应+高控制"的权威型平衡。' },
-    { alternativeOutcome: '如果你选择了先坚定表达要求再安抚——孩子可能会因为你的明确边界而迅速调整行为，但也可能因为没有被先理解而产生抵触。结果取决于你坚定之后的"安抚"是否足够真诚。', keyInsight: '两种选择的核心差异在于：边界和共情的顺序。先给边界再共情适合时间紧迫的场景，先共情再边界适合情绪激烈的场景。', styleComparison: '你原来的选择体现了"高回应"的温暖型特质；这个替代选择更接近"高控制+高回应"的规则型风格。' }
-  ]
-  return outcomes[altIdx % outcomes.length]
 }
 
 // ── 风格预言家 ──
@@ -933,10 +946,11 @@ async function markTried(item) {
 function getCategoryLabel(cat) { return CATEGORY_LABELS[cat] || '通用' }
 function getOptionLabel(idx) { return ['A', 'B', 'C', 'D'][idx] || '?' }
 function getOptionDesc(scene) {
-  // 尝试从后端返回的选项文字中获取，回退到通用标签
+  // 优先展示后端返回的场景真实选项文字；取不到时才回退到通用标签（不伪造具体内容）
   const idx = scene.selectedOption
-  const labels = ['先共情再定规则', '先执行规则再安抚', '接纳现状不干预', '不干预']
-  return labels[idx] || '选项 ' + getOptionLabel(idx)
+  const option = Array.isArray(scene.options) ? scene.options[idx] : null
+  if (option && option.text) return `${option.label || ''}. ${option.text}`
+  return '选项 ' + getOptionLabel(idx)
 }
 function formatDate(dateStr) {
   if (!dateStr) return '--'
@@ -1244,6 +1258,10 @@ onShareTimeline(() => ({ title: '父母型格 — 风格实验室', imageUrl: 'h
   margin-bottom: 20rpx;
 }
 
+.retry-btn {
+  margin-top: 24rpx;
+}
+
 .alt-title {
   font-size: 28rpx;
   font-weight: 700;
@@ -1480,7 +1498,7 @@ onShareTimeline(() => ({ title: '父母型格 — 风格实验室', imageUrl: 'h
   font-size: 28rpx;
   font-weight: 600;
 
-  &.disabled { opacity: 0.4; }
+  &.disabled { opacity: 0.4; pointer-events: none; }
 }
 
 /* 多孩子选择 */

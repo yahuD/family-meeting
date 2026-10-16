@@ -8,6 +8,16 @@
       <view class="skel-option" v-for="i in 3" :key="i"></view>
     </view>
 
+    <!-- 加载失败：如实告知 + 可重试（不伪造已测评态） -->
+    <view class="card load-failed-card" v-else-if="loadFailed">
+      <AppIcon name="close-circle" :size="40" color="#E8815A" />
+      <text class="load-failed-title">没能加载出来</text>
+      <text class="load-failed-desc">网络好像不太稳定，检查一下再试试吧</text>
+      <view class="btn-primary load-failed-btn" @click="initPage">
+        <text>重新加载</text>
+      </view>
+    </view>
+
     <!-- 空态：未完成评估 -->
     <view class="empty-guide" v-else-if="!hasAssessment">
       <view class="empty-guide-icon">
@@ -377,6 +387,7 @@ const CATEGORY_LABELS = {
 }
 
 const loading = ref(true)
+const loadFailed = ref(false)
 const submitting = ref(false)
 const radarDimensions = ref({})
 const weeklySummary = ref(null)
@@ -673,6 +684,7 @@ onMounted(async () => {
 
 async function initPage() {
   loading.value = true
+  loadFailed.value = false
   try {
     const assessRes = await getLatestAssessment()
     if (assessRes && assessRes.data) {
@@ -701,9 +713,10 @@ async function initPage() {
       showInviteEntry.value = true
     }
   } catch (e) {
-    console.warn('[父母型格] 加载评估状态失败，使用 mock:', e)
-    hasAssessment.value = true
-    useMockScene()
+    // 加载失败时无法判断是否已测评，展示失败态可重试——
+    // 不再伪造「已测评」首页（雷达 + 场景卡）误导用户
+    console.warn('[父母型格] 加载评估状态失败:', e)
+    loadFailed.value = true
   } finally {
     loading.value = false
   }
@@ -765,6 +778,8 @@ async function selectOption(idx) {
   try {
     // 离线 mock 场景（后端不可用时兜底）：跳过 API 提交/拉取，直接本地反馈（数据不落库）
     if (currentScene.value.isMock) {
+      // 未落库 → 不能计入「训练完成」北极星埋点（否则会往必补数据里灌假样本）
+      trainingSaved.value = false
       useMockFeedback(idx)
     } else {
       try {
@@ -944,6 +959,30 @@ onShareTimeline(() => ({ title: '父母型格 — 发现你的育儿风格', ima
 }
 
 /* ── 空态引导 ── */
+.load-failed-card {
+  margin: 120rpx 32rpx 40rpx;
+  padding: 48rpx 32rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.load-failed-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: $fg;
+  margin-top: 20rpx;
+}
+.load-failed-desc {
+  font-size: 26rpx;
+  color: $muted;
+  margin-top: 12rpx;
+  line-height: 1.6;
+}
+.load-failed-btn {
+  margin-top: 32rpx;
+}
+
 .empty-guide {
   text-align: center;
   padding: 120rpx 48rpx 40rpx;
