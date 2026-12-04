@@ -35,21 +35,6 @@
         </view>
       </view>
 
-      <!-- 育儿风格实验室：高亮涂鸦卡（跳父母型格）-->
-      <view class="fm-lab-card fm-fade-in" @click="openParentType">
-        <view class="fm-lab-icon-wrap">
-          <app-icon name="ai-brain-doodle" :size="52" color="#9B8EC7" />
-        </view>
-        <view class="fm-lab-info">
-          <view class="fm-lab-title-row">
-            <text class="fm-lab-title">育儿风格实验室</text>
-            <view class="fm-lab-new-badge"><text>NEW</text></view>
-          </view>
-          <text class="fm-lab-desc">发现你的育儿风格，每日场景练习</text>
-        </view>
-        <app-icon name="chevron-right" :size="28" color="#9B8EC7" />
-      </view>
-
       <!-- Menu 主组 -->
       <view class="fm-menu-section fm-fade-in">
         <button class="fm-menu-item share-btn" open-type="share" hover-class="menu-active">
@@ -176,7 +161,6 @@ async function onChooseAvatar(e) { const tempPath = e.detail?.avatarUrl; if (!te
 function onNicknameBlur(e) { const val = e.detail?.value?.trim(); if (val) userStore.updateProfile({ nickname: val }) }
 function onNicknameConfirm(e) { const val = e.detail?.value?.trim(); if (val) userStore.updateProfile({ nickname: val }) }
 function goToPage(url) { uni.navigateTo({ url }) }
-function openParentType() { uni.navigateToMiniProgram({ appId: 'wxc2208ee33835b8fe', path: '/pages/index/index', fail: (err) => { console.error('[家晤] 跳转父母型格失败:', err) } }) }
 onShareAppMessage(() => ({ title: '每日家晤，让爱清晰', path: '/pages/chat/chat', imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/family-meeting.png` }))
 onShareTimeline(() => ({ title: '每日家晤，让爱清晰', imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/family-meeting.png` }))
 </script>
@@ -369,73 +353,6 @@ onShareTimeline(() => ({ title: '每日家晤，让爱清晰', imageUrl: `${impo
     box-shadow: var(--fm-shadow-btn);
     &:active { background: $fm-peach-deep; transform: translate(1rpx, 2rpx); }
   }
-}
-
-/* ─── 育儿风格实验室 Highlight Card ─── */
-.fm-lab-card {
-  display: flex;
-  align-items: center;
-  gap: 20rpx;
-  background: $fm-lavender-soft;
-  border: 2rpx dashed $fm-lavender;
-  border-radius: var(--fm-radius-record);
-  padding: 24rpx 20rpx 24rpx 24rpx;
-  margin-bottom: 24rpx;
-  box-shadow: var(--fm-shadow-card);
-  transition: transform var(--fm-duration-fast) var(--fm-ease-out);
-
-  &:active { transform: scale(0.98); }
-}
-
-.fm-lab-icon-wrap {
-  width: 84rpx;
-  height: 84rpx;
-  border-radius: var(--fm-radius-record);
-  background: $fm-card;
-  border: 1.5rpx dashed $fm-lavender;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transform: var(--fm-tilt-left);
-}
-
-.fm-lab-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4rpx;
-}
-
-.fm-lab-title-row {
-  display: flex;
-  align-items: center;
-  gap: 10rpx;
-}
-
-.fm-lab-title {
-  font-size: 30rpx;
-  font-weight: 700;
-  color: $fm-lavender;
-  letter-spacing: var(--fm-tracking-tight);
-}
-
-.fm-lab-new-badge {
-  padding: 2rpx 12rpx;
-  background: $fm-danger-soft;
-  color: $fm-danger;
-  border: 1.5rpx dashed $fm-danger;
-  border-radius: var(--fm-radius-badge);
-  font-size: 18rpx;
-  font-weight: 700;
-  letter-spacing: 0.5rpx;
-}
-
-.fm-lab-desc {
-  font-size: 22rpx;
-  color: $fm-ink-soft;
-  letter-spacing: 0.01em;
 }
 
 /* ─── Menu ─── */

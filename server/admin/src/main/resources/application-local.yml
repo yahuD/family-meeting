@@ -84,9 +84,7 @@ wechat:
   miniapp:
     appid: ${WX_APPID}
     secret: ${WX_SECRET}
-    parent-type-appid: ${WX_PARENT_TYPE_APPID}
-    parent-type-secret: ${WX_PARENT_TYPE_SECRET}
-
+    
 springdoc:
   api-docs:
     enabled: true

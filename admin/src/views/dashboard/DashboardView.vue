@@ -2,32 +2,10 @@
   <div class="page-container">
     <div class="page-header">
       <h2 class="page-header__title">仪表盘</h2>
-      <p class="page-header__description">{{ activeTab === 'jiawu' ? '家晤平台数据概览' : '父母型格平台数据概览' }}</p>
+      <p class="page-header__description">家晤平台数据概览</p>
     </div>
 
-    <!-- Tab 切换 -->
-    <div class="dashboard-tabs">
-      <div
-        class="tab-item"
-        :class="{ active: activeTab === 'jiawu' }"
-        @click="switchTab('jiawu')"
-      >
-        <t-icon name="home" size="16px" />
-        <span>家晤</span>
-      </div>
-      <div
-        class="tab-item"
-        :class="{ active: activeTab === 'parent-type' }"
-        @click="switchTab('parent-type')"
-      >
-        <t-icon name="compass" size="16px" />
-        <span>父母型格</span>
-      </div>
-    </div>
-
-    <!-- ==================== 家晤 Tab ==================== -->
-    <template v-if="activeTab === 'jiawu'">
-      <!-- 功能开关 -->
+    <!-- 功能开关 -->
       <div class="feature-toggles">
         <t-card :bordered="false" class="toggle-card">
           <div class="toggle-item">
@@ -155,136 +133,18 @@
           </template>
         </t-table>
       </t-card>
-    </template>
-
-    <!-- ==================== 父母型格 Tab ==================== -->
-    <template v-if="activeTab === 'parent-type'">
-      <!-- Stats Cards -->
-      <div class="stats-row stats-row--4col">
-        <div class="stat-card">
-          <t-card :bordered="false" class="stat-card-inner">
-            <div class="stat-item">
-              <div class="stat-icon" style="background: linear-gradient(135deg, #EDE9FE, #DDD6FE);">
-                <t-icon name="user-checked" size="26px" style="color: #7C3AED;" />
-              </div>
-              <div class="stat-info">
-                <div class="stat-value">{{ loadingParentType ? '-' : ptStats.assessedUsers.toLocaleString() }}</div>
-                <div class="stat-label">已测评用户</div>
-              </div>
-            </div>
-          </t-card>
-        </div>
-        <div class="stat-card">
-          <t-card :bordered="false" class="stat-card-inner">
-            <div class="stat-item">
-              <div class="stat-icon" style="background: linear-gradient(135deg, #FFF0E8, #FFE4D6);">
-                <t-icon name="play-circle" size="26px" style="color: #E37318;" />
-              </div>
-              <div class="stat-info">
-                <div class="stat-value">{{ loadingParentType ? '-' : ptStats.totalScenarioRecords.toLocaleString() }}</div>
-                <div class="stat-label">场景训练次数</div>
-              </div>
-            </div>
-          </t-card>
-        </div>
-        <div class="stat-card">
-          <t-card :bordered="false" class="stat-card-inner">
-            <div class="stat-item">
-              <div class="stat-icon" style="background: linear-gradient(135deg, #FFF8E8, #FFEFC6);">
-                <t-icon name="bookmark" size="26px" style="color: #D4A017;" />
-              </div>
-              <div class="stat-info">
-                <div class="stat-value">{{ loadingParentType ? '-' : ptStats.totalStrategyCollections.toLocaleString() }}</div>
-                <div class="stat-label">策略收藏数</div>
-              </div>
-            </div>
-          </t-card>
-        </div>
-        <div class="stat-card">
-          <t-card :bordered="false" class="stat-card-inner">
-            <div class="stat-item">
-              <div class="stat-icon" style="background: linear-gradient(135deg, #FDE8F0, #FBD4E3);">
-                <t-icon name="heart" size="26px" style="color: #E84A7A;" />
-              </div>
-              <div class="stat-info">
-                <div class="stat-value">{{ loadingParentType ? '-' : ptStats.totalMatchedPairs.toLocaleString() }}</div>
-                <div class="stat-label">匹配伴侣对</div>
-              </div>
-            </div>
-          </t-card>
-        </div>
-      </div>
-
-      <!-- Charts -->
-      <div class="charts-row">
-        <div class="chart-card chart-card--doughnut">
-          <t-card :bordered="false" title="育儿风格分布">
-            <div ref="styleChartRef" class="chart-box"></div>
-          </t-card>
-        </div>
-        <div class="chart-card chart-card--bar">
-          <t-card :bordered="false" title="四型得分概览">
-            <div ref="styleBarRef" class="chart-box"></div>
-          </t-card>
-        </div>
-      </div>
-
-      <!-- Recent Assessments -->
-      <t-card :bordered="false" title="最近测评" class="mt-24">
-        <t-table
-          :data="recentAssessments"
-          :columns="assessmentColumns"
-          row-key="id"
-          hover
-          size="medium"
-          :pagination="false"
-          :loading="loadingParentType"
-        >
-          <template #avatar="{ row }">
-            <t-avatar :image="row.avatar_url" size="small">
-              {{ (row.nickname || '').charAt(0) }}
-            </t-avatar>
-          </template>
-          <template #primaryStyle="{ row }">
-            <t-tag :theme="styleTheme(row.primary_style)" variant="light" size="small">
-              {{ row.primary_label || row.primary_style }}
-            </t-tag>
-          </template>
-          <template #secondaryStyle="{ row }">
-            <span v-if="row.secondary_label">{{ row.secondary_label }}</span>
-            <span v-else style="color: var(--color-text-tertiary)">-</span>
-          </template>
-          <template #completedAt="{ row }">
-            {{ formatTime(row.created_at) }}
-          </template>
-        </t-table>
-      </t-card>
-    </template>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { MessagePlugin } from 'tdesign-vue-next'
 import * as echarts from 'echarts'
 import dayjs from 'dayjs'
 import { getAiChatSwitch, updateAiChatSwitch } from '@/api/app'
-import { getDashboardStats, getParentTypeDashboardStats } from '@/api/dashboard'
+import { getDashboardStats } from '@/api/dashboard'
 import { getConversations } from '@/api/chat'
 import { getWechatUsers } from '@/api/user'
-import { getAssessmentList } from '@/api/assessment'
-
-// ── Tab ──
-const activeTab = ref('jiawu')
-
-function switchTab(tab) {
-  if (activeTab.value === tab) return
-  activeTab.value = tab
-  nextTick(() => {
-    if (tab === 'jiawu') initJiawuCharts()
-    else initParentTypeCharts()
-  })
-}
 
 // ── 家晤 ──
 const loadingJiawu = ref(true)
@@ -306,43 +166,14 @@ const aiChatEnabled = ref(false)
 const switchLoading = ref(false)
 const aiConfigId = ref(0)
 
-// ── 父母型格 ──
-const loadingParentType = ref(true)
-const ptStats = reactive({
-  assessedUsers: 0, totalScenarioRecords: 0,
-  totalStrategyCollections: 0, totalMatchedPairs: 0,
-  styleDistribution: []
-})
-const recentAssessments = ref([])
-const assessmentColumns = [
-  { colKey: 'avatar', title: '', width: 50, cell: 'avatar' },
-  { colKey: 'nickname', title: '用户', width: 120 },
-  { colKey: 'primaryStyle', title: '主导风格', width: 130, align: 'center', cell: 'primaryStyle' },
-  { colKey: 'secondaryStyle', title: '次要风格', width: 120, align: 'center', cell: 'secondaryStyle' },
-  { colKey: 'completedAt', title: '测评时间', width: 170, cell: 'completedAt' }
-]
-
-const STYLE_THEMES = {
-  authoritative: 'success', authoritarian: 'warning',
-  permissive: 'primary', uninvolved: 'default', mixed: 'primary'
-}
-function styleTheme(code) { return STYLE_THEMES[code] || 'default' }
-
 // ── Charts ──
 const lineChartRef = ref(null)
 const moodChartRef = ref(null)
 const barChartRef = ref(null)
-const styleChartRef = ref(null)
-const styleBarRef = ref(null)
 
 let lineChart = null, moodChart = null, barChart = null
-let styleChart = null, styleBarChart = null
 
 const CHART_COLORS = ['#FF6B5B', '#7C3AED', '#5B9A8B', '#F59E4B', '#0052D9', '#E37318']
-const STYLE_COLORS = {
-  authoritative: '#2BA471', authoritarian: '#E37318',
-  permissive: '#0052D9', uninvolved: '#999999', mixed: '#7C3AED'
-}
 
 function build7DayDateMap(dbData) {
   const map = {}
@@ -482,77 +313,6 @@ function updateBarChart(dailyObservations) {
   })
 }
 
-// ── 父母型格 Charts ──
-function initParentTypeCharts() {
-  initStyleChart()
-  initStyleBarChart()
-}
-
-function initStyleChart() {
-  if (!styleChartRef.value) return
-  if (styleChart) styleChart.dispose()
-  styleChart = echarts.init(styleChartRef.value)
-  styleChart.setOption({
-    tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
-    legend: { orient: 'vertical', right: 10, top: 'center' },
-    series: [{
-      type: 'pie', radius: ['45%', '72%'], center: ['35%', '50%'],
-      avoidLabelOverlap: false, label: { show: false },
-      emphasis: { label: { show: true, fontSize: 14, fontWeight: 'bold' } },
-      data: [{ value: 0, name: '暂无数据', itemStyle: { color: '#E0E0E0' } }]
-    }]
-  })
-}
-
-function initStyleBarChart() {
-  if (!styleBarRef.value) return
-  if (styleBarChart) styleBarChart.dispose()
-  styleBarChart = echarts.init(styleBarRef.value)
-  styleBarChart.setOption({
-    tooltip: { trigger: 'axis' },
-    legend: { show: false },
-    grid: { top: 20, right: 20, bottom: 40, left: 50 },
-    xAxis: { type: 'category', data: ['权威型', '专制型', '宽容型', '忽视型', '灵活切换'], axisLabel: { fontSize: 11 } },
-    yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#F3F3F3' } } },
-    series: [{
-      type: 'bar', barWidth: 20, data: [0, 0, 0, 0, 0],
-      itemStyle: { borderRadius: [4, 4, 0, 0] },
-      label: { show: true, position: 'top', fontSize: 12, fontWeight: 600 }
-    }]
-  })
-}
-
-function updateStylePie(distribution) {
-  if (!styleChart) return
-  const codes = ['authoritative', 'authoritarian', 'permissive', 'uninvolved', 'mixed']
-  const data = codes
-    .map(code => {
-      const item = distribution.find(d => d.style === code)
-      return {
-        value: item ? item.cnt : 0,
-        name: item ? item.label : code,
-        itemStyle: { color: STYLE_COLORS[code] || '#CCCCCC' }
-      }
-    })
-    .filter(d => d.value > 0)
-  styleChart.setOption({
-    series: [{ data: data.length > 0 ? data : [{ value: 0, name: '暂无数据', itemStyle: { color: '#E0E0E0' } }] }]
-  })
-}
-
-function updateStyleBar(distribution) {
-  if (!styleBarChart) return
-  const codes = ['authoritative', 'authoritarian', 'permissive', 'uninvolved', 'mixed']
-  const data = codes.map(code => {
-    const item = distribution.find(d => d.style === code)
-    return (item ? item.cnt : 0) || 0
-  })
-  const colors = codes.map(code => STYLE_COLORS[code] || '#CCC')
-  styleBarChart.setOption({
-    series: [{ data, itemStyle: { color: params => colors[params.dataIndex] } }]
-  })
-}
-
 // ── Data Fetching ──
 function formatTime(date) {
   return dayjs(date).format('YYYY-MM-DD HH:mm')
@@ -603,33 +363,6 @@ async function fetchJiawuData() {
   }
 }
 
-async function fetchParentTypeData() {
-  loadingParentType.value = true
-  try {
-    const [statsRes, listRes] = await Promise.all([
-      getParentTypeDashboardStats(),
-      getAssessmentList({})
-    ])
-    const data = statsRes?.data || statsRes
-    ptStats.assessedUsers = data.assessedUsers || 0
-    ptStats.totalScenarioRecords = data.totalScenarioRecords || 0
-    ptStats.totalStrategyCollections = data.totalStrategyCollections || 0
-    ptStats.totalMatchedPairs = data.totalMatchedPairs || 0
-    ptStats.styleDistribution = data.styleDistribution || []
-
-    const list = listRes.data
-    const rows = Array.isArray(list) ? list : (list?.list || list?.rows || [])
-    recentAssessments.value = rows.slice(0, 10)
-
-    updateStylePie(ptStats.styleDistribution)
-    updateStyleBar(ptStats.styleDistribution)
-  } catch (e) {
-    console.error('获取父母型格仪表盘数据失败:', e)
-  } finally {
-    loadingParentType.value = false
-  }
-}
-
 async function fetchAiChatSwitch() {
   try {
     const res = await getAiChatSwitch()
@@ -654,57 +387,23 @@ async function onAiChatToggle(val) {
 // ── Responsive ──
 function onResize() {
   lineChart?.resize(); moodChart?.resize(); barChart?.resize()
-  styleChart?.resize(); styleBarChart?.resize()
 }
 
 onMounted(() => {
   fetchAiChatSwitch()
   initJiawuCharts()
   fetchJiawuData()
-  initParentTypeCharts()
-  fetchParentTypeData()
   window.addEventListener('resize', onResize)
 })
 
 onBeforeUnmount(() => {
   lineChart?.dispose(); moodChart?.dispose(); barChart?.dispose()
-  styleChart?.dispose(); styleBarChart?.dispose()
   window.removeEventListener('resize', onResize)
 })
 </script>
 
 <style lang="scss" scoped>
 @use '@/styles/variables.scss' as *;
-
-/* ── Tabs ── */
-.dashboard-tabs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 24px;
-}
-
-.tab-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 10px 20px;
-  border-radius: 10px;
-  background: #fff;
-  border: 1px solid $color-border-light;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-  transition: all 0.2s ease;
-
-  &:hover { border-color: $brand-primary; color: $brand-primary; }
-
-  &.active {
-    background: $brand-primary;
-    border-color: $brand-primary;
-    color: #fff;
-  }
-}
 
 /* ── Feature Toggles ── */
 .feature-toggles { margin-bottom: 24px; }
@@ -782,8 +481,6 @@ onBeforeUnmount(() => {
 
 /* ── Mobile ── */
 @media (max-width: 768px) {
-  .dashboard-tabs { gap: 6px; }
-  .tab-item { padding: 8px 14px; font-size: 13px; }
   .toggle-item { flex-direction: column; align-items: flex-start; gap: 12px; }
   .toggle-icon { width: 36px; height: 36px; border-radius: 10px; }
   .toggle-card :deep(.t-card__body) { padding: 14px 16px; }

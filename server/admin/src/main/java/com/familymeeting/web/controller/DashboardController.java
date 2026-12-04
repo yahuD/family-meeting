@@ -28,13 +28,4 @@ public class DashboardController extends BaseController {
         Map<String, Object> data = dashboardService.getStats();
         return success(data);
     }
-
-    /**
-     * 获取父母型格仪表盘统计数据
-     */
-    @GetMapping("/parent-type-stats")
-    public AjaxResult getParentTypeStats() {
-        Map<String, Object> data = dashboardService.getParentTypeStats();
-        return success(data);
-    }
 }

@@ -66,7 +66,7 @@
           >
             <t-option value="" label="全部来源" />
             <t-option value="family_meeting" label="家晤" />
-            <t-option value="parent_type" label="父母型格" />
+            <t-option value="parent_type" label="父母型格（历史）" />
           </t-select>
         </t-form-item>
         <t-form-item>
@@ -118,7 +118,7 @@
         </template>
         <template #appSource="{ row }">
           <t-tag :theme="row.appSource === 'parent_type' ? 'warning' : 'primary'" variant="light" size="small">
-            {{ row.appSource === 'parent_type' ? '父母型格' : '家晤' }}
+            {{ row.appSource === 'parent_type' ? '父母型格（历史）' : '家晤' }}
           </t-tag>
         </template>
         <template #status="{ row }">
@@ -219,7 +219,7 @@
               <span class="info-label">来源小程序</span>
               <span class="info-value">
                 <t-tag :theme="currentUser.appSource === 'parent_type' ? 'warning' : 'primary'" variant="light" size="small">
-                  {{ currentUser.appSource === 'parent_type' ? '父母型格' : '家晤' }}
+                  {{ currentUser.appSource === 'parent_type' ? '父母型格（历史）' : '家晤' }}
                 </t-tag>
               </span>
             </div>
@@ -291,28 +291,6 @@
           <div v-else class="assessment-empty">未参与测评</div>
         </t-card>
 
-        <t-card title="场景训练（父母型格）" :bordered="true" size="small" class="detail-section">
-          <div v-if="currentScenarioStats" class="scenario-detail">
-            <div class="info-row">
-              <span class="info-label">训练次数</span>
-              <span class="info-value">{{ currentScenarioStats.totalRecords || 0 }} 次</span>
-            </div>
-            <div class="info-row">
-              <span class="info-label">收藏策略</span>
-              <span class="info-value">{{ currentScenarioStats.totalCollections || 0 }} 条</span>
-            </div>
-            <div v-if="currentScenarioStats.recentRecords && currentScenarioStats.recentRecords.length > 0" class="scenario-recent">
-              <span class="info-label">最近训练</span>
-              <div v-for="r in currentScenarioStats.recentRecords" :key="r.id" class="scenario-record-item">
-                <t-tag size="small" variant="light">{{ r.categoryLabel }}</t-tag>
-                <span class="scenario-record-title">{{ r.scenarioTitle }}</span>
-                <span class="scenario-record-time">{{ r.createdAt ? r.createdAt.slice(0, 10) : '' }}</span>
-              </div>
-            </div>
-          </div>
-          <div v-else class="assessment-empty">暂无训练数据</div>
-        </t-card>
-
         <t-card title="最近对话" :bordered="true" size="small" class="detail-section">
           <t-table
             :data="currentConversations"
@@ -331,7 +309,7 @@
           <div class="danger-row">
             <div>
               <span class="danger-title">清空用户业务数据</span>
-              <span class="danger-desc">将删除该用户的所有对话、消息、打卡、观察记录、周报、测评记录、AI画像、孩子资料。用户账号保留。</span>
+              <span class="danger-desc">将删除该用户的所有对话、消息、打卡、观察记录、周报、测评记录、AI画像、孩子资料，以及已下线父母型格的历史数据（场景训练、策略收藏、伴侣匹配、风格日记、今晚行动、埋点）。用户账号保留。</span>
             </div>
             <t-button theme="danger" size="small" @click="showClearDialog = true">清空数据</t-button>
           </div>
@@ -377,7 +355,6 @@ import dayjs from 'dayjs'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { getWechatUsers, getWechatUserChildren, getUserConversations, getShareConfig, updateShareConfig, clearUserData, markWxReview } from '@/api/user'
 import { getUserLatestAssessment, getUserStyles } from '@/api/assessment'
-import { getUserScenarioStats } from '@/api/scenario'
 
 const users = ref([])
 const loading = ref(false)
@@ -541,7 +518,6 @@ const currentUser = ref(null)
 const currentChildren = ref([])
 const currentConversations = ref([])
 const currentAssessment = ref(null)
-const currentScenarioStats = ref(null)
 const childrenColumns = [
   { colKey: 'name', title: '名字', width: 100 },
   { colKey: 'age', title: '年龄', width: 60, align: 'center' },
@@ -559,15 +535,13 @@ async function openDetail(row) {
   currentChildren.value = []
   currentConversations.value = []
   currentAssessment.value = null
-  currentScenarioStats.value = null
   detailVisible.value = true
 
   try {
-    const [childrenRes, convosRes, assessRes, scenarioRes] = await Promise.all([
+    const [childrenRes, convosRes, assessRes] = await Promise.all([
       getWechatUserChildren(row.userId),
       getUserConversations(row.userId, { page: 1, pageSize: 5 }),
-      getUserLatestAssessment(row.userId).catch(() => null),
-      getUserScenarioStats(row.userId).catch(() => null)
+      getUserLatestAssessment(row.userId).catch(() => null)
     ])
     currentChildren.value = childrenRes.data || childrenRes || []
     if (convosRes.data && convosRes.data.list) {
@@ -579,9 +553,6 @@ async function openDetail(row) {
     }
     if (assessRes && assessRes.data) {
       currentAssessment.value = assessRes.data
-    }
-    if (scenarioRes && scenarioRes.data) {
-      currentScenarioStats.value = scenarioRes.data
     }
   } catch (e) {
     // 详情数据加载失败不影响基本信息展示
@@ -726,43 +697,6 @@ onMounted(() => {
 .assessment-empty {
   font-size: 13px;
   color: var(--color-text-tertiary);
-}
-
-.scenario-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.scenario-recent {
-  margin-top: 6px;
-}
-
-.scenario-record-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--color-border-light);
-}
-
-.scenario-record-item:last-child {
-  border-bottom: none;
-}
-
-.scenario-record-title {
-  flex: 1;
-  font-size: 13px;
-  color: var(--color-text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.scenario-record-time {
-  font-size: 12px;
-  color: var(--color-text-tertiary);
-  flex-shrink: 0;
 }
 
 .info-item {

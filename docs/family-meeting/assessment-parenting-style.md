@@ -1,6 +1,8 @@
 # 育儿风格探索（养育方式自测）
 
 > 上线日期：2026-07-17 · 题库版本：v1 · 负责模块：小程序分包 `subpackages/assessment` + 后端 `/v1/assessments`
+>
+> **2026-11-30 迁移说明**：父母型格小程序已下线，本文档自 `docs/parent-type/` 迁入 `docs/family-meeting/`。第 6 节中「父母型格端」入口描述仅作历史参考，现行入口以家晤 miniapp 为准。
 
 ## 1. 产品背景
 

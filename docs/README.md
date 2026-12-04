@@ -1,6 +1,6 @@
 # 📚 家晤项目文档导航
 
-> 本项目包含两条产品线，共用同一套后端。文档按产品线 + 主题分类组织，便于快速定位。
+> 本项目当前仅一条产品线（家晤 APP）。父母型格小程序已于 2026-11-30 下线，相关文档归档至 `archive/`。
 
 ## 🗺️ 快速索引
 
@@ -9,10 +9,9 @@
 | 项目架构、技术栈、部署 | [`project.md`](./project.md) |
 | 最新工作日志、变更备忘 | [`memo.md`](./memo.md) |
 | 家晤 APP 的 PRD 与规划 | [`family-meeting/`](./family-meeting/) |
-| 父母型格小程序的设计与规则 | [`parent-type/`](./parent-type/) |
-| 微信小程序开发大赛资料 | [`competition/`](./competition/) |
+| 微信公众号合作与投放 | [`marketing/`](./marketing/) |
 | HTML 原型、UI 设计资源包 | [`assets/`](./assets/) |
-| 已过期的旧版本文档 | [`archive/`](./archive/) |
+| 已下线产品 / 过期文档 | [`archive/`](./archive/) |
 
 ---
 
@@ -28,7 +27,7 @@
 
 ### 🏠 `family-meeting/` — 家晤 APP 产品线
 
-聚焦亲子关系成长的智能平台（AI 对话、观察记录、成长周报）。
+聚焦亲子关系成长的智能平台（AI 对话、观察记录、成长周报、育儿风格探索）。
 
 | 文件 | 说明 |
 |---|---|
@@ -36,32 +35,22 @@
 | `PRD-P2-P3.md` | P2/P3 优先级需求文档 |
 | `product-roadmap.md` | 产品路线图 |
 | `chat-ux-optimization.md` | 聊天体验优化方案（2026-07-16 上线） |
+| `assessment-parenting-style.md` | **育儿风格探索唯一事实来源**（题库/计分/合规红线/API 契约，CLAUDE.md 引用） |
+| `unionid-and-seed-users.md` | UnionID 合并策略与种子用户招募方案 |
 | `commercialization.md` | 商业化策略 |
 | `figma-design-prompt.md` | Figma 设计 Prompt |
+| `redesign-handdrawn.md` | 手绘涂鸦风设计史（含父母型格时期） |
+| `user-faq.md` | 用户常见问题 |
 
-### 👨‍👩‍👧 `parent-type/` — 父母型格产品线
-
-基于 Baumrind 四型教养理论的育儿风格探索独立小程序（参赛 2026 微信小程序开发大赛）。
-
-| 文件 | 说明 |
-|---|---|
-| `assessment-parenting-style.md` | **育儿风格探索唯一事实来源**（题库/计分/合规红线/API 契约，CLAUDE.md 引用） |
-| `design-prompt.md` | 父母型格视觉设计 Prompt |
-| `ai-design-prompts.md` | AI 生成设计资源的 Prompt 集合 |
-| `competition-intro.md` | 父母型格参赛介绍（v2 最新版） |
-
-### 🏆 `competition/` — 微信小程序开发大赛
-
-竞赛相关的策略、介绍、宣传物料。
+### 📣 `marketing/` — 公众号合作与增长
 
 | 文件 | 说明 |
 |---|---|
-| `competition-strategy-discussion.md` | **竞赛策略讨论**（含 UnionID 合并、种子用户策略，CLAUDE.md 引用） |
-| `intro-family-meeting.md` | 家晤竞赛介绍（Markdown 源文档） |
-| `intro-family-meeting.html` | HTML 渲染版 |
-| `intro-family-meeting.pdf` | PDF 打印版 |
-| `miniapp-qrcode.jpg` | 小程序二维码 |
-| `generate-pdf.js` | PDF 生成脚本 |
+| `公众号合作执行方案-2026-08-20.md` | 号主合作全流程 |
+| `公众号评论区引流.md` | 评论区引流玩法 |
+| `公众号聚合功能评估-2026-08-20.md` | 聚合评估 |
+| `2周投放排期表.md` | 投放排期（父母型格部分已失效） |
+| `评论区文案-备忘录速查.txt` | 文案速查 |
 
 ### 📦 `assets/` — 资源附件
 
@@ -70,23 +59,26 @@
 | 文件 | 说明 |
 |---|---|
 | `prototype.html` | HTML 原型（独立可预览） |
-| `小程序-UI-重新设计.zip` | UI 重设计资源包（2026-07-23） |
+| `小程序-UI-重新设计.zip` | UI 重设计资源包（2026-07-23，含两端资源） |
 
 ### 🗄️ `archive/` — 归档
 
-已被新版完全替代的旧文档，保留仅供历史追溯，**请勿使用**。
+已下线产品或已被替代的文档，保留仅供历史追溯，**请勿使用**。
 
-| 文件 | 归档原因 |
+| 文件 / 目录 | 归档原因 |
 |---|---|
-| `competition-intro-parent-type.md` | 已被 `parent-type/competition-intro.md`（v2）替代 |
+| `parent-type/` | 父母型格小程序已下线（2026-11-30），PRD/设计/评审资料整体归档 |
+| `competition/` | 2026 微信小程序开发大赛已结束，参赛材料归档 |
+| `competition-intro-parent-type.md` | 已被 `archive/parent-type/competition-intro.md`（v2）替代 |
+| `GLOSSARY.md` | 全篇为父母型格术语，随身产品下线归档 |
 
 ---
 
 ## 🔧 维护约定
 
-- **新增文档时**：先判断归属产品线，放入对应子目录；跨产品线的通用内容放根目录
-- **重命名 / 移动核心文档时**：同步更新 `CLAUDE.md` 中的路径引用（当前引用点：`project.md`、`memo.md`、`parent-type/assessment-parenting-style.md`、`competition/competition-strategy-discussion.md`）
+- **新增文档时**：按主题放入对应子目录；跨主题的通用内容放根目录
+- **重命名 / 移动核心文档时**：同步更新 `CLAUDE.md` 中的路径引用（当前引用点：`project.md`、`memo.md`、`family-meeting/assessment-parenting-style.md`）
 - **文档过期时**：不删除，移入 `archive/` 并在本 README 标注归档原因
-- **命名规范**：子目录内不重复目录前缀（如 `parent-type/design-prompt.md` 而非 `parent-type/parent-type-design-prompt.md`）
+- **命名规范**：子目录内不重复目录前缀（如 `family-meeting/redesign-handdrawn.md` 而非 `family-meeting/family-meeting-redesign.md`）
 
-_最近整理时间：2026-07-27_
+_最近整理时间：2026-11-30（父母型格下线归档）_

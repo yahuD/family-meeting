@@ -66,44 +66,15 @@ const routes = [
     meta: { title: '评估总览', icon: 'chart-pie' },
   },
   {
-    path: '/parent-type/records',
-    name: 'ScenarioRecords',
-    component: () => import('@/views/parent-type/ScenarioRecords.vue'),
-    meta: { title: '场景训练记录', icon: 'play-circle' },
-  },
-  {
-    path: '/parent-type/collections',
-    name: 'StrategyCollections',
-    component: () => import('@/views/parent-type/StrategyCollections.vue'),
-    meta: { title: '策略收藏', icon: 'bookmark' },
-  },
-  {
-    path: '/parent-type/diary',
-    name: 'StyleDiary',
-    component: () => import('@/views/parent-type/StyleDiary.vue'),
-    meta: { title: '风格日记', icon: 'edit' },
-  },
-  {
-    path: '/parent-type/match',
-    name: 'MatchManagement',
-    component: () => import('@/views/parent-type/MatchManagement.vue'),
-    meta: { title: '伴侣匹配', icon: 'heart' },
-  },
-  {
-    path: '/parent-type/radar',
-    name: 'RadarDebug',
-    component: () => import('@/views/parent-type/RadarDebug.vue'),
-    meta: { title: '成长雷达', icon: 'chart-radar' },
-  },
-  {
     path: '/partners',
     name: 'PartnerManagement',
     component: () => import('@/views/partners/PartnerManagement.vue'),
     meta: { title: '公众号合作', icon: 'usergroup' },
   },
   {
-    path: '/parent-type/partners',
-    redirect: '/partners',
+    // 父母型格已下线：旧书签统一回仪表盘
+    path: '/parent-type/:pathMatch(.*)*',
+    redirect: '/dashboard',
   },
   {
     path: '/seed-review',

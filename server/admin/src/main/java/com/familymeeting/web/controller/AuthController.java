@@ -121,16 +121,16 @@ public class AuthController extends BaseController {
 
         String appSource = request.getAppSource() != null ? request.getAppSource() : "family_meeting";
 
-        // 公众号合作归因来源：白名单 + 号主表存在性 + 目标端校验，未知/端不匹配码忽略不落库
-        String sourceChannel = normalizeSourceChannel(request.getSourceChannel(), appSource);
+        // 父母型格小程序已下线，拒绝旧客户端继续登录
+        if ("parent_type".equals(appSource)) {
+            return error("小程序已停止服务");
+        }
 
-        // 根据来源选择对应的 appid/secret
+        // 公众号合作归因来源：白名单 + 号主表存在性，未知码忽略不落库
+        String sourceChannel = normalizeSourceChannel(request.getSourceChannel());
+
         String appid = wechatProperties.getAppid();
         String secret = wechatProperties.getSecret();
-        if ("parent_type".equals(appSource)) {
-            appid = wechatProperties.getParentTypeAppid();
-            secret = wechatProperties.getParentTypeSecret();
-        }
 
         // 调用微信 code2Session
         String realOpenid;
@@ -244,11 +244,10 @@ public class AuthController extends BaseController {
     }
 
     /**
-     * 归一化公众号归因来源码：白名单校验；poster 为默认海报来源仅父母型格端保留；
-     * 其余必须命中 fm_partner_sources 号主表且目标端（target_apps）覆盖登录端才记录，
-     * 避免未知码/跨端码污染归因数据。
+     * 归一化公众号归因来源码：白名单校验；必须命中 fm_partner_sources 号主表，
+     * 避免未知码污染归因数据。poster 为默认海报来源，不计入号主归因。
      */
-    private String normalizeSourceChannel(String raw, String appSource) {
+    private String normalizeSourceChannel(String raw) {
         if (raw == null || raw.isBlank()) {
             return null;
         }
@@ -257,14 +256,13 @@ public class AuthController extends BaseController {
             logger.warn("来源码格式非法，忽略: {}", s);
             return null;
         }
-        String app = "parent_type".equals(appSource) ? "parent_type" : "family_meeting";
         if ("poster".equals(s)) {
-            return "parent_type".equals(app) ? s : null;
+            return null;
         }
-        if (partnerSourceMapper.existsByCodeForApp(s, app) != null) {
+        if (partnerSourceMapper.existsByCodeForApp(s, "family_meeting") != null) {
             return s;
         }
-        logger.warn("来源码不在号主表中或目标端不含 {}，忽略: {}", app, s);
+        logger.warn("来源码不在号主表中，忽略: {}", s);
         return null;
     }
 

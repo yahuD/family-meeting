@@ -51,7 +51,7 @@
           >
             <t-option value="" label="全部来源" />
             <t-option value="family_meeting" label="家晤" />
-            <t-option value="parent_type" label="父母型格" />
+            <t-option value="parent_type" label="父母型格（历史）" />
           </t-select>
         </t-form-item>
         <t-form-item>
@@ -80,7 +80,7 @@
         </template>
         <template #appSource="{ row }">
           <t-tag :theme="row.app_source === 'parent_type' ? 'warning' : 'primary'" variant="light" size="small">
-            {{ row.app_source === 'parent_type' ? '父母型格' : '家晤' }}
+            {{ row.app_source === 'parent_type' ? '父母型格（历史）' : '家晤' }}
           </t-tag>
         </template>
         <template #primaryStyle="{ row }">

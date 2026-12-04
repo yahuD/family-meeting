@@ -39,7 +39,7 @@ public class PartnerSourceController extends BaseController {
      * 已登录用户归因补写：捕获到新来源码时静默上报。
      * 解决「已登录用户扫码进入不再触发登录 → 归因永不落库」的缺口
      * （登录链路只在未登录→登录时写 source_channel，已登录用户扫新码不重登）。
-     * 来源码须命中号主表且目标端（target_apps）覆盖用户所在小程序。
+     * 来源码须命中号主表。
      * COALESCE 语义：仅当用户当前 source_channel 为空时才补写，不覆盖已有来源。
      */
     @PostMapping("/attribution")
@@ -60,8 +60,7 @@ public class PartnerSourceController extends BaseController {
         if (user == null) {
             return error("用户不存在");
         }
-        String app = "parent_type".equals(user.getAppSource()) ? "parent_type" : "family_meeting";
-        if (!partnerSourceService.isValidScene(sourceChannel, app)) {
+        if (!partnerSourceService.isValidScene(sourceChannel)) {
             return error("来源码无效");
         }
         if (user.getSourceChannel() == null) {

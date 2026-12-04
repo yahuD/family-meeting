@@ -63,17 +63,6 @@
         <rich-text :nodes="mdToHtml(report.fullContent)" class="fm-wr-section-body"></rich-text>
       </view>
 
-      <!-- 育儿风格实验室引流 -->
-      <view class="fm-wr-crosslink fm-fade-in" @click="openParentType">
-        <view class="fm-wr-crosslink-icon-wrap">
-          <app-icon name="ai-brain-doodle" :size="40" color="#9B8EC7" />
-        </view>
-        <view class="fm-wr-crosslink-text">
-          <text class="fm-wr-crosslink-title">你的育儿风格，这周在哪些场景中发挥优势？</text>
-          <text class="fm-wr-crosslink-sub">去育儿风格实验室看看 →</text>
-        </view>
-      </view>
-
       <!-- 底部涂鸦装饰 -->
       <view class="fm-wr-bottom-deco">
         <app-icon name="squiggle-divider" width="560" :height="18" color="rgba(196, 168, 130, 0.4)" />
@@ -177,21 +166,6 @@ function formatDate(dateStr) {
   if (!dateStr) return ''
   const d = new Date(dateStr)
   return `${d.getMonth() + 1}月${d.getDate()}日`
-}
-
-// 跳转父母型格小程序
-const PARENT_TYPE_APPID = 'wxc2208ee33835b8fe'
-
-function openParentType() {
-  // #ifdef MP-WEIXIN
-  uni.navigateToMiniProgram({
-    appId: PARENT_TYPE_APPID,
-    path: '/pages/index/index',
-    fail: (err) => {
-      console.error('[家晤] 跳转父母型格失败:', err)
-    }
-  })
-  // #endif
 }
 
 onShareAppMessage(() => ({
@@ -367,54 +341,6 @@ onShareAppMessage(() => ({
   border-radius: var(--fm-radius-input);
   border-left: 4rpx dashed $fm-warning;
   display: block;
-}
-
-/* ─── Cross Link ─── */
-.fm-wr-crosslink {
-  display: flex;
-  align-items: center;
-  padding: 24rpx 28rpx;
-  margin: 32rpx 0;
-  background: $fm-lavender-soft;
-  border: 2rpx dashed $fm-lavender;
-  border-radius: var(--fm-radius-record);
-  gap: 16rpx;
-  box-shadow: var(--fm-shadow-card);
-  transition: all var(--fm-duration-fast) var(--fm-ease-out);
-
-  &:active { transform: scale(0.98); background: rgba(155, 142, 199, 0.2); }
-}
-
-.fm-wr-crosslink-icon-wrap {
-  width: 72rpx;
-  height: 72rpx;
-  border-radius: var(--fm-radius-badge);
-  background: $fm-card;
-  border: 1.5rpx dashed $fm-lavender;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transform: var(--fm-tilt-left);
-}
-
-.fm-wr-crosslink-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.fm-wr-crosslink-title {
-  font-size: 26rpx;
-  color: $fm-lavender;
-  font-weight: 700;
-  display: block;
-  margin-bottom: 4rpx;
-  line-height: 1.4;
-}
-
-.fm-wr-crosslink-sub {
-  font-size: 22rpx;
-  color: $fm-ink-soft;
 }
 
 /* ─── Bottom Decoration ─── */

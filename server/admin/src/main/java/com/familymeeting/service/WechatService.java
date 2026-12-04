@@ -49,22 +49,12 @@ public class WechatService {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
-     * 获取微信 access_token（带 Redis 缓存），默认家晤小程序
+     * 获取微信 access_token（带 Redis 缓存），家晤小程序
      */
     public String getAccessToken() {
-        return getAccessToken("family_meeting");
-    }
-
-    /**
-     * 获取微信 access_token（带 Redis 缓存），按小程序来源区分。
-     * family_meeting=家晤（默认，内容安全检测等），parent_type=父母型格（小程序码等）。
-     * 不同小程序的 token 必须用各自的 appid/secret 换取，且 Redis key 隔离。
-     */
-    public String getAccessToken(String appSource) {
-        boolean isParentType = "parent_type".equals(appSource);
-        String redisKey = isParentType ? REDIS_KEY_ACCESS_TOKEN + ":parent_type" : REDIS_KEY_ACCESS_TOKEN;
-        String appid = isParentType ? wechatProperties.getParentTypeAppid() : wechatProperties.getAppid();
-        String secret = isParentType ? wechatProperties.getParentTypeSecret() : wechatProperties.getSecret();
+        String redisKey = REDIS_KEY_ACCESS_TOKEN;
+        String appid = wechatProperties.getAppid();
+        String secret = wechatProperties.getSecret();
 
         String cached = redisCache.getCacheObject(redisKey);
         if (cached != null && !cached.isEmpty()) {
@@ -79,7 +69,7 @@ public class WechatService {
             Map<String, Object> result = objectMapper.readValue(response.body(), Map.class);
 
             if (result.containsKey("errcode")) {
-                log.error("获取 access_token 失败: appSource={}, result={}", appSource, result);
+                log.error("获取 access_token 失败: result={}", result);
                 return null;
             }
 
@@ -87,10 +77,10 @@ public class WechatService {
             Integer expiresIn = (Integer) result.get("expires_in");
             int ttl = expiresIn != null ? expiresIn - 200 : TOKEN_EXPIRE_SECONDS;
             redisCache.setCacheObject(redisKey, token, ttl, TimeUnit.SECONDS);
-            log.info("access_token 已刷新: appSource={}, 有效期 {} 秒", appSource, ttl);
+            log.info("access_token 已刷新: 有效期 {} 秒", ttl);
             return token;
         } catch (Exception e) {
-            log.error("获取 access_token 异常: appSource={}", appSource, e);
+            log.error("获取 access_token 异常", e);
             return null;
         }
     }
@@ -215,49 +205,27 @@ public class WechatService {
     }
 
     /**
-     * 生成默认海报小程序码（scene=poster），兼容既有调用。
-     */
-    public byte[] getPosterQrcode() {
-        return getPosterQrcode("poster");
-    }
-
-    /**
-     * 生成测评海报小程序码（父母型格端），兼容既有调用。
+     * 生成归因/海报小程序码（家晤），带 Redis 缓存 30 天。
+     * scene 支持归因短码（poster=默认海报 / bd_001 / pub_001 等），缓存 key 为 fam:v2:{scene}。
      *
      * @param scene 归因来源短码；非法值回退 poster
      * @return 小程序码 PNG 字节数组；失败返回 null
      */
     public byte[] getPosterQrcode(String scene) {
-        return getPosterQrcode(scene, "parent_type");
-    }
-
-    /**
-     * 生成归因/海报小程序码，带 Redis 缓存 30 天，按目标小程序分别生成——
-     * 码所属小程序必须与 access_token 的 appid 匹配，同一 scene 两端各一张码图。
-     * scene 支持归因短码（poster=默认海报 / bd_001 / pub_001 等），缓存 key 按端+scene 隔离。
-     *
-     * @param scene 归因来源短码；非法值回退 poster
-     * @param app   目标小程序：parent_type=父母型格(缺省,落地 pages/index/index) / family_meeting=家晤(落地 pages/chat/chat)
-     * @return 小程序码 PNG 字节数组；失败返回 null
-     */
-    public byte[] getPosterQrcode(String scene, String app) {
-        boolean fam = "family_meeting".equals(app);
         String safeScene = (scene == null || scene.isBlank()) ? "poster" : scene.trim();
         if (!POSTER_SCENE_PATTERN.matcher(safeScene).matches()) {
             log.warn("非法 scene 参数，回退 poster: {}", safeScene);
             safeScene = "poster";
         }
-        // v2：落地页为各自 tabBar 首页；父母型格沿用 poster:v2 老 key（存量缓存不失效），家晤新起 fam:v2 key
-        String cacheKey = CacheConstants.POSTER_QRCODE_KEY + (fam ? "fam:v2:" : "poster:v2:") + safeScene;
+        String cacheKey = CacheConstants.POSTER_QRCODE_KEY + "fam:v2:" + safeScene;
         String cached = redisCache.getCacheObject(cacheKey);
         if (cached != null && !cached.isEmpty()) {
             return Base64.getDecoder().decode(cached);
         }
 
-        String appSource = fam ? "family_meeting" : "parent_type";
-        String token = getAccessToken(appSource);
+        String token = getAccessToken();
         if (token == null) {
-            log.error("生成海报小程序码失败: {} access_token 不可用", appSource);
+            log.error("生成海报小程序码失败: access_token 不可用");
             return null;
         }
 
@@ -265,8 +233,8 @@ public class WechatService {
         try {
             Map<String, Object> body = new java.util.HashMap<>();
             body.put("scene", safeScene);
-            // tabBar 首页：扫码进入显示底部 tabbar（父母型格=探索首页 / 家晤=对话首页）
-            body.put("page", fam ? "pages/chat/chat" : "pages/index/index");
+            // 家晤落地页为对话首页（tabBar 页）
+            body.put("page", "pages/chat/chat");
             body.put("width", 1000); // 高清源图，前端缩放绘制到海报时保持锐利可扫
             String json = objectMapper.writeValueAsString(body);
 

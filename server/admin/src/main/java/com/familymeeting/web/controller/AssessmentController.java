@@ -4,13 +4,10 @@ import com.familymeeting.common.annotation.Anonymous;
 import com.familymeeting.common.core.controller.BaseController;
 import com.familymeeting.common.core.domain.AjaxResult;
 import com.familymeeting.service.AssessmentService;
-import com.familymeeting.service.MatchService;
 import com.familymeeting.service.PartnerSourceService;
 import com.familymeeting.service.WechatService;
 import com.familymeeting.web.model.AssessmentSubmitRequest;
 import jakarta.validation.Valid;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -30,13 +27,8 @@ import java.util.Map;
 @RequestMapping("/v1/assessments")
 public class AssessmentController extends BaseController {
 
-    private static final Logger log = LoggerFactory.getLogger(AssessmentController.class);
-
     @Autowired
     private AssessmentService assessmentService;
-
-    @Autowired
-    private MatchService matchService;
 
     @Autowired
     private WechatService wechatService;
@@ -52,17 +44,6 @@ public class AssessmentController extends BaseController {
         try {
             Long userId = getUserId();
             Map<String, Object> result = assessmentService.submit(userId, request);
-
-            // 测评成功后，如果携带邀请码，自动完成匹配（事务外调用，匹配失败不阻断测评）
-            if (request.getInviteCode() != null && !request.getInviteCode().isEmpty()) {
-                try {
-                    matchService.acceptMatch(userId, request.getInviteCode());
-                } catch (RuntimeException e) {
-                    log.warn("自动完成匹配失败: userId={}, inviteCode={}, error={}",
-                            userId, request.getInviteCode(), e.getMessage());
-                }
-            }
-
             return success(result);
         } catch (RuntimeException e) {
             return error(e.getMessage());
@@ -81,18 +62,17 @@ public class AssessmentController extends BaseController {
     /**
      * 测评海报小程序码（PNG 图片）— 供结果页分享海报绘制，也供管理端下载号主归因码。
      * scene 支持归因短码（poster=默认海报 / bd_001 / pub_001 等），默认 poster。
-     * 非空 scene 必须是默认海报或号主表已占用且目标端覆盖 app，防止匿名枚举未知码。
-     * app=目标小程序（parent_type 缺省 / family_meeting），码图按端各自生成；poster 仅属父母型格。
+     * 非空 scene 必须是默认海报或号主表已占用，防止匿名枚举未知码。
+     * app 参数仅为兼容旧调用保留，统一出家晤码。
      */
     @GetMapping("/poster-qrcode")
     @Anonymous
     public ResponseEntity<byte[]> posterQrcode(@RequestParam(required = false) String scene,
                                                @RequestParam(required = false) String app) {
-        String target = PartnerSourceService.normalizeApp(app);
-        if (scene != null && !scene.isBlank() && !partnerSourceService.isValidScene(scene, target)) {
+        if (scene != null && !scene.isBlank() && !partnerSourceService.isValidScene(scene)) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
-        byte[] qrcode = wechatService.getPosterQrcode(scene, target);
+        byte[] qrcode = wechatService.getPosterQrcode(scene);
         if (qrcode == null) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
@@ -149,17 +129,5 @@ public class AssessmentController extends BaseController {
     @GetMapping("/admin/stats")
     public AjaxResult adminStats() {
         return success(assessmentService.getAdminStats());
-    }
-
-    /**
-     * 风格预言家：基于用户风格 + 孩子年龄/性别/名字预测未来育儿挑战
-     */
-    @GetMapping("/oracle")
-    public AjaxResult oracle(@RequestParam(required = false) Integer childAge,
-                             @RequestParam(required = false) String childName,
-                             @RequestParam(required = false) String childGender) {
-        Long userId = getUserId();
-        Map<String, Object> result = assessmentService.getStyleOracle(userId, childAge, childName, childGender);
-        return success(result);
     }
 }

@@ -2,6 +2,26 @@
   - 1.小程序聚焦于家庭亲子关系的成长，提供一个简单的界面，所有小程序上实现的功能都要聚焦围绕这个目标展开。
   - 2.小程序依赖服务端，服务端负责提供AI能力，AI能力的核心是通过专业的教育专家身份，为用户提供专业的教育建议和日常沟通指导。
 
+> **⚠️ 2026-11-30 起：父母型格小程序已下线。** 本文件为历史工作日志，其中 `parent-type/` 源码、`docs/parent-type/`、`docs/competition/` 路径均已归档至 `docs/archive/`；测评相关文档现存于 `docs/family-meeting/`。历史条目保留原文，勿按旧路径查找。
+
+## 2026-11-30 — 父母型格小程序下线（代码移除，历史数据保留）
+
+### 决策
+比赛结束、无运营反响，整体下线父母型格独立小程序（AppID `wxc2208ee33835b8fe`）。保留与家晤共用能力与 6 张历史表，删除独占前后端代码；`docs/parent-type/`、`docs/competition/` 整体归档至 `docs/archive/`，测评文档迁入 `docs/family-meeting/`。
+
+### 交付
+- **服务端**：删 `MatchController/Service`、`ScenarioController/Service`、`MicroActionController/Service`、`EventTrackingController`；删 `AssessmentController` 的 inviteCode 自动匹配与 `/oracle`；删 `ProfileController` 雷达端点与 `ProfileService.getRadarData`；删 `DashboardService.getParentTypeStats`；登录拒绝 `parent_type`；微信出码单端化（固定家晤 `pages/chat/chat`、缓存 `poster_qrcode:fam:v2:*`）；`PartnerSourceService` 目标端收敛为 `family_meeting`；5 组 domain/mapper 仅保留给「一键清空」（补 `fm_style_diary`）
+- **迁移**：`server/sql/V26__remove_parent_type.sql`（`target_apps` 迁移 + 修正默认值 + 删 2 个父母型格 sys_config）
+- **管理端**：删「父母型格」菜单与 5 个页面；仪表盘去 Tab；用户管理去场景训练卡（来源标「父母型格（历史）」）；号主管理单端化；评估总览历史标签
+- **家晤小程序**：删「我的」实验室入口与周报 crosslink，版本 2.9.0/290 → 2.9.1/291
+- **仓库**：删 `parent-type/` 目录（含 `.env`/`node_modules`/`dist`）、`.scratch/parent-type-loop-audit/`；`.gitignore` 移除 Parent-Type 段
+
+### 保留红线
+`ScenarioCacheService`（家晤聊天场景卡缓存）、`ServerEventRecorder` + `fm_user_events`、`fm_assessment_results` 与测评链路、`POSTER_QRCODE_KEY`、6 张历史表数据、`ai-brain-doodle` 图标。
+
+### 部署顺序
+先执行 V26 SQL → 部署新 JAR → 部署 admin → 发布家晤 2.9.1 → 清理 Redis/号主旧物料。
+
 ## 2026-09-18 — 「今晚行动」微行动闭环：功能诊断定案 + 实现完成（本地验收通过，待生产部署）
 
 ### 决策链
@@ -537,7 +557,7 @@ https://developers.weixin.qq.com/miniprogram/dev/platform-capabilities/extended/
 
 ## 育儿风格探索（养育方式自测）MVP 上线（2026-07-17）
 
-12 道自研生活场景单选题（Baumrind 四型理论），规则计分得出主导/次要教养风格，结果写入 `ai_user_profile` 后 AI 对话个性化即刻生效。题库全文、计分规则、合规红线、API 契约详见 [assessment-parenting-style.md](assessment-parenting-style.md)（唯一事实来源）。
+12 道自研生活场景单选题（Baumrind 四型理论），规则计分得出主导/次要教养风格，结果写入 `ai_user_profile` 后 AI 对话个性化即刻生效。题库全文、计分规则、合规红线、API 契约详见 [family-meeting/assessment-parenting-style.md](family-meeting/assessment-parenting-style.md)（唯一事实来源）。
 
 - **后端**：`fm_assessment_results` 新表（V12 迁移）+ `AssessmentService`（计分/判型/traits 生成）+ `AssessmentController`（小程序提交/查询 + 管理端 2 个端点）
 - **画像联动**：`UserProfileService.mergeExternalProfile()` — 外部片段按顶层键整体替换（非 deepMerge，避免复测 traits 并集混杂），同步执行；`buildProfilePromptSection` 注入"家长教养风格"段落；`isEmptyProfile` 白名单加 `parentingStyle`
@@ -552,7 +572,7 @@ https://developers.weixin.qq.com/miniprogram/dev/platform-capabilities/extended/
 - `server/.../service/AssessmentService.java`、`web/controller/AssessmentController.java`
 - `miniapp/src/api/assessment.js`、`miniapp/src/subpackages/assessment/`（assessment.vue / result.vue / data/parenting-style.js）
 - `admin/src/api/assessment.js`
-- `docs/assessment-parenting-style.md`
+- `docs/family-meeting/assessment-parenting-style.md`
 
 **修改文件**：
 - `server/.../service/UserProfileService.java` — mergeExternalProfile + prompt 注入 + 白名单

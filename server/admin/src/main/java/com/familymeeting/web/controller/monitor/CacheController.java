@@ -56,12 +56,7 @@ public class CacheController
             CacheConstants.SYS_DICT_KEY,              // 数据字典
             CacheConstants.REPEAT_SUBMIT_KEY,         // 防重提交
             CacheConstants.RATE_LIMIT_KEY,            // 限流
-            CacheConstants.PWD_ERR_CNT_KEY,           // 密码错误次数
-            CacheConstants.STYLE_DIARY_KEY,           // 风格日记
-            CacheConstants.STYLE_DIARY_PENDING_KEY,   // 风格日记生成中标记
-            CacheConstants.STYLE_ORACLE_KEY,          // 风格预言
-            CacheConstants.SCENARIO_PERSPECTIVE_KEY,  // 场景多视角
-            CacheConstants.SCENARIO_WHATIF_KEY        // 场景风格穿越
+            CacheConstants.PWD_ERR_CNT_KEY            // 密码错误次数
     };
 
     /** 校验缓存键前缀是否在白名单内 */

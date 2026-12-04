@@ -16,6 +16,7 @@ import com.familymeeting.web.mapper.FmSavedInsightMapper;
 import com.familymeeting.web.mapper.FmMatchRecordMapper;
 import com.familymeeting.web.mapper.FmScenarioRecordMapper;
 import com.familymeeting.web.mapper.FmStrategyCollectionMapper;
+import com.familymeeting.web.mapper.FmStyleDiaryMapper;
 import com.familymeeting.web.mapper.FmUserMapper;
 import com.familymeeting.web.mapper.FmWeeklyReportMapper;
 import com.familymeeting.web.model.ChildProfileRequest;
@@ -26,25 +27,10 @@ import org.springframework.stereotype.Service;
 
 import org.springframework.transaction.annotation.Transactional;
 
-import com.familymeeting.web.domain.FmAssessmentResult;
-import com.familymeeting.web.domain.FmMatchRecord;
-import com.familymeeting.web.domain.FmScenarioRecord;
-import com.familymeeting.web.domain.FmStrategyCollection;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
-
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.time.temporal.TemporalAdjusters;
-import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * 用户资料服务（聚合用户信息 + 孩子列表）
@@ -53,11 +39,6 @@ import java.util.stream.Collectors;
  */
 @Service
 public class ProfileService {
-
-    private static final DateTimeFormatter DATETIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-    private static final String ASSESSMENT_TYPE = "parenting_style";
-
-    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Autowired
     private FmUserMapper userMapper;
@@ -108,7 +89,7 @@ public class ProfileService {
     private FmAssessmentResultMapper assessmentResultMapper;
 
     @Autowired
-    private MicroActionService microActionService;
+    private FmStyleDiaryMapper styleDiaryMapper;
 
     /**
      * 获取用户完整资料（用户信息 + 孩子列表）
@@ -236,132 +217,6 @@ public class ProfileService {
     }
 
     /**
-     * 获取用户成长雷达数据（7 维度聚合）。
-     * 数据来源：评估 + 场景训练 + 策略收藏 + 伴侣匹配。
-     */
-    public Map<String, Object> getRadarData(Long userId) {
-        Map<String, Object> result = new LinkedHashMap<>();
-        Map<String, Object> dimensions = new LinkedHashMap<>();
-        LocalDate today = LocalDate.now();
-
-        // ── 1. 风格觉察 — 来自评估 ──
-        FmAssessmentResult assessment = assessmentResultMapper.findLatestByUserAndType(userId, ASSESSMENT_TYPE);
-        double styleAwareness = 0;
-        if (assessment != null) {
-            result.put("hasAssessment", true);
-            result.put("assessedAt", assessment.getCreatedAt() != null
-                    ? assessment.getCreatedAt().format(DateTimeFormatter.ofPattern("yyyy-MM-dd")) : "");
-
-            Map<String, Integer> scores = parseScoresJson(assessment.getScoresJson());
-            if (scores != null && scores.size() >= 2) {
-                List<Integer> sortedScores = scores.values().stream()
-                        .sorted(Comparator.reverseOrder()).toList();
-                int first = sortedScores.get(0);
-                int second = sortedScores.get(1);
-                int diff = first - second;
-
-                double bonus;
-                if (diff <= 1) bonus = 0;
-                else if (diff <= 3) bonus = 2;
-                else if (diff <= 5) bonus = 3;
-                else bonus = 5;
-
-                styleAwareness = Math.min(10, 5 + bonus);
-            }
-        } else {
-            result.put("hasAssessment", false);
-        }
-        dimensions.put("styleAwareness", styleAwareness);
-
-        // ── 2-4. 场景实践 / 情绪智慧 / 边界建立 — 近 4 周滚动平均 ──
-        LocalDate fourWeeksAgo = today.minusWeeks(4);
-        String since = fourWeeksAgo.atStartOfDay().format(DATETIME_FORMAT);
-        List<FmScenarioRecord> recentRecords = scenarioRecordMapper.findByUserSince(userId, since);
-
-        double scenarioPractice = 0;
-        double emotionalWisdom = 0;
-        double boundarySetting = 0;
-
-        if (!recentRecords.isEmpty()) {
-            Map<LocalDate, List<FmScenarioRecord>> byWeek = recentRecords.stream()
-                    .collect(Collectors.groupingBy(r -> {
-                        LocalDate d = r.getCreatedAt().toLocalDate();
-                        return d.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-                    }));
-
-            double avgTotal = byWeek.values().stream().mapToInt(List::size).average().orElse(0);
-            double avgEmotion = byWeek.values().stream()
-                    .mapToInt(w -> (int) w.stream()
-                            .filter(r -> "emotion".equals(r.getScenarioCategory())).count())
-                    .average().orElse(0);
-            double avgRule = byWeek.values().stream()
-                    .mapToInt(w -> (int) w.stream()
-                            .filter(r -> "rule".equals(r.getScenarioCategory())).count())
-                    .average().orElse(0);
-
-            scenarioPractice = Math.min(10, avgTotal / 7.0 * 10);
-            emotionalWisdom = Math.min(10, avgEmotion / 5.0 * 10);
-            boundarySetting = Math.min(10, avgRule / 5.0 * 10);
-        }
-        dimensions.put("scenarioPractice", round1(scenarioPractice));
-        dimensions.put("emotionalWisdom", round1(emotionalWisdom));
-        dimensions.put("boundarySetting", round1(boundarySetting));
-
-        // ── 5-6. 策略沉淀 / 行动转化 — 累计数据 ──
-        List<FmStrategyCollection> collections = strategyCollectionMapper.findByUser(userId, null);
-        int totalCollections = collections.size();
-        long triedCount = collections.stream()
-                .filter(c -> c.getTried() != null && c.getTried() == 1).count();
-
-        double strategyCollection = Math.min(10, totalCollections / 50.0 * 10);
-        double actionConversion = totalCollections > 0
-                ? Math.min(10, (double) triedCount / totalCollections * 10) : 0;
-        // 配置 checkin_first → 真实打卡数据（近28天 done÷(done+not_done+missed)×10）；分母0/异常回退 tried（PRD action-loop §7.4）
-        if (microActionService.isRadarCheckinFirst()) {
-            Double real = microActionService.computeCheckinFirstConversion(userId);
-            if (real != null) {
-                actionConversion = real;
-            }
-        }
-        dimensions.put("strategyCollection", round1(strategyCollection));
-        dimensions.put("actionConversion", round1(actionConversion));
-
-        // ── 7. 伴侣共鸣 — 来自匹配状态 ──
-        double partnerResonance = 0;
-        FmMatchRecord matched = matchRecordMapper.findMatchedByUserId(userId);
-        if (matched != null) {
-            partnerResonance = (matched.getMatchReport() != null && !matched.getMatchReport().isEmpty()) ? 10 : 7;
-        } else {
-            FmMatchRecord pending = matchRecordMapper.findPendingSentByUserId(userId);
-            if (pending != null) {
-                partnerResonance = 2;
-            }
-        }
-        dimensions.put("partnerResonance", partnerResonance);
-
-        // ── 组装返回 ──
-        FmUser user = userMapper.findById(userId);
-        result.put("dimensions", dimensions);
-        result.put("avatarUrl", user != null ? user.getAvatarUrl() : null);
-        result.put("generatedAt", LocalDateTime.now().format(DATETIME_FORMAT));
-        return result;
-    }
-
-    @SuppressWarnings("unchecked")
-    private Map<String, Integer> parseScoresJson(String scoresJson) {
-        if (scoresJson == null || scoresJson.isEmpty()) return null;
-        try {
-            return objectMapper.readValue(scoresJson, new TypeReference<Map<String, Integer>>() {});
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    private static double round1(double value) {
-        return Math.round(value * 10.0) / 10.0;
-    }
-
-    /**
      * 一键清空指定用户的所有业务数据（管理端）
      * 保留用户账号，删除对话/消息/打卡/观察/周报/画像/孩子等全部业务数据
      */
@@ -425,6 +280,9 @@ public class ProfileService {
 
         // 6d. 双人匹配记录（父母型格）
         counts.put("matchRecords", matchRecordMapper.deleteByUserId(userId));
+
+        // 6e. 风格日记（父母型格）
+        counts.put("styleDiary", styleDiaryMapper.deleteByUserId(userId));
 
         // 7. AI 用户画像
         counts.put("aiUserProfile", aiUserProfileMapper.deleteByUserId(userId));

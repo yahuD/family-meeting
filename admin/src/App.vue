@@ -23,7 +23,7 @@
             <t-icon name="home" size="20px" style="color: #fff;" />
           </div>
           <transition name="fade">
-            <span v-show="!sidebarCollapsed" class="logo-text">家晤 · 父母型格</span>
+            <span v-show="!sidebarCollapsed" class="logo-text">家晤</span>
           </transition>
         </div>
 
@@ -75,47 +75,11 @@
               </template>
               种子用户审核
             </t-menu-item>
-          </t-submenu>
-
-          <t-submenu value="parent-type" title="父母型格">
-            <template #icon>
-              <t-icon name="compass" />
-            </template>
             <t-menu-item value="assessments" @click="$router.push('/assessments')">
               <template #icon>
                 <t-icon name="chart-pie" />
               </template>
               评估总览
-            </t-menu-item>
-            <t-menu-item value="scenario-records" @click="$router.push('/parent-type/records')">
-              <template #icon>
-                <t-icon name="play-circle" />
-              </template>
-              场景训练记录
-            </t-menu-item>
-            <t-menu-item value="strategy-collections" @click="$router.push('/parent-type/collections')">
-              <template #icon>
-                <t-icon name="bookmark" />
-              </template>
-              策略收藏
-            </t-menu-item>
-            <t-menu-item value="style-diary" @click="$router.push('/parent-type/diary')">
-              <template #icon>
-                <t-icon name="edit" />
-              </template>
-              风格日记
-            </t-menu-item>
-            <t-menu-item value="match-management" @click="$router.push('/parent-type/match')">
-              <template #icon>
-                <t-icon name="heart" />
-              </template>
-              伴侣匹配
-            </t-menu-item>
-            <t-menu-item value="radar-debug" @click="$router.push('/parent-type/radar')">
-              <template #icon>
-                <t-icon name="chart-radar" />
-              </template>
-              成长雷达
             </t-menu-item>
           </t-submenu>
 
@@ -248,11 +212,6 @@ watch(
     else if (path.includes('/insights')) appStore.setActiveMenu('insights')
     else if (path.includes('/seed-review')) appStore.setActiveMenu('seed-review')
     else if (path.includes('/assessments')) appStore.setActiveMenu('assessments')
-    else if (path.includes('/parent-type/records')) appStore.setActiveMenu('scenario-records')
-    else if (path.includes('/parent-type/collections')) appStore.setActiveMenu('strategy-collections')
-    else if (path.includes('/parent-type/diary')) appStore.setActiveMenu('style-diary')
-    else if (path.includes('/parent-type/match')) appStore.setActiveMenu('match-management')
-    else if (path.includes('/parent-type/radar')) appStore.setActiveMenu('radar-debug')
     else if (path.startsWith('/partners')) appStore.setActiveMenu('partner-management')
   },
   { immediate: true }
