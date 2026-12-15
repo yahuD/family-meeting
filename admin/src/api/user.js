@@ -13,15 +13,6 @@ export function getUserConversations(userId, params) {
   return get(`/v1/conversations/admin/by-user/${userId}`, params)
 }
 
-// ── 分享管理 ──
-export function getShareConfig() {
-  return get('/v1/shares/admin/config')
-}
-
-export function updateShareConfig(data) {
-  return put('/v1/shares/admin/config', data)
-}
-
 // ── 数据清理 ──
 export function clearUserData(userId) {
   return del(`/v1/profile/admin/users/${userId}/data`)

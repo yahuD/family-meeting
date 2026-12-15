@@ -9,7 +9,6 @@
           v-model="searchQuery"
           type="text"
           placeholder="搜索对话记录..."
-          @input="onSearch"
         />
         <text v-if="searchQuery" class="clear-btn" @click="clearSearch">✕</text>
       </view>
@@ -53,7 +52,7 @@
         </view>
 
         <view class="list-footer">
-          <text class="footer-hint">— {{ hasMore ? '上拉加载更多' : '已展示全部对话' }} —</text>
+          <text class="footer-hint">— 已展示全部对话 —</text>
         </view>
       </template>
     </scroll-view>
@@ -69,7 +68,6 @@ const searchQuery = ref('')
 const conversations = ref([])
 const loading = ref(true)
 const isRefreshing = ref(false)
-const hasMore = ref(false)
 
 const filteredConversations = computed(() => {
   if (!searchQuery.value) return conversations.value
@@ -97,7 +95,6 @@ async function fetchList() {
       time: formatTimeStr(c.createdAt),
       messageCount: c.messageCount || 0
     }))
-    hasMore.value = data?.hasMore || false
   } catch (e) {
     // 请求失败保持空列表
     console.error('获取对话列表失败:', e)
@@ -111,8 +108,6 @@ function onRefresh() {
   isRefreshing.value = true
   fetchList()
 }
-
-function onSearch() {}
 
 function clearSearch() {
   searchQuery.value = ''

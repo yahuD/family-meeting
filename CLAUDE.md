@@ -84,9 +84,9 @@ Vue3 管理后台 ──►          │                    ├──► Redis 7
 | `/api/v1/profile` | 小程序用户资料、AI 画像、管理端用户列表 |
 | `/api/v1/conversations` | AI 对话会话与消息 |
 | `/api/v1/observations` | 孩子观察记录 |
-| `/api/v1/shares` | 分享奖励配置与记录 |
+| `/api/v1/shares` | ~~分享奖励配置与记录~~ — **2026-12-15 已整体下线**（后端 `ShareController` 与小程序调用均已删除，`fm_users` 三个分享列保留但不再读写） |
 | `/api/v1/ai` | AI 教育咨询、推荐、沟通分析 |
-| `/api/v1/weekly-report` | 成长周报（小程序 + 管理端 admin 端点） |
+| `/api/v1/weekly-report` | 成长周报（仅小程序侧：生成/查询/历史；管理端 `/admin/*` 端点与后台页面已下线） |
 | `/api/v1/assessments` | 育儿风格探索（小程序提交/查询 + 管理端 admin 端点） |
 | `/api/v1/partners` | 公众号合作号主归因（`/admin/*` 管理端：号主 CRUD + 每号注册/测评统计 + scene 有效性；`/attribution` 小程序端已登录用户归因补写，COALESCE 不覆盖）— 2026-08-20/08-21；2026-11-30 父母型格下线后单端化：`target_apps` 仅 `family_meeting`（V26 迁移存量 parent_type/both），`/v1/assessments/poster-qrcode` 固定家晤出码（落地 `pages/chat/chat`，缓存 `poster_qrcode:fam:v2:*`）；家晤 miniapp 已补齐 scene/ref 捕获→登录携带→attribution 补写全链路（`miniapp/src/utils/source-channel.js`） |
 | `/api/v1/profile/seed/*` | 种子用户申请/状态（小程序） + `/admin/seed/*` 管理端审核 |
@@ -108,9 +108,8 @@ AI 通过三层记忆机制"越来越懂用户"：
 | **用户画像** | 从对话中异步提取关键信息（孩子年龄/性格、育儿关注点、家庭结构、沟通风格等），JSON 深合并增量更新，拼入 system prompt 以提供个性化回应 | `ai_user_profile` 表 | `UserProfileService.extractAndMergeProfile()` [@Async] |
 
 **关键配置项（`sys_config` 表）**：
-- `familymeeting.chat.dailyLimit` — 每日对话限制次数（默认 2，0=不限制）
+- `familymeeting.chat.dailyLimit` — 每日对话限制次数（默认 **5**，0=不限制；2026-12-15 由 2 调整为 5）
 - `familymeeting.chat.maxContextMessages` — 上下文消息数（默认 20）
-- `familymeeting.share.rewardCount` — 分享奖励次数（默认 5）
 - `familymeeting.chat.model` / `familymeeting.chat.apiKey` / `familymeeting.chat.apiUrl` — AI 核心配置（唯一正确来源，火山方舟 Ark；所有 AI 调用统一「优先 sys_config，fallback aiConfig」，已不再用 `.env` 的 `AI_API_KEY`/`AI_MODEL`）
 
 #### 画像提取与对话失败可观测性（2026-09-17）
@@ -152,7 +151,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 **cleanContent 修复**：流式状态机 PASSTHROUGH 阶段追加正文到 `ctx.cleanContent`（之前只赋值一次）；`extractInsights()` 三种策略均改为同时捕获 insights 块之前和之后的正文。
 
 **新增服务**：`ScenarioCacheService` — Redis 缓存管理，`scenario:cache:{scenarioId}:{ageBucket}` 键模式
-**baseLimit=0 语义**：`GET /v1/shares/status` 返回 `remaining=-1`（哨兵值，表示无限制），小程序不显示"剩余X次"
+**每日限额语义**：限额只由 `familymeeting.chat.dailyLimit` 决定（种子用户豁免）；分享奖励已下线，不再有"分享解锁额外次数"，超限提示统一为"今日对话次数已用完（N 次），明日再来"。`dailyLimit=0` 表示不限制。
 
 **前端 API 修复**：`miniapp/src/api/chat.js` 的 `sendMessageStream` / `sendMessage` 请求体需显式传递 `scenarioId` 和 `childAge`（之前 store 传了但 API 层漏掉了）。
 
@@ -169,8 +168,6 @@ AI 通过三层记忆机制"越来越懂用户"：
 ├── 家晤
 │   ├── 对话监控 → 对话列表（含"对话模式"列）→ 查看详情 → AI 用户画像
 │   ├── 一刻管理 → 观察记录列表
-│   ├── 周报管理 → 周报列表（含用户/状态筛选）→ 点击详情 → Drawer 展示完整周报（Markdown 渲染，与小程序一致）
-│   ├── 收藏洞察 → 全量 AI 洞察收藏列表（可按用户筛选，后端分页）
 │   ├── 种子用户审核
 │   └── 评估总览 → 所有用户测评结果列表 + 风格分布统计（支持按风格/来源筛选；来源 `parent_type` 标注「父母型格（历史）」）
 ├── 公众号合作（一级菜单）→ 号主列表（归因码 bd_/pub_ 自动分配，目标端固定家晤）/每号注册+测评统计/下载家晤小程序码/启停（`/partners`，视图 `views/partners/`）
@@ -178,7 +175,9 @@ AI 通过三层记忆机制"越来越懂用户"：
 └── 系统设置 → AI 引擎配置 → 上下文消息数
 ```
 
-**关键 API**：`/v1/chat/admin/max-context-messages`、`/v1/chat/admin/profile/{userId}`、`/v1/weekly-report/admin/list`、`/v1/weekly-report/admin/{id}`、`/v1/assessments/admin/list`、`/v1/assessments/admin/stats`、`/v1/assessments/poster-qrcode`、`/v1/insights/admin/list`
+**关键 API**：`/v1/chat/admin/max-context-messages`、`/v1/chat/admin/profile/{userId}`、`/v1/assessments/admin/list`、`/v1/assessments/admin/stats`、`/v1/assessments/poster-qrcode`
+
+> 后台「周报管理」（`/reports`）与「收藏洞察」（`/insights`）两个页面已于 2026-12-15 下线：周报仅保留小程序侧闭环，收藏洞察整体停用。
 
 **小程序入口**：我的 → AI 了解的我（`/subpackages/profile/ai-profile`）
 
@@ -189,7 +188,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 - **API**: `DELETE /v1/profile/admin/users/{userId}/data`
 - **Service**: `ProfileService.clearUserBusinessData(userId)` [@Transactional]
 - **保留**: 用户账号（`fm_users` 记录、openid、昵称、头像）
-- **清空**: 对话/消息/收藏洞察/观察记录/周报/AI 画像/孩子资料；父母型格历史数据（`fm_scenario_records`/`fm_strategy_collections`/`fm_match_records`/`fm_style_diary`/`fm_micro_actions`/`fm_user_events`）；重置分享计数（挑战打卡已随挑战功能下线，2026-08-18）
+- **清空**: 对话/消息/观察记录/周报/AI 画像/孩子资料；父母型格历史数据（`fm_scenario_records`/`fm_strategy_collections`/`fm_match_records`/`fm_style_diary`/`fm_micro_actions`/`fm_user_events`）（挑战打卡已随挑战功能下线 2026-08-18；收藏洞察与分享计数已于 2026-12-15 下线）
 
 **数据库迁移**：`V6__user_profile.sql`（新增 `ai_user_profile` 表 + `fm_conversations.child_name` 列）
 - `V15__seed_user.sql`：`fm_users` 加 `seed_status`、`seed_joined_at`、`seed_application_note`、`last_login_at`（2026-07-22）
@@ -200,6 +199,23 @@ AI 通过三层记忆机制"越来越懂用户"：
 - `V24__micro_action_loop.sql`：新增 `fm_micro_actions`（今晚行动，UNIQUE scenario_record_id）+ `fm_user_events`（埋点）+ sys_config 种子 `familymeeting.microAction.enabled` / `familymeeting.radar.actionConversion`（2026-09-18，PRD `docs/archive/parent-type/action-loop-prd.md`）
 - `V25__partner_target_apps.sql`：`fm_partner_sources` 加 `target_apps` 列（号主归因码目标小程序，存量默认 parent_type；2026-09-18）
 - `V26__remove_parent_type.sql`：父母型格下线——`fm_partner_sources.target_apps` 存量 `parent_type`/`both` 全部迁移为 `family_meeting` 并修正列默认值/注释；删除 `familymeeting.microAction.enabled`、`familymeeting.radar.actionConversion` 两个配置（2026-11-30）——**须先执行再部署新 JAR**
+- `V27__retire_share_reward.sql`：分享奖励下线——删除 `familymeeting.share.rewardCount` 配置，`familymeeting.chat.dailyLimit` 由 2 调整为 5（幂等，含缺失行兜底插入；2026-12-15）——与部署无强依赖，建议部署后立即执行
+
+#### 功能下线与降级记录（2026-12-15）
+
+产品决策批量收敛低价值/未闭环功能，代码已同步删除，表结构统一保留：
+
+| 功能 | 处置 | 说明 |
+|---|---|---|
+| 收藏洞察（`fm_saved_insights`） | **整体下线** | 删除小程序收藏按钮/我的收藏页、后台 `/insights` 页、`InsightController`/`InsightService`/`FmSavedInsightMapper`；表停写保留，未 DROP。**AI 结构化卡片链路（`insight-block` 渲染、`extractInsights`、`message.insights`）不受影响** |
+| 分享奖励 | **整体下线** | 删除 `ShareController`、小程序 `api/share.js`、徽标与剩余次数提示、后台分享配置；`fm_users.share_count/last_share_date/last_share_reward` 三列保留不删；每日限额改为 5（见 `V27`） |
+| 后台周报管理 | **降级** | 删除 `/reports` 页面与 `api/weekly-report.js`；小程序周报生成/查看/轮询与后端 `WeeklyReportController`/`WeeklyReportService`/`WeeklyReportTask` **全部保留** |
+| 对话历史 | **降级保留** | 保留列表与详情页；移除"上拉加载更多"假文案与空 `onSearch`，不新增分页；后端接口未动 |
+| 埋点 `fm_user_events` | **停写** | 删除 `ServerEventRecorder`/`FmUserEventMapper`/`FmUserEvent` 及 `AssessmentService` 调用点；表保留 |
+| 后台占位页 | **删除** | `views/activities|families|users|settings/index.vue` 四个未注册路由的脚手架 |
+| 支付宝小程序端 | **删除** | `manifest.json` 的 `mp-alipay` 与 `dev:mp-alipay` 脚本（appid 一直为空，从未构建发布） |
+| 后台"基本设置"与温度/Token | **删除** | `SettingsView` 中的假控件（不落库/后端不读），真实生效的限额、上下文、模型、API 地址、提示词配置保留 |
+| 成长月报 | **取消** | 仅存在于 roadmap，代码零实现，已在文档标记取消 |
 
 #### 育儿风格探索（2026-07-17 上线）
 
@@ -213,7 +229,7 @@ AI 通过三层记忆机制"越来越懂用户"：
 
 ## 项目当前状态
 
-项目处于 **V2 功能完整，早期运营与迭代阶段**。核心功能已上线：AI 对话引擎（流式+记忆系统）、一刻观察记录（含照片）、成长周报、冷启动引导、反馈闭环、育儿风格探索。管理后台（Vue3 + TDesign Vue）已完成仪表盘、对话监控、用户管理、AI 配置、周报管理、评估总览、公众号合作等功能。
+项目处于 **V2 功能完整，早期运营与迭代阶段**。核心功能已上线：AI 对话引擎（流式+记忆系统）、一刻观察记录（含照片）、成长周报（小程序侧）、冷启动引导、反馈闭环、育儿风格探索。管理后台（Vue3 + TDesign Vue）已完成仪表盘、对话监控、用户管理、AI 配置、评估总览、公众号合作等功能（周报管理与收藏洞察于 2026-12-15 下线）。
 
 **父母型格小程序已于 2026-11-30 下线**（比赛结束且无运营反响）：删除 `parent-type/` 源码与独占的匹配/场景训练/雷达/微行动前后端代码，6 张历史表与数据保留（业务代码不再读写，仅「一键清空」会删除）。产品线文档归档至 `docs/archive/parent-type/` 与 `docs/archive/competition/`；测评文档迁至 `docs/family-meeting/assessment-parenting-style.md`。育儿风格探索与 AI 画像 `parentingStyle` 仍在家晤侧生效。
 

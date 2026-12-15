@@ -12,7 +12,6 @@ import com.familymeeting.web.mapper.FmConversationMapper;
 import com.familymeeting.web.mapper.FmMessageFeedbackMapper;
 import com.familymeeting.web.mapper.FmMessageMapper;
 import com.familymeeting.web.mapper.FmMessageObservationRefMapper;
-import com.familymeeting.web.mapper.FmSavedInsightMapper;
 import com.familymeeting.web.mapper.FmMatchRecordMapper;
 import com.familymeeting.web.mapper.FmScenarioRecordMapper;
 import com.familymeeting.web.mapper.FmStrategyCollectionMapper;
@@ -53,9 +52,6 @@ public class ProfileService {
     private FmMessageMapper messageMapper;
 
     @Autowired
-    private FmSavedInsightMapper savedInsightMapper;
-
-    @Autowired
     private FmChildObservationMapper childObservationMapper;
 
     @Autowired
@@ -72,9 +68,6 @@ public class ProfileService {
 
     @Autowired
     private com.familymeeting.web.mapper.FmMicroActionMapper microActionMapper;
-
-    @Autowired
-    private com.familymeeting.web.mapper.FmUserEventMapper userEventMapper;
 
     @Autowired
     private FmMessageFeedbackMapper messageFeedbackMapper;
@@ -258,40 +251,33 @@ public class ProfileService {
         // 1d. 删除对话
         counts.put("conversations", conversationMapper.deleteByUserId(userId));
 
-        // 2. 收藏洞察
-        counts.put("savedInsights", savedInsightMapper.deleteByUserId(userId));
-
-        // 3. 孩子观察
+        // 2. 孩子观察
         counts.put("childObservations", childObservationMapper.deleteByUserId(userId));
 
-        // 4. 周报
+        // 3. 周报
         counts.put("weeklyReports", weeklyReportMapper.deleteByUserId(userId));
 
-        // 5. 测评记录
+        // 4. 测评记录
         counts.put("assessments", assessmentResultMapper.deleteByUserId(userId));
 
-        // 6. 场景训练记录（父母型格）+ 微行动（先删子表）+ 埋点事件
+        // 5. 场景训练记录（父母型格）+ 微行动（先删子表）
         counts.put("microActions", microActionMapper.deleteByUserId(userId));
-        counts.put("userEvents", userEventMapper.deleteByUserId(userId));
         counts.put("scenarioRecords", scenarioRecordMapper.deleteByUserId(userId));
 
-        // 6c. 策略收藏（父母型格）
+        // 5c. 策略收藏（父母型格）
         counts.put("strategyCollections", strategyCollectionMapper.deleteByUserId(userId));
 
-        // 6d. 双人匹配记录（父母型格）
+        // 5d. 双人匹配记录（父母型格）
         counts.put("matchRecords", matchRecordMapper.deleteByUserId(userId));
 
-        // 6e. 风格日记（父母型格）
+        // 5e. 风格日记（父母型格）
         counts.put("styleDiary", styleDiaryMapper.deleteByUserId(userId));
 
-        // 7. AI 用户画像
+        // 6. AI 用户画像
         counts.put("aiUserProfile", aiUserProfileMapper.deleteByUserId(userId));
 
-        // 8. 孩子资料
+        // 7. 孩子资料
         counts.put("childProfiles", childProfileMapper.deleteByUserId(userId));
-
-        // 9. 重置用户分享计数
-        userMapper.resetShareCount(userId);
 
         return counts;
     }

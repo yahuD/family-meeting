@@ -48,18 +48,6 @@ const routes = [
     meta: { title: '系统设置', icon: 'setting' },
   },
   {
-    path: '/reports',
-    name: 'WeeklyReports',
-    component: () => import('@/views/reports/WeeklyReportManagement.vue'),
-    meta: { title: '周报管理', icon: 'file-excel' },
-  },
-  {
-    path: '/insights',
-    name: 'InsightManagement',
-    component: () => import('@/views/insights/InsightManagement.vue'),
-    meta: { title: '收藏洞察', icon: 'star' },
-  },
-  {
     path: '/assessments',
     name: 'AssessmentOverview',
     component: () => import('@/views/assessments/AssessmentOverview.vue'),

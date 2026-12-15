@@ -42,7 +42,6 @@
         { "path": "child-profile" },
         { "path": "about" },
         { "path": "conversation-history" },
-        { "path": "my-favorites" },
         { "path": "ai-profile" },
         { "path": "weekly-reports", "style": { "navigationBarTitleText": "成长周报" } },
         { "path": "seed-recruitment" }

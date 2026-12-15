@@ -1,7 +1,7 @@
 <template>
   <view class="msg" :class="[isAiMsg ? 'ai' : message.role]">
     <view class="msg-bubble" :class="[isAiMsg ? 'ai' : message.role, { 'has-cards': isAiMsg && (message.isThinking || message.insights) }]">
-      <insight-block v-if="isAiMsg && (message.isThinking || message.insights)" :insights="message.insights || {}" :fullText="message.content" :isThinking="message.isThinking || false" :streaming="message.isStreaming || false" :preSections="message.preInsightSections || []" :heartbeatCount="message.heartbeatCount || 0" @favorite="onFavorite" @copy="onCopy" />
+      <insight-block v-if="isAiMsg && (message.isThinking || message.insights)" :insights="message.insights || {}" :fullText="message.content" :isThinking="message.isThinking || false" :streaming="message.isStreaming || false" :preSections="message.preInsightSections || []" :heartbeatCount="message.heartbeatCount || 0" @copy="onCopy" />
       <view v-else-if="isAiMsg && !message.isStreaming" class="md-content">
         <block v-for="(block, bi) in parsedBlocks" :key="'b' + bi">
           <text v-if="block.type === 'heading'" :class="'md-h md-h' + block.level">
@@ -94,7 +94,7 @@ function parseMarkdown(text) {
 
 const props = defineProps({ message: { type: Object, required: true } })
 const isAiMsg = computed(() => props.message.role === 'ai' || props.message.role === 'assistant')
-const emit = defineEmits(['favorite', 'copy', 'refClick'])
+const emit = defineEmits(['copy', 'refClick'])
 const parsedBlocks = computed(() => { if (!props.message.content) return []; try { return parseMarkdown(props.message.content) } catch (e) { return [] } })
 
 const localFeedback = ref(null); const showReasonPanel = ref(false); const selectedReason = ref('')
@@ -110,7 +110,6 @@ function confirmReason() { const reason = selectedReason.value || null; doSubmit
 function closeReasonPanel() { doSubmitFeedback('negative', null); showReasonPanel.value = false; selectedReason.value = ''; pendingFeedback.value = null }
 function onRefClick(seg) { emit('refClick', seg) }
 function formatTime(ts) { if (!ts) return ''; const d = new Date(ts); const pad = n => String(n).padStart(2, '0'); return `${pad(d.getHours())}:${pad(d.getMinutes())}` }
-function onFavorite(insight) { emit('favorite', insight) }
 function onCopy(text) { emit('copy', text) }
 </script>
 

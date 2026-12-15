@@ -30,9 +30,5 @@
         "provider": "wx069ba97219f66d99"
       }
     }
-  },
-  "mp-alipay": {
-    "appid": "",
-    "usingComponents": true
   }
 }

@@ -129,7 +129,7 @@
       </view>
 
       <view v-else class="fm-chat-area" id="chat-messages">
-        <message-bubble v-for="msg in chatStore.messages" :key="msg.id" :message="msg" :id="'msg-' + msg.id" @favorite="onFavoriteInsight" @copy="onCopyScript" @refClick="onRefClick" />
+        <message-bubble v-for="msg in chatStore.messages" :key="msg.id" :message="msg" :id="'msg-' + msg.id" @copy="onCopyScript" @refClick="onRefClick" />
         <view v-if="lastAiMsg && !lastAiMsg.isStreaming" class="fm-msg-actions fm-fade-in">
           <button v-if="lastAiMsg.isError" class="fm-msg-action-btn retry" @click="chatStore.retryMessage(lastAiMsg.messageId || lastAiMsg.id)" hover-class="none">重试发送</button>
           <button v-else class="fm-msg-action-btn" @click="chatStore.regenerateLast()" hover-class="none">重新生成</button>
@@ -146,7 +146,6 @@
         <view class="fm-input-mode-toggle" :class="{ disabled: chatStore.isLoading }" @click="toggleInputMode">
           <app-icon :name="inputMode === 'voice' ? 'pencil-doodle' : 'mic-doodle'" :size="28" :color="inputMode === 'voice' ? '#E8815A' : '#C4A882'" />
         </view>
-        <text class="fm-quota-hint" v-if="chatStore.isInChat && quotaRemaining <= 3 && quotaRemaining >= 0">剩余{{ quotaRemaining }}次</text>
         <input v-if="inputMode === 'text'" class="fm-chat-input" v-model="inputText" type="text" placeholder="输入你的困扰..." confirm-type="send" :disabled="chatStore.isLoading" @confirm="onSend" :adjust-position="false" @focus="onInputFocus" @blur="onInputBlur" />
         <view
           v-if="inputMode === 'voice'"
@@ -280,10 +279,8 @@ import { useAppStore } from '@/store/app'
 import { addChild } from '@/api/profile'
 import { getLatestAssessment } from '@/api/assessment'
 import recruitmentApi from '@/api/recruitment'
-import shareApi from '@/api/share'
 import MessageBubble from '@/components/message-bubble/message-bubble.vue'
 import AppIcon from '@/components/app-icon/app-icon.vue'
-import insightApi from '@/api/insight'
 
 const chatStore = useChatStore()
 const userStore = useUserStore()
@@ -297,7 +294,6 @@ const coldSelectedChild = ref(null)
 const statusBarHeight = ref(0)
 const inputBarHeight = ref(108)
 const keyboardHeight = ref(0)
-const quotaRemaining = ref(99)
 const isOffline = ref(false)
 
 // Voice input state
@@ -415,7 +411,7 @@ function flipTo(direction) { if (isFlipping.value) return; const newIndex = curr
 function jumpToCard(index) { if (isFlipping.value || index === currentCardIndex.value) return; const direction = index > currentCardIndex.value ? 1 : -1; flipTo(direction); if (Math.abs(index - currentCardIndex.value) > 1) { const remaining = index - (currentCardIndex.value + direction); if (remaining !== 0) setTimeout(() => { jumpToCard(index) }, 550) } }
 function selectCurrentCard() { if (isFlipping.value) return; onScenarioSelect(currentCard.value) }
 
-onMounted(() => { if (!userStore.isInitialized) userStore.restoreFromStorage(); coldSelectedChild.value = userStore.children[0] || null; checkOnboarding(); fetchQuota(); refreshAssessmentStatus(); checkSeedBanner(); const sysInfo = uni.getSystemInfoSync(); statusBarHeight.value = sysInfo.statusBarHeight || 20; uni.getNetworkType({ success: (res) => { isOffline.value = !res.networkType || res.networkType === 'none' } }); uni.onNetworkStatusChange((res) => { isOffline.value = !res.isConnected }) })
+onMounted(() => { if (!userStore.isInitialized) userStore.restoreFromStorage(); coldSelectedChild.value = userStore.children[0] || null; checkOnboarding(); refreshAssessmentStatus(); checkSeedBanner(); const sysInfo = uni.getSystemInfoSync(); statusBarHeight.value = sysInfo.statusBarHeight || 20; uni.getNetworkType({ success: (res) => { isOffline.value = !res.networkType || res.networkType === 'none' } }); uni.onNetworkStatusChange((res) => { isOffline.value = !res.isConnected }) })
 watch(() => userStore.children, (newChildren) => {
     if (!coldSelectedChild.value && newChildren && newChildren.length > 0) coldSelectedChild.value = newChildren[0]
     if (!newChildren || newChildren.length === 0) coldSelectedChild.value = null
@@ -426,10 +422,9 @@ watch(() => userStore.children, (newChildren) => {
       uni.setStorageSync('onboarding_completed', true)
     }
   }, { immediate: false })
-watch(() => chatStore.isLoading, (loading, prevLoading) => { if (prevLoading && !loading) setTimeout(() => fetchQuota(), 500) })
 onHide(() => { if (chatStore.isInChat) { chatStore.clearMessages(); uni.showTabBar({ animation: false }) } })
 onLoad((options) => captureSourceChannel(options))
-onShow((options) => { captureSourceChannel(options); fetchQuota(); try { const cached = uni.getStorageSync('assessment_primary_label'); if (cached) assessmentLabel.value = cached } catch (_) {}; consumePendingStyleChat() })
+onShow((options) => { captureSourceChannel(options); try { const cached = uni.getStorageSync('assessment_primary_label'); if (cached) assessmentLabel.value = cached } catch (_) {}; consumePendingStyleChat() })
 onShareAppMessage(() => ({ title: '每日家晤，让爱清晰', path: '/pages/chat/chat', imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/family-meeting.png` }))
 onShareTimeline(() => ({ title: '每日家晤，让爱清晰', imageUrl: `${import.meta.env.VITE_BASE_URL || 'https://fm.demo-dev.cn'}/static/family-meeting.png` }))
 watch(() => chatStore.isInChat, (inChat) => { nextTick(() => { if (inChat) uni.hideTabBar({ animation: false }); else uni.showTabBar({ animation: false }) }) })
@@ -438,8 +433,7 @@ watch(() => { const msgs = chatStore.messages; if (msgs.length > 0) { const last
 
 function onScenarioSelect(card) { const promptTexts = { '孩子不听话': '我的孩子最近总是我说什么都不听，怎么办？', '情绪爆发': '孩子最近情绪很不稳定，稍微不顺心就大哭大闹...', '手机/游戏沉迷': '孩子一回家就抱着手机，怎么沟通比较好？', '学习动力不足': '孩子对学习完全提不起兴趣，每天作业都拖到很晚...', '兄弟姐妹冲突': '家里两个孩子总是因为小事争吵，我该怎么处理？', '睡眠问题': '孩子每天晚上都要折腾很久才肯睡觉...', '社交困难': '孩子不太敢和其他小朋友玩...', '撒谎问题': '发现孩子最近总是撒谎，我不知道该怎么处理...' }; const message = promptTexts[card.title] || `关于${card.title}的问题，我想请教一下...`; chatStore.setChildContext(coldSelectedChild.value); chatStore.startNewChat(card.title, message, coldSelectedChild.value, card.id); inputText.value = ''; pickerMode.value = null }
 function onFreeChat() { chatStore.setChildContext(coldSelectedChild.value); chatStore.startFreeChat(); inputText.value = ''; if (coldSelectedChild.value) chatStore.setChildContext(coldSelectedChild.value) }
-function onSend() { const text = inputText.value.trim(); if (!text || chatStore.isLoading) return; chatStore.sendMessage(text); inputText.value = ''; setTimeout(() => fetchQuota(), 1000) }
-async function fetchQuota() { try { const res = await shareApi.getShareStatus(); if (res && res.data) quotaRemaining.value = res.data.remaining } catch (e) {} }
+function onSend() { const text = inputText.value.trim(); if (!text || chatStore.isLoading) return; chatStore.sendMessage(text); inputText.value = '' }
 function goHome() { chatStore.clearMessages(); pickerMode.value = null; coldSelectedChild.value = userStore.children[0] || null; uni.showTabBar({ animation: false }) }
 function goToWeeklyReports() { uni.navigateTo({ url: '/subpackages/profile/weekly-reports' }) }
 function toggleChildPicker() { pickerMode.value = pickerMode.value === 'chat' ? null : 'chat' }
@@ -594,7 +588,6 @@ function handleVoiceTouchMove(e) {
   // 上滑超过 40px 进入取消区域（与微信原生语音消息 UX 一致）
   isCancelZone.value = diffY > 40
 }
-async function onFavoriteInsight(insight) { const scenario = chatStore.currentScenario || ''; const prefix = scenario ? `当孩子${scenario}的时候` : `当需要「${insight.goal}」的时候`; const formattedContent = `${prefix}，我们可以和孩子说："${insight.content}"`; try { await insightApi.save({ messageId: chatStore.messages.find(m => m.role === 'ai' && m.content)?.id, content: formattedContent }) } catch (e) { console.warn('[Chat] 收藏失败:', e) } }
 function onCopyScript(text) { uni.setClipboardData({ data: text, success: () => { uni.showToast({ title: '已复制', icon: 'success', duration: 1500 }) } }) }
 function onRefClick(seg) { if (!seg) return; uni.switchTab({ url: '/pages/moment/moment' }); uni.showToast({ title: '查看「一刻」中的这条观察记录', icon: 'none', duration: 1500 }) }
 </script>
@@ -807,7 +800,6 @@ function onRefClick(seg) { if (!seg) return; uni.switchTab({ url: '/pages/moment
   transform: translateY(100%); transition: transform 0.25s ease, border-color 0.2s; z-index: 100;
   &.visible { transform: translateY(0); }
 }
-.fm-quota-hint { font-size: 22rpx; color: $fm-warning; margin-right: 12rpx; white-space: nowrap; align-self: center; }
 .fm-chat-input-bar { display: flex; align-items: center; gap: 16rpx; padding: 16rpx 24rpx; padding-bottom: calc(16rpx + env(safe-area-inset-bottom)); }
 .fm-chat-input {
   flex: 1; height: 76rpx;
