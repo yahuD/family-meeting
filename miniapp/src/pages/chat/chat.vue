@@ -122,8 +122,8 @@
             <view class="fm-dual-card-icon">
               <app-icon name="report-book" :size="36" color="#7EB8A0" />
             </view>
-            <text class="fm-dual-card-headline">每周日，成长自动归档</text>
-            <text class="fm-dual-card-desc">一周记录 2 次以上，自动生成专属周报，把散落的日常串成清晰的成长脉络。</text>
+            <text class="fm-dual-card-headline">成长周报，随时归档</text>
+            <text class="fm-dual-card-desc">一周记录 2 次以上，就能一键生成专属周报，把散落的日常串成清晰的成长脉络。</text>
           </view>
         </view>
       </view>

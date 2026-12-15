@@ -1,8 +1,8 @@
 import request from './request'
 
-/** 号主列表（含每号注册数/测评完成数） */
-export function getPartnerList() {
-  return request.get('/v1/partners/admin/list')
+/** 号主列表（含每号注册数/测评完成数）；params.status 可选：active/paused/ended，不传=全部 */
+export function getPartnerList(params) {
+  return request.get('/v1/partners/admin/list', params)
 }
 
 /** 归因总览统计 */

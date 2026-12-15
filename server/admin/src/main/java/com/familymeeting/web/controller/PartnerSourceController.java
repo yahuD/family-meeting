@@ -29,10 +29,14 @@ public class PartnerSourceController extends BaseController {
     @Autowired
     private FmUserMapper userMapper;
 
-    /** 号主列表（含每号注册数 / 测评完成数） */
+    /** 号主列表（含每号注册数 / 测评完成数）；status 可选：active/paused/ended，all 或空=全部 */
     @GetMapping("/admin/list")
-    public AjaxResult adminList() {
-        return success(partnerSourceService.listForAdmin());
+    public AjaxResult adminList(@RequestParam(required = false) String status) {
+        try {
+            return success(partnerSourceService.listForAdmin(status));
+        } catch (RuntimeException e) {
+            return error(e.getMessage());
+        }
     }
 
     /**

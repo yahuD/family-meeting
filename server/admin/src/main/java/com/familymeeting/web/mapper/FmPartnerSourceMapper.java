@@ -22,7 +22,10 @@ public interface FmPartnerSourceMapper {
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(FmPartnerSource source);
 
-    @Select("SELECT " + SELECT_COLUMNS + " FROM fm_partner_sources ORDER BY created_at DESC, id DESC")
+    /** 号主列表，status 非空时按状态过滤（管理端筛选用） */
+    @Select("<script>SELECT " + SELECT_COLUMNS + " FROM fm_partner_sources " +
+        "<if test='status != null'>WHERE status = #{status} </if>" +
+        "ORDER BY created_at DESC, id DESC</script>")
     @Results({
         @Result(column = "scene_code", property = "sceneCode"),
         @Result(column = "ref_code", property = "refCode"),
@@ -32,7 +35,7 @@ public interface FmPartnerSourceMapper {
         @Result(column = "created_at", property = "createdAt"),
         @Result(column = "updated_at", property = "updatedAt")
     })
-    List<FmPartnerSource> findAll();
+    List<FmPartnerSource> findAll(@Param("status") String status);
 
     @Select("SELECT " + SELECT_COLUMNS + " FROM fm_partner_sources WHERE id = #{id}")
     @Results({

@@ -58,7 +58,7 @@
         icon-name="report-book"
         icon-color="#E8815A"
         title="暂无周报"
-        description="在一刻页面多记录几个瞬间，每周日自动为你生成成长周报"
+        description="在一刻页面多记录几个瞬间，就能手动生成成长周报"
       />
 
       <view v-if="!loading && historyList.length > 0 && !hasMore" class="wrp-end">

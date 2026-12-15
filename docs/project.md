@@ -622,7 +622,7 @@ AiChatService
 |------|------|------|
 | `subpackages/chat/` | `conversation-detail` | 从"我的→对话历史"深链进入特定对话 |
 | `subpackages/moment/` | `challenge-detail` | 查看某周挑战详情 + AI 每周回顾 |
-| `subpackages/profile/` | `settings` | 通知设置、清理缓存、隐私政策 |
+| `subpackages/profile/` | `settings` | 清理缓存、清除数据、隐私政策/用户协议（订阅消息未实现，原"通知"开关已隐藏，2026-12-15） |
 | `subpackages/profile/` | `child-profile` | 添加/编辑孩子年龄和性别 |
 | `subpackages/profile/` | `about` | 版本信息、法律声明 |
 | `subpackages/profile/` | `conversation-history` | 对话历史列表（原"记录"Tab 内容） |

@@ -62,13 +62,22 @@ public class PartnerSourceService {
 
     /**
      * 号主列表（含每号注册数 / 测评完成数，scene_code 与 ref_code 两个码的归因合并计数）。
+     *
+     * @param status 状态筛选：active/paused/ended；null、空串或 all 表示不筛选
      */
-    public List<Map<String, Object>> listForAdmin() {
+    public List<Map<String, Object>> listForAdmin(String status) {
+        String filter = null;
+        if (status != null && !status.isBlank() && !"all".equals(status)) {
+            if (!STATUSES.contains(status)) {
+                throw new RuntimeException("状态非法: " + status);
+            }
+            filter = status;
+        }
         Map<String, Long> register = aggregateCodeCount(partnerSourceMapper.countRegisterBySourceChannel());
         Map<String, Long> assessed = aggregateCodeCount(partnerSourceMapper.countAssessedBySourceChannel());
 
         List<Map<String, Object>> result = new ArrayList<>();
-        for (FmPartnerSource s : partnerSourceMapper.findAll()) {
+        for (FmPartnerSource s : partnerSourceMapper.findAll(filter)) {
             Map<String, Object> m = toMap(s);
             long reg = 0, ass = 0;
             if (s.getSceneCode() != null) {
@@ -90,7 +99,7 @@ public class PartnerSourceService {
      * 归因总览统计：合作号主数 / 合作中 / 累计注册 / 累计测评完成。
      */
     public Map<String, Object> stats() {
-        List<Map<String, Object>> rows = listForAdmin();
+        List<Map<String, Object>> rows = listForAdmin(null);
         Map<String, Object> stats = new LinkedHashMap<>();
         stats.put("totalPartners", rows.size());
         stats.put("activePartners", rows.stream().filter(r -> "active".equals(r.get("status"))).count());

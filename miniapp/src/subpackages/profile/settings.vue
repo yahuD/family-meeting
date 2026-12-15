@@ -23,25 +23,6 @@
         </view>
       </view>
 
-      <!-- Notification section -->
-      <view class="settings-section">
-        <view class="section-title">通知</view>
-        <view class="setting-item">
-          <view class="si-left">
-            <text class="si-label">打卡提醒</text>
-            <text class="si-desc">每天提醒完成亲子挑战</text>
-          </view>
-          <switch :checked="notifyCheckin" @change="notifyCheckin = $event.detail.value" color="#E8815A" />
-        </view>
-        <view class="setting-item">
-          <view class="si-left">
-            <text class="si-label">回复通知</text>
-            <text class="si-desc">收到新回答时提醒</text>
-          </view>
-          <switch :checked="notifyAI" @change="notifyAI = $event.detail.value" color="#E8815A" />
-        </view>
-      </view>
-
       <!-- Privacy section -->
       <view class="settings-section">
         <view class="section-title">隐私</view>
@@ -66,8 +47,6 @@
 import { ref, onMounted } from 'vue'
 
 const cacheSize = ref('计算中...')
-const notifyCheckin = ref(true)
-const notifyAI = ref(true)
 
 onMounted(() => {
   uni.setNavigationBarTitle({ title: '设置' })
