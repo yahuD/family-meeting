@@ -57,18 +57,6 @@
               </template>
               一刻管理
             </t-menu-item>
-            <t-menu-item value="reports" @click="$router.push('/reports')">
-              <template #icon>
-                <t-icon name="file-excel" />
-              </template>
-              周报管理
-            </t-menu-item>
-            <t-menu-item value="insights" @click="$router.push('/insights')">
-              <template #icon>
-                <t-icon name="star" />
-              </template>
-              收藏洞察
-            </t-menu-item>
             <t-menu-item value="seed-review" @click="$router.push('/seed-review')">
               <template #icon>
                 <t-icon name="user-checked" />
@@ -208,8 +196,6 @@ watch(
     else if (path.includes('/chats')) appStore.setActiveMenu('chats')
     else if (path.includes('/users')) appStore.setActiveMenu('users')
     else if (path.includes('/settings')) appStore.setActiveMenu('settings')
-    else if (path.includes('/reports')) appStore.setActiveMenu('reports')
-    else if (path.includes('/insights')) appStore.setActiveMenu('insights')
     else if (path.includes('/seed-review')) appStore.setActiveMenu('seed-review')
     else if (path.includes('/assessments')) appStore.setActiveMenu('assessments')
     else if (path.startsWith('/partners')) appStore.setActiveMenu('partner-management')

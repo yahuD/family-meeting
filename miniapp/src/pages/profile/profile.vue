@@ -43,12 +43,9 @@
           </view>
           <view class="fm-mi-left">
             <text class="fm-mi-label">分享给好友</text>
-            <text class="fm-mi-sub">每日分享可获额外对话次数</text>
+            <text class="fm-mi-sub">把家晤推荐给需要的家长</text>
           </view>
           <view class="fm-mi-right">
-            <view class="fm-mi-badge" v-if="shareStatus && !shareStatus.sharedToday">
-              <text>+{{ shareStatus.rewardCount }}</text>
-            </view>
             <app-icon name="chevron-right" :size="24" color="#C4A882" />
           </view>
         </button>
@@ -77,14 +74,6 @@
             <app-icon name="report-book" :size="36" color="#D49A4F" />
           </view>
           <text class="fm-mi-label">成长周报</text>
-          <app-icon name="chevron-right" :size="24" color="#C4A882" />
-        </view>
-
-        <view class="fm-menu-item" @click="goToPage('/subpackages/profile/my-favorites')">
-          <view class="fm-mi-icon-wrap rose-bg">
-            <app-icon name="heart-doodle" :size="36" color="#D98B9E" />
-          </view>
-          <text class="fm-mi-label">收藏洞察</text>
           <app-icon name="chevron-right" :size="24" color="#C4A882" />
         </view>
 
@@ -136,27 +125,24 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { onShow, onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
+import { onShareAppMessage, onShareTimeline } from '@dcloudio/uni-app'
 import { useUserStore } from '@/store/user'
 import profileApi from '@/api/profile'
-import shareApi from '@/api/share'
 import { getSeedStatus } from '@/api/recruitment'
 import AppIcon from '@/components/app-icon/app-icon.vue'
 const userStore = useUserStore()
 
 const statusBarHeight = ref(0)
-const showNicknamePopup = ref(false); const seedStatus = ref(''); const shareStatus = ref(null)
+const showNicknamePopup = ref(false); const seedStatus = ref('')
 
 const initial = computed(() => { const name = userStore.userInfo.nickname; return name ? name.charAt(0) : '我' })
 
 onMounted(async () => {
   uni.getSystemInfo({ success: (info) => { statusBarHeight.value = info.statusBarHeight || 0 } })
-  if (!userStore.isInitialized) userStore.restoreFromStorage(); fetchSeedStatus(); fetchShareStatus()
+  if (!userStore.isInitialized) userStore.restoreFromStorage(); fetchSeedStatus()
 })
-onShow(async () => { fetchShareStatus() })
 
 async function fetchSeedStatus() { try { const res = await getSeedStatus(); seedStatus.value = res?.data?.seedStatus || '' } catch (_) {} }
-async function fetchShareStatus() { try { const res = await shareApi.getShareStatus(); if (res && res.data) shareStatus.value = res.data } catch (_) {} }
 async function onChooseAvatar(e) { const tempPath = e.detail?.avatarUrl; if (!tempPath) return; uni.showLoading({ title: '上传中...' }); try { const uploadRes = await profileApi.uploadAvatar(tempPath); const permanentUrl = uploadRes.data?.url || uploadRes.url; if (permanentUrl) { const ok = await userStore.updateProfile({ avatarUrl: permanentUrl }); if (ok) uni.showToast({ title: '头像已更新', icon: 'success' }) } } catch (err) { uni.showToast({ title: '上传失败', icon: 'none' }) } finally { uni.hideLoading() } }
 function onNicknameBlur(e) { const val = e.detail?.value?.trim(); if (val) userStore.updateProfile({ nickname: val }) }
 function onNicknameConfirm(e) { const val = e.detail?.value?.trim(); if (val) userStore.updateProfile({ nickname: val }) }
@@ -400,7 +386,6 @@ onShareTimeline(() => ({ title: '每日家晤，让爱清晰', imageUrl: `${impo
   &.lavender-bg { background: $fm-lavender-soft; }
   &.butter-bg { background: $fm-butter-soft; }
   &.sky-bg { background: $fm-sky-soft; }
-  &.rose-bg { background: $fm-rose-soft; }
   &.kraft-bg { background: $fm-kraft-soft; }
 }
 
@@ -430,16 +415,6 @@ onShareTimeline(() => ({ title: '每日家晤，让爱清晰', imageUrl: `${impo
   align-items: center;
   gap: 12rpx;
   margin-left: auto;
-}
-
-.fm-mi-badge {
-  padding: 4rpx 14rpx;
-  background: $fm-peach-soft;
-  color: $fm-peach;
-  border: 1.5rpx dashed $fm-peach;
-  border-radius: var(--fm-radius-badge);
-  font-size: 22rpx;
-  font-weight: 700;
 }
 
 .share-btn {

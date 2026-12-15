@@ -1,6 +1,5 @@
 package com.familymeeting.web.domain;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -17,9 +16,6 @@ public class FmUser {
     private String sourceChannel;
     private String nickname;
     private String avatarUrl;
-    private Integer shareCount;
-    private LocalDate lastShareDate;
-    private Integer lastShareReward;
     private String seedStatus;
     private LocalDateTime seedJoinedAt;
     private String seedApplicationNote;
@@ -48,15 +44,6 @@ public class FmUser {
 
     public String getAvatarUrl() { return avatarUrl; }
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
-
-    public Integer getShareCount() { return shareCount; }
-    public void setShareCount(Integer shareCount) { this.shareCount = shareCount; }
-
-    public LocalDate getLastShareDate() { return lastShareDate; }
-    public void setLastShareDate(LocalDate lastShareDate) { this.lastShareDate = lastShareDate; }
-
-    public Integer getLastShareReward() { return lastShareReward; }
-    public void setLastShareReward(Integer lastShareReward) { this.lastShareReward = lastShareReward; }
 
     public String getSeedStatus() { return seedStatus; }
     public void setSeedStatus(String seedStatus) { this.seedStatus = seedStatus; }

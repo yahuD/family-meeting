@@ -115,7 +115,7 @@ public class ChatController extends BaseController {
         if (aiChatService.isDailyLimitExceeded(userId)) {
             int limit = aiChatService.getEffectiveDailyLimit(userId);
             out.write(String.format(
-                "{\"type\":\"error\",\"code\":429,\"msg\":\"今日对话次数已用完（%d次），分享可获额外次数，或明日再来\"}\n",
+                "{\"type\":\"error\",\"code\":429,\"msg\":\"今日对话次数已用完（%d次），明日再来\"}\n",
                 limit).getBytes(StandardCharsets.UTF_8));
             out.flush();
             return;
@@ -174,7 +174,7 @@ public class ChatController extends BaseController {
 
         if (aiChatService.isDailyLimitExceeded(userId)) {
             int limit = aiChatService.getEffectiveDailyLimit(userId);
-            return AjaxResult.error("今日对话次数已用完（" + limit + "次），分享可获额外次数，或明日再来");
+            return AjaxResult.error("今日对话次数已用完（" + limit + "次），明日再来");
         }
 
         // 内容安全检测（异步，乐观通过策略）

@@ -15,15 +15,12 @@ import java.util.List;
 public interface FmUserMapper {
 
     String SELECT_COLUMNS =
-        "id, openid, unionid, app_source, source_channel, nickname, avatar_url, share_count, last_share_date, last_share_reward, seed_status, seed_joined_at, seed_application_note, last_login_at, wx_review_flag, created_at, updated_at";
+        "id, openid, unionid, app_source, source_channel, nickname, avatar_url, seed_status, seed_joined_at, seed_application_note, last_login_at, wx_review_flag, created_at, updated_at";
 
     String RESULT_MAPPINGS = "{"
         + "@Result(column = \"avatar_url\", property = \"avatarUrl\"),"
         + "@Result(column = \"app_source\", property = \"appSource\"),"
         + "@Result(column = \"source_channel\", property = \"sourceChannel\"),"
-        + "@Result(column = \"share_count\", property = \"shareCount\"),"
-        + "@Result(column = \"last_share_date\", property = \"lastShareDate\"),"
-        + "@Result(column = \"last_share_reward\", property = \"lastShareReward\"),"
         + "@Result(column = \"seed_status\", property = \"seedStatus\"),"
         + "@Result(column = \"seed_joined_at\", property = \"seedJoinedAt\"),"
         + "@Result(column = \"seed_application_note\", property = \"seedApplicationNote\"),"
@@ -37,9 +34,6 @@ public interface FmUserMapper {
         @Result(column = "avatar_url", property = "avatarUrl"),
         @Result(column = "app_source", property = "appSource"),
         @Result(column = "source_channel", property = "sourceChannel"),
-        @Result(column = "share_count", property = "shareCount"),
-        @Result(column = "last_share_date", property = "lastShareDate"),
-        @Result(column = "last_share_reward", property = "lastShareReward"),
         @Result(column = "seed_status", property = "seedStatus"),
         @Result(column = "seed_joined_at", property = "seedJoinedAt"),
         @Result(column = "seed_application_note", property = "seedApplicationNote"),
@@ -113,23 +107,8 @@ public interface FmUserMapper {
         @Param("unionid") String unionid
     );
 
-    /**
-     * 记录今日分享：share_count +1，更新 last_share_date，快照当前奖励次数
-     */
-    @Update("UPDATE fm_users SET share_count = share_count + 1, last_share_date = CURDATE(), last_share_reward = #{rewardCount} WHERE id = #{userId}")
-    int recordShare(@Param("userId") Long userId, @Param("rewardCount") int rewardCount);
-
-    /**
-     * 查询用户今日是否已分享
-     */
-    @Select("SELECT COALESCE((SELECT last_share_date = CURDATE() FROM fm_users WHERE id = #{userId}), FALSE)")
-    Boolean hasSharedToday(@Param("userId") Long userId);
-
     @Select("SELECT COUNT(*) FROM fm_users")
     long countAll();
-
-    @Update("UPDATE fm_users SET share_count = 0, last_share_date = NULL WHERE id = #{userId}")
-    int resetShareCount(@Param("userId") Long userId);
 
     /**
      * 提交种子用户申请：写入申请理由和初始状态

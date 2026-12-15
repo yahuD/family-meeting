@@ -178,17 +178,15 @@ public class AiChatService {
     private ChatFailureRecorder failureRecorder;
 
     private static final String CONFIG_KEY_DAILY_LIMIT = "familymeeting.chat.dailyLimit";
-    private static final String CONFIG_KEY_SHARE_REWARD = "familymeeting.share.rewardCount";
     private static final String CONFIG_KEY_MAX_CONTEXT = "familymeeting.chat.maxContextMessages";
 
     private static final String CONFIG_KEY_AI_MODEL = "familymeeting.chat.model";
     private static final String CONFIG_KEY_AI_API_KEY = "familymeeting.chat.apiKey";
     private static final String CONFIG_KEY_AI_API_URL = "familymeeting.chat.apiUrl";
-    private static final int DEFAULT_DAILY_LIMIT = 2;
-    private static final int DEFAULT_SHARE_REWARD = 5;
+    private static final int DEFAULT_DAILY_LIMIT = 5;
 
     /**
-     * 检查用户当日对话次数是否超限（含分享奖励快照）
+     * 检查用户当日对话次数是否超限
      */
     public boolean isDailyLimitExceeded(Long userId) {
         int baseLimit = getDailyLimit();
@@ -200,20 +198,14 @@ public class AiChatService {
             return false;
         }
 
-        int effectiveLimit = baseLimit;
-        if (user != null && userMapper.hasSharedToday(userId)) {
-            int reward = user.getLastShareReward() != null ? user.getLastShareReward() : getShareRewardCount();
-            effectiveLimit += reward;
-        }
-
         int todayCount = messageMapper.countTodayUserMessages(userId);
-        log.info("每日限制检查: userId={}, todayCount={}, baseLimit={}, effectiveLimit={}",
-                userId, todayCount, baseLimit, effectiveLimit);
-        return todayCount >= effectiveLimit;
+        log.info("每日限制检查: userId={}, todayCount={}, baseLimit={}",
+                userId, todayCount, baseLimit);
+        return todayCount >= baseLimit;
     }
 
     /**
-     * 获取用户当日有效限额（基础限额 + 分享奖励）
+     * 获取用户当日有效限额
      */
     public int getEffectiveDailyLimit(Long userId) {
         int baseLimit = getDailyLimit();
@@ -223,40 +215,7 @@ public class AiChatService {
         if (user != null && "approved".equals(user.getSeedStatus())) {
             return Integer.MAX_VALUE;
         }
-        if (user != null && userMapper.hasSharedToday(userId)) {
-            int reward = user.getLastShareReward() != null ? user.getLastShareReward() : getShareRewardCount();
-            return baseLimit + reward;
-        }
         return baseLimit;
-    }
-
-    /**
-     * 获取用户当日已用对话次数
-     */
-    public int getTodayUsedCount(Long userId) {
-        return messageMapper.countTodayUserMessages(userId);
-    }
-
-    /**
-     * 获取分享奖励次数
-     */
-    public int getShareRewardCount() {
-        try {
-            String value = sysConfigService.selectConfigByKey(CONFIG_KEY_SHARE_REWARD);
-            if (value != null && !value.isEmpty()) {
-                return Integer.parseInt(value);
-            }
-        } catch (Exception e) {
-            log.warn("读取分享奖励配置失败，使用默认值: {}", DEFAULT_SHARE_REWARD, e);
-        }
-        return DEFAULT_SHARE_REWARD;
-    }
-
-    /**
-     * 获取分享奖励配置 key
-     */
-    public String getShareRewardConfigKey() {
-        return CONFIG_KEY_SHARE_REWARD;
     }
 
     /**

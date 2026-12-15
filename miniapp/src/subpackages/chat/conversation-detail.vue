@@ -32,7 +32,6 @@
           v-for="msg in messages"
           :key="msg.id"
           :message="msg"
-          @favorite="onFavoriteInsight"
           @copy="onCopyScript"
           @refClick="onRefClick"
         />
@@ -48,7 +47,6 @@ import { ref, onMounted, nextTick } from 'vue'
 import MessageBubble from '@/components/message-bubble/message-bubble.vue'
 import AppIcon from '@/components/app-icon/app-icon.vue'
 import conversationApi from '@/api/conversation'
-import insightApi from '@/api/insight'
 
 const conversationTitle = ref('对话详情')
 const conversationTime = ref('')
@@ -120,19 +118,6 @@ function formatTimeStr(dateStr) {
     return `${month}月${day}日 ${hours}:${minutes}`
   } catch {
     return ''
-  }
-}
-
-async function onFavoriteInsight(insight) {
-  const title = conversationTitle.value || ''
-  const prefix = title && title !== '对话详情'
-    ? `在「${title}」场景中`
-    : `当需要「${insight.goal}」的时候`
-  const formattedContent = `${prefix}，我们可以和孩子说："${insight.content}"`
-  try {
-    await insightApi.save({ content: formattedContent })
-  } catch (e) {
-    console.warn('[ConvDetail] 收藏失败:', e)
   }
 }
 

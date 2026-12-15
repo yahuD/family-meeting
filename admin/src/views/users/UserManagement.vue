@@ -5,43 +5,6 @@
       <p class="page-header__description">管理平台用户，查看用户详情、对话历史和挑战记录</p>
     </div>
 
-    <!-- Share Config Card -->
-    <t-card :bordered="false" class="mb-16 share-config-card">
-      <div class="share-config-row">
-        <div>
-          <span style="font-weight: 600; font-size: 14px;">分享奖励配置</span>
-          <span style="margin-left: 12px; color: var(--color-text-tertiary); font-size: 13px;">
-            用户每日分享小程序可额外获得对话次数
-          </span>
-        </div>
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span v-if="!shareRewardEditable" style="font-size: 24px; font-weight: 700; color: var(--color-brand);">
-            {{ shareRewardCount }}
-          </span>
-          <t-input
-            v-else
-            v-model="shareRewardCount"
-            type="number"
-            style="width: 80px"
-            size="small"
-          />
-          <span style="font-size: 14px; color: var(--color-text-secondary);">次/天</span>
-          <t-button
-            v-if="!shareRewardEditable"
-            theme="default"
-            size="small"
-            @click="shareRewardEditable = true"
-          >修改</t-button>
-          <t-button
-            v-else
-            theme="primary"
-            size="small"
-            @click="saveShareReward"
-          >保存</t-button>
-        </div>
-      </div>
-    </t-card>
-
     <!-- Filter Bar -->
     <t-card :bordered="false" class="mb-16 filter-card">
       <t-form layout="inline" label-width="0">
@@ -196,20 +159,12 @@
               <span class="info-value">{{ currentUser.sex === '0' ? '男' : currentUser.sex === '1' ? '女' : '未知' }}</span>
             </div>
             <div class="info-item">
-              <span class="info-label">累计分享</span>
-              <span class="info-value">{{ currentUser.shareCount || 0 }} 次</span>
-            </div>
-            <div class="info-item">
               <span class="info-label">种子用户</span>
               <span class="info-value">
                 <t-tag v-if="currentUser.seedStatus === 'approved'" theme="success" variant="light" size="small">🌱 已通过</t-tag>
                 <span v-else-if="currentUser.seedStatus === 'applied'">⏳ 待审核</span>
                 <span v-else>-</span>
               </span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">最近分享</span>
-              <span class="info-value">{{ currentUser.lastShareDate || '未分享' }}</span>
             </div>
             <div class="info-item">
               <span class="info-label">注册时间</span>
@@ -353,7 +308,7 @@
 import { ref, computed, onMounted } from 'vue'
 import dayjs from 'dayjs'
 import { MessagePlugin } from 'tdesign-vue-next'
-import { getWechatUsers, getWechatUserChildren, getUserConversations, getShareConfig, updateShareConfig, clearUserData, markWxReview } from '@/api/user'
+import { getWechatUsers, getWechatUserChildren, getUserConversations, clearUserData, markWxReview } from '@/api/user'
 import { getUserLatestAssessment, getUserStyles } from '@/api/assessment'
 
 const users = ref([])
@@ -365,8 +320,6 @@ const filterUnionid = ref('')
 const currentPage = ref(1)
 const pageSize = ref(10)
 const totalCount = ref(0)
-const shareRewardCount = ref(5)
-const shareRewardEditable = ref(false)
 const showClearDialog = ref(false)
 const clearConfirmText = ref('')
 const clearingData = ref(false)
@@ -375,7 +328,6 @@ const columns = [
   { colKey: 'avatar', title: '头像', width: 70, cell: 'avatar' },
   { colKey: 'nickName', title: '昵称', width: 120 },
   { colKey: 'appSource', title: '来源', width: 100, align: 'center', cell: 'appSource' },
-  { colKey: 'shareCount', title: '分享次数', width: 80, align: 'center' },
   { colKey: 'seedStatus', title: '种子用户', width: 90, align: 'center', cell: 'seedStatus' },
   { colKey: 'wxReviewFlag', title: '疑似审核', width: 90, align: 'center', cell: 'wxReviewFlag' },
   { colKey: 'parentingStyle', title: '育儿风格', width: 110, align: 'center', cell: 'parentingStyle' },
@@ -473,8 +425,6 @@ async function fetchUsers() {
       lastLoginAt: u.lastLoginAt || '',
       openid: u.openid,
       appSource: u.appSource || 'family_meeting',
-      shareCount: u.shareCount || 0,
-      lastShareDate: u.lastShareDate || '',
       parentingStyle: '',
       seedStatus: u.seedStatus || '',
       wxReviewFlag: u.wxReviewFlag || 0
@@ -571,27 +521,6 @@ function formatTime(date) {
   return dayjs(date).format('YYYY-MM-DD HH:mm')
 }
 
-async function fetchShareConfig() {
-  try {
-    const res = await getShareConfig()
-    if (res.data) {
-      shareRewardCount.value = res.data.rewardCount || 5
-    }
-  } catch (e) {
-    console.error('获取分享配置失败:', e)
-  }
-}
-
-async function saveShareReward() {
-  try {
-    await updateShareConfig({ rewardCount: shareRewardCount.value })
-    shareRewardEditable.value = false
-    MessagePlugin.success('分享奖励次数已更新')
-  } catch (e) {
-    MessagePlugin.error('保存失败')
-  }
-}
-
 function cancelClear() {
   showClearDialog.value = false
   clearConfirmText.value = ''
@@ -628,18 +557,11 @@ async function setWxReview(userId, flag) {
 
 onMounted(() => {
   fetchUsers()
-  fetchShareConfig()
 })
 </script>
 
 <style lang="scss" scoped>
 @use '@/styles/variables.scss' as *;
-
-.share-config-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 
 .pagination-wrapper {
   display: flex;
@@ -725,16 +647,6 @@ onMounted(() => {
 
 /* ── Mobile Responsive ── */
 @media (max-width: 768px) {
-  .share-config-card :deep(.t-card__body) {
-    padding: 14px 16px;
-  }
-
-  .share-config-row {
-    flex-direction: column;
-    align-items: flex-start !important;
-    gap: 10px;
-  }
-
   .filter-card :deep(.t-card__body) {
     padding: 12px;
   }
@@ -780,10 +692,6 @@ onMounted(() => {
   .filter-card :deep(.t-input),
   .filter-card :deep(.t-select) {
     max-width: 100%;
-  }
-
-  .share-config-card :deep(.t-card__body) {
-    padding: 12px;
   }
 }
 

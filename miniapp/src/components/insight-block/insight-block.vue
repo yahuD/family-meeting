@@ -71,7 +71,6 @@
           <view class="script-bd"><text class="script-content">"{{ step.content }}"</text></view>
           <view class="script-actions">
             <view class="script-act" @click.stop="copyScript(step.content)"><text>复制</text></view>
-            <view class="script-act" :class="{ active: favoritedSet.has(step.step) }" @click.stop="toggleFavorite(step)"><text>{{ favoritedSet.has(step.step) ? '已收藏' : '收藏' }}</text></view>
           </view>
         </view>
       </view>
@@ -134,8 +133,7 @@ const props = defineProps({
   heartbeatCount: { type: Number, default: 0 }
 })
 
-const emit = defineEmits(['favorite', 'copy'])
-const favoritedSet = new Set()
+const emit = defineEmits(['copy'])
 const activeSection = ref(null)
 
 const hasAnySection = computed(() => {
@@ -161,7 +159,6 @@ watch(() => props.heartbeatCount, () => {
 onUnmounted(() => { stopProgressTimer() })
 
 function toggle(key) { activeSection.value = activeSection.value === key ? null : key }
-function toggleFavorite(step) { if (favoritedSet.has(step.step)) favoritedSet.delete(step.step); else { favoritedSet.add(step.step); uni.showToast({ title: '已添加到收藏', icon: 'success', duration: 1500 }) }; emit('favorite', { content: step.content, goal: step.goal, step: step.step }) }
 function copyScript(text) { uni.setClipboardData({ data: text, success: () => { uni.showToast({ title: '已复制到剪贴板', icon: 'success', duration: 1500 }) } }); emit('copy', text) }
 </script>
 
@@ -250,11 +247,6 @@ function copyScript(text) { uni.setClipboardData({ data: text, success: () => { 
   color: $fm-ink-soft;
   font-weight: 500;
   &:active { background: $fm-kraft-soft; }
-  &.active {
-    background: $fm-warning-soft;
-    border-color: $fm-warning;
-    color: $fm-warning;
-  }
 }
 
 // ── Pitfalls ──

@@ -6,28 +6,6 @@
     </div>
 
     <div class="settings-layout">
-      <!-- Basic Settings -->
-      <t-card title="基本设置" :bordered="false" class="settings-card">
-        <t-form :data="basicSettings" label-align="left" label-width="120px">
-          <t-form-item label="平台名称">
-            <t-input v-model="basicSettings.platformName" placeholder="家晤" />
-          </t-form-item>
-          <t-form-item label="平台描述">
-            <t-textarea
-              v-model="basicSettings.platformDesc"
-              placeholder="AI 亲子沟通教练"
-              :autosize="{ minRows: 2, maxRows: 3 }"
-            />
-          </t-form-item>
-          <t-form-item label="联系方式">
-            <t-input v-model="basicSettings.contactEmail" placeholder="support@family-meeting.com" />
-          </t-form-item>
-          <t-form-item>
-            <t-button theme="primary" class="brand-btn" @click="saveBasicSettings">保存设置</t-button>
-          </t-form-item>
-        </t-form>
-      </t-card>
-
       <!-- AI Settings -->
       <t-card title="AI 引擎配置" :bordered="false" class="settings-card mt-24">
         <t-form :data="aiSettings" label-align="left" label-width="140px">
@@ -64,12 +42,6 @@
           </t-form-item>
           <t-form-item label="API URL">
             <t-input v-model="aiSettings.apiUrl" placeholder="https://ark.cn-beijing.volces.com/api/v3/chat/completions" />
-          </t-form-item>
-          <t-form-item label="温度 (Temperature)">
-            <t-slider v-model="aiSettings.temperature" :min="0" :max="1" :step="0.1" :label="`${aiSettings.temperature}`" />
-          </t-form-item>
-          <t-form-item label="最大 Token">
-            <t-input-number v-model="aiSettings.maxTokens" :min="100" :max="8000" :step="100" style="width: 200px" />
           </t-form-item>
           <t-form-item label="系统提示词">
             <div class="prompt-file-actions">
@@ -171,22 +143,13 @@ import { MessagePlugin } from 'tdesign-vue-next'
 import dayjs from 'dayjs'
 import { getDailyLimit, setDailyLimit, getMaxContextMessages, setMaxContextMessages, getAiConfig, setAiConfig, downloadSystemPrompt, uploadSystemPrompt } from '@/api/chat'
 
-// Basic settings
-const basicSettings = reactive({
-  platformName: '家晤',
-  platformDesc: 'AI 亲子沟通教练 — 你的智能家庭教育助手',
-  contactEmail: 'support@family-meeting.com'
-})
-
 // AI settings
 const aiSettings = reactive({
-  dailyLimit: 2,
+  dailyLimit: 5,
   maxContextMessages: 20,
   model: 'deepseek-v4-flash',
   apiKey: '',
-  apiUrl: '',
-  temperature: 0.7,
-  maxTokens: 2000
+  apiUrl: ''
 })
 
 // Server time
@@ -195,10 +158,6 @@ let serverTimeTimer = null
 
 function updateServerTime() {
   serverTime.value = dayjs().format('YYYY-MM-DD HH:mm:ss')
-}
-
-function saveBasicSettings() {
-  MessagePlugin.success('基本设置已保存')
 }
 
 async function saveAiSettings() {
